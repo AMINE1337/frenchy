@@ -59,6 +59,22 @@ export default function Page() {
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View>({ name: "home" });
   const [toast, setToast] = useState<string | null>(null);
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      window.localStorage.setItem("frenchy-theme", next ? "dark" : "light");
+    } catch {
+      /* private mode: theme just won't persist */
+    }
+  };
   const prevAchievements = useRef<number | null>(null);
 
   useEffect(() => {
@@ -137,9 +153,9 @@ export default function Page() {
             <span className="hidden sm:inline bg-sun rounded-full px-2 py-0.5 text-xs font-black">A1</span>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <span className="bg-white rounded-full px-3 py-1.5 font-black shadow-card">🔥 {currentStreak(state, today)}</span>
-            <span className="bg-white rounded-full px-3 py-1.5 font-black shadow-card">⭐ {state.xp}</span>
-            <div className="flex bg-white rounded-full p-1 shadow-card font-black text-sm">
+            <span className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-sm sm:text-base">🔥 {currentStreak(state, today)}</span>
+            <span className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-sm sm:text-base">⭐ {state.xp}</span>
+            <div className="flex bg-paper rounded-full p-1 shadow-card font-black text-sm">
               {(["darija", "english"] as HelpLang[]).map((l) => (
                 <button
                   key={l}
@@ -151,6 +167,15 @@ export default function Page() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={dark ? "Light mode" : "Dark mode"}
+              title={dark ? "Light mode" : "Dark mode"}
+              className="bg-paper rounded-full px-2.5 py-1.5 font-black shadow-card text-base leading-none"
+            >
+              {dark ? "☀️" : "🌙"}
+            </button>
           </div>
         </div>
         <nav className="hidden md:flex mx-auto max-w-3xl px-4 pb-3 gap-2">
@@ -160,7 +185,7 @@ export default function Page() {
               type="button"
               onClick={() => goTab(item.name)}
               className={`rounded-full px-4 py-2 font-extrabold ${
-                activeTab === item.name ? "bg-ink text-white" : "bg-white text-ink/70 shadow-card"
+                activeTab === item.name ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"
               }`}
             >
               {item.emoji} {t(lang, item.labelKey)}
@@ -170,7 +195,7 @@ export default function Page() {
       </header>
 
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-white font-black rounded-full px-5 py-3 shadow-card anim-pop">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-full px-5 py-3 shadow-card anim-pop">
           🏅 {toast}
         </div>
       )}
@@ -197,7 +222,7 @@ export default function Page() {
       </main>
 
       {/* bottom nav (mobile) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t-2 border-ink/5 pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-paper/95 backdrop-blur border-t-2 border-ink/5 pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5">
           {NAV.map((item) => (
             <button

@@ -108,7 +108,7 @@ export function HomeTab({
         <button
           type="button"
           onClick={() => onDialogue(nextDialogue)}
-          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-white shadow-card flex items-center gap-4"
+          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-paper shadow-card flex items-center gap-4"
         >
           <span className="text-5xl">{nextDialogue.emoji}</span>
           <span className="flex-1">
@@ -140,12 +140,12 @@ export function HomeTab({
                   disabled={!unlocked}
                   onClick={() => onCategory(cat)}
                   className="btn-chunky relative w-24 h-24 rounded-full text-5xl flex items-center justify-center border-b-8 disabled:grayscale disabled:opacity-50"
-                  style={{ backgroundColor: unlocked ? cat.color : "#CBD5E1", borderBottomColor: cat.dark }}
+                  style={{ backgroundColor: unlocked ? cat.color : "#94A3B8", borderBottomColor: cat.dark }}
                   aria-label={cat.titleFr}
                 >
                   {unlocked ? cat.emoji : "🔒"}
                   {stars > 0 && (
-                    <span className="absolute -bottom-2 bg-white rounded-full px-1.5 shadow-card">
+                    <span className="absolute -bottom-2 bg-paper rounded-full px-1.5 shadow-card">
                       <Stars n={stars} size="text-xs" />
                     </span>
                   )}
@@ -202,7 +202,7 @@ export function CategoriesTab({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={`🔎 ${t(lang, "searchWords")}`}
-        className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-white px-5 py-3.5 text-lg font-bold outline-none focus:border-sky2"
+        className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-5 py-3.5 text-lg font-bold outline-none focus:border-sky2"
       />
 
       {q.length >= 2 ? (
@@ -219,7 +219,7 @@ export function CategoriesTab({
                 key={w.id}
                 type="button"
                 onClick={() => onCategory(cat)}
-                className="text-left bg-white rounded-2xl shadow-card px-4 py-3 flex items-center gap-3"
+                className="text-left bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3"
               >
                 <span className="text-2xl">{cat.emoji}</span>
                 <span className="flex-1 min-w-0">
@@ -336,7 +336,7 @@ export function CategoryDetail({
         <button
           type="button"
           onClick={() => onDialogue(dialogue)}
-          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-white shadow-card flex items-center gap-4"
+          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-paper shadow-card flex items-center gap-4"
         >
           <span className="text-5xl">{dialogue.emoji}</span>
           <span className="flex-1">
@@ -361,7 +361,7 @@ export function CategoryDetail({
               key={w.id}
               type="button"
               onClick={() => setOpenWord(open ? null : w.id)}
-              className="text-left bg-white rounded-2xl shadow-card px-4 py-3"
+              className="text-left bg-paper rounded-2xl shadow-card px-4 py-3"
             >
               <span className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
@@ -415,7 +415,7 @@ export function ProgressTab({
     <div className="pb-6">
       <h2 className="text-3xl font-black">📊 {t(lang, "progress")}</h2>
 
-      <div className="bg-white rounded-4xl shadow-card p-5 mt-4 flex items-center gap-5">
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 flex items-center gap-5">
         <div className="relative w-24 h-24 shrink-0">
           <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
             <circle cx="50" cy="50" r="42" fill="none" stroke="#F1E4C8" strokeWidth="11" />
@@ -441,15 +441,15 @@ export function ProgressTab({
       </div>
 
       <div className="grid grid-cols-3 gap-3 mt-3">
-        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+        <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
           <div className="text-3xl font-black">{wordsSeenCount(state)}<span className="text-ink/40 text-lg">/{totalWords}</span></div>
           <div className="font-bold text-ink/60 text-sm">👀 {t(lang, "seen")}</div>
         </div>
-        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+        <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
           <div className="text-3xl font-black">{wordsMasteredCount(state)}</div>
           <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "mastered")}</div>
         </div>
-        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+        <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
           <div className="text-3xl font-black">{accuracy(state)}%</div>
           <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
@@ -462,7 +462,7 @@ export function ProgressTab({
           return (
             <div
               key={a.id}
-              className={`rounded-3xl p-3 text-center shadow-card ${has ? "bg-sun/25 border-2 border-sun" : "bg-white opacity-45 grayscale"}`}
+              className={`rounded-3xl p-3 text-center shadow-card ${has ? "bg-sun/25 border-2 border-sun" : "bg-paper opacity-45 grayscale"}`}
             >
               <div className="text-4xl">{has ? a.emoji : "🔒"}</div>
               <div className="font-extrabold text-xs mt-1 leading-tight">{lang === "darija" ? a.darija : a.english}</div>
@@ -477,7 +477,7 @@ export function ProgressTab({
           const seen = categorySeen(state, cat);
           const mastered = categoryMastered(state, cat);
           return (
-            <div key={cat.id} className="bg-white rounded-2xl shadow-card px-4 py-3">
+            <div key={cat.id} className="bg-paper rounded-2xl shadow-card px-4 py-3">
               <div className="flex items-center gap-2 font-extrabold">
                 <span>{cat.emoji}</span>
                 <span className="flex-1">{cat.titleFr}</span>

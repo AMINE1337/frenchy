@@ -34,7 +34,7 @@ export function DialogueList({
               key={d.id}
               type="button"
               onClick={() => onOpen(d)}
-              className="btn-chunky text-left bg-white rounded-3xl p-4 shadow-card border-b-8"
+              className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card border-b-8"
               style={{ borderBottomColor: d.color }}
             >
               <div className="flex items-start justify-between">
@@ -131,7 +131,7 @@ export function DialoguePlayer({
         <h3 className="font-black text-xl mt-4">📌 {t(lang, "keyPhrases")}</h3>
         <div className="grid gap-2 mt-3">
           {dialogue.keyPhrases.map((kp) => (
-            <div key={kp.fr} className="bg-white rounded-2xl shadow-card px-4 py-3 flex flex-wrap gap-x-3 items-baseline">
+            <div key={kp.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex flex-wrap gap-x-3 items-baseline">
               <span className="font-black">🇫🇷 {kp.fr}</span>
               <span className="font-semibold text-ink/70">{lang === "darija" ? kp.darija : kp.english}</span>
               <span className="font-semibold text-ink/40 text-sm">{lang === "darija" ? kp.english : kp.darija}</span>
@@ -227,7 +227,7 @@ export function DialoguePlayer({
               className={`max-w-[82%] text-left rounded-3xl px-4 py-3 shadow-card ${
                 b.from === "me"
                   ? "text-white rounded-br-md"
-                  : "bg-white rounded-bl-md"
+                  : "bg-paper rounded-bl-md"
               }`}
               style={b.from === "me" ? { backgroundColor: dialogue.color } : undefined}
             >
@@ -241,7 +241,7 @@ export function DialoguePlayer({
         ))}
         {turn?.kind === "npc" && (
           <div className="flex justify-start">
-            <div className="bg-white rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-black text-ink/40 animate-pulse">•••</div>
+            <div className="bg-paper rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-black text-ink/40 animate-pulse">•••</div>
           </div>
         )}
       </div>
@@ -255,8 +255,8 @@ export function DialoguePlayer({
                 key={i}
                 type="button"
                 onClick={() => pickOption(i)}
-                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-white ${
-                  wrongPick === i ? "border-coral bg-[#FFE0E0] anim-shake" : "border-ink/10 hover:border-sky2"
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-paper ${
+                  wrongPick === i ? "border-coral bg-bad anim-shake" : "border-ink/10 hover:border-sky2"
                 }`}
               >
                 {opt.text}
@@ -264,7 +264,7 @@ export function DialoguePlayer({
             ))}
           </div>
           {explanation && (
-            <div className="mt-3 bg-[#FFE0E0] rounded-2xl px-4 py-3 font-bold text-[#8A2432] anim-pop">🦊 {explanation}</div>
+            <div className="mt-3 bg-bad rounded-2xl px-4 py-3 font-bold text-bad anim-pop">🦊 {explanation}</div>
           )}
         </div>
       )}
@@ -272,7 +272,7 @@ export function DialoguePlayer({
       {turn?.kind === "build" && (
         <div className="mt-6 anim-slide-up">
           <p className="font-black text-lg">🦊 {t(lang, "buildSentence")}: {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
-          <div className="mt-3 min-h-[60px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-white/60 p-3 flex flex-wrap gap-2 items-start">
+          <div className="mt-3 min-h-[60px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-paper/60 p-3 flex flex-wrap gap-2 items-start">
             {built.map((tile, i) => (
               <button
                 key={`${tile}-${i}`}
@@ -298,7 +298,7 @@ export function DialoguePlayer({
                   disabled={used}
                   onClick={() => setBuilt([...built, tile])}
                   className={`btn-chunky font-extrabold rounded-xl px-3 py-2 border-2 ${
-                    used ? "bg-ink/10 text-transparent border-transparent" : "bg-white border-ink/15"
+                    used ? "bg-ink/10 text-transparent border-transparent" : "bg-paper border-ink/15"
                   }`}
                 >
                   {tile}
@@ -307,7 +307,7 @@ export function DialoguePlayer({
             })}
           </div>
           {explanation && (
-            <div className="mt-3 bg-[#FFE0E0] rounded-2xl px-4 py-3 font-bold text-[#8A2432] anim-pop">{explanation}</div>
+            <div className="mt-3 bg-bad rounded-2xl px-4 py-3 font-bold text-bad anim-pop">{explanation}</div>
           )}
           <ChunkyButton className="mt-4 w-full" color={dialogue.color} disabled={built.length === 0} onClick={checkBuild}>
             {t(lang, "check")}

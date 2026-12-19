@@ -117,7 +117,7 @@ export function Flashcards({
             <div className="text-4xl sm:text-5xl font-black text-center mt-3">{word.fr}</div>
             <div className="mt-6 bg-white/25 rounded-full px-4 py-1 font-bold">👆 {t(lang, "tapToFlip")}</div>
           </div>
-          <div className="flip-face flip-back rounded-4xl shadow-card bg-white flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
+          <div className="flip-face flip-back rounded-4xl shadow-card bg-paper flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
             <div className="text-3xl font-black">{meaningOf(word, lang)}</div>
             <div className="text-ink/60 font-bold mt-1">{lang === "darija" ? word.english : word.darija}</div>
             <div className="mt-5 bg-bubble rounded-2xl px-4 py-3">
@@ -210,10 +210,10 @@ export function QuizSession({
   };
 
   const optionClass = (opt: string, answer: string) => {
-    if (!feedback) return selected === opt ? "border-sky2 bg-sky2/10" : "border-ink/10 bg-white hover:border-sky2";
-    if (opt === answer) return "border-leaf bg-[#D9F7E3]";
-    if (opt === selected) return "border-coral bg-[#FFE0E0] anim-shake";
-    return "border-ink/10 bg-white opacity-60";
+    if (!feedback) return selected === opt ? "border-sky2 bg-sky2/10" : "border-ink/10 bg-paper hover:border-sky2";
+    if (opt === answer) return "border-leaf bg-good";
+    if (opt === selected) return "border-coral bg-bad anim-shake";
+    return "border-ink/10 bg-paper opacity-60";
   };
 
   return (
@@ -270,7 +270,7 @@ export function QuizSession({
               placeholder={t(lang, "typeFrench")}
               autoCapitalize="none"
               autoCorrect="off"
-              className="mt-6 w-full rounded-2xl border-[3px] border-ink/15 bg-white px-5 py-4 text-xl font-extrabold outline-none focus:border-sky2"
+              className="mt-6 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-5 py-4 text-xl font-extrabold outline-none focus:border-sky2"
             />
             {!feedback && (
               <ChunkyButton
@@ -316,7 +316,7 @@ export function QuizSession({
           <>
             <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">{t(lang, "buildSentence")}</p>
             <h3 className="text-2xl font-black mt-2">“{q.hintEn}”</h3>
-            <div className="mt-5 min-h-[64px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-white/60 p-3 flex flex-wrap gap-2 items-start">
+            <div className="mt-5 min-h-[64px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-paper/60 p-3 flex flex-wrap gap-2 items-start">
               {built.map((tile, i) => (
                 <button
                   key={`${tile}-${i}`}
@@ -347,7 +347,7 @@ export function QuizSession({
                     disabled={used || !!feedback}
                     onClick={() => setBuilt([...built, tile])}
                     className={`btn-chunky font-extrabold rounded-xl px-3 py-2 border-2 ${
-                      used ? "bg-ink/10 text-transparent border-transparent" : "bg-white border-ink/15"
+                      used ? "bg-ink/10 text-transparent border-transparent" : "bg-paper border-ink/15"
                     }`}
                   >
                     {tile}
@@ -504,13 +504,13 @@ export function MatchGame({
               style={isSelected ? { backgroundColor: color } : undefined}
               className={`min-h-[76px] rounded-2xl border-[3px] px-2 py-3 font-extrabold text-sm sm:text-base leading-tight transition ${
                 isMatched
-                  ? "bg-[#D9F7E3] border-leaf text-leafdark opacity-70 scale-95"
+                  ? "bg-good border-leaf text-leafdark opacity-70 scale-95"
                   : isSelected
                     ? "text-white border-transparent"
                     : tile.side === "fr"
-                      ? "bg-white border-ink/15"
+                      ? "bg-paper border-ink/15"
                       : "bg-bubble border-sun/60"
-              } ${wrongKey === tile.key ? "anim-shake border-coral bg-[#FFE0E0]" : ""}`}
+              } ${wrongKey === tile.key ? "anim-shake border-coral bg-bad" : ""}`}
             >
               {isMatched ? "✓ " : ""}{tile.label}
             </button>

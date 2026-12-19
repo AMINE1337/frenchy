@@ -1,20 +1,23 @@
 import type { Config } from "tailwindcss";
 
 export default {
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        cream: "#FFF6E5",
-        paper: "#FFFFFF",
-        ink: "#1E2A32",
+        // Theme-aware surfaces/text: values live in CSS variables (globals.css)
+        // so .dark on <html> flips the whole app.
+        cream: "rgb(var(--cream) / <alpha-value>)",
+        paper: "rgb(var(--paper) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        bubble: "rgb(var(--bubble) / <alpha-value>)",
         leaf: "#2FBF71",
         leafdark: "#1E9E57",
         sun: "#FFC93C",
         coral: "#FF6B6B",
         sky2: "#3EC1D3",
         grape: "#7C5CBF",
-        bubble: "#FFF1D6",
       },
       fontFamily: {
         sans: ["system-ui", "-apple-system", "'Segoe UI'", "Roboto", "'Helvetica Neue'", "sans-serif"],

@@ -38,7 +38,7 @@ export function GrammarList({
               key={l.id}
               type="button"
               onClick={() => onOpen(l)}
-              className="btn-chunky text-left bg-white rounded-3xl p-4 shadow-card"
+              className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card"
             >
               <div className="flex items-start justify-between">
                 <span className="text-4xl">{l.emoji}</span>
@@ -60,7 +60,7 @@ export function GrammarList({
         {verbTables.map((v) => {
           const open = openVerb === v.verb;
           return (
-            <div key={v.verb} className="bg-white rounded-3xl shadow-card overflow-hidden">
+            <div key={v.verb} className="bg-paper rounded-3xl shadow-card overflow-hidden">
               <button
                 type="button"
                 onClick={() => setOpenVerb(open ? null : v.verb)}
@@ -155,12 +155,12 @@ export function GrammarPlayer({
           {q.options.map((opt, i) => {
             const isAnswer = i === q.answer;
             const cls = !feedback
-              ? "border-ink/10 bg-white hover:border-grape"
+              ? "border-ink/10 bg-paper hover:border-grape"
               : isAnswer
-                ? "border-leaf bg-[#D9F7E3]"
+                ? "border-leaf bg-good"
                 : i === selected
-                  ? "border-coral bg-[#FFE0E0] anim-shake"
-                  : "border-ink/10 bg-white opacity-60";
+                  ? "border-coral bg-bad anim-shake"
+                  : "border-ink/10 bg-paper opacity-60";
             return (
               <button
                 key={i}
@@ -211,7 +211,7 @@ export function GrammarPlayer({
       <Mascot lang={lang} line={lang === "darija" ? lesson.introDarija : lesson.introEn} size="text-5xl" />
 
       {lesson.blocks.map((block, i) => (
-        <section key={i} className="bg-white rounded-3xl shadow-card p-5 mt-4 anim-slide-up" style={{ animationDelay: `${i * 0.07}s` }}>
+        <section key={i} className="bg-paper rounded-3xl shadow-card p-5 mt-4 anim-slide-up" style={{ animationDelay: `${i * 0.07}s` }}>
           <h3 className="font-black text-lg">{block.heading}</h3>
           <ul className="mt-2 space-y-1.5">
             {block.lines.map((line, j) => (
@@ -224,11 +224,11 @@ export function GrammarPlayer({
       ))}
 
       {lesson.table && (
-        <section className="bg-white rounded-3xl shadow-card p-5 mt-4">
+        <section className="bg-paper rounded-3xl shadow-card p-5 mt-4">
           <h3 className="font-black text-lg">{lesson.table.caption}</h3>
           <div className="mt-3 overflow-hidden rounded-2xl border-2 border-ink/10">
             {lesson.table.rows.map((row, i) => (
-              <div key={i} className={`flex ${i % 2 ? "bg-bubble/60" : "bg-white"}`}>
+              <div key={i} className={`flex ${i % 2 ? "bg-bubble/60" : "bg-paper"}`}>
                 <div className="flex-1 px-4 py-2.5 font-black">{row[0]}</div>
                 <div className="flex-1 px-4 py-2.5 font-semibold text-ink/80">{row[1]}</div>
               </div>
