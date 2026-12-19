@@ -10,6 +10,11 @@ translation and the model answer are revealed separately, only when you ask.
 Darija (Arabic script), Darija b l7orof (Arabizi) and English are help languages;
 the language you hear and answer in is everyday French as spoken in France.
 
+## Try it
+
+Live on GitHub Pages: https://amine1337.github.io/frenchy/
+(every push to `main` redeploys via `.github/workflows/deploy-pages.yml`)
+
 ## Run it
 
 ```bash
