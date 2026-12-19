@@ -1,355 +1,509 @@
 "use client";
 
-import { useState } from "react";
-import { ORAL_CARDS, PROGRAMME, PRONOUN_ROWS } from "../data/content";
-import { matchesSentence } from "../lib/evaluate";
+import { useMemo, useState } from "react";
+import type { Category, Dialogue, HelpLang, Word } from "../lib/types";
+import type { ProgressState } from "../lib/storage";
+import {
+  accuracy,
+  achievements,
+  currentStreak,
+  dayKey,
+  levelFromXp,
+  levelProgress,
+  reviewWordIds,
+  unlockedAchievements,
+  wordsMasteredCount,
+  wordsSeenCount,
+  xpForLevel,
+} from "../lib/storage";
+import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { t } from "../lib/i18n";
-import type { Progress as ProgressData, SavedPhrase } from "../lib/storage";
-import { pick, TENSE_LABELS, type HelpLang, type Tense } from "../lib/types";
-import { AnswerBox, Badge, btnChip, btnGhost, btnPine, btnPrimary, Card, Fr, Help, ListenButtons } from "./ui";
+import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 
-const TENSES: Tense[] = ["present", "passe", "futur"];
-
-// --- Pronouns: changer de personne (spec §5) ---
-
-export function Pronouns({ lang }: { lang: HelpLang }) {
-  const [personIdx, setPersonIdx] = useState(0);
-  const [tense, setTense] = useState<Tense>("present");
-  const [answer, setAnswer] = useState("");
-  const [result, setResult] = useState<null | boolean>(null);
-  const [revealed, setRevealed] = useState(false);
-  const row = PRONOUN_ROWS[personIdx];
-  const target = row.forms[tense];
-
-  function nextPerson() {
-    setPersonIdx((personIdx + 1) % PRONOUN_ROWS.length);
-    setAnswer("");
-    setResult(null);
-    setRevealed(false);
-  }
-
-  return (
-    <div className="space-y-4">
-      <h2 className="font-display text-2xl font-bold"><Fr>Les pronoms · Qui fait quoi ?</Fr></h2>
-      <p className="text-ink/80">
-        <Help lang={lang}>
-          {pick(
-            {
-              darija: "كنبدّلو غير الشخص. سمع الجملة، قولها كاملة، ومن بعد بيّن النص.",
-              arabizi: "Kanbeddlou ghir ch-chakhs. Sme3 l-jomla, goulha kamla, w men be3d beyyen n-nass.",
-              en: "We change only the person. Hear the sentence, say it in full, then reveal the text.",
-            },
-            lang,
-          )}
-        </Help>
-      </p>
-      <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          {PRONOUN_ROWS.map((r, i) => (
-            <button
-              key={r.person}
-              type="button"
-              aria-pressed={i === personIdx}
-              className={`${btnChip} ${i === personIdx ? "!border-terra !bg-terra !text-white" : ""}`}
-              onClick={() => { setPersonIdx(i); setAnswer(""); setResult(null); setRevealed(false); }}
-            >
-              <Fr>{r.person}</Fr>
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {TENSES.map((tn) => (
-            <button
-              key={tn}
-              type="button"
-              aria-pressed={tense === tn}
-              className={`${btnChip} ${tense === tn ? "!border-pine !bg-pine !text-white" : ""}`}
-              onClick={() => { setTense(tn); setAnswer(""); setResult(null); setRevealed(false); }}
-            >
-              <Fr>{TENSE_LABELS[tn]}</Fr>
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-5 text-xl">
-          <Fr className="font-bold">{row.person}</Fr> <span className="text-ink/60">+ prendre le tram</span>
-        </p>
-        <div className="mt-3"><ListenButtons text={target} lang={lang} /></div>
-        {revealed && <p className="mt-3 rounded-xl bg-sand/50 px-4 py-3 text-xl font-semibold"><Fr>{target}</Fr></p>}
-
-        <div className="mt-5">
-          <AnswerBox
-            lang={lang}
-            value={answer}
-            onChange={setAnswer}
-            onSubmit={() => setResult(matchesSentence(answer, target))}
-          />
-        </div>
-        {result !== null && (
-          <p className="mt-3 rounded-xl bg-cream px-4 py-3" role="status">
-            {result ? "✅ " : "🔁 "}
-            <Help lang={lang}>{t(result ? "correct" : "notYet", lang)}</Help>
-            {!result && <span className="mt-1 block text-lg font-semibold"><Fr>{target}</Fr></span>}
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className={btnGhost} aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
-            <Help lang={lang}>{revealed ? t("hideText", lang) : t("showText", lang)}</Help>
-          </button>
-          <button type="button" className={btnPrimary} onClick={nextPerson}>
-            <Help lang={lang}>{t("changePerson", lang)}</Help> →
-          </button>
-        </div>
-      </Card>
-
-      <Card>
-        <h3 className="font-display text-lg font-bold"><Fr>Dans la rue</Fr></h3>
-        <p className="mt-2 text-xl font-semibold"><Fr>« Nous, on prend le tram. »</Fr></p>
-        <div className="mt-2"><ListenButtons text="Nous, on prend le tram." lang={lang} compact /></div>
-        <p className="mt-3 text-ink/80">
-          <Help lang={lang}>
-            {pick(
-              {
-                darija: "هنا « nous » كتبيّن المجموعة و« on » هو الفاعل ديال « prend ». و« je prends / tu prends / il prend » عندهم نفس النطق: السياق والضمير هما اللي كيبيّنو شكون كيهضر.",
-                arabizi: "Hna « nous » katbeyyen l-majmou3a w « on » huwa l-fa3il dyal « prend ». W « je prends / tu prends / il prend » 3andhom nafs n-not9: s-siya9 w d-damir huma li kaybeyynou chkoun kayhder.",
-                en: "Here “nous” shows the group and “on” is the subject of “prend”. And je/tu/il prends/prends/prend sound identical: context and the pronoun tell you who is speaking.",
-              },
-              lang,
-            )}
-          </Help>
-        </p>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-sand">
-                <th className="py-2 pr-3"><Fr>Qui</Fr></th>
-                {TENSES.map((tn) => <th key={tn} className="py-2 pr-3"><Fr>{TENSE_LABELS[tn]}</Fr></th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {PRONOUN_ROWS.map((r) => (
-                <tr key={r.person} className="border-b border-sand/60">
-                  <td className="py-2 pr-3 font-bold"><Fr>{r.person}</Fr></td>
-                  {TENSES.map((tn) => <td key={tn} className="py-2 pr-3"><Fr>{r.forms[tn].replace(" le tram", "")}</Fr></td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-ink/60"><Fr>+ le tram</Fr></p>
-        </div>
-      </Card>
-    </div>
-  );
+export function categorySeen(state: ProgressState, cat: Category): number {
+  return cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
+}
+export function categoryMastered(state: ProgressState, cat: Category): number {
+  return cat.words.filter((w) => (state.words[w.id]?.box ?? 0) >= 4).length;
 }
 
-// --- Oral French (spec §6) ---
-
-export function Oral({ lang }: { lang: HelpLang }) {
-  return (
-    <div className="space-y-4">
-      <h2 className="font-display text-2xl font-bold"><Fr>Le français qu’on entend</Fr></h2>
-      <p className="text-ink/80">
-        <Help lang={lang}>
-          {pick(
-            {
-              darija: "كيفاش مكتوبة، وكيفاش كتسمع فالشارع. الكتابة التقريبية بحال « chuis » وسيلة باش نتعرّف على الصوت.",
-              arabizi: "Kifach mektuba, w kifach katssme3 f ch-chari3. L-ktaba t-ta9ribiya bhal « chuis » wasila bach net3erref 3la s-sout.",
-              en: "How it's written vs how it sounds in the street. Spellings like “chuis” are just a way to recognise the sound.",
-            },
-            lang,
-          )}
-        </Help>
-      </p>
-      <div className="grid gap-4 md:grid-cols-2">
-        {ORAL_CARDS.map((card) => (
-          <Card key={card.clear} className="!p-4">
-            <p className="text-ink/60"><Fr>{card.clear}</Fr></p>
-            <p className="mt-1 text-xl font-bold text-pine"><Fr>{card.heard}</Fr></p>
-            <div className="mt-3"><ListenButtons text={card.heard.replace(/\s*\([^)]*\)/g, "")} lang={lang} /></div>
-            <p className="mt-3 text-ink/80"><Help lang={lang}>{pick(card.note, lang)}</Help></p>
-          </Card>
-        ))}
-      </div>
-      <Card>
-        <h3 className="font-display text-lg font-bold"><Fr>Tu ou vous ?</Fr></h3>
-        <p className="mt-2"><Fr>T’es dispo demain ?</Fr> <span className="text-ink/60">— ami</span></p>
-        <p className="mt-1"><Fr>Bonjour, vous êtes disponible demain ?</Fr> <span className="text-ink/60">— travail</span></p>
-        <p className="mt-3"><Fr>Tu peux me redire ça ? / Vous pouvez répéter un peu plus lentement ?</Fr></p>
-        <div className="mt-3"><ListenButtons text="Vous pouvez répéter un peu plus lentement ?" lang={lang} /></div>
-      </Card>
-    </div>
-  );
+function catTitle(cat: Category, lang: HelpLang): string {
+  return lang === "darija" ? cat.titleDarija : cat.titleEn;
 }
 
-// --- 28-day programme (spec §8) ---
+/* ---------------- home / path ---------------- */
 
-export function Programme({ lang, onStartDay1 }: { lang: HelpLang; onStartDay1: () => void }) {
-  return (
-    <div className="space-y-6">
-      <h2 className="font-display text-2xl font-bold"><Fr>Programme · 28 jours</Fr></h2>
-      {PROGRAMME.map((week) => (
-        <section key={week.week} aria-label={`Semaine ${week.week}`}>
-          <h3 className="font-display text-xl font-bold text-pine">
-            <Help lang={lang}>{t("week", lang)} {week.week}</Help> · <Help lang={lang}>{pick(week.theme, lang)}</Help>
-          </h3>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {week.days.map((day) => (
-              <Card key={day.day} className="!p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge tone={day.day === 1 ? "terra" : "sand"}>
-                    <Help lang={lang}>{t("day", lang)} {day.day}</Help>
-                  </Badge>
-                  <Badge tone={day.day === 1 ? "pine" : "sand"}>
-                    <Help lang={lang}>{t(day.day === 1 ? "available" : "upcoming", lang)}</Help>
-                  </Badge>
-                </div>
-                <p className="mt-3 text-ink/85"><Help lang={lang}>{pick(day.task, lang)}</Help></p>
-                <p className="mt-2 font-semibold"><Fr>« {day.opening} »</Fr></p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <ListenButtons text={day.opening} lang={lang} compact />
-                  {day.day === 1 && (
-                    <button type="button" className={btnPrimary} onClick={onStartDay1}>
-                      <Help lang={lang}>{t("start", lang)}</Help>
-                    </button>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-// --- Mes phrases + Mes progrès ---
-
-export function MesPhrases({
+export function HomeTab({
+  categories,
+  dialogues,
   lang,
-  phrases,
-  onAdd,
-  onDelete,
+  state,
+  onCategory,
+  onDaily,
+  onReview,
+  onDialogue,
 }: {
+  categories: Category[];
+  dialogues: Dialogue[];
   lang: HelpLang;
-  phrases: SavedPhrase[];
-  onAdd: (fr: string, meaning: string) => void;
-  onDelete: (id: string) => void;
+  state: ProgressState;
+  onCategory: (c: Category) => void;
+  onDaily: () => void;
+  onReview: () => void;
+  onDialogue: (d: Dialogue) => void;
 }) {
-  const [intent, setIntent] = useState("");
-  const [fr, setFr] = useState("");
-  return (
-    <div className="space-y-4">
-      <h2 className="font-display text-2xl font-bold"><Fr>Mes phrases</Fr></h2>
-      <Card>
-        <h3 className="font-semibold"><Help lang={lang}>{t("addPhrase", lang)}</Help></h3>
-        <p className="mt-1 text-sm text-ink/70">
-          <Help lang={lang}>
-            {pick(
-              {
-                darija: "من جملة حبساتك اليوم لدرس ديال غدّا. مثال: « كنقلب على خدمة » ← Je cherche du travail.",
-                arabizi: "Men jomla habsatek l-youm l ders dyal ghedda. Mital: « kan9leb 3la khedma » ← Je cherche du travail.",
-                en: "From a sentence that blocked you today to tomorrow's lesson. E.g. “I’m looking for work” → Je cherche du travail.",
-              },
-              lang,
-            )}
-          </Help>
-        </p>
-        <div className="mt-3 space-y-3">
-          <input
-            type="text"
-            value={intent}
-            onChange={(e) => setIntent(e.target.value)}
-            placeholder={t("intentPlaceholder", lang)}
-            aria-label={t("intentPlaceholder", lang)}
-            className="min-h-12 w-full rounded-2xl border-2 border-sand bg-paper px-4 text-ink focus:border-pine focus:outline-none"
-          />
-          <input
-            dir="ltr"
-            lang="fr"
-            type="text"
-            value={fr}
-            onChange={(e) => setFr(e.target.value)}
-            placeholder={t("frenchPlaceholder", lang)}
-            aria-label={t("frenchPlaceholder", lang)}
-            className="min-h-12 w-full rounded-2xl border-2 border-sand bg-paper px-4 text-ink focus:border-pine focus:outline-none"
-          />
-          <button
-            type="button"
-            className={`${btnPine} w-full`}
-            disabled={!intent.trim()}
-            onClick={() => { onAdd(fr.trim(), intent.trim()); setIntent(""); setFr(""); }}
-          >
-            <Help lang={lang}>{t("addPhrase", lang)}</Help>
-          </button>
-        </div>
-      </Card>
+  const today = dayKey(new Date());
+  const dailyDone = state.dailyDoneDay === today;
+  const reviewCount = reviewWordIds(state, 99).length;
+  const nextDialogue = dialogues.find((d) => !state.dialogues[d.id]?.done) ?? dialogues[0];
 
-      {phrases.length === 0 ? (
-        <Card><p className="text-ink/80"><Help lang={lang}>{t("noPhrases", lang)}</Help></p></Card>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {phrases.map((p) => (
-            <Card key={p.id} className="!p-4">
-              {p.fr ? (
-                <>
-                  <p className="text-xl font-bold"><Fr>{p.fr}</Fr></p>
-                  <div className="mt-2"><ListenButtons text={p.fr} lang={lang} /></div>
-                </>
-              ) : (
-                <Badge tone="terra"><Fr>À compléter</Fr></Badge>
-              )}
-              <p className="mt-2 text-ink/80">{p.meaning}</p>
-              <button type="button" className={`${btnGhost} mt-3`} onClick={() => onDelete(p.id)} aria-label={`${t("delete", lang)}: ${p.fr || p.meaning}`}>
-                <Help lang={lang}>{t("delete", lang)}</Help>
+  const isUnlocked = (i: number) => {
+    if (i <= 1) return true;
+    const prev = categories[i - 1];
+    return !!state.units[prev.id]?.learnDone || categorySeen(state, prev) >= 5;
+  };
+
+  return (
+    <div>
+      <Mascot
+        lang={lang}
+        line={
+          lang === "darija"
+            ? `Salam! Ana Renard 🦊 Ghadi nt3almou lfrançais A1: kalemat, mohadatat w jeux!`
+            : `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 mt-5">
+        <button
+          type="button"
+          disabled={dailyDone}
+          onClick={onDaily}
+          className="btn-chunky rounded-3xl p-4 text-left text-white disabled:opacity-60"
+          style={{ backgroundColor: "#FF8C42" }}
+        >
+          <div className="text-3xl">🎯</div>
+          <div className="font-black text-lg leading-tight mt-1">{t(lang, "daily")}</div>
+          <div className="font-bold text-white/85 text-sm">
+            {dailyDone ? t(lang, "dailyDone") : lang === "darija" ? "10 as2ila · +50 XP bonus" : "10 questions · +50 XP bonus"}
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={onReview}
+          className="btn-chunky rounded-3xl p-4 text-left text-white"
+          style={{ backgroundColor: "#7C5CBF" }}
+        >
+          <div className="text-3xl">↺</div>
+          <div className="font-black text-lg leading-tight mt-1">{t(lang, "review")}</div>
+          <div className="font-bold text-white/85 text-sm">
+            {reviewCount > 0
+              ? `${reviewCount} ${lang === "darija" ? "kalemat kaytsennaw" : "words waiting"}`
+              : lang === "darija" ? "Walo daba — mzyan!" : "Nothing now — nice!"}
+          </div>
+        </button>
+      </div>
+
+      {nextDialogue && (
+        <button
+          type="button"
+          onClick={() => onDialogue(nextDialogue)}
+          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-white shadow-card flex items-center gap-4"
+        >
+          <span className="text-5xl">{nextDialogue.emoji}</span>
+          <span className="flex-1">
+            <span className="block font-black text-lg">
+              💬 {lang === "darija" ? "Mohadata dyal lyoum" : "Conversation of the day"}: {nextDialogue.titleFr}
+            </span>
+            <span className="block font-semibold text-ink/60">
+              {lang === "darija" ? nextDialogue.introDarija : nextDialogue.introEn}
+            </span>
+          </span>
+          <span className="text-2xl">▶️</span>
+        </button>
+      )}
+
+      <h2 className="font-black text-2xl mt-8 mb-1">🗺️ {lang === "darija" ? "Tri9 dyal ta3allom" : "Learning path"}</h2>
+      <p className="font-semibold text-ink/60 mb-4">{t(lang, "freeBrowse")}</p>
+
+      <div className="relative py-2">
+        {categories.map((cat, i) => {
+          const unlocked = isUnlocked(i);
+          const stars = state.units[cat.id]?.stars ?? 0;
+          const seen = categorySeen(state, cat);
+          const offset = [0, 56, 84, 56, 0, -56, -84, -56][i % 8];
+          return (
+            <div key={cat.id} className="flex justify-center my-3">
+              <div style={{ transform: `translateX(${offset}px)` }} className="flex flex-col items-center w-44">
+                <button
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => onCategory(cat)}
+                  className="btn-chunky relative w-24 h-24 rounded-full text-5xl flex items-center justify-center border-b-8 disabled:grayscale disabled:opacity-50"
+                  style={{ backgroundColor: unlocked ? cat.color : "#CBD5E1", borderBottomColor: cat.dark }}
+                  aria-label={cat.titleFr}
+                >
+                  {unlocked ? cat.emoji : "🔒"}
+                  {stars > 0 && (
+                    <span className="absolute -bottom-2 bg-white rounded-full px-1.5 shadow-card">
+                      <Stars n={stars} size="text-xs" />
+                    </span>
+                  )}
+                </button>
+                <div className="font-black text-center leading-tight mt-2">{cat.titleFr}</div>
+                <div className="text-sm font-bold text-ink/55 text-center">
+                  {catTitle(cat, lang)} · {seen}/{cat.words.length} {t(lang, "seen")}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="text-center text-6xl py-4 anim-float">🏆</div>
+      <p className="text-center font-black text-ink/60 pb-4">
+        {lang === "darija" ? "Lhadaf: vocabulaire kamel + mohadatat t9der tdwi biha!" : "Goal: full vocabulary + conversations you can actually speak!"}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------- categories + search ---------------- */
+
+export function CategoriesTab({
+  categories,
+  lang,
+  state,
+  onCategory,
+}: {
+  categories: Category[];
+  lang: HelpLang;
+  state: ProgressState;
+  onCategory: (c: Category) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const q = normalizeFr(query);
+  const results: Word[] = useMemo(() => {
+    if (q.length < 2) return [];
+    return categories
+      .flatMap((c) => c.words)
+      .filter(
+        (w) =>
+          normalizeFr(w.fr).includes(q) ||
+          normalizeFr(w.darija).includes(q) ||
+          normalizeFr(w.english).includes(q),
+      )
+      .slice(0, 40);
+  }, [q, categories]);
+
+  return (
+    <div>
+      <h2 className="text-3xl font-black">🗂️ {t(lang, "categories")}</h2>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={`🔎 ${t(lang, "searchWords")}`}
+        className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-white px-5 py-3.5 text-lg font-bold outline-none focus:border-sky2"
+      />
+
+      {q.length >= 2 ? (
+        <div className="grid gap-2 mt-4 pb-4">
+          {results.length === 0 && (
+            <p className="font-bold text-ink/60 text-center py-6">
+              {lang === "darija" ? "Ma l9ina walo 🦊 Jarreb kelma okhra." : "Nothing found 🦊 Try another word."}
+            </p>
+          )}
+          {results.map((w) => {
+            const cat = categories.find((c) => c.id === w.categoryId)!;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => onCategory(cat)}
+                className="text-left bg-white rounded-2xl shadow-card px-4 py-3 flex items-center gap-3"
+              >
+                <span className="text-2xl">{cat.emoji}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-black">{w.fr}</span>
+                  <span className="block font-semibold text-ink/60 truncate">
+                    {meaningOf(w, lang)} · {w.exampleFr}
+                  </span>
+                </span>
               </button>
-            </Card>
-          ))}
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pb-4">
+          {categories.map((cat) => {
+            const seen = categorySeen(state, cat);
+            const stars = state.units[cat.id]?.stars ?? 0;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onCategory(cat)}
+                className="btn-chunky rounded-3xl p-4 text-left text-white min-h-[148px] flex flex-col"
+                style={{ backgroundColor: cat.color }}
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-4xl">{cat.emoji}</span>
+                  {stars > 0 && <Stars n={stars} size="text-sm" />}
+                </div>
+                <div className="font-black leading-tight mt-2">{cat.titleFr}</div>
+                <div className="font-bold text-white/85 text-sm">{catTitle(cat, lang)}</div>
+                <div className="mt-auto pt-2">
+                  <div className="h-2.5 rounded-full bg-black/20 overflow-hidden">
+                    <div className="h-full bg-white rounded-full" style={{ width: `${(seen / cat.words.length) * 100}%` }} />
+                  </div>
+                  <div className="text-xs font-extrabold mt-1">
+                    {seen}/{cat.words.length} {t(lang, "words")}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-export function ProgressView({ lang, progress, phrasesCount }: { lang: HelpLang; progress: ProgressData; phrasesCount: number }) {
-  const stats: Array<{ label: string; value: number }> = [
-    { label: t("sessionsDone", lang), value: progress.sessionsDone },
-    { label: t("attempts", lang), value: progress.attempts },
-    { label: t("meaningReached", lang), value: progress.meaningReached },
-    { label: t("targetUsed", lang), value: progress.targetUsed },
-    { label: t("hintsUsed", lang), value: progress.hintsUsed },
-    { label: t("phrasesSaved", lang), value: phrasesCount },
-  ];
+/* ---------------- category detail ---------------- */
+
+export function CategoryDetail({
+  category,
+  dialogue,
+  lang,
+  state,
+  onLearn,
+  onQuiz,
+  onMatch,
+  onDialogue,
+  onBack,
+}: {
+  category: Category;
+  dialogue?: Dialogue;
+  lang: HelpLang;
+  state: ProgressState;
+  onLearn: () => void;
+  onQuiz: () => void;
+  onMatch: () => void;
+  onDialogue: (d: Dialogue) => void;
+  onBack: () => void;
+}) {
+  const [openWord, setOpenWord] = useState<string | null>(null);
+  const seen = categorySeen(state, category);
+  const mastered = categoryMastered(state, category);
+  const stars = state.units[category.id]?.stars ?? 0;
+  const best = state.matchBest[category.id];
+
   return (
-    <div className="space-y-4">
-      <h2 className="font-display text-2xl font-bold"><Fr>Mes progrès</Fr></h2>
-      <p className="text-ink/80">
-        <Help lang={lang}>
-          {pick(
-            {
-              darija: "شنو فهمت بالسماع، شنو قدرت تقول بوحدك، وشنو قدرت تستعمل فموقف جديد. بلا نسبة عامة.",
-              arabizi: "Chnou fhemt b s-sma3, chnou 9derti tgoul b wahdek, w chnou 9derti testa3mel f maw9if jdid. Bla nisba 3amma.",
-              en: "What you understood by ear, what you could say alone, what you used in a new situation. No single percentage.",
-            },
-            lang,
-          )}
-        </Help>
-      </p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {stats.map((s) => (
-          <Card key={s.label} className="!p-4 text-center">
-            <p className="font-display text-4xl font-bold text-pine">{s.value}</p>
-            <p className="mt-1 text-sm text-ink/75"><Help lang={lang}>{s.label}</Help></p>
-          </Card>
-        ))}
+    <div className="pb-6">
+      <button onClick={onBack} className="font-black text-ink/60 text-lg">← {t(lang, "categories")}</button>
+      <div className="rounded-4xl p-5 mt-3 text-white shadow-card" style={{ backgroundColor: category.color }}>
+        <div className="flex items-center gap-4">
+          <span className="text-6xl anim-wiggle">{category.emoji}</span>
+          <div className="flex-1">
+            <h2 className="font-black text-2xl leading-tight">{category.titleFr}</h2>
+            <div className="font-bold text-white/85">{catTitle(category, lang)}</div>
+            <Stars n={stars} />
+          </div>
+        </div>
+        <div className="mt-4">
+          <div className="h-3.5 rounded-full bg-black/20 overflow-hidden">
+            <div className="h-full bg-white rounded-full transition-all" style={{ width: `${(seen / category.words.length) * 100}%` }} />
+          </div>
+          <div className="font-extrabold text-sm mt-1.5">
+            {seen}/{category.words.length} {t(lang, "seen")} · {mastered} {t(lang, "mastered")} 🎯
+            {best !== undefined && <> · ⚡ {t(lang, "bestTime")} {best}s</>}
+          </div>
+        </div>
       </div>
-      {progress.lastSessionAt && (
-        <p className="text-ink/70">
-          <Help lang={lang}>
-            {pick({ darija: "آخر حصة:", arabizi: "Akher hissa:", en: "Last session:" }, lang)}{" "}
-            {new Date(progress.lastSessionAt).toLocaleDateString()}
-          </Help>
-        </p>
+
+      <div className="grid grid-cols-3 gap-2.5 mt-4">
+        <ChunkyButton color={category.color} onClick={onLearn} className="px-2 py-4">
+          🃏<br />{t(lang, "learn")}
+        </ChunkyButton>
+        <ChunkyButton color="#FF8C42" onClick={onQuiz} className="px-2 py-4">
+          ❓<br />{t(lang, "quiz")}
+        </ChunkyButton>
+        <ChunkyButton color="#F15BB5" onClick={onMatch} className="px-2 py-4">
+          ⚡<br />{t(lang, "match")}
+        </ChunkyButton>
+      </div>
+
+      {dialogue && (
+        <button
+          type="button"
+          onClick={() => onDialogue(dialogue)}
+          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-white shadow-card flex items-center gap-4"
+        >
+          <span className="text-5xl">{dialogue.emoji}</span>
+          <span className="flex-1">
+            <span className="block font-black text-lg">💬 {dialogue.titleFr}</span>
+            <span className="block font-semibold text-ink/60">
+              {lang === "darija" ? dialogue.introDarija : dialogue.introEn}
+            </span>
+          </span>
+          <span className="text-2xl">▶️</span>
+        </button>
       )}
+
+      <h3 className="font-black text-xl mt-6 mb-3">
+        📖 {category.words.length} {t(lang, "words")}
+      </h3>
+      <div className="grid gap-2">
+        {category.words.map((w) => {
+          const wp = state.words[w.id];
+          const open = openWord === w.id;
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => setOpenWord(open ? null : w.id)}
+              className="text-left bg-white rounded-2xl shadow-card px-4 py-3"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex-1 min-w-0">
+                  <span className="font-black text-lg">{w.fr}</span>
+                  <span className="font-semibold text-ink/60"> — {meaningOf(w, lang)}</span>
+                </span>
+                {wp && wp.box >= 4 ? (
+                  <span title="mastered">🎯</span>
+                ) : wp && wp.seen > 0 ? (
+                  <span className="text-sm font-black text-ink/40">{"●".repeat(wp.box)}{"○".repeat(5 - wp.box)}</span>
+                ) : null}
+              </span>
+              {open && (
+                <span className="block mt-2 bg-bubble rounded-xl px-3 py-2 anim-slide-up">
+                  <span className="block font-extrabold">🇫🇷 {w.exampleFr}</span>
+                  <span className="block font-semibold text-ink/70">{w.exampleEn}</span>
+                  <span className="block font-semibold text-ink/50 text-sm mt-1">
+                    {lang === "darija" ? w.english : w.darija}
+                  </span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- progress ---------------- */
+
+export function ProgressTab({
+  categories,
+  lang,
+  state,
+  totalWords,
+  onReset,
+}: {
+  categories: Category[];
+  lang: HelpLang;
+  state: ProgressState;
+  totalWords: number;
+  onReset: () => void;
+}) {
+  const today = dayKey(new Date());
+  const level = levelFromXp(state.xp);
+  const unlocked = new Set(unlockedAchievements(state).map((a) => a.id));
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  return (
+    <div className="pb-6">
+      <h2 className="text-3xl font-black">📊 {t(lang, "progress")}</h2>
+
+      <div className="bg-white rounded-4xl shadow-card p-5 mt-4 flex items-center gap-5">
+        <div className="relative w-24 h-24 shrink-0">
+          <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="#F1E4C8" strokeWidth="11" />
+            <circle
+              cx="50" cy="50" r="42" fill="none" stroke="#FFC93C" strokeWidth="11" strokeLinecap="round"
+              strokeDasharray={`${levelProgress(state.xp) * 264} 264`}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-3xl font-black">{level}</span>
+            <span className="text-xs font-extrabold text-ink/50">{t(lang, "level")}</span>
+          </div>
+        </div>
+        <div className="flex-1">
+          <div className="font-black text-2xl">⭐ {state.xp} XP</div>
+          <div className="font-semibold text-ink/60">
+            {lang === "darija" ? "Ba9i" : ""} {xpForLevel(level + 1) - state.xp} XP{" "}
+            {lang === "darija" ? `l niveau ${level + 1}` : `to level ${level + 1}`}
+          </div>
+          <div className="font-black text-lg mt-2">🔥 {currentStreak(state, today)} {t(lang, "streak")}</div>
+        </div>
+        <div className="text-6xl anim-float hidden sm:block">🦊</div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 mt-3">
+        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+          <div className="text-3xl font-black">{wordsSeenCount(state)}<span className="text-ink/40 text-lg">/{totalWords}</span></div>
+          <div className="font-bold text-ink/60 text-sm">👀 {t(lang, "seen")}</div>
+        </div>
+        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+          <div className="text-3xl font-black">{wordsMasteredCount(state)}</div>
+          <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "mastered")}</div>
+        </div>
+        <div className="bg-white rounded-3xl shadow-card p-4 text-center">
+          <div className="text-3xl font-black">{accuracy(state)}%</div>
+          <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "accuracy")}</div>
+        </div>
+      </div>
+
+      <h3 className="font-black text-xl mt-6 mb-3">🏅 {t(lang, "achievements")} ({unlocked.size}/{achievements.length})</h3>
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+        {achievements.map((a) => {
+          const has = unlocked.has(a.id);
+          return (
+            <div
+              key={a.id}
+              className={`rounded-3xl p-3 text-center shadow-card ${has ? "bg-sun/25 border-2 border-sun" : "bg-white opacity-45 grayscale"}`}
+            >
+              <div className="text-4xl">{has ? a.emoji : "🔒"}</div>
+              <div className="font-extrabold text-xs mt-1 leading-tight">{lang === "darija" ? a.darija : a.english}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3 className="font-black text-xl mt-6 mb-3">🗂️ {t(lang, "categories")}</h3>
+      <div className="grid gap-2">
+        {categories.map((cat) => {
+          const seen = categorySeen(state, cat);
+          const mastered = categoryMastered(state, cat);
+          return (
+            <div key={cat.id} className="bg-white rounded-2xl shadow-card px-4 py-3">
+              <div className="flex items-center gap-2 font-extrabold">
+                <span>{cat.emoji}</span>
+                <span className="flex-1">{cat.titleFr}</span>
+                <Stars n={state.units[cat.id]?.stars ?? 0} size="text-sm" />
+                <span className="text-ink/50 text-sm">{seen}/{cat.words.length} · 🎯{mastered}</span>
+              </div>
+              <div className="mt-2"><ProgressBar value={seen / cat.words.length} color={cat.color} height={10} /></div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-8 text-center">
+        {confirmReset ? (
+          <div className="flex gap-3 justify-center">
+            <GhostButton onClick={() => setConfirmReset(false)}>{lang === "darija" ? "La, khallih" : "No, keep it"}</GhostButton>
+            <ChunkyButton color="#FF6B6B" onClick={onReset}>
+              {lang === "darija" ? "Iyeh, msa7 kolchi" : "Yes, erase everything"}
+            </ChunkyButton>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmReset(true)} className="font-bold text-ink/40 underline">
+            {t(lang, "reset")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

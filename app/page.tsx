@@ -1,231 +1,482 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import PhraseBank from "../components/PhraseBank";
-import Scene, { type SceneResult } from "../components/Scene";
-import { MesPhrases, Oral, Programme, ProgressView, Pronouns } from "../components/Sections";
-import { Badge, btnChip, btnGhost, btnPrimary, Card, Fr, Help } from "../components/ui";
-import { t } from "../lib/i18n";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { allWords, categories, categoryById, totalWords, wordById } from "../data/content";
+import { dialogues } from "../data/dialogues";
+import { grammarLessons, verbTables } from "../data/grammar";
+import type { Category, Dialogue, GrammarLesson, HelpLang, Word } from "../lib/types";
 import {
+  currentStreak,
+  dayKey,
   emptyProgress,
-  loadLang,
-  loadPhrases,
   loadProgress,
-  saveLang,
-  savePhrases,
+  reviewWordIds,
   saveProgress,
-  type Progress,
-  type SavedPhrase,
+  unlockedAchievements,
+  withDialogue,
+  withGrammar,
+  withMatchBest,
+  withStreakTouch,
+  withUnitLearn,
+  withUnitQuiz,
+  withWordResult,
+  withWordSeen,
+  withXp,
+  type ProgressState,
 } from "../lib/storage";
-import { pick, type HelpLang } from "../lib/types";
+import { generateQuiz, sample, shuffle } from "../lib/evaluate";
+import { t } from "../lib/i18n";
+import { CategoriesTab, CategoryDetail, HomeTab, ProgressTab } from "../components/Sections";
+import { Flashcards, MatchGame, QuizSession } from "../components/PhraseBank";
+import { DialogueList, DialoguePlayer } from "../components/Scene";
+import { GrammarList, GrammarPlayer } from "../components/Grammar";
 
-type View = "today" | "scene" | "phrases" | "pronouns" | "oral" | "programme" | "mine" | "progress";
+type View =
+  | { name: "home" }
+  | { name: "categories" }
+  | { name: "dialogues" }
+  | { name: "grammar" }
+  | { name: "progress" }
+  | { name: "category"; id: string }
+  | { name: "learn"; id: string; key: number }
+  | { name: "quiz"; id: string; key: number }
+  | { name: "match"; id: string; key: number }
+  | { name: "daily"; key: number }
+  | { name: "review"; key: number }
+  | { name: "dialogue"; id: string; key: number; back: View }
+  | { name: "lesson"; id: string; key: number };
 
-const NAV: Array<{ id: View; fr: string }> = [
-  { id: "today", fr: "Aujourd’hui" },
-  { id: "scene", fr: "Parler" },
-  { id: "phrases", fr: "Phrases" },
-  { id: "pronouns", fr: "Pronoms" },
-  { id: "oral", fr: "À l’oral" },
-  { id: "programme", fr: "28 jours" },
-  { id: "mine", fr: "Mes phrases" },
-  { id: "progress", fr: "Progrès" },
+const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
+  { name: "home", emoji: "🏠", labelKey: "home" },
+  { name: "categories", emoji: "🗂️", labelKey: "categories" },
+  { name: "dialogues", emoji: "💬", labelKey: "dialogues" },
+  { name: "grammar", emoji: "📐", labelKey: "grammar" },
+  { name: "progress", emoji: "📊", labelKey: "progress" },
 ];
 
-const LANGS: Array<{ id: HelpLang; label: string }> = [
-  { id: "arabizi", label: "Darija b l7orof" },
-  { id: "darija", label: "دارجة" },
-  { id: "en", label: "English" },
-];
-
-export default function Home() {
-  const [view, setView] = useState<View>("today");
-  const [lang, setLang] = useState<HelpLang>("arabizi");
-  const [phrases, setPhrases] = useState<SavedPhrase[]>([]);
-  const [progress, setProgress] = useState<Progress>(emptyProgress);
-  const [hydrated, setHydrated] = useState(false);
+export default function Page() {
+  const [state, setState] = useState<ProgressState>(emptyProgress);
+  const [ready, setReady] = useState(false);
+  const [view, setView] = useState<View>({ name: "home" });
+  const [toast, setToast] = useState<string | null>(null);
+  const prevAchievements = useRef<number | null>(null);
 
   useEffect(() => {
-    setLang(loadLang());
-    setPhrases(loadPhrases());
-    setProgress(loadProgress());
-    setHydrated(true);
-    // Warm up the voice list so a fr-FR voice is ready on first tap.
-    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    setState(loadProgress());
+    setReady(true);
   }, []);
 
-  function changeLang(l: HelpLang) {
-    setLang(l);
-    saveLang(l);
-  }
+  useEffect(() => {
+    if (ready) saveProgress(state);
+  }, [state, ready]);
 
-  function addPhrase(fr: string, meaning: string, source: SavedPhrase["source"] = "mine") {
-    setPhrases((prev) => {
-      if (fr && prev.some((p) => p.fr === fr)) return prev;
-      const next = [{ id: `${Date.now()}`, fr, meaning, source, createdAt: Date.now() }, ...prev];
-      savePhrases(next);
-      return next;
-    });
-  }
+  useEffect(() => {
+    if (!ready) return;
+    const unlocked = unlockedAchievements(state);
+    if (prevAchievements.current !== null && unlocked.length > prevAchievements.current) {
+      const newest = unlocked[unlocked.length - 1];
+      setToast(`${newest.emoji} ${state.helpLang === "darija" ? newest.darija : newest.english}`);
+      const id = setTimeout(() => setToast(null), 4000);
+      prevAchievements.current = unlocked.length;
+      return () => clearTimeout(id);
+    }
+    prevAchievements.current = unlocked.length;
+  }, [state, ready]);
 
-  function deletePhrase(id: string) {
-    setPhrases((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      savePhrases(next);
-      return next;
-    });
-  }
+  const lang: HelpLang = state.helpLang;
+  const today = dayKey(new Date());
 
-  function sceneComplete(r: SceneResult) {
-    setProgress((prev) => {
-      const next: Progress = {
-        sessionsDone: prev.sessionsDone + 1,
-        attempts: prev.attempts + 1,
-        hintsUsed: prev.hintsUsed + r.hintsUsed,
-        meaningReached: prev.meaningReached + (r.meaningReached ? 1 : 0),
-        targetUsed: prev.targetUsed + (r.targetUsed ? 1 : 0),
-        lastSessionAt: Date.now(),
-      };
-      saveProgress(next);
-      return next;
-    });
-  }
+  const update = (fn: (s: ProgressState) => ProgressState) => setState((s) => fn(s));
+  const recordWord = (word: Word, correct: boolean) => update((s) => withWordResult(s, word.id, correct));
+  const seenWord = (word: Word, known: boolean) =>
+    update((s) => withWordResult(withWordSeen(s, word.id), word.id, known));
 
-  const started = hydrated && progress.sessionsDone > 0;
+  const finishWith = (fn: (s: ProgressState) => ProgressState, xp: number, next: View) => {
+    update((s) => withStreakTouch(withXp(fn(s), xp), today));
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  const openCategory = (c: Category) => {
+    setView({ name: "category", id: c.id });
+    window.scrollTo({ top: 0 });
+  };
+  const openDialogue = (d: Dialogue, back: View) => {
+    setView({ name: "dialogue", id: d.id, key: Date.now(), back });
+    window.scrollTo({ top: 0 });
+  };
+  const openLesson = (l: GrammarLesson) => {
+    setView({ name: "lesson", id: l.id, key: Date.now() });
+    window.scrollTo({ top: 0 });
+  };
+  const goTab = (name: View["name"]) => {
+    setView({ name } as View);
+    window.scrollTo({ top: 0 });
+  };
+
+  const activeTab = ["home", "categories", "dialogues", "grammar", "progress"].includes(view.name)
+    ? view.name
+    : view.name === "category" || view.name === "learn" || view.name === "quiz" || view.name === "match"
+      ? "categories"
+      : view.name === "dialogue"
+        ? "dialogues"
+        : view.name === "lesson"
+          ? "grammar"
+          : "home";
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 border-b border-sand bg-cream/95 px-4 py-3 backdrop-blur">
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setView("today")} className="text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-pine rounded-lg">
-            <span className="font-display text-xl font-bold text-pine">نهضر بالفرنسية</span>
-            <span className="block text-xs font-semibold uppercase tracking-wide text-terra"><Fr>Frenchy · 28 jours</Fr></span>
+    <div className="min-h-screen">
+      {/* header */}
+      <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b-2 border-ink/5">
+        <div className="mx-auto max-w-3xl px-4 py-3 flex items-center gap-3">
+          <button type="button" onClick={() => goTab("home")} className="flex items-center gap-2">
+            <span className="text-3xl anim-wiggle">🦊</span>
+            <span className="font-black text-2xl tracking-tight">
+              Frenchy<span className="text-leaf">.</span>
+            </span>
+            <span className="hidden sm:inline bg-sun rounded-full px-2 py-0.5 text-xs font-black">A1</span>
           </button>
-          <div className="flex gap-1" role="group" aria-label={t("helpLang", lang)}>
-            {LANGS.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                aria-pressed={lang === l.id}
-                onClick={() => changeLang(l.id)}
-                className={`min-h-10 rounded-full px-3 py-1 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-pine ${
-                  lang === l.id ? "bg-pine text-white" : "border border-sand bg-paper text-ink"
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
+          <div className="ml-auto flex items-center gap-2">
+            <span className="bg-white rounded-full px-3 py-1.5 font-black shadow-card">🔥 {currentStreak(state, today)}</span>
+            <span className="bg-white rounded-full px-3 py-1.5 font-black shadow-card">⭐ {state.xp}</span>
+            <div className="flex bg-white rounded-full p-1 shadow-card font-black text-sm">
+              {(["darija", "english"] as HelpLang[]).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => update((s) => ({ ...s, helpLang: l }))}
+                  className={`rounded-full px-2.5 py-1 ${lang === l ? "bg-leaf text-white" : "text-ink/50"}`}
+                >
+                  {l === "darija" ? "Darija" : "EN"}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        <nav className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Sections">
-          {NAV.map((n) => (
+        <nav className="hidden md:flex mx-auto max-w-3xl px-4 pb-3 gap-2">
+          {NAV.map((item) => (
             <button
-              key={n.id}
+              key={item.name}
               type="button"
-              aria-current={view === n.id ? "page" : undefined}
-              onClick={() => setView(n.id)}
-              className={`${btnChip} shrink-0 ${view === n.id ? "!border-terra !bg-terra !text-white" : ""}`}
+              onClick={() => goTab(item.name)}
+              className={`rounded-full px-4 py-2 font-extrabold ${
+                activeTab === item.name ? "bg-ink text-white" : "bg-white text-ink/70 shadow-card"
+              }`}
             >
-              <Fr>{n.fr}</Fr>
+              {item.emoji} {t(lang, item.labelKey)}
             </button>
           ))}
         </nav>
       </header>
 
-      <main className="pt-6">
-        {view === "today" && (
-          <div className="space-y-4">
-            <Card className="!bg-pine !text-white">
-              <Badge tone="terra"><Fr>Jour 1 / 28</Fr></Badge>
-              <h1 className="mt-3 font-display text-3xl font-bold leading-tight">
-                <Fr>Tu comprends. Maintenant, réponds.</Fr>
-              </h1>
-              <p className="mt-3 text-lg text-white/90"><Help lang={lang}>{t("promise", lang)}</Help></p>
-              <p className="mt-2 text-white/80"><Help lang={lang}>{t("goal", lang)}</Help></p>
-              <p className="mt-4 rounded-2xl bg-white/10 px-4 py-3 font-semibold">
-                <Help lang={lang}>{t("todayGoal", lang)}</Help>
-              </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <button type="button" className={`${btnPrimary} min-h-16 text-lg`} onClick={() => setView("scene")}>
-                  🎙 <Help lang={lang}>{t(started ? "resume" : "start", lang)}</Help>
-                </button>
-                <button type="button" className={`${btnGhost} min-h-16 text-lg`} onClick={() => setView("scene")}>
-                  ⏱ <Fr>J’ai deux minutes</Fr>
-                </button>
-              </div>
-            </Card>
+      {toast && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-white font-black rounded-full px-5 py-3 shadow-card anim-pop">
+          🏅 {toast}
+        </div>
+      )}
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                { view: "phrases" as View, fr: "Les phrases", note: { darija: "24 فكرة × 3 أزمنة", arabizi: "24 fikra × 3 azmina", en: "24 ideas × 3 tenses" } },
-                { view: "pronouns" as View, fr: "Les pronoms", note: { darija: "شكون دارها؟ ولمن؟", arabizi: "Chkoun darha? W lmen?", en: "Who did it? To whom?" } },
-                { view: "oral" as View, fr: "À l’oral", note: { darija: "الفرنسية اللي كتسمع فالشارع", arabizi: "L-français li katssme3 f ch-chari3", en: "The French you hear in the street" } },
-              ].map((c) => (
-                <button
-                  key={c.view}
-                  type="button"
-                  onClick={() => setView(c.view)}
-                  className="rounded-3xl border border-sand bg-paper p-5 text-left shadow-card transition hover:border-terra focus:outline-none focus-visible:ring-2 focus-visible:ring-pine"
-                >
-                  <span className="font-display text-xl font-bold text-pine"><Fr>{c.fr}</Fr></span>
-                  <span className="mt-1 block text-ink/75"><Help lang={lang}>{pick(c.note, lang)}</Help></span>
-                </button>
-              ))}
-            </div>
-
-            <Card>
-              <h2 className="font-display text-xl font-bold"><Fr>La séance du jour · 20 min</Fr></h2>
-              <ol className="mt-3 space-y-2 text-ink/85">
-                {[
-                  { min: "3 min", note: { darija: "نجاوب من الذاكرة على أسئلة قبل", arabizi: "Njawb men d-dakira 3la as2ilat 9bel", en: "Answer yesterday's questions from memory" } },
-                  { min: "4 min", note: { darija: "نسمع جوج تعابير فموقف، عادية ومقطّعة", arabizi: "Nsme3 jouj ta3abir f maw9if, 3adiya w m9ette3a", en: "Hear two expressions in a situation, normal and chunked" } },
-                  { min: "4 min", note: { darija: "نفس المعنى، زمن أو ضمير جديد", arabizi: "Nafs l-ma3na, zaman aw damir jdid", en: "Same meaning, new tense or pronoun" } },
-                  { min: "7 min", note: { darija: "محادثة كتتفرّع على حساب جوابك", arabizi: "Mohadata kattferre3 3la hsab jawabek", en: "A conversation that branches on your answer" } },
-                  { min: "2 min", note: { darija: "جملة وحدة فـ« Mes phrases » + مهمة صغيرة برا", arabizi: "Jomla wehda f « Mes phrases » + mohimma sghira berra", en: "One phrase into “Mes phrases” + a small real-life task" } },
-                ].map((row) => (
-                  <li key={row.min} className="flex gap-3">
-                    <Badge>{row.min}</Badge>
-                    <Help lang={lang}>{pick(row.note, lang)}</Help>
-                  </li>
-                ))}
-              </ol>
-              <button type="button" className={`${btnGhost} mt-4`} onClick={() => setView("programme")}>
-                <Fr>Voir les 28 jours</Fr> →
-              </button>
-            </Card>
-          </div>
-        )}
-
-        {view === "scene" && (
-          <Scene
+      <main className="mx-auto max-w-3xl px-4 pt-5 pb-28 md:pb-12">
+        {!ready ? (
+          <div className="text-center py-20 text-7xl anim-bounce-soft">🦊</div>
+        ) : (
+          <MainView
+            view={view}
             lang={lang}
-            onComplete={sceneComplete}
-            onSavePhrase={(fr, meaning) => addPhrase(fr, meaning, "scene")}
-            onExit={() => setView("today")}
+            state={state}
+            today={today}
+            recordWord={recordWord}
+            seenWord={seenWord}
+            finishWith={finishWith}
+            openCategory={openCategory}
+            openDialogue={openDialogue}
+            openLesson={openLesson}
+            setView={setView}
+            update={update}
           />
         )}
-        {view === "phrases" && <PhraseBank lang={lang} />}
-        {view === "pronouns" && <Pronouns lang={lang} />}
-        {view === "oral" && <Oral lang={lang} />}
-        {view === "programme" && <Programme lang={lang} onStartDay1={() => setView("scene")} />}
-        {view === "mine" && (
-          <MesPhrases lang={lang} phrases={phrases} onAdd={(fr, meaning) => addPhrase(fr, meaning)} onDelete={deletePhrase} />
-        )}
-        {view === "progress" && <ProgressView lang={lang} progress={progress} phrasesCount={phrases.length} />}
       </main>
 
-      <footer className="mt-12 text-center text-sm text-ink/60">
-        <Help lang={lang}>
-          {pick(
-            {
-              darija: "الصوت الحالي صوت المتصفح، مؤقت حتى يجيو تسجيلات حقيقية. التقدم كيتخزن غير فهاد الجهاز.",
-              arabizi: "S-sout l-hali sout l-motassaffih, mou2a99at hatta yjiw tsjilat ha9i9iya. T-ta9addom kaytkhzen ghir f had l-jihaz.",
-              en: "Audio is your browser's voice for now, until real recordings arrive. Progress is stored only on this device.",
-            },
-            lang,
-          )}
-        </Help>
-      </footer>
+      {/* bottom nav (mobile) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t-2 border-ink/5 pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-5">
+          {NAV.map((item) => (
+            <button
+              key={item.name}
+              type="button"
+              onClick={() => goTab(item.name)}
+              className={`py-2.5 flex flex-col items-center gap-0.5 font-extrabold text-[11px] ${
+                activeTab === item.name ? "text-leafdark" : "text-ink/45"
+              }`}
+            >
+              <span className={`text-2xl leading-none ${activeTab === item.name ? "anim-wiggle" : ""}`}>{item.emoji}</span>
+              {t(lang, item.labelKey)}
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }
+
+function MainView({
+  view,
+  lang,
+  state,
+  today,
+  recordWord,
+  seenWord,
+  finishWith,
+  openCategory,
+  openDialogue,
+  openLesson,
+  setView,
+  update,
+}: {
+  view: View;
+  lang: HelpLang;
+  state: ProgressState;
+  today: string;
+  recordWord: (w: Word, correct: boolean) => void;
+  seenWord: (w: Word, known: boolean) => void;
+  finishWith: (fn: (s: ProgressState) => ProgressState, xp: number, next: View) => void;
+  openCategory: (c: Category) => void;
+  openDialogue: (d: Dialogue, back: View) => void;
+  openLesson: (l: GrammarLesson) => void;
+  setView: (v: View) => void;
+  update: (fn: (s: ProgressState) => ProgressState) => void;
+}) {
+  const sessionWords = useMemo(() => {
+    if (view.name === "learn") {
+      const cat = categoryById.get(view.id)!;
+      const unseen = cat.words.filter((w) => !(state.words[w.id]?.seen > 0));
+      const weak = cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0 && (state.words[w.id]?.box ?? 1) <= 2);
+      const rest = cat.words.filter((w) => !unseen.includes(w) && !weak.includes(w));
+      return [...shuffle(unseen), ...shuffle(weak), ...shuffle(rest)].slice(0, 10);
+    }
+    return [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.name === "learn" ? view.key : 0]);
+
+  const quizQuestions = useMemo(() => {
+    if (view.name === "quiz") {
+      const cat = categoryById.get(view.id)!;
+      return generateQuiz(cat.words, cat.words, 10, lang);
+    }
+    if (view.name === "daily") {
+      const seen = allWords.filter((w) => (state.words[w.id]?.seen ?? 0) > 0);
+      const focus = seen.length >= 10 ? seen : categories.slice(0, 4).flatMap((c) => c.words);
+      return generateQuiz(focus, allWords, 10, lang);
+    }
+    if (view.name === "review") {
+      const ids = reviewWordIds(state, 12);
+      const focus = ids.map((id) => wordById.get(id)).filter((w): w is Word => !!w);
+      return generateQuiz(focus, allWords, Math.min(10, focus.length), lang);
+    }
+    return [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.name === "quiz" || view.name === "daily" || view.name === "review" ? view.key : 0, lang]);
+
+  switch (view.name) {
+    case "home":
+      return (
+        <HomeTab
+          categories={categories}
+          dialogues={dialogues}
+          lang={lang}
+          state={state}
+          onCategory={openCategory}
+          onDaily={() => setView({ name: "daily", key: Date.now() })}
+          onReview={() => setView({ name: "review", key: Date.now() })}
+          onDialogue={(d) => openDialogue(d, { name: "home" })}
+        />
+      );
+    case "categories":
+      return <CategoriesTab categories={categories} lang={lang} state={state} onCategory={openCategory} />;
+    case "dialogues":
+      return (
+        <DialogueList
+          dialogues={dialogues}
+          lang={lang}
+          progress={state.dialogues}
+          onOpen={(d) => openDialogue(d, { name: "dialogues" })}
+        />
+      );
+    case "grammar":
+      return (
+        <GrammarList
+          lessons={grammarLessons}
+          verbTables={verbTables}
+          lang={lang}
+          progress={state.grammar}
+          onOpen={openLesson}
+        />
+      );
+    case "progress":
+      return (
+        <ProgressTab
+          categories={categories}
+          lang={lang}
+          state={state}
+          totalWords={totalWords}
+          onReset={() => {
+            update((s) => ({ ...emptyProgress, helpLang: s.helpLang }));
+            setView({ name: "home" });
+          }}
+        />
+      );
+    case "category": {
+      const cat = categoryById.get(view.id)!;
+      const dialogue = dialogues.find((d) => d.categoryId === cat.id);
+      return (
+        <CategoryDetail
+          category={cat}
+          dialogue={dialogue}
+          lang={lang}
+          state={state}
+          onLearn={() => setView({ name: "learn", id: cat.id, key: Date.now() })}
+          onQuiz={() => setView({ name: "quiz", id: cat.id, key: Date.now() })}
+          onMatch={() => setView({ name: "match", id: cat.id, key: Date.now() })}
+          onDialogue={(d) => openDialogue(d, { name: "category", id: cat.id })}
+          onBack={() => setView({ name: "categories" })}
+        />
+      );
+    }
+    case "learn": {
+      const cat = categoryById.get(view.id)!;
+      return (
+        <Flashcards
+          key={view.key}
+          words={sessionWords}
+          lang={lang}
+          color={cat.color}
+          onWord={seenWord}
+          onExit={() => setView({ name: "category", id: cat.id })}
+          onFinish={({ xp }) => finishWith((s) => withUnitLearn(s, cat.id), xp, { name: "category", id: cat.id })}
+        />
+      );
+    }
+    case "quiz": {
+      const cat = categoryById.get(view.id)!;
+      return (
+        <QuizSession
+          key={view.key}
+          questions={quizQuestions}
+          lang={lang}
+          color={cat.color}
+          onWord={recordWord}
+          onExit={() => setView({ name: "category", id: cat.id })}
+          onFinish={({ correct, total, xp }) =>
+            finishWith(
+              (s) => withUnitQuiz(s, cat.id, total ? Math.round((correct / total) * 100) : 0),
+              xp,
+              { name: "category", id: cat.id },
+            )
+          }
+        />
+      );
+    }
+    case "match": {
+      const cat = categoryById.get(view.id)!;
+      return (
+        <MatchGame
+          key={view.key}
+          words={cat.words}
+          lang={lang}
+          color={cat.color}
+          best={state.matchBest[cat.id]}
+          onWord={recordWord}
+          onExit={() => setView({ name: "category", id: cat.id })}
+          onFinish={({ seconds, xp }) =>
+            finishWith(
+              (s) => ({ ...withMatchBest(s, cat.id, seconds), sessionsDone: s.sessionsDone + 1 }),
+              xp,
+              { name: "category", id: cat.id },
+            )
+          }
+        />
+      );
+    }
+    case "daily":
+      return (
+        <div>
+          <h2 className="text-2xl font-black mb-4">🎯 {t(lang, "daily")}</h2>
+          <QuizSession
+            key={view.key}
+            questions={quizQuestions}
+            lang={lang}
+            color="#FF8C42"
+            bonusXp={50}
+            onWord={recordWord}
+            onExit={() => setView({ name: "home" })}
+            onFinish={({ xp }) =>
+              finishWith(
+                (s) => ({ ...s, dailyDoneDay: today, sessionsDone: s.sessionsDone + 1 }),
+                xp,
+                { name: "home" },
+              )
+            }
+          />
+        </div>
+      );
+    case "review": {
+      if (quizQuestions.length === 0) {
+        return (
+          <div className="text-center py-14">
+            <div className="text-8xl anim-float">🦊</div>
+            <p className="font-black text-xl mt-4">{t(lang, "nothingReview")}</p>
+            <button
+              type="button"
+              onClick={() => setView({ name: "categories" })}
+              className="btn-chunky mt-6 rounded-2xl px-6 py-3 font-extrabold text-white bg-leaf"
+            >
+              🗂️ {t(lang, "categories")}
+            </button>
+          </div>
+        );
+      }
+      return (
+        <div>
+          <h2 className="text-2xl font-black mb-4">↺ {t(lang, "review")}</h2>
+          <QuizSession
+            key={view.key}
+            questions={quizQuestions}
+            lang={lang}
+            color="#7C5CBF"
+            onWord={recordWord}
+            onExit={() => setView({ name: "home" })}
+            onFinish={({ xp }) =>
+              finishWith((s) => ({ ...s, sessionsDone: s.sessionsDone + 1 }), xp, { name: "home" })
+            }
+          />
+        </div>
+      );
+    }
+    case "dialogue": {
+      const dialogue = dialogues.find((d) => d.id === view.id)!;
+      return (
+        <DialoguePlayer
+          key={view.key}
+          dialogue={dialogue}
+          lang={lang}
+          onExit={() => setView(view.back)}
+          onFinish={({ pct, xp }) => finishWith((s) => withDialogue(s, dialogue.id, pct), xp, view.back)}
+        />
+      );
+    }
+    case "lesson": {
+      const lesson = grammarLessons.find((l) => l.id === view.id)!;
+      return (
+        <GrammarPlayer
+          key={view.key}
+          lesson={lesson}
+          lang={lang}
+          onExit={() => setView({ name: "grammar" })}
+          onFinish={({ pct, xp }) => finishWith((s) => withGrammar(s, lesson.id, pct), xp, { name: "grammar" })}
+        />
+      );
+    }
+  }
+}
+
+// keep tree-shaken helpers referenced for clarity
+void sample;

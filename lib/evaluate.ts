@@ -1,168 +1,154 @@
-// Pure answer-evaluation logic for the guided scenes.
-// No DOM, no React: everything here is unit-testable (see tests/evaluate.test.ts).
-//
-// The engine looks for intent, tense, who did it and to whom — never plain
-// keyword matching. Negation is checked first so that
-// "Je ne l'ai pas envoyé" / "J'ai rien envoyé" can never count as "sent".
+import type { HelpLang, Word } from "./types";
 
-export type Branch = "sent" | "sending_now" | "will_send" | "not_yet" | "unclear";
+export type Rng = () => number;
 
-export interface AddressEvaluation {
-  /** What the answer actually means, regardless of what was expected. */
-  branch: Branch;
-  /** True when the detected meaning matches the situation the learner was given. */
-  meaningReached: boolean;
-  /** True when the target structure (double pronoun: "je te l'…") was used. */
-  targetUsed: boolean;
-  /** True when the answer is negated (pas / rien / jamais / pas encore…). */
-  negated: boolean;
-  /** Short machine-readable reason, for feedback copy in the UI. */
-  reason:
-    | "ok"
-    | "negated_not_sent"
-    | "wrong_tense"
-    | "unclear"
-    | "empty";
+export function shuffle<T>(arr: T[], rng: Rng = Math.random): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
-/** Lowercase, strip accents, unify apostrophes, drop punctuation. */
-export function normalize(input: string): string {
-  return input
+export function sample<T>(arr: T[], n: number, rng: Rng = Math.random): T[] {
+  return shuffle(arr, rng).slice(0, n);
+}
+
+/** Lowercase, strip accents/punctuation, unify apostrophes and spaces. */
+export function normalizeFr(s: string): string {
+  return s
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[’‘`´']/g, " ")
-    .replace(/[-–—]/g, " ")
-    .replace(/[.,;:!?…«»"()]/g, " ")
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-z0-9' ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-const NEGATION = /\b(pas|rien|jamais|aucun|aucune|non)\b/;
-const PAS_ENCORE = /\bpas encore\b/;
+const ARTICLES = ["le ", "la ", "les ", "l'", "un ", "une ", "des ", "du ", "de la "];
 
-// envoyer, all the forms a learner might produce (normalized, no accents).
-const FUTURE =
-  /\b(enverrai|enverras|enverra|enverrons|enverrez|enverront|vais envoyer|vas envoyer|va envoyer|allons envoyer|allez envoyer|vont envoyer)\b/;
-const PAST =
-  /\b(ai|as|a|avons|avez|ont)\s+(deja\s+)?(envoye|envoyee|envoyees|envoyes)\b|\bc est fait\b|\bdeja envoye\b/;
-const PRESENT =
-  /\b(envoie|envoies|envoyons|envoyez|envoient)\b|\ben train de\b/;
-// A present-tense form + a future time marker reads as a promise in everyday French.
-const FUTURE_MARKER =
-  /\b(ce soir|demain|apres|plus tard|tout a l heure|dans \w+ minutes?|vers \w+ heures?)\b/;
-const PAST_MARKER = /\b(hier|avant|ce matin|tout a l heure)\b/;
+export function stripArticle(fr: string): string {
+  const lower = fr.toLowerCase();
+  for (const a of ARTICLES) {
+    if (lower.startsWith(a)) return fr.slice(a.length).trim();
+  }
+  return fr;
+}
 
-/** Double-pronoun target: "je te l'envoie", "je te l'ai envoyée", "je t'enverrai…" (recipient + thing). */
-function usesDoublePronoun(n: string): boolean {
-  return (
-    /\bje te l (envoie|ai|enverrai)\b/.test(n) ||
-    /\bje te la\b/.test(n) ||
-    /\bje te l\b/.test(n) ||
-    /\bje vous l\b/.test(n)
+export interface TypedCheck {
+  correct: boolean;
+  /** true if accents/spelling match exactly (case-insensitive) */
+  exact: boolean;
+}
+
+export function checkTyped(input: string, expectedFr: string): TypedCheck {
+  const got = normalizeFr(input);
+  const want = normalizeFr(expectedFr);
+  const wantCore = normalizeFr(stripArticle(expectedFr));
+  const correct = got.length > 0 && (got === want || got === wantCore);
+  const exact =
+    input.trim().toLowerCase() === expectedFr.trim().toLowerCase() ||
+    input.trim().toLowerCase() === stripArticle(expectedFr).trim().toLowerCase();
+  return { correct, exact };
+}
+
+export function meaningOf(word: Word, lang: HelpLang): string {
+  return lang === "darija" ? word.darija : word.english;
+}
+
+/** Pick n distractor words whose displayed value differs from the correct one. */
+export function pickDistractors(
+  pool: Word[],
+  correct: Word,
+  n: number,
+  display: (w: Word) => string,
+  rng: Rng = Math.random,
+): Word[] {
+  const correctDisplay = normalizeFr(display(correct));
+  const seen = new Set<string>([correctDisplay]);
+  const candidates = shuffle(
+    pool.filter((w) => w.id !== correct.id),
+    rng,
   );
+  const out: Word[] = [];
+  for (const w of candidates) {
+    const d = normalizeFr(display(w));
+    if (seen.has(d)) continue;
+    seen.add(d);
+    out.push(w);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+export type Question =
+  | {
+      kind: "mc";
+      word: Word;
+      promptFr?: string; // french shown (fr -> meaning)
+      promptMeaning?: string; // meaning shown (meaning -> fr)
+      options: string[];
+      answer: string;
+    }
+  | { kind: "typing"; word: Word; promptMeaning: string }
+  | { kind: "blank"; word: Word; sentence: string; options: string[]; answer: string }
+  | { kind: "build"; word: Word; answer: string; tiles: string[]; hintEn: string };
+
+function blankSentence(word: Word): string | null {
+  const core = stripArticle(word.fr);
+  if (core.length < 3 || core.includes(" ")) return null;
+  const idx = word.exampleFr.toLowerCase().indexOf(core.toLowerCase());
+  if (idx === -1) return null;
+  return word.exampleFr.slice(0, idx) + "_____" + word.exampleFr.slice(idx + core.length);
 }
 
 /**
- * Evaluate an answer to « T'as envoyé l'adresse ? ».
- * `expected` is the situation card the learner was given.
+ * Generate a mixed quiz from `focus` words, drawing distractors from `pool`
+ * (prefer same-category pool passed in by caller, falls back fine with all words).
  */
-export function evaluateAddressAnswer(raw: string, expected: Branch): AddressEvaluation {
-  const n = normalize(raw);
-  if (!n) {
-    return { branch: "unclear", meaningReached: false, targetUsed: false, negated: false, reason: "empty" };
-  }
+export function generateQuiz(
+  focus: Word[],
+  pool: Word[],
+  count: number,
+  lang: HelpLang,
+  rng: Rng = Math.random,
+): Question[] {
+  const chosen = sample(focus, Math.min(count, focus.length), rng);
+  const kinds: Question["kind"][] = ["mc", "mc", "typing", "blank", "build"];
+  const questions: Question[] = [];
 
-  const negated = NEGATION.test(n);
-  const targetUsed = usesDoublePronoun(n);
+  chosen.forEach((word, i) => {
+    let kind = kinds[i % kinds.length];
+    if (kind === "blank" && !blankSentence(word)) kind = "mc";
+    if (kind === "build" && word.exampleFr.split(/\s+/).length > 8) kind = "typing";
 
-  // Negation first: "pas encore", "j'ai rien envoyé", "je ne l'ai pas envoyée",
-  // a bare "non" — all mean it has NOT been sent.
-  if (PAS_ENCORE.test(n) || (negated && (PAST.test(n) || PRESENT.test(n) || FUTURE.test(n) || /\benvoy/.test(n)))) {
-    return {
-      branch: "not_yet",
-      meaningReached: expected === "not_yet",
-      targetUsed,
-      negated: true,
-      reason: expected === "not_yet" ? "ok" : "negated_not_sent",
-    };
-  }
-  if (/^non\b/.test(n) && !PAST.test(n) && !PRESENT.test(n) && !FUTURE.test(n)) {
-    return {
-      branch: "not_yet",
-      meaningReached: expected === "not_yet",
-      targetUsed,
-      negated: true,
-      reason: expected === "not_yet" ? "ok" : "negated_not_sent",
-    };
-  }
+    if (kind === "mc") {
+      const frToMeaning = i % 2 === 0;
+      if (frToMeaning) {
+        const distractors = pickDistractors(pool, word, 3, (w) => meaningOf(w, lang), rng);
+        const options = shuffle([meaningOf(word, lang), ...distractors.map((w) => meaningOf(w, lang))], rng);
+        questions.push({ kind, word, promptFr: word.fr, options, answer: meaningOf(word, lang) });
+      } else {
+        const distractors = pickDistractors(pool, word, 3, (w) => w.fr, rng);
+        const options = shuffle([word.fr, ...distractors.map((w) => w.fr)], rng);
+        questions.push({ kind, word, promptMeaning: meaningOf(word, lang), options, answer: word.fr });
+      }
+    } else if (kind === "typing") {
+      questions.push({ kind, word, promptMeaning: meaningOf(word, lang) });
+    } else if (kind === "blank") {
+      const sentence = blankSentence(word)!;
+      const core = stripArticle(word.fr);
+      const distractors = pickDistractors(pool, word, 3, (w) => stripArticle(w.fr), rng);
+      const options = shuffle([core, ...distractors.map((w) => stripArticle(w.fr))], rng);
+      questions.push({ kind, word, sentence, options, answer: core });
+    } else {
+      const answer = word.exampleFr.replace(/[.!?]+$/, "");
+      const tiles = shuffle(answer.split(/\s+/), rng);
+      questions.push({ kind, word, answer, tiles, hintEn: word.exampleEn });
+    }
+  });
 
-  let branch: Branch = "unclear";
-  if (FUTURE.test(n)) branch = "will_send";
-  else if (PAST.test(n)) branch = "sent";
-  else if (PRESENT.test(n)) branch = FUTURE_MARKER.test(n) && !/\bmaintenant\b|\bla tout de suite\b/.test(n) ? "will_send" : "sending_now";
-  else if (/\bje m en occupe\b|\bc est bon\b|\bca y est\b/.test(n)) branch = "sending_now";
-  else if (PAST_MARKER.test(n) && /\boui\b/.test(n)) branch = "sent";
-
-  // A bare "oui" to "T'as envoyé…?" means yes, it's sent.
-  if (branch === "unclear" && /^oui\b/.test(n)) branch = "sent";
-
-  const meaningReached = branch === expected;
-  return {
-    branch,
-    meaningReached,
-    targetUsed,
-    negated,
-    reason: branch === "unclear" ? "unclear" : meaningReached ? "ok" : "wrong_tense",
-  };
-}
-
-export interface FlipEvaluation {
-  meaningReached: boolean;
-  /** "Elle me l'envoie." — the full double-pronoun target. */
-  targetUsed: boolean;
-  /** "Elle m'envoie l'adresse." — accepted stepping stone. */
-  steppingStone: boolean;
-  /** Direction flipped the wrong way, e.g. "Je la lui envoie." */
-  wrongDirection: boolean;
-}
-
-/** Evaluate the pronoun flip: « Et si c'est elle qui t'envoie l'adresse ? » */
-export function evaluatePronounFlip(raw: string): FlipEvaluation {
-  const n = normalize(raw);
-  const targetUsed = /\belle me l envoie\b|\belle me la envoie\b/.test(n);
-  const steppingStone = /\belle m envoie\b/.test(n) || /\belle m a envoye\b/.test(n);
-  const wrongDirection =
-    /\bje (la|lui|te) (lui |l )?envoie\b/.test(n) || /\bje l envoie a elle\b/.test(n) || /\belle te l envoie\b/.test(n);
-  return {
-    meaningReached: targetUsed || steppingStone,
-    targetUsed,
-    steppingStone: steppingStone && !targetUsed,
-    wrongDirection,
-  };
-}
-
-/** Loose check for the "Tu l'as envoyée à qui ?" follow-up. */
-export function evaluateRecipientAnswer(raw: string): { meaningReached: boolean; targetUsed: boolean } {
-  const n = normalize(raw);
-  const targetUsed = usesDoublePronoun(n) || /\bje te la renvoie\b|\bje te l envoie aussi\b/.test(n);
-  const namesSomeone = /\ba [a-z]{2,}\b/.test(n) || /\baussi\b/.test(n) || /\brenvoie\b/.test(n);
-  return { meaningReached: namesSomeone || targetUsed, targetUsed };
-}
-
-/** Loose check for "Vers quelle heure ?" / "Tu l'enverras quand ?". */
-export function evaluateWhenAnswer(raw: string): { meaningReached: boolean } {
-  const n = normalize(raw);
-  const hasTime =
-    /\b(heure|heures|midi|minuit|soir|demain|apres|vers|dans|matin|boulot|travail|rentrant)\b/.test(n) ||
-    /\b\d{1,2}\s*h\b/.test(n) ||
-    /\b(une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)\b/.test(n);
-  return { meaningReached: hasTime };
-}
-
-/** Exact-ish check for the pronoun drill (accepts oral contractions). */
-export function matchesSentence(raw: string, target: string): boolean {
-  const a = normalize(raw).replace(/'/g, " ").replace(/\s+/g, " ").trim();
-  const b = normalize(target).replace(/'/g, " ").replace(/\s+/g, " ").trim();
-  return a === b;
+  return questions;
 }

@@ -1,124 +1,242 @@
 import { describe, expect, it } from "vitest";
+import { allWords, categories, totalWords } from "../data/content";
+import { dialogues } from "../data/dialogues";
+import { grammarLessons, verbTables } from "../data/grammar";
+import { checkTyped, generateQuiz, normalizeFr, pickDistractors } from "../lib/evaluate";
 import {
-  evaluateAddressAnswer,
-  evaluatePronounFlip,
-  evaluateRecipientAnswer,
-  evaluateWhenAnswer,
-  matchesSentence,
-  normalize,
-} from "../lib/evaluate";
+  addDaysKey,
+  currentStreak,
+  emptyProgress,
+  levelFromXp,
+  reviewWordIds,
+  starsForScore,
+  unlockedAchievements,
+  withStreakTouch,
+  withWordResult,
+  xpForLevel,
+} from "../lib/storage";
 
-describe("normalize", () => {
-  it("strips accents and unifies apostrophes", () => {
-    expect(normalize("Je te l’ai envoyée hier !")).toBe("je te l ai envoyee hier");
-    expect(normalize("T’as envoyé l’adresse ?")).toBe("t as envoye l adresse");
-  });
-});
+/* ---------- data integrity ---------- */
 
-describe("evaluateAddressAnswer", () => {
-  it("sent yesterday (passé composé, double pronoun)", () => {
-    const r = evaluateAddressAnswer("Oui, je te l’ai envoyée hier.", "sent");
-    expect(r.branch).toBe("sent");
-    expect(r.meaningReached).toBe(true);
-    expect(r.targetUsed).toBe(true);
-    expect(r.negated).toBe(false);
+describe("vocabulary data", () => {
+  it("has at least 18 categories and 540 words", () => {
+    expect(categories.length).toBeGreaterThanOrEqual(18);
+    expect(totalWords).toBeGreaterThanOrEqual(540);
   });
 
-  it("sending now (présent)", () => {
-    const r = evaluateAddressAnswer("Je te l’envoie là, maintenant.", "sending_now");
-    expect(r.branch).toBe("sending_now");
-    expect(r.meaningReached).toBe(true);
-    expect(r.targetUsed).toBe(true);
-  });
-
-  it("will send after work (futur simple)", () => {
-    const r = evaluateAddressAnswer("Je te l’enverrai après le boulot.", "will_send");
-    expect(r.branch).toBe("will_send");
-    expect(r.meaningReached).toBe(true);
-    expect(r.targetUsed).toBe(true);
-  });
-
-  it("present + future marker reads as a promise", () => {
-    expect(evaluateAddressAnswer("Je t’envoie ça ce soir.", "will_send").branch).toBe("will_send");
-  });
-
-  it("negation is never counted as sent", () => {
-    for (const answer of [
-      "Je ne l’ai pas envoyé.",
-      "J’ai rien envoyé.",
-      "Non, je te l’ai pas encore envoyée.",
-      "Pas encore.",
-    ]) {
-      const r = evaluateAddressAnswer(answer, "sent");
-      expect(r.branch, answer).toBe("not_yet");
-      expect(r.meaningReached, answer).toBe(false);
-      expect(r.negated, answer).toBe(true);
+  it("every category has at least 28 words", () => {
+    for (const cat of categories) {
+      expect(cat.words.length, cat.id).toBeGreaterThanOrEqual(28);
     }
   });
 
-  it("negation is the right meaning when the card says not yet", () => {
-    const r = evaluateAddressAnswer("Pas encore, je te l’enverrai ce soir.", "not_yet");
-    // "pas encore" wins: it has not been sent yet.
-    expect(r.branch).toBe("not_yet");
-    expect(r.meaningReached).toBe(true);
+  it("no duplicate French within a category", () => {
+    for (const cat of categories) {
+      const seen = new Set<string>();
+      for (const w of cat.words) {
+        const key = normalizeFr(w.fr);
+        expect(seen.has(key), `${cat.id}: ${w.fr}`).toBe(false);
+        seen.add(key);
+      }
+    }
   });
 
-  it("wrong tense is detected as a different branch", () => {
-    const r = evaluateAddressAnswer("Je te l’enverrai demain.", "sent");
-    expect(r.branch).toBe("will_send");
-    expect(r.meaningReached).toBe(false);
-    expect(r.reason).toBe("wrong_tense");
-  });
-
-  it("short answers work: oui / c’est fait", () => {
-    expect(evaluateAddressAnswer("Oui, c’est fait.", "sent").meaningReached).toBe(true);
-    expect(evaluateAddressAnswer("Oui.", "sent").branch).toBe("sent");
-  });
-
-  it("empty and unclear answers", () => {
-    expect(evaluateAddressAnswer("", "sent").reason).toBe("empty");
-    expect(evaluateAddressAnswer("Euh… le tram ?", "sent").branch).toBe("unclear");
+  it("every entry has darija, english and an example with translation", () => {
+    for (const w of allWords) {
+      expect(w.fr.trim().length, w.id).toBeGreaterThan(0);
+      expect(w.darija.trim().length, w.id).toBeGreaterThan(0);
+      expect(w.english.trim().length, w.id).toBeGreaterThan(0);
+      expect(w.exampleFr.trim().length, w.id).toBeGreaterThan(3);
+      expect(w.exampleEn.trim().length, w.id).toBeGreaterThan(3);
+    }
   });
 });
 
-describe("evaluatePronounFlip", () => {
-  it("full target: Elle me l’envoie.", () => {
-    const r = evaluatePronounFlip("Elle me l’envoie.");
-    expect(r.meaningReached).toBe(true);
-    expect(r.targetUsed).toBe(true);
+describe("dialogues data", () => {
+  it("has at least 12 dialogues", () => {
+    expect(dialogues.length).toBeGreaterThanOrEqual(12);
   });
 
-  it("stepping stone: Elle m’envoie l’adresse.", () => {
-    const r = evaluatePronounFlip("Elle m’envoie l’adresse.");
-    expect(r.meaningReached).toBe(true);
-    expect(r.targetUsed).toBe(false);
-    expect(r.steppingStone).toBe(true);
+  it("each dialogue has >=6 turns, >=3 choice turns, key phrases", () => {
+    for (const d of dialogues) {
+      expect(d.turns.length, d.id).toBeGreaterThanOrEqual(6);
+      expect(d.turns.filter((x) => x.kind === "choice").length, d.id).toBeGreaterThanOrEqual(3);
+      expect(d.keyPhrases.length, d.id).toBeGreaterThanOrEqual(4);
+    }
   });
 
-  it("wrong direction is flagged", () => {
-    const r = evaluatePronounFlip("Je la lui envoie.");
-    expect(r.meaningReached).toBe(false);
-    expect(r.wrongDirection).toBe(true);
+  it("every choice turn has exactly one correct option with explanations", () => {
+    for (const d of dialogues) {
+      for (const turn of d.turns) {
+        if (turn.kind !== "choice") continue;
+        expect(turn.options.length, d.id).toBe(3);
+        expect(turn.options.filter((o) => o.correct).length, d.id).toBe(1);
+        for (const o of turn.options) {
+          expect(o.whyDarija.trim().length, d.id).toBeGreaterThan(0);
+          expect(o.whyEn.trim().length, d.id).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("build turns: answer words are available in tiles", () => {
+    for (const d of dialogues) {
+      for (const turn of d.turns) {
+        if (turn.kind !== "build") continue;
+        const tiles = [...turn.tiles];
+        for (const word of turn.answer.split(/\s+/)) {
+          const idx = tiles.indexOf(word);
+          expect(idx, `${d.id}: ${word}`).toBeGreaterThanOrEqual(0);
+          tiles.splice(idx, 1);
+        }
+      }
+    }
   });
 });
 
-describe("follow-ups", () => {
-  it("recipient answer", () => {
-    expect(evaluateRecipientAnswer("À Samir. Je te l’envoie aussi.").meaningReached).toBe(true);
-    expect(evaluateRecipientAnswer("Euh…").meaningReached).toBe(false);
+describe("grammar data", () => {
+  it("has 10 lessons each with 3-5 questions and valid answer index", () => {
+    expect(grammarLessons.length).toBeGreaterThanOrEqual(10);
+    for (const l of grammarLessons) {
+      expect(l.questions.length, l.id).toBeGreaterThanOrEqual(3);
+      expect(l.questions.length, l.id).toBeLessThanOrEqual(5);
+      expect(l.blocks.length, l.id).toBeGreaterThanOrEqual(2);
+      for (const q of l.questions) {
+        expect(q.answer, l.id).toBeGreaterThanOrEqual(0);
+        expect(q.answer, l.id).toBeLessThan(q.options.length);
+      }
+    }
   });
 
-  it("when answer", () => {
-    expect(evaluateWhenAnswer("Vers six heures.").meaningReached).toBe(true);
-    expect(evaluateWhenAnswer("Après le boulot.").meaningReached).toBe(true);
-    expect(evaluateWhenAnswer("Je sais pas.").meaningReached).toBe(false);
+  it("has 12 verb tables with 6 forms each", () => {
+    expect(verbTables.length).toBeGreaterThanOrEqual(12);
+    for (const v of verbTables) expect(v.forms.length, v.verb).toBe(6);
   });
 });
 
-describe("matchesSentence (pronoun drill)", () => {
-  it("accepts accent/apostrophe variants", () => {
-    expect(matchesSentence("j’ai pris le tram", "J’ai pris le tram.")).toBe(true);
-    expect(matchesSentence("Nous prenons le tram", "nous prenons le tram")).toBe(true);
-    expect(matchesSentence("je prends le bus", "je prends le tram")).toBe(false);
+/* ---------- quiz logic ---------- */
+
+describe("typed answer checking", () => {
+  it("accepts exact, accent-less and article-less answers", () => {
+    expect(checkTyped("le café", "le café")).toEqual({ correct: true, exact: true });
+    expect(checkTyped("cafe", "le café").correct).toBe(true);
+    expect(checkTyped("café", "le café")).toEqual({ correct: true, exact: true });
+    expect(checkTyped("LE CAFÉ", "le café").correct).toBe(true);
+    expect(checkTyped("l'addition", "l'addition").correct).toBe(true);
+    expect(checkTyped("addition", "l'addition").correct).toBe(true);
+  });
+
+  it("rejects wrong words and empty input", () => {
+    expect(checkTyped("thé", "le café").correct).toBe(false);
+    expect(checkTyped("", "le café").correct).toBe(false);
+    expect(checkTyped("   ", "le café").correct).toBe(false);
+  });
+
+  it("flags non-exact spelling", () => {
+    const r = checkTyped("cafe", "le café");
+    expect(r.correct).toBe(true);
+    expect(r.exact).toBe(false);
+  });
+});
+
+describe("quiz generation", () => {
+  const seeded = () => {
+    let seed = 42;
+    return () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+  };
+
+  it("generates requested count with valid mc answers", () => {
+    const cat = categories[0];
+    const qs = generateQuiz(cat.words, cat.words, 10, "darija", seeded());
+    expect(qs.length).toBe(10);
+    for (const q of qs) {
+      if (q.kind === "mc") {
+        expect(q.options).toContain(q.answer);
+        expect(new Set(q.options).size).toBe(q.options.length);
+      }
+      if (q.kind === "blank") {
+        expect(q.sentence).toContain("_____");
+        expect(q.options).toContain(q.answer);
+      }
+      if (q.kind === "build") {
+        expect(q.tiles.slice().sort()).toEqual(q.answer.split(/\s+/).sort());
+      }
+    }
+  });
+
+  it("distractors never include the correct display value", () => {
+    const cat = categories[5];
+    for (const word of cat.words.slice(0, 10)) {
+      const ds = pickDistractors(cat.words, word, 3, (w) => w.fr, seeded());
+      expect(ds.length).toBe(3);
+      expect(ds.map((d) => d.fr)).not.toContain(word.fr);
+    }
+  });
+});
+
+/* ---------- progress logic ---------- */
+
+describe("xp and levels", () => {
+  it("level grows with xp", () => {
+    expect(levelFromXp(0)).toBe(1);
+    expect(levelFromXp(99)).toBe(1);
+    expect(levelFromXp(100)).toBe(2);
+    expect(levelFromXp(400)).toBe(3);
+    expect(xpForLevel(1)).toBe(0);
+    expect(xpForLevel(3)).toBe(400);
+  });
+
+  it("stars thresholds", () => {
+    expect(starsForScore(95)).toBe(3);
+    expect(starsForScore(75)).toBe(2);
+    expect(starsForScore(55)).toBe(1);
+    expect(starsForScore(30)).toBe(0);
+  });
+});
+
+describe("streak", () => {
+  it("same day no change, yesterday +1, gap resets", () => {
+    let s = withStreakTouch(emptyProgress, "2026-12-20");
+    expect(s.streakCount).toBe(1);
+    s = withStreakTouch(s, "2026-12-20");
+    expect(s.streakCount).toBe(1);
+    s = withStreakTouch(s, "2026-12-21");
+    expect(s.streakCount).toBe(2);
+    s = withStreakTouch(s, "2026-12-25");
+    expect(s.streakCount).toBe(1);
+    expect(addDaysKey("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("current streak expires after a missed day", () => {
+    const s = { ...emptyProgress, streakCount: 5, streakLastDay: "2026-12-20" };
+    expect(currentStreak(s, "2026-12-20")).toBe(5);
+    expect(currentStreak(s, "2026-12-21")).toBe(5);
+    expect(currentStreak(s, "2026-12-22")).toBe(0);
+  });
+});
+
+describe("leitner review queue", () => {
+  it("wrong answers drop to box 1 and resurface in review", () => {
+    let s = emptyProgress;
+    s = withWordResult(s, "salutations:0", true, 1000);
+    s = withWordResult(s, "salutations:0", true, 2000);
+    expect(s.words["salutations:0"].box).toBe(3);
+    expect(reviewWordIds(s)).not.toContain("salutations:0");
+    s = withWordResult(s, "salutations:0", false, 3000);
+    expect(s.words["salutations:0"].box).toBe(1);
+    expect(reviewWordIds(s)).toContain("salutations:0");
+    expect(s.totalAnswered).toBe(3);
+    expect(s.totalCorrect).toBe(2);
+  });
+
+  it("achievements unlock from state", () => {
+    const s = { ...emptyProgress, sessionsDone: 1, xp: 600 };
+    const ids = unlockedAchievements(s).map((a) => a.id);
+    expect(ids).toContain("first-session");
+    expect(ids).toContain("xp-500");
+    expect(ids).not.toContain("xp-2000");
   });
 });

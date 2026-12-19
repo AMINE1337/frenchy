@@ -1,414 +1,320 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  evaluateAddressAnswer,
-  evaluatePronounFlip,
-  evaluateRecipientAnswer,
-  evaluateWhenAnswer,
-  type Branch,
-} from "../lib/evaluate";
+import type { Dialogue, HelpLang } from "../lib/types";
+import { normalizeFr } from "../lib/evaluate";
 import { t } from "../lib/i18n";
-import { speak } from "../lib/speech";
-import { pick, type HelpLang, type Localized } from "../lib/types";
-import { AnswerBox, Badge, btnGhost, btnPine, btnPrimary, Card, Fr, Help, ListenButtons } from "./ui";
+import { ChunkyButton, Confetti, GhostButton, ProgressBar, Stars } from "./ui";
+import { starsForScore } from "../lib/storage";
 
-export interface SceneResult {
-  hintsUsed: number;
-  meaningReached: boolean;
-  targetUsed: boolean;
-  selfChecked: boolean;
-  phraseFr: string;
-  phraseMeaning: string;
-}
-
-interface Situation {
-  branch: Exclude<Branch, "unclear">;
-  info: Localized;
-  model: string;
-  hint: string;
-  meaning: Localized;
-}
-
-const SITUATIONS: Situation[] = [
-  {
-    branch: "sent",
-    info: { darija: "صيفطتيها البارح", arabizi: "Sift-tiha lbareh", en: "You sent it yesterday" },
-    model: "Oui, je te l’ai envoyée hier.",
-    hint: "Oui, je te l’…",
-    meaning: { darija: "إيه، صيفطتها ليك البارح.", arabizi: "Iyeh, sift-ha lik lbareh.", en: "Yes, I sent it to you yesterday." },
-  },
-  {
-    branch: "sending_now",
-    info: { darija: "راك كتصيفطها دابا", arabizi: "Rak katsift-ha daba", en: "You're sending it right now" },
-    model: "Je te l’envoie là, maintenant.",
-    hint: "Je te l’…",
-    meaning: { darija: "راني كنصيفطها ليك دابا.", arabizi: "Rani kansift-ha lik daba.", en: "I'm sending it to you right now." },
-  },
-  {
-    branch: "will_send",
-    info: { darija: "غتصيفطها من بعد الخدمة", arabizi: "Ghadsift-ha men be3d l-khedma", en: "You'll send it after work" },
-    model: "Je te l’enverrai après le boulot.",
-    hint: "Je te l’enverr…",
-    meaning: { darija: "غنصيفطها ليك من بعد الخدمة.", arabizi: "Ghansift-ha lik men be3d l-khedma.", en: "I'll send it to you after work." },
-  },
-  {
-    branch: "not_yet",
-    info: { darija: "باقي ما صيفطتيهاش", arabizi: "Ba9i ma sift-tihach", en: "You haven't sent it yet" },
-    model: "Pas encore. Je te l’enverrai après le boulot.",
-    hint: "Pas encore, je te l’…",
-    meaning: { darija: "باقي. غنصيفطها ليك من بعد الخدمة.", arabizi: "Ba9i. Ghansift-ha lik men be3d l-khedma.", en: "Not yet. I'll send it to you after work." },
-  },
-];
-
-const FOLLOW_UPS: Record<string, { prompt: string; model: string; hint: string }> = {
-  sent: { prompt: "Ah bon ? J’ai rien reçu. Tu l’as envoyée à qui ?", model: "À Samir. Je te l’envoie aussi.", hint: "À… Je te l’envoie aussi." },
-  sending_now: { prompt: "Parfait, je regarde… Oui, je l’ai reçue, merci !", model: "De rien, ça marche.", hint: "De rien…" },
-  will_send: { prompt: "Vers quelle heure ?", model: "Vers six heures, après le boulot.", hint: "Vers… heures." },
-  not_yet: { prompt: "Pas de souci. Tu l’enverras quand ?", model: "Ce soir, après le boulot.", hint: "Ce soir…" },
-  unclear: { prompt: "Comment ça ? Tu l’as envoyée ou pas encore ?", model: "Pas encore, je te l’envoie ce soir.", hint: "Pas encore…" },
-};
-
-const FEEDBACK = {
-  ok: { darija: "المعنى وصل، والمحادثة غتكمل على حساب جوابك.", arabizi: "L-ma3na wsel, w l-mohadata ghatkemmel 3la hsab jawabek.", en: "Meaning reached — the conversation continues based on your answer." },
-  negated: { darija: "هاد الجواب كيعني باقي ما تصيفطاتش. النفي كيبدّل المعنى كامل.", arabizi: "Had l-jawab kay3ni ba9i ma tsiftatch. N-nafi kaybeddel l-ma3na kamel.", en: "That answer means it hasn't been sent. The negation changes everything." },
-  wrongTense: { darija: "الجملة مفهومة، ولكن الزمن ماشي هو ديال المعلومة اللي عندك. المحادثة غتكمل على حساب شنو قلتي فعلاً.", arabizi: "L-jomla mafhouma, walakin z-zaman machi huwa dyal l-ma3louma li 3andek. L-mohadata ghatkemmel 3la hsab chnou 9olti fe3lan.", en: "Understandable sentence, but the tense doesn't match your information card. The conversation follows what you actually said." },
-  unclear: { darija: "ما فهمتش مزيان. عاود، أو خد تلميح.", arabizi: "Ma fhemtch mzyan. 3awd, aw khod talmih.", en: "I didn't quite get that. Try again, or take a hint." },
-  flipTarget: { darija: "هادي هي: جوج ضمائر، الاتجاه صحيح.", arabizi: "Hadi hiya: jouj dama2ir, l-ittijah s-hih.", en: "That's it: two pronouns, direction correct." },
-  flipStep: { darija: "صحيحة. دابا جرّب تختصر « l’adresse » بـ« l’ »: Elle me l’envoie.", arabizi: "S-hiha. Daba jerreb tekhtaser « l’adresse » b « l’ »: Elle me l’envoie.", en: "Correct. Now try shortening “l’adresse” to “l’”: Elle me l’envoie." },
-  flipWrong: { darija: "شكون كيصيفط لشكون؟ هي ← أنا. Elle me…", arabizi: "Chkoun kaysift l chkoun? Hiya → ana. Elle me…", en: "Who sends to whom? She → me. Elle me…" },
-} satisfies Record<string, Localized>;
-
-type Step = "choose" | "answer" | "followup" | "flip" | "recap";
-
-export default function Scene({
+export function DialogueList({
+  dialogues,
   lang,
-  onComplete,
-  onSavePhrase,
+  progress,
+  onOpen,
+}: {
+  dialogues: Dialogue[];
+  lang: HelpLang;
+  progress: Record<string, { best: number; done: boolean }>;
+  onOpen: (d: Dialogue) => void;
+}) {
+  return (
+    <div>
+      <h2 className="text-3xl font-black">💬 {t(lang, "dialogues")}</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {lang === "darija"
+          ? "Mohadatat 7a9i9iya: khtar ljawb s7i7 w kamel lhiwar!"
+          : "Real conversations: pick the right reply and keep the chat going!"}
+      </p>
+      <div className="grid sm:grid-cols-2 gap-3 mt-5">
+        {dialogues.map((d) => {
+          const p = progress[d.id];
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => onOpen(d)}
+              className="btn-chunky text-left bg-white rounded-3xl p-4 shadow-card border-b-8"
+              style={{ borderBottomColor: d.color }}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-4xl">{d.emoji}</span>
+                {p?.done && <Stars n={starsForScore(p.best)} size="text-base" />}
+              </div>
+              <div className="font-black text-lg mt-2">{d.titleFr}</div>
+              <div className="font-semibold text-ink/60">{lang === "darija" ? d.titleDarija : d.titleEn}</div>
+              {p?.done && (
+                <div className="mt-1 font-extrabold text-leafdark">
+                  ✓ {p.best}% {lang === "darija" ? "a7sen natija" : "best"}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface Bubble {
+  from: "npc" | "me";
+  speaker?: string;
+  fr: string;
+  translation?: string;
+}
+
+export function DialoguePlayer({
+  dialogue,
+  lang,
+  onFinish,
   onExit,
 }: {
+  dialogue: Dialogue;
   lang: HelpLang;
-  onComplete: (r: SceneResult) => void;
-  onSavePhrase: (fr: string, meaning: string) => void;
+  onFinish: (r: { pct: number; xp: number }) => void;
   onExit: () => void;
 }) {
-  const [step, setStep] = useState<Step>("choose");
-  const [situation, setSituation] = useState<Situation>(SITUATIONS[0]);
-  const [answer, setAnswer] = useState("");
-  const [detected, setDetected] = useState<Branch>("unclear");
-  const [meaningReached, setMeaningReached] = useState(false);
-  const [targetUsed, setTargetUsed] = useState(false);
-  const [selfChecked, setSelfChecked] = useState(false);
-  const [feedback, setFeedback] = useState<Localized | null>(null);
-  const [hintLevel, setHintLevel] = useState(0);
-  const [hintsUsed, setHintsUsed] = useState(0);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const completedRef = useRef(false);
+  const [turnIdx, setTurnIdx] = useState(0);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const [showTranslation, setShowTranslation] = useState<Set<number>>(new Set());
+  const [wrongPick, setWrongPick] = useState<number | null>(null);
+  const [explanation, setExplanation] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const [scoredTurns, setScoredTurns] = useState(0);
+  const [attempted, setAttempted] = useState(false);
+  const [built, setBuilt] = useState<string[]>([]);
+  const [done, setDone] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const followUp = FOLLOW_UPS[detected] ?? FOLLOW_UPS.unclear;
+  const turn = dialogue.turns[turnIdx];
+  const totalScored = dialogue.turns.filter((x) => x.kind !== "npc").length;
 
-  function resetTurn() {
-    setAnswer("");
-    setFeedback(null);
-    setHintLevel(0);
-    setShowPrompt(false);
-  }
-
-  function takeHint() {
-    if (hintLevel < 2) {
-      setHintLevel(hintLevel + 1);
-      setHintsUsed((h) => h + 1);
+  // Auto-add npc bubbles and advance past them
+  useEffect(() => {
+    if (!turn || done) return;
+    if (turn.kind === "npc") {
+      const timer = setTimeout(() => {
+        setBubbles((b) => [
+          ...b,
+          { from: "npc", speaker: turn.speaker, fr: turn.fr, translation: lang === "darija" ? turn.darija : turn.english },
+        ]);
+        setTurnIdx((i) => i + 1);
+      }, 650);
+      return () => clearTimeout(timer);
     }
-  }
-
-  function choose(s: Situation) {
-    setSituation(s);
-    resetTurn();
-    setStep("answer");
-    // Hear the oral prompt before any French text is shown.
-    setTimeout(() => speak("T’as envoyé l’adresse ?"), 350);
-  }
-
-  function checkAnswer() {
-    const r = evaluateAddressAnswer(answer, situation.branch);
-    setDetected(r.branch);
-    setMeaningReached(r.meaningReached);
-    setTargetUsed(r.targetUsed);
-    if (r.branch === "unclear") {
-      setFeedback(FEEDBACK.unclear);
-      return;
-    }
-    setFeedback(r.meaningReached ? FEEDBACK.ok : r.reason === "negated_not_sent" ? FEEDBACK.negated : FEEDBACK.wrongTense);
-  }
-
-  function selfCheckAnswer() {
-    setSelfChecked(true);
-    setDetected(situation.branch);
-    setMeaningReached(true);
-    setFeedback(FEEDBACK.ok);
-  }
-
-  function goFollowUp() {
-    resetTurn();
-    setStep("followup");
-    setTimeout(() => speak(followUp.prompt), 350);
-  }
-
-  function checkFollowUp() {
-    const ok =
-      detected === "sent"
-        ? evaluateRecipientAnswer(answer).meaningReached
-        : detected === "sending_now"
-          ? /rien|marche|parfait|super|avec plaisir/i.test(answer) || answer.trim().length > 1
-          : evaluateWhenAnswer(answer).meaningReached;
-    setFeedback(ok ? FEEDBACK.ok : FEEDBACK.unclear);
-    if (ok) setTimeout(goFlip, 900);
-  }
-
-  function goFlip() {
-    resetTurn();
-    setStep("flip");
-    setTimeout(() => speak("Et si c’est elle qui t’envoie l’adresse ?"), 350);
-  }
-
-  function checkFlip() {
-    const r = evaluatePronounFlip(answer);
-    if (r.targetUsed) {
-      setTargetUsed(true);
-      setFeedback(FEEDBACK.flipTarget);
-      setTimeout(() => setStep("recap"), 1100);
-    } else if (r.steppingStone) {
-      setFeedback(FEEDBACK.flipStep);
-    } else {
-      setFeedback(FEEDBACK.flipWrong);
-    }
-  }
-
-  function restart() {
-    completedRef.current = false;
-    setSaved(false);
-    setHintsUsed(0);
-    setSelfChecked(false);
-    setMeaningReached(false);
-    setTargetUsed(false);
-    resetTurn();
-    setStep("choose");
-  }
+  }, [turn, done, lang]);
 
   useEffect(() => {
-    if (step === "recap" && !completedRef.current) {
-      completedRef.current = true;
-      onComplete({
-        hintsUsed,
-        meaningReached,
-        targetUsed,
-        selfChecked,
-        phraseFr: situation.model,
-        phraseMeaning: pick(situation.meaning, lang),
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [bubbles, turnIdx, done]);
 
-  const hintBlock = (hint: string, model: string, meaning?: Localized) => (
-    <div className="space-y-2">
-      {hintLevel >= 1 && (
-        <p className="rounded-xl bg-sand/60 px-4 py-3 text-lg">
-          <Fr className="font-semibold">{hint}</Fr>
-        </p>
-      )}
-      {hintLevel >= 2 && (
-        <div className="rounded-xl border border-pine/30 bg-pine/5 px-4 py-3">
-          <p className="text-lg font-semibold"><Fr>{model}</Fr></p>
-          {meaning && (
-            <p className="mt-1 text-ink/75">
-              <Help lang={lang}>{t("meaning", lang)}: {pick(meaning, lang)}</Help>
-            </p>
-          )}
-          <div className="mt-2"><ListenButtons text={model} lang={lang} /></div>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {hintLevel < 1 && (
-          <button type="button" className={btnGhost} onClick={takeHint}>
-            💡 <Help lang={lang}>{t("hint", lang)}</Help> · <Fr>Je te…</Fr>
-          </button>
-        )}
-        {hintLevel === 1 && (
-          <button type="button" className={btnGhost} onClick={takeHint}>
-            <Help lang={lang}>{t("iBlock", lang)} — {t("revealModel", lang)}</Help>
-          </button>
-        )}
-      </div>
-    </div>
-  );
+  useEffect(() => {
+    if (turnIdx >= dialogue.turns.length && !done) setDone(true);
+  }, [turnIdx, dialogue.turns.length, done]);
 
-  const promptBlock = (prompt: string, clear?: string) => (
-    <div className="space-y-3">
-      <ListenButtons text={prompt} lang={lang} />
-      <div>
-        <button type="button" className={btnGhost} aria-expanded={showPrompt} onClick={() => setShowPrompt(!showPrompt)}>
-          <Help lang={lang}>{showPrompt ? t("hideText", lang) : t("showText", lang)}</Help>
-        </button>
-        {showPrompt && (
-          <p className="mt-2 rounded-xl bg-sand/50 px-4 py-3 text-xl font-semibold">
-            <Fr>« {prompt} »</Fr>
-            {clear && <span className="mt-1 block text-base font-normal text-ink/70"><Fr>{clear}</Fr></span>}
+  const pct = scoredTurns > 0 ? Math.round((score / scoredTurns) * 100) : 100;
+  const xp = Math.round((pct / 100) * 50) + 10;
+
+  if (done) {
+    return (
+      <div className="anim-pop">
+        {pct >= 70 && <Confetti />}
+        <div className="text-center py-4">
+          <div className="text-8xl anim-bounce-soft">{dialogue.emoji}</div>
+          <h2 className="text-3xl font-black mt-3">{t(lang, "sessionDone")}</h2>
+          <div className="mt-2"><Stars n={starsForScore(pct)} size="text-3xl" /></div>
+          <p className="font-bold text-ink/80 mt-2">
+            {pct}% · +{xp} XP ⭐
           </p>
-        )}
+        </div>
+
+        <h3 className="font-black text-xl mt-4">📌 {t(lang, "keyPhrases")}</h3>
+        <div className="grid gap-2 mt-3">
+          {dialogue.keyPhrases.map((kp) => (
+            <div key={kp.fr} className="bg-white rounded-2xl shadow-card px-4 py-3 flex flex-wrap gap-x-3 items-baseline">
+              <span className="font-black">🇫🇷 {kp.fr}</span>
+              <span className="font-semibold text-ink/70">{lang === "darija" ? kp.darija : kp.english}</span>
+              <span className="font-semibold text-ink/40 text-sm">{lang === "darija" ? kp.english : kp.darija}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center pb-8">
+          <GhostButton
+            onClick={() => {
+              setTurnIdx(0);
+              setBubbles([]);
+              setScore(0);
+              setScoredTurns(0);
+              setBuilt([]);
+              setExplanation(null);
+              setDone(false);
+            }}
+          >
+            🔁 {t(lang, "playAgain")}
+          </GhostButton>
+          <ChunkyButton color={dialogue.color} onClick={() => onFinish({ pct, xp })}>
+            {t(lang, "continue")} →
+          </ChunkyButton>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  const pickOption = (optIdx: number) => {
+    if (!turn || turn.kind !== "choice") return;
+    const opt = turn.options[optIdx];
+    if (opt.correct) {
+      if (!attempted) setScore((s) => s + 1);
+      setScoredTurns((s) => s + 1);
+      setBubbles((b) => [...b, { from: "me", fr: opt.text }]);
+      setExplanation(null);
+      setWrongPick(null);
+      setAttempted(false);
+      setTurnIdx((i) => i + 1);
+    } else {
+      setWrongPick(optIdx);
+      setAttempted(true);
+      setExplanation(lang === "darija" ? opt.whyDarija : opt.whyEn);
+    }
+  };
+
+  const checkBuild = () => {
+    if (!turn || turn.kind !== "build") return;
+    const ok = normalizeFr(built.join(" ")) === normalizeFr(turn.answer);
+    if (ok) {
+      if (!attempted) setScore((s) => s + 1);
+      setScoredTurns((s) => s + 1);
+      setBubbles((b) => [...b, { from: "me", fr: turn.answer }]);
+      setBuilt([]);
+      setExplanation(null);
+      setAttempted(false);
+      setTurnIdx((i) => i + 1);
+    } else {
+      setAttempted(true);
+      setExplanation(
+        lang === "darija" ? "9rib! Jarreb tartib akhor 🦊" : "Close! Try a different order 🦊",
+      );
+    }
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold text-ink"><Fr>Parler</Fr></h2>
-        <Badge tone="terra"><Fr>Jour 1 · L’appel</Fr></Badge>
+    <div className="pb-10">
+      <div className="flex items-center gap-3 mb-3">
+        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <span className="text-3xl">{dialogue.emoji}</span>
+        <div className="flex-1">
+          <div className="font-black text-lg leading-tight">{dialogue.titleFr}</div>
+          <div className="text-sm font-semibold text-ink/60">{lang === "darija" ? dialogue.introDarija : dialogue.introEn}</div>
+        </div>
+      </div>
+      <ProgressBar value={totalScored ? scoredTurns / totalScored : 0} color={dialogue.color} />
+      <p className="text-xs font-bold text-ink/40 mt-2">👆 {t(lang, "tapBubble")}</p>
+
+      <div className="mt-4 space-y-3">
+        {bubbles.map((b, i) => (
+          <div key={i} className={`flex ${b.from === "me" ? "justify-end" : "justify-start"} anim-slide-up`}>
+            <button
+              type="button"
+              onClick={() =>
+                setShowTranslation((s) => {
+                  const next = new Set(s);
+                  if (next.has(i)) next.delete(i);
+                  else next.add(i);
+                  return next;
+                })
+              }
+              className={`max-w-[82%] text-left rounded-3xl px-4 py-3 shadow-card ${
+                b.from === "me"
+                  ? "text-white rounded-br-md"
+                  : "bg-white rounded-bl-md"
+              }`}
+              style={b.from === "me" ? { backgroundColor: dialogue.color } : undefined}
+            >
+              {b.speaker && <div className="text-xs font-extrabold uppercase tracking-wide opacity-60">{b.speaker}</div>}
+              <div className="font-extrabold text-lg leading-snug">{b.fr}</div>
+              {showTranslation.has(i) && b.translation && (
+                <div className={`font-semibold mt-1 ${b.from === "me" ? "text-white/85" : "text-ink/60"}`}>{b.translation}</div>
+              )}
+            </button>
+          </div>
+        ))}
+        {turn?.kind === "npc" && (
+          <div className="flex justify-start">
+            <div className="bg-white rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-black text-ink/40 animate-pulse">•••</div>
+          </div>
+        )}
       </div>
 
-      {step === "choose" && (
-        <Card>
-          <p className="text-ink/85">
-            <Help lang={lang}>
-              {pick(
-                {
-                  darija: "صاحبتك كتعيّط ليك حيت ضاع ليها العنوان. غتسمع السؤال قبل ما يبان أي نص. اختار المعلومة ديالك:",
-                  arabizi: "Sahbtek kat3iyet lik hit da3 liha l3onwan. Ghatsme3 s-soual 9bel ma yban ay nass. Khtar l-ma3louma dyalek:",
-                  en: "Your friend calls because she lost the address. You'll hear the question before seeing any text. Pick your situation:",
-                },
-                lang,
-              )}
-            </Help>
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {SITUATIONS.map((s) => (
+      {turn?.kind === "choice" && (
+        <div className="mt-6 anim-slide-up">
+          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <div className="grid gap-2.5 mt-3">
+            {turn.options.map((opt, i) => (
               <button
-                key={s.branch}
+                key={i}
                 type="button"
-                onClick={() => choose(s)}
-                className="min-h-16 rounded-2xl border-2 border-sand bg-cream px-4 py-3 text-left text-lg font-semibold text-ink transition hover:border-terra focus:outline-none focus-visible:ring-2 focus-visible:ring-pine"
+                onClick={() => pickOption(i)}
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-white ${
+                  wrongPick === i ? "border-coral bg-[#FFE0E0] anim-shake" : "border-ink/10 hover:border-sky2"
+                }`}
               >
-                <Help lang={lang}>{pick(s.info, lang)}</Help>
+                {opt.text}
               </button>
             ))}
           </div>
-        </Card>
-      )}
-
-      {step === "answer" && (
-        <Card>
-          <Badge><Help lang={lang}>{pick(situation.info, lang)}</Help></Badge>
-          <div className="mt-4">{promptBlock("T’as envoyé l’adresse ?", "Tu as envoyé l’adresse ?")}</div>
-          <p className="mb-3 mt-5 font-semibold text-ink"><Help lang={lang}>{t("yourTurn", lang)}</Help></p>
-          <AnswerBox lang={lang} value={answer} onChange={setAnswer} onSubmit={checkAnswer} onSelfCheck={selfCheckAnswer} />
-          <div className="mt-4">{hintBlock(situation.hint, situation.model, situation.meaning)}</div>
-          {feedback && (
-            <div className="mt-4 rounded-2xl bg-cream px-4 py-3" role="status">
-              <p><Help lang={lang}>{pick(feedback, lang)}</Help></p>
-              {detected !== "unclear" && (
-                <button type="button" className={`${btnPrimary} mt-3 w-full`} onClick={goFollowUp}>
-                  <Help lang={lang}>{t("continueBtn", lang)}</Help> →
-                </button>
-              )}
-            </div>
+          {explanation && (
+            <div className="mt-3 bg-[#FFE0E0] rounded-2xl px-4 py-3 font-bold text-[#8A2432] anim-pop">🦊 {explanation}</div>
           )}
-        </Card>
+        </div>
       )}
 
-      {step === "followup" && (
-        <Card>
-          <div>{promptBlock(followUp.prompt)}</div>
-          <p className="mb-3 mt-5 font-semibold text-ink"><Help lang={lang}>{t("yourTurn", lang)}</Help></p>
-          <AnswerBox lang={lang} value={answer} onChange={setAnswer} onSubmit={checkFollowUp} onSelfCheck={goFlip} />
-          <div className="mt-4">{hintBlock(followUp.hint, followUp.model)}</div>
-          {feedback && (
-            <div className="mt-4 rounded-2xl bg-cream px-4 py-3" role="status">
-              <p><Help lang={lang}>{pick(feedback, lang)}</Help></p>
-              <button type="button" className={`${btnGhost} mt-3`} onClick={goFlip}>
-                <Help lang={lang}>{t("continueBtn", lang)}</Help> →
+      {turn?.kind === "build" && (
+        <div className="mt-6 anim-slide-up">
+          <p className="font-black text-lg">🦊 {t(lang, "buildSentence")}: {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <div className="mt-3 min-h-[60px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-white/60 p-3 flex flex-wrap gap-2 items-start">
+            {built.map((tile, i) => (
+              <button
+                key={`${tile}-${i}`}
+                type="button"
+                onClick={() => setBuilt(built.filter((_, j) => j !== i))}
+                className="btn-chunky text-white font-extrabold rounded-xl px-3 py-2"
+                style={{ backgroundColor: dialogue.color }}
+              >
+                {tile}
               </button>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {step === "flip" && (
-        <Card>
-          <p className="text-xl font-semibold"><Fr>Et si c’est elle qui t’envoie l’adresse ?</Fr></p>
+            ))}
+            {built.length === 0 && <span className="text-ink/40 font-bold px-2 py-2">…</span>}
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <ListenButtons text="Et si c’est elle qui t’envoie l’adresse ?" lang={lang} compact />
-            <button
-              type="button"
-              className={btnGhost}
-              aria-label="Écouter le morceau : elle me"
-              onClick={() => speak("elle me", 0.65)}
-            >
-              🔊 <Fr>« elle me »</Fr>
-            </button>
+            {turn.tiles.map((tile, i) => {
+              const usedCount = built.filter((b) => b === tile).length;
+              const occurrence = turn.tiles.slice(0, i + 1).filter((x) => x === tile).length;
+              const used = occurrence <= usedCount;
+              return (
+                <button
+                  key={`${tile}-${i}`}
+                  type="button"
+                  disabled={used}
+                  onClick={() => setBuilt([...built, tile])}
+                  className={`btn-chunky font-extrabold rounded-xl px-3 py-2 border-2 ${
+                    used ? "bg-ink/10 text-transparent border-transparent" : "bg-white border-ink/15"
+                  }`}
+                >
+                  {tile}
+                </button>
+              );
+            })}
           </div>
-          <p className="mb-3 mt-5 font-semibold text-ink"><Help lang={lang}>{t("yourTurn", lang)}</Help></p>
-          <AnswerBox lang={lang} value={answer} onChange={setAnswer} onSubmit={checkFlip} onSelfCheck={() => setStep("recap")} />
-          <div className="mt-4">{hintBlock("Elle me l’…", "Elle me l’envoie.", {
-            darija: "هي كتصيفطها ليا. (تقدر تبدا بـ« Elle m’envoie l’adresse. »)",
-            arabizi: "Hiya katsift-ha liya. (T9der tbda b « Elle m’envoie l’adresse. »)",
-            en: "She's sending it to me. (You can start with “Elle m’envoie l’adresse.”)",
-          })}</div>
-          {feedback && (
-            <div className="mt-4 rounded-2xl bg-cream px-4 py-3" role="status">
-              <p><Help lang={lang}>{pick(feedback, lang)}</Help></p>
-              <button type="button" className={`${btnGhost} mt-3`} onClick={() => setStep("recap")}>
-                <Help lang={lang}>{t("continueBtn", lang)}</Help> →
-              </button>
-            </div>
+          {explanation && (
+            <div className="mt-3 bg-[#FFE0E0] rounded-2xl px-4 py-3 font-bold text-[#8A2432] anim-pop">{explanation}</div>
           )}
-        </Card>
+          <ChunkyButton className="mt-4 w-full" color={dialogue.color} disabled={built.length === 0} onClick={checkBuild}>
+            {t(lang, "check")}
+          </ChunkyButton>
+        </div>
       )}
-
-      {step === "recap" && (
-        <Card>
-          <h3 className="font-display text-xl font-bold"><Help lang={lang}>{t("recap", lang)}</Help></h3>
-          <ul className="mt-4 space-y-3 text-lg">
-            <li>{meaningReached ? "✅" : "🔁"} <Help lang={lang}>{t(meaningReached ? "meaningReached" : "meaningMissed", lang)}</Help></li>
-            <li>{targetUsed ? "✅" : "🔁"} <Help lang={lang}>{t(targetUsed ? "targetUsed" : "targetMissed", lang)}</Help>
-              <span className="block text-base text-ink/70"><Fr>je te l’… / elle me l’…</Fr></span>
-            </li>
-            <li>💡 <Help lang={lang}>{t("hintsUsed", lang)}: {hintsUsed}</Help></li>
-            {selfChecked && (
-              <li className="text-base text-ink/70">
-                <Help lang={lang}>
-                  {pick({ darija: "تقييم ذاتي: قلتيها بصوتك بلا تحقق آلي.", arabizi: "Ta9yim dati: 9oltiha b soutek bla t-he99o9 ali.", en: "Self-check: you said it aloud without automatic checking." }, lang)}
-                </Help>
-              </li>
-            )}
-          </ul>
-          <div className="mt-5 rounded-2xl bg-cream px-4 py-3">
-            <p className="text-xl font-semibold"><Fr>{situation.model}</Fr></p>
-            <p className="mt-1 text-ink/75"><Help lang={lang}>{pick(situation.meaning, lang)}</Help></p>
-            <div className="mt-2"><ListenButtons text={situation.model} lang={lang} /></div>
-          </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <button
-              type="button"
-              disabled={saved}
-              className={btnPine}
-              onClick={() => {
-                onSavePhrase(situation.model, pick(situation.meaning, lang));
-                setSaved(true);
-              }}
-            >
-              <Help lang={lang}>{saved ? t("saved", lang) : t("savePhrase", lang)}</Help>
-            </button>
-            <button type="button" className={btnGhost} onClick={restart}>
-              <Help lang={lang}>{t("retry", lang)}</Help>
-            </button>
-            <button type="button" className={btnPrimary} onClick={onExit}>
-              <Fr>Aujourd’hui</Fr>
-            </button>
-          </div>
-        </Card>
-      )}
+      <div ref={bottomRef} />
     </div>
   );
 }

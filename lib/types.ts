@@ -1,19 +1,85 @@
-export type HelpLang = "arabizi" | "darija" | "en";
+export type HelpLang = "darija" | "english";
 
-export interface Localized {
-  darija: string; // Arabic script (RTL)
-  arabizi: string; // Darija in Latin letters
-  en: string;
+/** Compact vocab tuple: [french, darijaArabizi, english, exampleFr, exampleEn] */
+export type WordTuple = [string, string, string, string, string];
+
+export interface RawCategory {
+  id: string;
+  words: WordTuple[];
 }
 
-export function pick(text: Localized, lang: HelpLang): string {
-  return lang === "darija" ? text.darija : lang === "en" ? text.en : text.arabizi;
+export interface Word {
+  id: string; // categoryId:index
+  categoryId: string;
+  fr: string;
+  darija: string;
+  english: string;
+  exampleFr: string;
+  exampleEn: string;
 }
 
-export type Tense = "present" | "passe" | "futur";
+export interface Category {
+  id: string;
+  titleFr: string;
+  titleDarija: string;
+  titleEn: string;
+  emoji: string;
+  /** hex used inline for category color */
+  color: string;
+  dark: string;
+  words: Word[];
+}
 
-export const TENSE_LABELS: Record<Tense, string> = {
-  present: "Présent",
-  passe: "Passé composé",
-  futur: "Futur simple",
-};
+export interface DialogueOption {
+  text: string;
+  correct?: boolean;
+  whyDarija: string;
+  whyEn: string;
+}
+
+export type DialogueTurn =
+  | { kind: "npc"; speaker: string; fr: string; darija: string; english: string }
+  | { kind: "choice"; promptDarija: string; promptEn: string; options: DialogueOption[] }
+  | { kind: "build"; promptDarija: string; promptEn: string; answer: string; tiles: string[] };
+
+export interface Dialogue {
+  id: string;
+  titleFr: string;
+  titleDarija: string;
+  titleEn: string;
+  emoji: string;
+  color: string;
+  categoryId: string;
+  introDarija: string;
+  introEn: string;
+  turns: DialogueTurn[];
+  keyPhrases: { fr: string; darija: string; english: string }[];
+}
+
+export interface GrammarQuestion {
+  q: string;
+  options: string[];
+  answer: number;
+  whyDarija: string;
+  whyEn: string;
+}
+
+export interface GrammarLesson {
+  id: string;
+  titleFr: string;
+  titleDarija: string;
+  titleEn: string;
+  emoji: string;
+  introDarija: string;
+  introEn: string;
+  blocks: { heading: string; lines: string[] }[];
+  table?: { caption: string; rows: [string, string][] };
+  questions: GrammarQuestion[];
+}
+
+export interface VerbTable {
+  verb: string;
+  darija: string;
+  english: string;
+  forms: [string, string, string, string, string, string]; // je tu il/elle nous vous ils/elles
+}

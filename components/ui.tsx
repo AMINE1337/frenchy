@@ -1,163 +1,165 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { t } from "../lib/i18n";
-import { listenOnce, recognitionAvailable, speak, speakChunks, ttsAvailable } from "../lib/speech";
+import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
+import { mascotLines } from "../lib/i18n";
 
-/** Help-language text with correct direction (Darija Arabic = RTL). */
-export function Help({ lang, children, className = "" }: { lang: HelpLang; children: React.ReactNode; className?: string }) {
-  const rtl = lang === "darija";
+export function ChunkyButton({
+  children,
+  onClick,
+  color = "#2FBF71",
+  className = "",
+  disabled,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  color?: string;
+  className?: string;
+  disabled?: boolean;
+}) {
   return (
-    <span dir={rtl ? "rtl" : "ltr"} lang={rtl ? "ar-MA" : lang === "en" ? "en" : "ar-MA-Latn"} className={className}>
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      style={{ backgroundColor: color }}
+      className={`btn-chunky rounded-2xl px-5 py-3 font-extrabold text-white text-base sm:text-lg ${className}`}
+    >
       {children}
-    </span>
+    </button>
   );
 }
 
-/** French text, always LTR. */
-export function Fr({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function GhostButton({
+  children,
+  onClick,
+  className = "",
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
   return (
-    <span dir="ltr" lang="fr" className={className}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`btn-chunky rounded-2xl px-5 py-3 font-extrabold bg-white text-ink border-2 border-ink/10 ${className}`}
+    >
       {children}
-    </span>
+    </button>
   );
 }
 
-const btn =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2 disabled:opacity-50";
-export const btnPrimary = `${btn} bg-terra text-white shadow-card hover:bg-[#b04c28] active:scale-[.98]`;
-export const btnPine = `${btn} bg-pine text-white shadow-card hover:bg-[#17493c] active:scale-[.98]`;
-export const btnGhost = `${btn} border border-sand bg-paper text-ink hover:border-pine`;
-export const btnChip = `${btn} border border-sand bg-paper text-ink hover:border-terra`;
-
-export function ListenButtons({ text, lang, compact = false }: { text: string; lang: HelpLang; compact?: boolean }) {
-  const [available, setAvailable] = useState(true);
-  useEffect(() => setAvailable(ttsAvailable()), []);
-  if (!available) return null;
+export function ProgressBar({ value, color = "#2FBF71", height = 14 }: { value: number; color?: string; height?: number }) {
+  const pct = Math.min(100, Math.max(0, Math.round(value * 100)));
   return (
-    <span className="inline-flex flex-wrap gap-2">
-      <button type="button" className={btnPine} aria-label={`${t("listen", lang)}: ${text}`} onClick={() => speak(text)}>
-        <span aria-hidden>▶</span> Écouter
-      </button>
-      {!compact && (
-        <button type="button" className={btnGhost} aria-label={`${t("slower", lang)}: ${text}`} onClick={() => speak(text, 0.7)}>
-          Plus lent
-        </button>
-      )}
-      {!compact && (
-        <button type="button" className={btnGhost} aria-label={`${t("chunk", lang)}: ${text}`} onClick={() => speakChunks(text)}>
-          Découper
-        </button>
-      )}
-    </span>
-  );
-}
-
-interface AnswerBoxProps {
-  lang: HelpLang;
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: () => void;
-  submitLabel?: string;
-  /** Show "I said it out loud" self-check path (mic unavailable / self-assessment). */
-  onSelfCheck?: () => void;
-  autoFocus?: boolean;
-}
-
-/** Big mic + typed fallback. The mic is the primary control, typing always works. */
-export function AnswerBox({ lang, value, onChange, onSubmit, submitLabel, onSelfCheck, autoFocus }: AnswerBoxProps) {
-  const [listening, setListening] = useState(false);
-  const [micNote, setMicNote] = useState<"unavailable" | "denied" | "no-speech" | null>(null);
-  const [hasMic, setHasMic] = useState(false);
-
-  useEffect(() => setHasMic(recognitionAvailable()), []);
-
-  async function useMic() {
-    setMicNote(null);
-    try {
-      const transcript = await listenOnce(setListening);
-      onChange(transcript);
-    } catch (e) {
-      const reason = e instanceof Error ? e.message : "unavailable";
-      setMicNote(reason === "denied" ? "denied" : reason === "no-speech" ? "no-speech" : "unavailable");
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-stretch gap-3">
-        <button
-          type="button"
-          onClick={useMic}
-          disabled={listening}
-          aria-label={t("speakBtn", lang)}
-          aria-pressed={listening}
-          className={`flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl text-lg font-bold text-white shadow-card transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2 active:scale-[.98] ${
-            listening ? "animate-pulse bg-terra" : "bg-pine hover:bg-[#17493c]"
-          }`}
-        >
-          <span aria-hidden className="text-2xl">🎙</span>
-          {listening ? <Help lang={lang}>{t("listening", lang)}</Help> : <Help lang={lang}>{t("speakBtn", lang)}</Help>}
-        </button>
-        <button type="button" onClick={onSubmit} disabled={!value.trim()} className={`${btnPrimary} min-h-16 flex-1 text-lg`}>
-          <Help lang={lang}>{submitLabel ?? t("check", lang)}</Help>
-        </button>
-      </div>
-
-      <label className="block">
-        <span className="mb-1 block text-sm text-ink/70">
-          <Help lang={lang}>{t("orType", lang)}</Help>
-        </span>
-        <input
-          dir="ltr"
-          lang="fr"
-          type="text"
-          value={value}
-          autoFocus={autoFocus}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && value.trim()) onSubmit();
-          }}
-          placeholder="Je te l’envoie…"
-          className="min-h-14 w-full rounded-2xl border-2 border-sand bg-paper px-4 text-lg text-ink placeholder:text-ink/35 focus:border-pine focus:outline-none"
-        />
-      </label>
-
-      {!hasMic && (
-        <p className="rounded-xl bg-sand/50 px-3 py-2 text-sm text-ink/80">
-          <Help lang={lang}>{t("micUnavailable", lang)}</Help>
-        </p>
-      )}
-      {micNote === "denied" && (
-        <p className="rounded-xl bg-sand/50 px-3 py-2 text-sm text-ink/80">
-          <Help lang={lang}>{t("micDenied", lang)}</Help>
-        </p>
-      )}
-      {micNote === "no-speech" && (
-        <p className="rounded-xl bg-sand/50 px-3 py-2 text-sm text-ink/80">
-          <Help lang={lang}>{t("retry", lang)} 🎙</Help>
-        </p>
-      )}
-
-      {onSelfCheck && (
-        <button type="button" onClick={onSelfCheck} className={`${btnGhost} w-full`}>
-          <Help lang={lang}>{t("selfCheck", lang)}</Help>
-        </button>
-      )}
+    <div className="w-full rounded-full bg-ink/10 overflow-hidden" style={{ height }}>
+      <div
+        className="h-full rounded-full transition-all duration-500"
+        style={{ width: `${pct}%`, backgroundColor: color }}
+      />
     </div>
   );
 }
 
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-3xl border border-sand bg-paper p-5 shadow-card ${className}`}>{children}</section>;
+export function Stars({ n, size = "text-lg" }: { n: number; size?: string }) {
+  return (
+    <span className={size} aria-label={`${n} stars`}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={i < n ? "" : "opacity-25 grayscale"}>
+          ⭐
+        </span>
+      ))}
+    </span>
+  );
 }
 
-export function Badge({ children, tone = "sand" }: { children: React.ReactNode; tone?: "sand" | "pine" | "terra" }) {
-  const tones = {
-    sand: "bg-sand/70 text-ink",
-    pine: "bg-pine text-white",
-    terra: "bg-terra text-white",
-  };
-  return <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${tones[tone]}`}>{children}</span>;
+export function Mascot({ lang, line, size = "text-6xl" }: { lang: HelpLang; line?: string; size?: string }) {
+  const [idx] = useState(() => Math.floor(Math.random() * mascotLines[lang].length));
+  const text = line ?? mascotLines[lang][idx];
+  return (
+    <div className="flex items-end gap-3 anim-slide-up">
+      <div className={`${size} anim-float leading-none`} aria-hidden>
+        🦊
+      </div>
+      <div className="relative bg-white rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-bold text-ink max-w-[75%]">
+        {text}
+      </div>
+    </div>
+  );
+}
+
+const CONFETTI_COLORS = ["#2FBF71", "#FFC93C", "#FF6B6B", "#3EC1D3", "#7C5CBF", "#F15BB5"];
+
+export function Confetti({ pieces = 60 }: { pieces?: number }) {
+  const items = useMemo(
+    () =>
+      Array.from({ length: pieces }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 0.6,
+        duration: 2.2 + Math.random() * 1.6,
+        size: 7 + Math.random() * 8,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        round: Math.random() > 0.5,
+      })),
+    [pieces],
+  );
+  const [show, setShow] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setShow(false), 4500);
+    return () => clearTimeout(id);
+  }, []);
+  if (!show) return null;
+  return (
+    <div aria-hidden>
+      {items.map((p) => (
+        <span
+          key={p.id}
+          className="confetti-piece"
+          style={{
+            left: `${p.left}vw`,
+            width: p.size,
+            height: p.round ? p.size : p.size * 0.45,
+            backgroundColor: p.color,
+            borderRadius: p.round ? "50%" : 2,
+            animationDelay: `${p.delay}s`,
+            animationDuration: `${p.duration}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function FeedbackBanner({
+  ok,
+  title,
+  detail,
+  onContinue,
+  continueLabel,
+}: {
+  ok: boolean;
+  title: string;
+  detail?: string;
+  onContinue: () => void;
+  continueLabel: string;
+}) {
+  return (
+    <div
+      className={`fixed bottom-0 left-0 right-0 z-40 anim-slide-up ${ok ? "bg-[#D9F7E3]" : "bg-[#FFE0E0]"}`}
+      role="status"
+    >
+      <div className="mx-auto max-w-2xl px-4 py-4 pb-6 flex items-center gap-3">
+        <div className="text-4xl">{ok ? "🎉" : "🦊"}</div>
+        <div className="flex-1 min-w-0">
+          <div className={`font-extrabold text-lg ${ok ? "text-leafdark" : "text-[#C92C52]"}`}>{title}</div>
+          {detail && <div className="text-ink/80 font-semibold">{detail}</div>}
+        </div>
+        <ChunkyButton color={ok ? "#2FBF71" : "#FF6B6B"} onClick={onContinue}>
+          {continueLabel}
+        </ChunkyButton>
+      </div>
+    </div>
+  );
 }

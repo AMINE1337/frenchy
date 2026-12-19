@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "نهضر بالفرنسية · Frenchy",
+  title: "Frenchy 🦊 Français A1 — kalemat w mohadatat",
   description:
-    "28 jours pour répondre en français du quotidien, sans texte. Pour les Marocains qui comprennent quand ils écoutent, mais bloquent quand c’est leur tour de parler.",
+    "T3allem lfrançais A1 b tari9a fun: categories m9adin, vocabulaire kamel, mohadatat tafa3oliya, jeux w XP. L lmagharba, b Darija w English.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
