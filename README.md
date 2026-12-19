@@ -12,8 +12,8 @@ the language you hear and answer in is everyday French as spoken in France.
 
 ## Try it
 
-Live on GitHub Pages: https://amine1337.github.io/frenchy/
-(every push to `main` redeploys via `.github/workflows/deploy-pages.yml`)
+Live on Vercel: https://frenchy.vercel.app
+(every push to `main` redeploys automatically)
 
 ## Run it
 
