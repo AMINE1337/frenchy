@@ -24,6 +24,19 @@ export interface ProgressState {
   totalAnswered: number;
   totalCorrect: number;
   sessionsDone: number;
+  /* --- expansion fields (all optional in old saves) --- */
+  favorites: string[]; // word ids
+  favoritePhrases: string[]; // phrase french text
+  dailyGoalXp: number | null; // 30 / 60 / 120
+  onboarded: boolean;
+  xpDay: string | null;
+  xpToday: number;
+  missionsDone: Record<string, string>; // missionId -> dayKey
+  installDismissed: boolean;
+  placementDone: boolean;
+  unlockedUpTo: number; // path index unlocked by placement test
+  stories: Record<string, { best: number; done: boolean }>;
+  activities: Record<string, { best: number; done: boolean }>;
 }
 
 export const emptyProgress: ProgressState = {
@@ -40,17 +53,64 @@ export const emptyProgress: ProgressState = {
   totalAnswered: 0,
   totalCorrect: 0,
   sessionsDone: 0,
+  favorites: [],
+  favoritePhrases: [],
+  dailyGoalXp: null,
+  onboarded: false,
+  xpDay: null,
+  xpToday: 0,
+  missionsDone: {},
+  installDismissed: false,
+  placementDone: false,
+  unlockedUpTo: 1,
+  stories: {},
+  activities: {},
 };
+
+/** Merge a parsed (possibly old-shape) save over defaults; never throws. */
+export function mergeProgress(parsed: unknown): ProgressState {
+  if (!parsed || typeof parsed !== "object") return { ...emptyProgress };
+  const p = parsed as Partial<ProgressState>;
+  const merged: ProgressState = { ...emptyProgress, ...p };
+  // guard array/object fields against corrupted or old saves
+  if (!Array.isArray(merged.favorites)) merged.favorites = [];
+  if (!Array.isArray(merged.favoritePhrases)) merged.favoritePhrases = [];
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities"] as const) {
+    if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
+      (merged as unknown as Record<string, unknown>)[k] = {};
+    }
+  }
+  if (typeof merged.xp !== "number" || Number.isNaN(merged.xp)) merged.xp = 0;
+  if (merged.helpLang !== "darija" && merged.helpLang !== "english") merged.helpLang = "darija";
+  return merged;
+}
 
 export function loadProgress(): ProgressState {
   if (typeof window === "undefined") return emptyProgress;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyProgress;
-    const parsed = JSON.parse(raw) as Partial<ProgressState>;
-    return { ...emptyProgress, ...parsed };
+    return mergeProgress(JSON.parse(raw));
   } catch {
     return emptyProgress;
+  }
+}
+
+/* ---------- export / import (backup without accounts) ---------- */
+
+export function exportProgress(state: ProgressState): string {
+  return JSON.stringify({ app: "frenchy", version: 2, state });
+}
+
+export function importProgress(code: string): ProgressState | null {
+  try {
+    const parsed = JSON.parse(code.trim()) as { app?: string; state?: unknown };
+    if (!parsed || typeof parsed !== "object") return null;
+    const inner = parsed.app === "frenchy" && parsed.state ? parsed.state : parsed;
+    if (!inner || typeof inner !== "object" || !("xp" in (inner as Record<string, unknown>))) return null;
+    return mergeProgress(inner);
+  } catch {
+    return null;
   }
 }
 
@@ -113,8 +173,14 @@ export function levelProgress(xp: number): number {
   return Math.min(1, Math.max(0, (xp - start) / (end - start)));
 }
 
-export function withXp(state: ProgressState, amount: number): ProgressState {
-  return { ...state, xp: state.xp + Math.max(0, Math.round(amount)) };
+export function withXp(state: ProgressState, amount: number, today?: string): ProgressState {
+  const add = Math.max(0, Math.round(amount));
+  const xpToday = today ? (state.xpDay === today ? state.xpToday + add : add) : state.xpToday;
+  return { ...state, xp: state.xp + add, xpDay: today ?? state.xpDay, xpToday };
+}
+
+export function xpEarnedToday(state: ProgressState, today: string): number {
+  return state.xpDay === today ? state.xpToday : 0;
 }
 
 /* ---------- words / Leitner ---------- */
@@ -273,6 +339,60 @@ export const achievements: Achievement[] = [
   },
 ];
 
+achievements.push(
+  { id: "stories-3", emoji: "📖", darija: "3 histoires t9raw", english: "3 stories read", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 3 },
+  { id: "stories-12", emoji: "👑", darija: "12 histoires kamlin", english: "All 12 stories", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 12 },
+  { id: "fav-10", emoji: "⭐", darija: "10 kalemat favorites", english: "10 favorite words", test: (s) => (s.favorites ?? []).length >= 10 },
+  { id: "words-600", emoji: "🚀", darija: "600 kelma tchafet", english: "600 words seen", test: (s) => wordsSeenCount(s) >= 600 },
+);
+
 export function unlockedAchievements(state: ProgressState): Achievement[] {
   return achievements.filter((a) => a.test(state));
+}
+
+/* ---------- favorites / weak words / activities / missions ---------- */
+
+export function toggleFavorite(state: ProgressState, wordId: string): ProgressState {
+  const has = state.favorites.includes(wordId);
+  return { ...state, favorites: has ? state.favorites.filter((id) => id !== wordId) : [...state.favorites, wordId] };
+}
+
+export function toggleFavoritePhrase(state: ProgressState, fr: string): ProgressState {
+  const has = state.favoritePhrases.includes(fr);
+  return {
+    ...state,
+    favoritePhrases: has ? state.favoritePhrases.filter((x) => x !== fr) : [...state.favoritePhrases, fr],
+  };
+}
+
+/** Weak words: seen, Leitner box 0-1 (box starts at 1), weakest first. */
+export function weakWordIds(state: ProgressState, limit = 30): string[] {
+  return Object.entries(state.words)
+    .filter(([, w]) => w.seen > 0 && w.box <= 1)
+    .sort((a, b) => b[1].wrong - a[1].wrong || a[1].lastSeen - b[1].lastSeen)
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
+export function withStory(state: ProgressState, id: string, pct: number): ProgressState {
+  const prev = state.stories[id];
+  return {
+    ...state,
+    stories: { ...state.stories, [id]: { best: Math.max(prev?.best ?? 0, pct), done: true } },
+    sessionsDone: state.sessionsDone + 1,
+  };
+}
+
+export function withActivity(state: ProgressState, id: string, pct: number): ProgressState {
+  const prev = state.activities[id];
+  return {
+    ...state,
+    activities: { ...state.activities, [id]: { best: Math.max(prev?.best ?? 0, pct), done: true } },
+    sessionsDone: state.sessionsDone + 1,
+  };
+}
+
+export function withMissionDone(state: ProgressState, missionId: string, today: string): ProgressState {
+  if (state.missionsDone[missionId] === today) return state;
+  return { ...state, missionsDone: { ...state.missionsDone, [missionId]: today } };
 }

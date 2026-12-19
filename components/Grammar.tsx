@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { GrammarLesson, HelpLang, VerbTable } from "../lib/types";
+import type { GrammarLesson, HelpLang, Tense, VerbTable } from "../lib/types";
+import { verbConjugations } from "../data/verbs";
 import { t } from "../lib/i18n";
 import { ChunkyButton, Confetti, FeedbackBanner, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 import { starsForScore } from "../lib/storage";
@@ -10,18 +11,28 @@ const PRONOUNS = ["je", "tu", "il / elle", "nous", "vous", "ils / elles"];
 
 export function GrammarList({
   lessons,
-  verbTables,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  verbTables: _verbTables, // legacy present-tense tables, superseded by verbConjugations
   lang,
   progress,
   onOpen,
+  onExtra,
 }: {
   lessons: GrammarLesson[];
   verbTables: VerbTable[];
   lang: HelpLang;
   progress: Record<string, { best: number; done: boolean }>;
   onOpen: (l: GrammarLesson) => void;
+  onExtra: (name: string) => void;
 }) {
   const [openVerb, setOpenVerb] = useState<string | null>(null);
+  const [tense, setTense] = useState<Tense>("present");
+  const TENSES: { id: Tense; label: string }[] = [
+    { id: "present", label: "Présent" },
+    { id: "passeCompose", label: "Passé composé" },
+    { id: "futurSimple", label: "Futur simple" },
+    { id: "imparfait", label: "Imparfait" },
+  ];
   return (
     <div>
       <h2 className="text-3xl font-black">📐 {t(lang, "grammar")}</h2>
@@ -55,9 +66,22 @@ export function GrammarList({
         })}
       </div>
 
-      <h3 className="font-black text-2xl mt-8">🔤 {t(lang, "verbTables")}</h3>
+      <div className="grid grid-cols-3 gap-2 mt-6">
+        <button type="button" onClick={() => onExtra("drill")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4">🔤<br />{lang === "darija" ? "Drill conjugaison" : "Conjugation drill"}</button>
+        <button type="button" onClick={() => onExtra("oral")} className="btn-chunky rounded-3xl bg-[#FF8C42] text-white font-black py-4">🗣️<br />Français oral</button>
+        <button type="button" onClick={() => onExtra("pronunciation")} className="btn-chunky rounded-3xl bg-sky2 text-white font-black py-4">👄<br />Prononciation</button>
+      </div>
+
+      <h3 className="font-black text-2xl mt-8">🔤 {lang === "darija" ? `Les verbes li kaytsta3mlou bzaf (${verbConjugations.length}) — 4 azmina` : `Most-used verbs (${verbConjugations.length}) — 4 tenses`}</h3>
+      <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+        {TENSES.map((tn) => (
+          <button key={tn.id} type="button" onClick={() => setTense(tn.id)} className={`shrink-0 rounded-full px-4 py-2 font-extrabold ${tense === tn.id ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}>
+            {tn.label}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-2 mt-3 pb-4">
-        {verbTables.map((v) => {
+        {verbConjugations.map((v) => {
           const open = openVerb === v.verb;
           return (
             <div key={v.verb} className="bg-paper rounded-3xl shadow-card overflow-hidden">
@@ -68,11 +92,12 @@ export function GrammarList({
               >
                 <span className="font-black text-xl">{v.verb}</span>
                 <span className="font-semibold text-ink/60">{lang === "darija" ? v.darija : v.english}</span>
+                <span className="text-xs font-black bg-bubble rounded-full px-2 py-0.5">{v.auxiliary} + {v.participle}</span>
                 <span className="ml-auto font-black text-ink/40">{open ? "▲" : "▼"}</span>
               </button>
               {open && (
                 <div className="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2 anim-slide-up">
-                  {v.forms.map((form, i) => (
+                  {v.forms[tense].map((form, i) => (
                     <div key={i} className="bg-bubble rounded-2xl px-3 py-2 text-center">
                       <div className="text-xs font-extrabold uppercase tracking-wide text-ink/50">{PRONOUNS[i]}</div>
                       <div className="font-black text-lg">{form}</div>

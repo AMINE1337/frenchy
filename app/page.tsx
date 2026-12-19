@@ -12,10 +12,15 @@ import {
   loadProgress,
   reviewWordIds,
   saveProgress,
+  toggleFavorite,
+  toggleFavoritePhrase,
   unlockedAchievements,
+  withActivity,
   withDialogue,
   withGrammar,
   withMatchBest,
+  withMissionDone,
+  withStory,
   withStreakTouch,
   withUnitLearn,
   withUnitQuiz,
@@ -30,6 +35,18 @@ import { CategoriesTab, CategoryDetail, HomeTab, ProgressTab } from "../componen
 import { Flashcards, MatchGame, QuizSession } from "../components/PhraseBank";
 import { DialogueList, DialoguePlayer } from "../components/Scene";
 import { GrammarList, GrammarPlayer } from "../components/Grammar";
+import {
+  ConjugationDrill,
+  DelfMock,
+  MethodsSection,
+  OralSection,
+  Phrasebook,
+  PlacementTest,
+  PronunciationSection,
+  StoriesSection,
+  StoryPlayer,
+} from "../components/Extras";
+import { stories } from "../data/stories";
 
 type View =
   | { name: "home" }
@@ -44,7 +61,9 @@ type View =
   | { name: "daily"; key: number }
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
-  | { name: "lesson"; id: string; key: number };
+  | { name: "lesson"; id: string; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf"; key: number }
+  | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
@@ -80,6 +99,11 @@ export default function Page() {
   useEffect(() => {
     setState(loadProgress());
     setReady(true);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        /* offline support is a bonus, never a blocker */
+      });
+    }
   }, []);
 
   useEffect(() => {
@@ -108,7 +132,7 @@ export default function Page() {
     update((s) => withWordResult(withWordSeen(s, word.id), word.id, known));
 
   const finishWith = (fn: (s: ProgressState) => ProgressState, xp: number, next: View) => {
-    update((s) => withStreakTouch(withXp(fn(s), xp), today));
+    update((s) => withStreakTouch(withXp(fn(s), xp, today), today));
     setView(next);
     window.scrollTo({ top: 0 });
   };
@@ -136,9 +160,11 @@ export default function Page() {
       ? "categories"
       : view.name === "dialogue"
         ? "dialogues"
-        : view.name === "lesson"
+        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation"
           ? "grammar"
-          : "home";
+          : view.name === "stories" || view.name === "story" || view.name === "phrasebook"
+            ? "dialogues"
+            : "home";
 
   return (
     <div className="min-h-screen">
@@ -313,6 +339,12 @@ function MainView({
           onDaily={() => setView({ name: "daily", key: Date.now() })}
           onReview={() => setView({ name: "review", key: Date.now() })}
           onDialogue={(d) => openDialogue(d, { name: "home" })}
+          onExtra={(name) => setView({ name: name as "oral", key: Date.now() })}
+          onGoal={(xp) => update((st) => ({ ...st, onboarded: true, dailyGoalXp: xp }))}
+          onDismissInstall={() => update((st) => ({ ...st, installDismissed: true }))}
+          onMission={(missionId, xp) =>
+            finishWith((st) => withMissionDone(st, missionId, today), xp, { name: "home" })
+          }
         />
       );
     case "categories":
@@ -334,6 +366,7 @@ function MainView({
           lang={lang}
           progress={state.grammar}
           onOpen={openLesson}
+          onExtra={(name) => setView({ name: name as "oral", key: Date.now() })}
         />
       );
     case "progress":
@@ -344,9 +377,11 @@ function MainView({
           state={state}
           totalWords={totalWords}
           onReset={() => {
-            update((s) => ({ ...emptyProgress, helpLang: s.helpLang }));
+            update((s) => ({ ...emptyProgress, helpLang: s.helpLang, onboarded: true }));
             setView({ name: "home" });
           }}
+          onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
+          onImport={(imported) => update(() => imported)}
         />
       );
     case "category": {
@@ -363,6 +398,7 @@ function MainView({
           onMatch={() => setView({ name: "match", id: cat.id, key: Date.now() })}
           onDialogue={(d) => openDialogue(d, { name: "category", id: cat.id })}
           onBack={() => setView({ name: "categories" })}
+          onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
         />
       );
     }
@@ -500,6 +536,107 @@ function MainView({
         />
       );
     }
+    case "oral":
+      return (
+        <OralSection
+          key={view.key}
+          lang={lang}
+          onExit={() => setView({ name: "home" })}
+          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" })}
+        />
+      );
+    case "pronunciation":
+      return (
+        <PronunciationSection
+          key={view.key}
+          lang={lang}
+          onExit={() => setView({ name: "home" })}
+          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "pronunciation", pct), xp, { name: "home" })}
+        />
+      );
+    case "phrasebook":
+      return (
+        <Phrasebook
+          lang={lang}
+          dialogues={dialogues}
+          favoritePhrases={state.favoritePhrases}
+          onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
+          onExit={() => setView({ name: "home" })}
+        />
+      );
+    case "stories":
+      return (
+        <StoriesSection
+          lang={lang}
+          progress={state.stories}
+          onOpen={(story) => setView({ name: "story", id: story.id, key: Date.now() })}
+          onExit={() => setView({ name: "home" })}
+        />
+      );
+    case "story": {
+      const story = stories.find((x) => x.id === view.id)!;
+      return (
+        <StoryPlayer
+          key={view.key}
+          story={story}
+          lang={lang}
+          favoritePhrases={state.favoritePhrases}
+          onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
+          onExit={() => setView({ name: "stories", key: Date.now() })}
+          onFinish={({ pct, xp }) =>
+            finishWith((s) => withStory(s, story.id, pct), xp, { name: "stories", key: Date.now() })
+          }
+        />
+      );
+    }
+    case "methods":
+      return (
+        <MethodsSection
+          key={view.key}
+          lang={lang}
+          state={state}
+          today={today}
+          onExit={() => setView({ name: "home" })}
+          onMission={(missionId, xp) =>
+            finishWith((s) => withMissionDone(s, missionId, today), xp, { name: "methods", key: view.key })
+          }
+          onFinish={(id, { pct, xp }) => finishWith((s) => withActivity(s, id, pct), xp, { name: "home" })}
+        />
+      );
+    case "drill":
+      return (
+        <ConjugationDrill
+          key={view.key}
+          lang={lang}
+          onExit={() => setView({ name: "grammar" })}
+          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "conjugation-drill", pct), xp, { name: "grammar" })}
+        />
+      );
+    case "placement":
+      return (
+        <PlacementTest
+          key={view.key}
+          lang={lang}
+          onExit={() => setView({ name: "home" })}
+          onFinish={({ correct }) => {
+            const unlock = correct <= 5 ? 1 : correct <= 9 ? 6 : correct <= 12 ? 12 : 18;
+            finishWith(
+              (s) => ({ ...s, placementDone: true, unlockedUpTo: Math.max(s.unlockedUpTo ?? 1, unlock), sessionsDone: s.sessionsDone + 1 }),
+              correct * 5 + 10,
+              { name: "home" },
+            );
+          }}
+        />
+      );
+    case "delf":
+      return (
+        <DelfMock
+          key={view.key}
+          lang={lang}
+          onExit={() => setView({ name: "home" })}
+          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "delf-a1", pct), xp, { name: "home" })}
+        />
+      );
   }
 }
 

@@ -952,6 +952,900 @@ export const grammarLessons: GrammarLesson[] = [
       },
     ],
   },
+  {
+    id: "passe-compose",
+    titleFr: "Le passé composé",
+    titleDarija: "Passé composé: hder 3la chnou w9e3 w sala",
+    titleEn: "The passé composé (completed past)",
+    emoji: "⏪",
+    introDarija:
+      "Passé composé howa lwa9t li ghadi tsta3mlo bzaf bach tgol chnou derti lbarh wla had ssbah: klit, mchit, khdemt. Kaytkawwen mn joj ajzae: avoir wla être f présent + participe passé.",
+    introEn:
+      "The passé composé is the past tense you will use most to say what you did yesterday or this morning: I ate, I went, I worked. It has two parts: avoir or être in the present + a past participle.",
+    blocks: [
+      {
+        heading: "La formule — l9a3ida",
+        lines: [
+          "avoir / être (présent) + participe passé — l'auxiliaire kaytbeddel, l'participe kayba9a",
+          "J'ai mangé. — klit / I ate · Tu as travaillé. — khdemti / You worked",
+          "Nous avons regardé un film. — tferrejna f film / We watched a film",
+          "Elle est arrivée à huit heures. — wslat m3a tmanya / She arrived at eight",
+          "Hier, j'ai envoyé mon CV. — lbarh siftt CV dyali / Yesterday, I sent my CV",
+          "⚠️ Ghalta: ma tgolch «je mangé» — khassek dima l'auxiliaire: j'ai mangé",
+        ],
+      },
+      {
+        heading: "Participes réguliers — -é, -i, -u",
+        lines: [
+          "-er → -é : parler → parlé, manger → mangé, travailler → travaillé",
+          "-ir → -i (bzaf dyalhom): finir → fini, partir → parti, dormir → dormi",
+          "-re → -u (bzaf dyalhom): vendre → vendu, attendre → attendu, répondre → répondu",
+          "J'ai fini le travail. — salit lkhedma / I finished the work",
+          "Il a attendu le bus. — tsennna l'bus / He waited for the bus",
+        ],
+      },
+      {
+        heading: "Participes irréguliers — khassek thfedhom",
+        lines: [
+          "avoir → eu · être → été · faire → fait · prendre → pris · voir → vu",
+          "venir → venu · pouvoir → pu · vouloir → voulu · devoir → dû · savoir → su",
+          "dire → dit · mettre → mis · ouvrir → ouvert · écrire → écrit · lire → lu · boire → bu",
+          "J'ai fait les courses. — dert les courses / I did the shopping",
+          "Tu as pris le train ? — wach khditi train? / Did you take the train?",
+          "J'ai vu Khaoula hier. — cheft Khaoula lbarh / I saw Khaoula yesterday",
+        ],
+      },
+    ],
+    table: {
+      caption: "Passé composé: exemples",
+      rows: [
+        ["j'ai / tu as / il a", "mangé, fini, vendu, fait, pris"],
+        ["nous avons / vous avez / ils ont", "mangé, fini, vendu, fait, pris"],
+        ["je suis / tu es / il est", "allé, venu, arrivé, parti"],
+        ["nous sommes / vous êtes / ils sont", "allés, venus, arrivés, partis"],
+      ],
+    },
+    questions: [
+      {
+        q: "Hier, je ___ mangé avec ma famille.",
+        options: ["suis", "ai", "est"],
+        answer: 1,
+        whyDarija: "Manger kaykhod avoir: j'ai mangé.",
+        whyEn: "Manger takes avoir: j'ai mangé.",
+      },
+      {
+        q: "Quel est le participe passé de finir ?",
+        options: ["finé", "finu", "fini"],
+        answer: 2,
+        whyDarija: "Bzaf dyal verbes -ir kaywelliw -i: finir → fini.",
+        whyEn: "Many -ir verbs become -i: finir → fini.",
+      },
+      {
+        q: "Nous avons ___ le bus pendant vingt minutes.",
+        options: ["attendu", "attendé", "attendre"],
+        answer: 0,
+        whyDarija: "Attendre (-re) kaywelli attendu b -u.",
+        whyEn: "Attendre (-re) becomes attendu with -u.",
+      },
+      {
+        q: "Elle a ___ un café ce matin.",
+        options: ["boire", "bu", "boit"],
+        answer: 1,
+        whyDarija: "Boire participe dyalo irrégulier: bu. Elle a bu un café.",
+        whyEn: "Boire has an irregular participle: bu. Elle a bu un café.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["J'ai allé au marché.", "Je allé au marché.", "Je suis allé au marché."],
+        answer: 2,
+        whyDarija: "Aller kaykhod être: je suis allé. W khassek dima auxiliaire.",
+        whyEn: "Aller takes être: je suis allé. You always need an auxiliary.",
+      },
+    ],
+  },
+  {
+    id: "avoir-ou-etre",
+    titleFr: "Avoir ou être ?",
+    titleDarija: "Avoir wla être? Kifach tkhtar l'auxiliaire",
+    titleEn: "Avoir or être? Choosing the auxiliary",
+    emoji: "🤔",
+    introDarija:
+      "Agleb lverbes kaykhdou avoir. Ghir wahed llista sghira dyal verbes dyal lharaka w tbdel lhal kaykhdou être — w m3a être, l'participe kaytbeddel 3la hsab chkoun: allé, allée, allés, allées.",
+    introEn:
+      "Most verbs take avoir. Only a small list of movement and change-of-state verbs takes être — and with être, the participle agrees with the subject: allé, allée, allés, allées.",
+    blocks: [
+      {
+        heading: "Les verbes avec être — llista li khassek thfed",
+        lines: [
+          "aller, venir, arriver, partir, entrer, sortir, monter, descendre",
+          "rester, tomber, retourner, passer, naître, mourir (+ verbes réfléchis: se lever…)",
+          "Je suis allé à Paris. — mchit l Paris / I went to Paris",
+          "Elle est partie tôt. — mchat bekri / She left early",
+          "Nous sommes restés à la maison. — b9ina f ddar / We stayed at home",
+          "💡 Fker f «dkhol w khroj, tla3 w nzel, wsal w mcha»: haraka wla tbdel hal",
+        ],
+      },
+      {
+        heading: "L'accord avec être — l'participe kaytbeddel",
+        lines: [
+          "Il est allé. — huwa mcha / He went (masculin singulier: allé)",
+          "Elle est allée. — hiya mchat / She went (féminin: + e → allée)",
+          "Ils sont allés. — huma mchaw / They went (masculin pluriel: + s → allés)",
+          "Elles sont allées. — huma (bnat) mchaw / They went (féminin pluriel: + es)",
+          "⚠️ M3a avoir, ma kaynch accord m3a sujet: Elle a mangé. (machi mangée)",
+        ],
+      },
+      {
+        heading: "Les autres verbes: avoir — laghlebiya",
+        lines: [
+          "J'ai travaillé, j'ai mangé, j'ai dormi, j'ai lu, j'ai acheté…",
+          "Même être w avoir b nafshom kaykhdou avoir: J'ai été malade. — kent mrid / I was ill",
+          "J'ai eu un problème. — kan 3ndi mochkil / I had a problem",
+          "⚠️ Passer/monter/descendre/sortir m3a objet kaywelliw b avoir: J'ai passé un bon week-end. — dowwezt week-end zwin / I had a good weekend",
+        ],
+      },
+    ],
+    table: {
+      caption: "Être ou avoir au passé composé",
+      rows: [
+        ["être", "aller, venir, arriver, partir, entrer, sortir, monter, descendre, rester, tomber, retourner, passer, naître, mourir"],
+        ["avoir", "tous les autres verbes (manger, travailler, faire, prendre, voir…)"],
+        ["accord", "être: allé / allée / allés / allées · avoir: pas d'accord avec le sujet"],
+      ],
+    },
+    questions: [
+      {
+        q: "Elle ___ arrivée en retard.",
+        options: ["a", "est", "ai"],
+        answer: 1,
+        whyDarija: "Arriver mn lista dyal être: elle est arrivée, b accord féminin.",
+        whyEn: "Arriver is on the être list: elle est arrivée, with feminine agreement.",
+      },
+      {
+        q: "Ils sont ___ au cinéma hier soir.",
+        options: ["allé", "allée", "allés"],
+        answer: 2,
+        whyDarija: "Ils = masculin pluriel, donc allés b s.",
+        whyEn: "Ils is masculine plural, so allés with an s.",
+      },
+      {
+        q: "J'___ travaillé toute la journée.",
+        options: ["ai", "suis", "est"],
+        answer: 0,
+        whyDarija: "Travailler machi mn lista dyal être, kaykhod avoir: j'ai travaillé.",
+        whyEn: "Travailler is not on the être list, it takes avoir: j'ai travaillé.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["Elle a partie tôt.", "Elle est partie tôt.", "Elle est parti tôt."],
+        answer: 1,
+        whyDarija: "Partir b être, w elle → partie b e dyal féminin.",
+        whyEn: "Partir takes être, and elle → partie with the feminine e.",
+      },
+      {
+        q: "Nous ___ restés à la maison dimanche.",
+        options: ["avons", "êtes", "sommes"],
+        answer: 2,
+        whyDarija: "Rester b être, w nous + sommes: nous sommes restés.",
+        whyEn: "Rester takes être, and nous + sommes: nous sommes restés.",
+      },
+    ],
+  },
+  {
+    id: "futur-simple",
+    titleFr: "Le futur simple",
+    titleDarija: "Futur simple: ghadi + verbe, walakin b kelma wa7da",
+    titleEn: "The future simple",
+    emoji: "🔮",
+    introDarija:
+      "Futur proche (je vais manger) sahla w katsta3mel bzaf f l'oral. Futur simple (je mangerai) ghadi tel9ah f lktaba, les annonces, w lhadra rrasmiya — w ymken tsta3mlo nta tani. L9a3ida sahla: infinitif + terminaisons dyal avoir.",
+    introEn:
+      "The near future (je vais manger) is easy and very common in speech. The future simple (je mangerai) appears in writing, announcements and formal speech — and you can use it too. The rule is easy: infinitive + avoir-like endings.",
+    blocks: [
+      {
+        heading: "La formule — infinitif + -ai, -as, -a, -ons, -ez, -ont",
+        lines: [
+          "parler → je parlerai, tu parleras, il parlera — ghadi nehder, ghadi tehder… / I will speak…",
+          "nous parlerons, vous parlerez, ils parleront",
+          "Demain, je travaillerai à l'hôtel. — ghdda ghadi nekhdem f l'hôtel / Tomorrow, I will work at the hotel",
+          "Verbes -re: 7iyed l e lkher: prendre → je prendrai, attendre → j'attendrai",
+          "⚠️ Terminaisons kaychbhou l avoir: ai, as, a, ons, ez, ont (bla av-)",
+        ],
+      },
+      {
+        heading: "Stems irréguliers — l'bidaya katbeddel",
+        lines: [
+          "être → ser- : je serai · avoir → aur- : j'aurai · aller → ir- : j'irai",
+          "faire → fer- : je ferai · pouvoir → pourr- : je pourrai · vouloir → voudr- : je voudrai",
+          "venir → viendr- : je viendrai · voir → verr- : je verrai · savoir → saur- : je saurai",
+          "devoir → devr- : je devrai · acheter → achèter- : j'achèterai",
+          "L'année prochaine, je serai en France. — l3am jay ghadi nkoun f Fransa / Next year, I will be in France",
+          "Tu pourras m'aider demain ? — wach ghadi t9der t3awenni ghdda? / Will you be able to help me tomorrow?",
+        ],
+      },
+      {
+        heading: "Futur simple ou futur proche ?",
+        lines: [
+          "Futur proche (aller + infinitif): 9rib w akid — Je vais partir maintenant. / I'm leaving now",
+          "Futur simple: b3id, rasmi, wla wa3d — Je te téléphonerai demain. / I will call you tomorrow",
+          "F l'oral dyal kol nhar, jojhom m9boulin; futur proche howa lakhtar",
+          "Quand tu arriveras, appelle-moi. — melli ghadi twsal, 3iyet liya / When you arrive, call me (ba3d quand, futur!)",
+        ],
+      },
+    ],
+    table: {
+      caption: "Futur simple: terminaisons + stems irréguliers",
+      rows: [
+        ["je / tu / il", "-ai / -as / -a"],
+        ["nous / vous / ils", "-ons / -ez / -ont"],
+        ["irréguliers", "ser-, aur-, ir-, fer-, pourr-, voudr-, viendr-, verr-, saur-, devr-"],
+      ],
+    },
+    questions: [
+      {
+        q: "Demain, nous ___ à la plage.",
+        options: ["irons", "allons", "iront"],
+        answer: 0,
+        whyDarija: "Aller stem dyalo ir-, w nous + -ons: nous irons.",
+        whyEn: "Aller has the stem ir-, and nous takes -ons: nous irons.",
+      },
+      {
+        q: "Je ___ en retard demain, désolé.",
+        options: ["suis", "serai", "êtreai"],
+        answer: 1,
+        whyDarija: "Être stem irrégulier ser-: je serai. «Êtreai» ma kaynach.",
+        whyEn: "Être has the irregular stem ser-: je serai. “Êtreai” does not exist.",
+      },
+      {
+        q: "Tu ___ m'aider la semaine prochaine ?",
+        options: ["pourras", "pouvoiras", "peux"],
+        answer: 0,
+        whyDarija: "Pouvoir → pourr- + -as: tu pourras.",
+        whyEn: "Pouvoir → pourr- + -as: tu pourras.",
+      },
+      {
+        q: "Ils ___ le travail vendredi.",
+        options: ["finira", "finiront", "finirons"],
+        answer: 1,
+        whyDarija: "Ils + -ont: ils finiront. Finira dyal il, finirons dyal nous.",
+        whyEn: "Ils takes -ont: ils finiront. Finira is for il, finirons for nous.",
+      },
+      {
+        q: "J'___ un nouveau téléphone le mois prochain.",
+        options: ["acheterai", "achèterai", "achète"],
+        answer: 1,
+        whyDarija: "Acheter stem dyalo achèter- (b è): j'achèterai.",
+        whyEn: "Acheter has the stem achèter- (with è): j'achèterai.",
+      },
+    ],
+  },
+  {
+    id: "imparfait",
+    titleFr: "L'imparfait",
+    titleDarija: "Imparfait: l3adat, lwasf, w chnou kan kayw9e3",
+    titleEn: "The imparfait (habits & descriptions in the past)",
+    emoji: "🕰️",
+    introDarija:
+      "Imparfait howa lwa9t dyal «kent kan...»: l3adat f lmadi, lwasf, w lhalat. Passé composé kaygol chnou w9e3 w sala; imparfait kaygol kifach kan lhal wla chnou kan kayt3awed.",
+    introEn:
+      "The imparfait is the “I used to / I was …ing” tense: past habits, descriptions and states. The passé composé says what happened and finished; the imparfait says how things were or what kept happening.",
+    blocks: [
+      {
+        heading: "La formule — stem dyal nous + -ais, -ais, -ait, -ions, -iez, -aient",
+        lines: [
+          "Khod nous f présent, 7iyed -ons: nous parlons → parl- → je parlais",
+          "je parlais, tu parlais, il parlait, nous parlions, vous parliez, ils parlaient",
+          "nous finissons → finiss- : je finissais · nous mangeons → mange- : je mangeais (nous mangions)",
+          "⚠️ Exception wa7da: être → ét- : j'étais, tu étais, il était, nous étions, vous étiez, ils étaient",
+          "Quand j'étais petit, j'habitais à Fès. — melli kent sghir, kent saken f Fès / When I was little, I lived in Fès",
+        ],
+      },
+      {
+        heading: "Imta tsta3mel imparfait ?",
+        lines: [
+          "L3adat (dima, kol nhar): Tous les jours, je prenais le bus. — kol nhar kent kankhod l'bus / Every day, I took the bus",
+          "Lwasf w lhalat: Il faisait froid et j'étais fatigué. — kan lbard w kent 3yan / It was cold and I was tired",
+          "Lwa9t w l3mer: J'avais dix ans. — kan 3ndi 10 snin / I was ten years old",
+          "Chnou kan kayw9e3 f nafs lwa9t: Je dormais quand tu as appelé. — kent na3s melli 3iyetti / I was sleeping when you called",
+        ],
+      },
+      {
+        heading: "Imparfait vs passé composé — timeline",
+        lines: [
+          "Imparfait = lkhalfiya (background) ~~~~ · Passé composé = lhadath li w9e3 • ",
+          "Je marchais dans la rue quand j'ai vu Khaoula. — kent kantmcha (~~~~) melli cheft Khaoula (•) / I was walking when I saw Khaoula",
+          "Hier, il pleuvait (~~~~), alors je suis resté à la maison (•). — lbarh kant chta, donc b9it f ddar / Yesterday it was raining, so I stayed home",
+          "D'habitude je me levais à six heures, mais hier je me suis levé à neuf heures. — l3ada vs nhar wahed b dabt / Usually… but yesterday (one time)…",
+        ],
+      },
+    ],
+    table: {
+      caption: "Imparfait: terminaisons",
+      rows: [
+        ["je / tu / il", "-ais / -ais / -ait (je parlais, il parlait)"],
+        ["nous / vous / ils", "-ions / -iez / -aient (nous parlions, ils parlaient)"],
+        ["être (exception)", "j'étais, tu étais, il était, nous étions, vous étiez, ils étaient"],
+      ],
+    },
+    questions: [
+      {
+        q: "Quand j'étais enfant, je ___ au football tous les jours.",
+        options: ["jouais", "ai joué", "jouerai"],
+        answer: 0,
+        whyDarija: "«Tous les jours» = 3ada f lmadi, donc imparfait: je jouais.",
+        whyEn: "“Tous les jours” = a past habit, so imparfait: je jouais.",
+      },
+      {
+        q: "Nous ___ à Casablanca avant. (habiter)",
+        options: ["habitions", "habitons", "habiterons"],
+        answer: 0,
+        whyDarija: "Nous f imparfait + -ions: nous habitions.",
+        whyEn: "Nous in the imparfait takes -ions: nous habitions.",
+      },
+      {
+        q: "Il ___ froid hier soir.",
+        options: ["a fait", "faisait", "fera"],
+        answer: 1,
+        whyDarija: "Lwasf dyal ljaw f lmadi b imparfait: il faisait froid.",
+        whyEn: "Describing past weather uses the imparfait: il faisait froid.",
+      },
+      {
+        q: "Je dormais quand le téléphone ___.",
+        options: ["sonnait toujours", "a sonné", "sonnera"],
+        answer: 1,
+        whyDarija: "Lhadath li 9ta3 lkhalfiya b passé composé: le téléphone a sonné.",
+        whyEn: "The event interrupting the background uses passé composé: le téléphone a sonné.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["J'étais fatigué hier.", "Je étais fatigué hier.", "J'ai été fatigué tous les jours."],
+        answer: 0,
+        whyDarija: "Être f imparfait: j'étais. W lhalat b imparfait, machi passé composé m3a «tous les jours».",
+        whyEn: "Être in the imparfait: j'étais. States take the imparfait, not passé composé with “tous les jours”.",
+      },
+    ],
+  },
+  {
+    id: "verbes-irreguliers",
+    titleFr: "Les verbes irréguliers au présent",
+    titleDarija: "Verbes irréguliers: li kaytsta3mlou bzaf, patterns dyalhom",
+    titleEn: "Irregular verbs in the present",
+    emoji: "🧩",
+    introDarija:
+      "Verbes li kaytsta3mlou kter f lfrancais huma b dabt li irréguliers: être, avoir, aller, faire, pouvoir... Ma tkhafch: 3ndhom patterns kayt3awdou, w ghadi thfedhom b l'isti3mal kol nhar.",
+    introEn:
+      "The most-used French verbs are exactly the irregular ones: être, avoir, aller, faire, pouvoir… Don't worry: they share repeating patterns, and daily use will fix them in memory.",
+    blocks: [
+      {
+        heading: "Les patterns — chnou kayt3awed",
+        lines: [
+          "je/tu kaytsalaw b -s wla -x: je fais, tu fais · je peux, tu peux · je veux, tu veux",
+          "il kaytsala b -t (wla -d): il fait, il peut, il veut, il prend, il vient",
+          "nous/vous kayba9aw 9rab l'infinitif: nous faisons, vous faites ⚠️ (machi «faisez»)",
+          "ils 3ndhom stem akhor bzaf dyal lmerat: ils font, ils peuvent, ils veulent, ils viennent",
+          "⚠️ Vous faites, vous dites, vous êtes: tlatat exceptions m3a vous",
+        ],
+      },
+      {
+        heading: "Les verbes clés — l'lista",
+        lines: [
+          "être: je suis, tu es, il est, nous sommes, vous êtes, ils sont — koun / to be",
+          "avoir: j'ai, tu as, il a, nous avons, vous avez, ils ont — 3ndi / to have",
+          "aller: je vais, tu vas, il va, nous allons, vous allez, ils vont — mcha / to go",
+          "faire: je fais, tu fais, il fait, nous faisons, vous faites, ils font — dar / to do, make",
+          "pouvoir: je peux, tu peux, il peut, nous pouvons, vous pouvez, ils peuvent — 9der / can",
+          "vouloir: je veux, tu veux, il veut, nous voulons, vous voulez, ils veulent — bgha / to want",
+          "devoir: je dois, tu dois, il doit, nous devons, vous devez, ils doivent — khassni / must",
+          "savoir: je sais, tu sais, il sait, nous savons, vous savez, ils savent — 3ref / to know (fact)",
+        ],
+      },
+      {
+        heading: "Venir & prendre — joj patterns mohimmin",
+        lines: [
+          "venir: je viens, tu viens, il vient, nous venons, vous venez, ils viennent — ja / to come",
+          "prendre: je prends, tu prends, il prend, nous prenons, vous prenez, ils prennent — khda / to take",
+          "Comprendre w apprendre bhal prendre: je comprends, ils comprennent",
+          "Je dois partir, je ne peux pas rester. — khassni nmchi, ma n9derch nb9a / I must leave, I can't stay",
+          "Tu sais où est la gare ? — wach 3aref fin kayna la gare? / Do you know where the station is?",
+        ],
+      },
+    ],
+    table: {
+      caption: "Patterns dyal présent irrégulier",
+      rows: [
+        ["je / tu", "-s ou -x : je fais, tu peux, je veux, je viens"],
+        ["il / elle", "-t (ou -d) : il fait, il peut, il prend"],
+        ["nous / vous", "nous faisons / vous faites ⚠️, nous pouvons / vous pouvez"],
+        ["ils / elles", "stem jdid : ils font, ils peuvent, ils viennent, ils prennent"],
+      ],
+    },
+    questions: [
+      {
+        q: "Vous ___ du sport le dimanche ? (faire)",
+        options: ["faisez", "faites", "font"],
+        answer: 1,
+        whyDarija: "Vous faites exception: machi «faisez». Font dyal ils.",
+        whyEn: "Vous faites is an exception: never “faisez”. Font goes with ils.",
+      },
+      {
+        q: "Ils ___ venir demain. (pouvoir)",
+        options: ["peut", "pouvons", "peuvent"],
+        answer: 2,
+        whyDarija: "Ils + peuvent. Peut dyal il, pouvons dyal nous.",
+        whyEn: "Ils + peuvent. Peut goes with il, pouvons with nous.",
+      },
+      {
+        q: "Je ___ partir maintenant, il est tard. (devoir)",
+        options: ["dois", "doit", "devons"],
+        answer: 0,
+        whyDarija: "Je + dois: je dois partir = khassni nmchi.",
+        whyEn: "Je + dois: je dois partir = I must leave.",
+      },
+      {
+        q: "Nous ___ de Rabat. (venir)",
+        options: ["viens", "venons", "viennent"],
+        answer: 1,
+        whyDarija: "Nous + venons. Viens dyal je/tu, viennent dyal ils.",
+        whyEn: "Nous + venons. Viens goes with je/tu, viennent with ils.",
+      },
+      {
+        q: "Tu ___ le bus ou le métro ? (prendre)",
+        options: ["prend", "prenons", "prends"],
+        answer: 2,
+        whyDarija: "Tu + prends b s. Prend dyal il (bla s), prenons dyal nous.",
+        whyEn: "Tu + prends with s. Prend is for il (no s), prenons for nous.",
+      },
+    ],
+  },
+  {
+    id: "possessifs",
+    titleFr: "Les possessifs",
+    titleDarija: "Possessifs: dyali, dyalek, dyalo... mon, ton, son",
+    titleEn: "Possessive adjectives (my, your, his…)",
+    emoji: "🎒",
+    introDarija:
+      "Mon, ma, mes kay3niw «dyali», walakin kaytbeddlou 3la hsab lkelma li ba3dhom (masculin/féminin/pluriel), machi 3la hsab chkoun nta. Hadi hiya lfikra li khassek tchedha.",
+    introEn:
+      "Mon, ma, mes all mean “my”, but they change according to the noun after them (masculine/feminine/plural), not according to who you are. That is the key idea.",
+    blocks: [
+      {
+        heading: "La liste — mon/ma/mes, ton/ta/tes…",
+        lines: [
+          "mon livre, ma voiture, mes amis — ktabi, tonobilti, shabbi / my book, my car, my friends",
+          "ton livre, ta voiture, tes amis — ktabek, tonobiltek, shabbek / your book… (tu)",
+          "son livre, sa voiture, ses amis — ktabo/ktabha, tonobilto/tonobiltha / his or her book…",
+          "notre maison, nos enfants — darna, wladna / our house, our children",
+          "votre maison, vos enfants — darkom / dark b ihtiram / your house, your children",
+          "leur maison, leurs enfants — darhom, wladhom / their house, their children",
+        ],
+      },
+      {
+        heading: "⚠️ Pièges — son/sa w mon amie",
+        lines: [
+          "Son/sa kaytbeddel 3la hsab l'objet, machi lmalik: Marie et son frère (frère masculin → son)",
+          "Karim et sa sœur (sœur féminin → sa) — donc son ymken ykoun dyal bent!",
+          "Qbel voyelle, ma/ta/sa kaywelliw mon/ton/son: mon amie (machi ma amie), ton école, son histoire",
+          "Mon amie Khaoula habite à Paris. — sahbti Khaoula sakna f Paris / My friend Khaoula lives in Paris",
+          "Notre/votre ma kaytbeddlouch m3a féminin: notre maison, votre voiture",
+          "Leur (singulier) vs leurs (pluriel): leur enfant, leurs enfants",
+        ],
+      },
+      {
+        heading: "Exemples dyal kol nhar",
+        lines: [
+          "C'est mon téléphone. — hada téléphone dyali / This is my phone",
+          "Où sont tes clés ? — fin huma swartek? / Where are your keys?",
+          "Elle cherche son sac. — kat9elleb 3la sac dyalha / She's looking for her bag",
+          "Nos parents habitent au Maroc. — walidina saknin f lMaghrib / Our parents live in Morocco",
+          "Leurs enfants vont à l'école. — wladhom kaymchiw l l'école / Their children go to school",
+        ],
+      },
+    ],
+    table: {
+      caption: "Les possessifs",
+      rows: [
+        ["je (dyali)", "mon / ma / mes"],
+        ["tu (dyalek)", "ton / ta / tes"],
+        ["il/elle (dyalo/dyalha)", "son / sa / ses"],
+        ["nous (dyalna)", "notre / notre / nos"],
+        ["vous (dyalkom)", "votre / votre / vos"],
+        ["ils/elles (dyalhom)", "leur / leur / leurs"],
+      ],
+    },
+    questions: [
+      {
+        q: "C'est ___ voiture. (dyali, voiture féminin)",
+        options: ["mon", "ma", "mes"],
+        answer: 1,
+        whyDarija: "Voiture féminin singulier, donc ma voiture.",
+        whyEn: "Voiture is feminine singular, so ma voiture.",
+      },
+      {
+        q: "___ amie s'appelle Khaoula. (dyali)",
+        options: ["Ma", "Mes", "Mon"],
+        answer: 2,
+        whyDarija: "Amie katbda b voyelle, donc mon amie wla ma amie ❌.",
+        whyEn: "Amie starts with a vowel, so mon amie, never ma amie.",
+      },
+      {
+        q: "Marie cherche ___ frère. (dyalha)",
+        options: ["sa", "son", "ses"],
+        answer: 1,
+        whyDarija: "Frère masculin, donc son frère — wakha lmalika bent.",
+        whyEn: "Frère is masculine, so son frère — even though the owner is a girl.",
+      },
+      {
+        q: "___ enfants sont à l'école. (dyalhom, pluriel)",
+        options: ["Leur", "Leurs", "Nos"],
+        answer: 1,
+        whyDarija: "Enfants pluriel, donc leurs enfants b s.",
+        whyEn: "Enfants is plural, so leurs enfants with an s.",
+      },
+      {
+        q: "Où est ___ maison ? (dyalkom)",
+        options: ["votre", "vos", "ton"],
+        answer: 0,
+        whyDarija: "Maison singulier m3a vous: votre maison. Vos l pluriel.",
+        whyEn: "Singular maison with vous: votre maison. Vos is for plurals.",
+      },
+    ],
+  },
+  {
+    id: "partitif-quantites",
+    titleFr: "Le partitif & les quantités",
+    titleDarija: "Du, de la, des: chouia mn chi haja + les quantités",
+    titleEn: "The partitive & quantities (some, a kilo of…)",
+    emoji: "🥖",
+    introDarija:
+      "Melli katbghi «chouia mn» chi haja ma katthsebch (lma, lkhoubz, l9ahwa), lfrancais kaysta3mel du / de la / de l' / des. W m3a les quantités (kilo, bzaf, chouia) kaywelli ghir de.",
+    introEn:
+      "When you want “some” of something uncountable (water, bread, coffee), French uses du / de la / de l' / des. After quantities (a kilo, a lot, a little) it becomes simply de.",
+    blocks: [
+      {
+        heading: "Du, de la, de l', des — chouia mn…",
+        lines: [
+          "du pain, du café, du lait — chouia d lkhoubz / l9ahwa / lhlib (masculin)",
+          "de la salade, de la viande — chouia d salade / lhem (féminin)",
+          "de l'eau, de l'huile — chouia d lma / zit (qbel voyelle)",
+          "des légumes, des fruits — khodra, fawakih (pluriel)",
+          "Je voudrais du pain et de l'eau, s'il vous plaît. — bghit lkhoubz w lma, 3afak / I'd like some bread and water, please",
+          "⚠️ F lfrancais ma ymkench tgol ghir «je veux pain» — khassek du/de la/des",
+        ],
+      },
+      {
+        heading: "Négation w quantités → de",
+        lines: [
+          "Ba3d ne…pas: Je ne mange pas de viande. — ma kankolch lhem / I don't eat meat",
+          "Il n'y a pas de pain. — ma kaynch lkhoubz / There is no bread",
+          "un kilo de tomates, un litre de lait, une bouteille d'eau — kilo d maticha, litro d lhlib",
+          "beaucoup de travail, un peu de sucre, assez de temps — bzaf d lkhedma, chouia d sokkar",
+          "trop de bruit, combien de personnes ? — bzaf d sda3, chhal d nnas?",
+          "⚠️ Ba3d quantité, dima de (d' qbel voyelle): beaucoup de, machi «beaucoup des»",
+        ],
+      },
+      {
+        heading: "Au marché — f souk",
+        lines: [
+          "Je voudrais un kilo de pommes. — bghit kilo d tffah / I'd like a kilo of apples",
+          "Vous avez des oranges ? — wach 3ndkom limoun? / Do you have oranges?",
+          "Un peu de fromage, s'il vous plaît. — chouia d fromage, 3afak / A little cheese, please",
+          "Je bois du thé le matin. — kanchreb atay f ssbah / I drink tea in the morning",
+          "Elle ne boit pas de café. — ma katshrebch l9ahwa / She doesn't drink coffee",
+        ],
+      },
+    ],
+    table: {
+      caption: "Partitif & quantités",
+      rows: [
+        ["masculin / féminin", "du pain / de la salade"],
+        ["voyelle / pluriel", "de l'eau / des légumes"],
+        ["négation", "pas de viande, pas de pain"],
+        ["quantité", "un kilo de, beaucoup de, un peu de, combien de"],
+      ],
+    },
+    questions: [
+      {
+        q: "Je voudrais ___ eau, s'il vous plaît.",
+        options: ["du", "de l'", "de la"],
+        answer: 1,
+        whyDarija: "Eau katbda b voyelle: de l'eau.",
+        whyEn: "Eau starts with a vowel: de l'eau.",
+      },
+      {
+        q: "Il mange ___ pain tous les matins.",
+        options: ["du", "de la", "des"],
+        answer: 0,
+        whyDarija: "Pain masculin: du pain.",
+        whyEn: "Pain is masculine: du pain.",
+      },
+      {
+        q: "Je ne bois pas ___ café le soir.",
+        options: ["du", "de", "des"],
+        answer: 1,
+        whyDarija: "Ba3d négation, du kaywelli de: pas de café.",
+        whyEn: "After a negation, du becomes de: pas de café.",
+      },
+      {
+        q: "Un kilo ___ tomates, s'il vous plaît.",
+        options: ["des", "de la", "de"],
+        answer: 2,
+        whyDarija: "Ba3d quantité (un kilo), dima de: un kilo de tomates.",
+        whyEn: "After a quantity (un kilo), always de: un kilo de tomates.",
+      },
+      {
+        q: "Elle a beaucoup ___ travail aujourd'hui.",
+        options: ["de", "du", "des"],
+        answer: 0,
+        whyDarija: "Beaucoup de + nom, bla article: beaucoup de travail.",
+        whyEn: "Beaucoup de + noun, no article: beaucoup de travail.",
+      },
+    ],
+  },
+  {
+    id: "verbes-reflechis",
+    titleFr: "Les verbes réfléchis",
+    titleDarija: "Verbes réfléchis: se lever, se coucher... ana kandir l rasi",
+    titleEn: "Reflexive verbs (se lever, se coucher…)",
+    emoji: "🪞",
+    introDarija:
+      "Se lever, se laver, se coucher: l'action katrja3 3la nafs chakhss. F darija kangolou «kanfi9, kanghsel», walakin f lfrancais khassek tzid me/te/se/nous/vous/se qbel lverbe.",
+    introEn:
+      "Se lever, se laver, se coucher: the action comes back to the same person. In Darija you just say “kanfi9”, but in French you must add me/te/se/nous/vous/se before the verb.",
+    blocks: [
+      {
+        heading: "Se lever au présent — l'exemple l'asasi",
+        lines: [
+          "je me lève — kanfi9 / I get up · tu te lèves — katfi9 / you get up",
+          "il/elle se lève — kayfi9 / katfi9 · nous nous levons — kanfi9ou",
+          "vous vous levez — katfi9ou · ils/elles se lèvent — kayfi9ou",
+          "Qbel voyelle: je m'appelle, tu t'appelles, il s'appelle — smiti, smitek, smito",
+          "Verbes mohimmin: se réveiller (fa9), se laver (ghsel), s'habiller (lbs), se coucher (n3es), se reposer (rtah)",
+        ],
+      },
+      {
+        heading: "La journée — nharek b verbes réfléchis",
+        lines: [
+          "Je me réveille à six heures. — kanfi9 m3a stta / I wake up at six",
+          "Je me lève, je me lave et je m'habille. — kanfi9, kanghsel w kanlbs / I get up, wash and get dressed",
+          "Elle se couche tôt. — katn3es bekri / She goes to bed early",
+          "Nous nous reposons le dimanche. — kanrtahou nhar lhad / We rest on Sundays",
+          "Comment tu t'appelles ? — chnou smitek? / What's your name?",
+        ],
+      },
+      {
+        heading: "Passé composé: toujours avec être",
+        lines: [
+          "Je me suis levé à sept heures. — f9t m3a sb3a / I got up at seven (masculin)",
+          "Elle s'est levée à sept heures. — hiya fa9et m3a sb3a / She got up at seven (féminin: + e)",
+          "Nous nous sommes couchés tard. — n3sna m3atlin / We went to bed late (pluriel: + s)",
+          "⚠️ L'ordre: sujet + me/te/se + être + participe: je me suis levé (machi «je suis me levé»)",
+          "Négation: Je ne me suis pas levé tôt. — ma f9tch bekri / I didn't get up early",
+        ],
+      },
+    ],
+    table: {
+      caption: "Se lever: présent & passé composé",
+      rows: [
+        ["je / tu / il", "je me lève / tu te lèves / il se lève"],
+        ["nous / vous / ils", "nous nous levons / vous vous levez / ils se lèvent"],
+        ["passé composé", "je me suis levé(e), elle s'est levée, nous nous sommes levés"],
+      ],
+    },
+    questions: [
+      {
+        q: "Je ___ lève à six heures tous les jours.",
+        options: ["se", "me", "te"],
+        answer: 1,
+        whyDarija: "M3a je, l'pronom howa me: je me lève.",
+        whyEn: "With je, the pronoun is me: je me lève.",
+      },
+      {
+        q: "Comment tu ___ ?",
+        options: ["t'appelles", "s'appelle", "m'appelle"],
+        answer: 0,
+        whyDarija: "Tu + te, w qbel voyelle t': tu t'appelles.",
+        whyEn: "Tu + te, and t' before a vowel: tu t'appelles.",
+      },
+      {
+        q: "Elle ___ couchée tôt hier soir.",
+        options: ["a", "s'est", "se"],
+        answer: 1,
+        whyDarija: "Passé composé réfléchi b être: elle s'est couchée, b accord féminin.",
+        whyEn: "Reflexive passé composé uses être: elle s'est couchée, with feminine agreement.",
+      },
+      {
+        q: "Nous ___ reposons le week-end.",
+        options: ["nous", "vous", "se"],
+        answer: 0,
+        whyDarija: "Nous + nous: nous nous reposons.",
+        whyEn: "Nous + nous: nous nous reposons.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["Je suis me levé à sept heures.", "Je me suis levé à sept heures.", "Je me ai levé à sept heures."],
+        answer: 1,
+        whyDarija: "L'ordre: je + me + suis + levé. W auxiliaire howa être, machi avoir.",
+        whyEn: "The order is je + me + suis + levé, and the auxiliary is être, not avoir.",
+      },
+    ],
+  },
+  {
+    id: "imperatif",
+    titleFr: "L'impératif",
+    titleDarija: "Impératif: gol l chi wahed chnou ydir — écoute, allons, venez",
+    titleEn: "The imperative (giving instructions)",
+    emoji: "📣",
+    introDarija:
+      "Impératif howa bach t3ti awamir, nsaih wla da3wat: «Écoute!», «Viens ici!», «Allons-y!». Ma kaynch pronom sujet, w ghir tlatat achkal: tu, nous, vous.",
+    introEn:
+      "The imperative gives orders, advice or invitations: “Écoute!”, “Viens ici!”, “Allons-y!”. There is no subject pronoun, and only three forms: tu, nous, vous.",
+    blocks: [
+      {
+        heading: "La formule — présent bla pronom",
+        lines: [
+          "tu: Écoute ! Regarde ! Viens ! — sma3! chouf! aji! / Listen! Look! Come!",
+          "⚠️ Verbes -er m3a tu: 7iyed l s: tu écoutes → Écoute ! (machi «écoutes»)",
+          "nous: Allons-y ! Mangeons ! — yallah nmchiw! naklou! / Let's go! Let's eat!",
+          "vous: Venez ici ! Écoutez-moi ! — ajiw hna! sm3ouni! / Come here! Listen to me!",
+          "Qbel y/en, l s katrja3: Vas-y ! Manges-en ! — sir! koul mno! / Go on! Eat some!",
+        ],
+      },
+      {
+        heading: "Exceptions w négatif",
+        lines: [
+          "être → Sois prudent ! Soyons calmes ! Soyez à l'heure ! — koun hadi! / Be careful!",
+          "avoir → Aie patience ! Ayons confiance ! Ayez confiance ! — sber! / Be patient!",
+          "savoir → Sache que je suis là. — 3ref bli ana hna / Know that I am here",
+          "Négatif: Ne parle pas ! Ne partez pas ! — ma tehderch! ma tmchiwch! / Don't speak! Don't leave!",
+          "⚠️ Négatif kay7awet lverbe: ne + verbe + pas, bhal présent walakin bla sujet",
+        ],
+      },
+      {
+        heading: "Exemples dyal kol nhar",
+        lines: [
+          "Attends-moi ici, s'il te plaît. — tsennani hna, 3afak / Wait for me here, please",
+          "Tournez à gauche, puis continuez tout droit. — dour 3la lissr, w kemmel nichan / Turn left, then go straight",
+          "Prends ton temps. — khod wa9tek / Take your time",
+          "Ne t'inquiète pas ! — ma tkhaffch! / Don't worry!",
+          "💡 Bach tkoun poli, zid s'il te plaît / s'il vous plaît, wla sta3mel vous",
+        ],
+      },
+    ],
+    table: {
+      caption: "Impératif: tu / nous / vous",
+      rows: [
+        ["parler", "Parle ! / Parlons ! / Parlez !"],
+        ["venir", "Viens ! / Venons ! / Venez !"],
+        ["être / avoir", "Sois ! Soyons ! Soyez ! · Aie ! Ayons ! Ayez !"],
+        ["négatif", "Ne parle pas ! Ne partez pas !"],
+      ],
+    },
+    questions: [
+      {
+        q: "___ ton livre, s'il te plaît ! (ouvrir, tu)",
+        options: ["Ouvres", "Ouvre", "Ouvrez"],
+        answer: 1,
+        whyDarija: "Ouvrir kaytsarref bhal -er, w tu bla s: Ouvre !",
+        whyEn: "Ouvrir conjugates like an -er verb, and tu drops the s: Ouvre !",
+      },
+      {
+        q: "___-y, on est en retard ! (aller, nous)",
+        options: ["Allez", "Va", "Allons"],
+        answer: 2,
+        whyDarija: "Nous: Allons-y! = yallah nmchiw. Va dyal tu, allez dyal vous.",
+        whyEn: "Nous: Allons-y! = let's go. Va is tu, allez is vous.",
+      },
+      {
+        q: "___ à l'heure demain ! (être, vous)",
+        options: ["Êtes", "Soyez", "Sois"],
+        answer: 1,
+        whyDarija: "Être f impératif exception: soyez m3a vous, sois m3a tu.",
+        whyEn: "Être is irregular in the imperative: soyez with vous, sois with tu.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["Ne pas parle !", "Parle ne pas !", "Ne parle pas !"],
+        answer: 2,
+        whyDarija: "Négatif: ne + verbe + pas: Ne parle pas !",
+        whyEn: "Negative: ne + verb + pas: Ne parle pas !",
+      },
+      {
+        q: "___ ici, s'il vous plaît ! (venir, vous)",
+        options: ["Venez", "Viens", "Venons"],
+        answer: 0,
+        whyDarija: "Vous + venez: Venez ici! Viens dyal tu.",
+        whyEn: "Vous + venez: Venez ici! Viens is for tu.",
+      },
+    ],
+  },
+  {
+    id: "comparatif",
+    titleFr: "Le comparatif",
+    titleDarija: "Comparatif: kter mn, 9el mn, bhal... plus, moins, aussi",
+    titleEn: "Comparatives (more / less / as … as)",
+    emoji: "⚖️",
+    introDarija:
+      "Bach t9aren joj hwayej: plus…que (kter mn), moins…que (9el mn), aussi…que (bhal). W 3ndek joj kelmat khassin: meilleur (ahsan) w mieux (b tari9a ahsan).",
+    introEn:
+      "To compare two things: plus…que (more than), moins…que (less than), aussi…que (as…as). Plus two special words: meilleur (better, adjective) and mieux (better, adverb).",
+    blocks: [
+      {
+        heading: "Plus, moins, aussi… que",
+        lines: [
+          "Paris est plus grande que Rabat. — Paris kber mn Rabat / Paris is bigger than Rabat",
+          "Ce train est moins rapide que l'autre. — had train abtae mn lakhor / This train is slower than the other",
+          "Elle est aussi fatiguée que moi. — hiya 3yana bhal ana / She is as tired as me",
+          "Je travaille plus que lui. — kankhdem kter mno / I work more than him",
+          "⚠️ Ba3d que: moi, toi, lui, elle, nous, vous, eux — machi je/tu: plus grand que moi",
+        ],
+      },
+      {
+        heading: "Meilleur vs mieux — ma tkhaltch binathom",
+        lines: [
+          "meilleur = ahsan (adjectif, m3a nom): C'est le meilleur restaurant. — hada ahsan restaurant",
+          "bon → meilleur (machi «plus bon» ❌): Ce café est meilleur que l'autre.",
+          "mieux = b tari9a ahsan (adverbe, m3a verbe): Tu parles mieux que moi. — katheder ahsan mnni",
+          "bien → mieux (machi «plus bien» ❌): Je vais mieux aujourd'hui. — ana ahsan lyoum",
+          "💡 Nom ba3d? meilleur. Verbe qbel? mieux.",
+        ],
+      },
+      {
+        heading: "Quantités: plus de, moins de, autant de",
+        lines: [
+          "J'ai plus de travail que toi. — 3ndi khedma kter mnek / I have more work than you",
+          "Il a moins d'argent que nous. — 3ndo flouss 9el mnna / He has less money than us",
+          "Elle a autant d'amis que moi. — 3ndha shab bhal ana b dabt / She has as many friends as me",
+          "Le plus / la plus = lakbar: C'est la plus grande ville. — hiya akbar mdina / It's the biggest city",
+        ],
+      },
+    ],
+    table: {
+      caption: "Comparatif",
+      rows: [
+        ["plus… que / moins… que", "plus grand que moi / moins rapide que l'autre"],
+        ["aussi… que", "aussi fatiguée que moi"],
+        ["bon → meilleur", "le meilleur restaurant (adjectif)"],
+        ["bien → mieux", "tu parles mieux que moi (adverbe)"],
+      ],
+    },
+    questions: [
+      {
+        q: "Casablanca est ___ grande que Agadir.",
+        options: ["plus", "aussi de", "meilleur"],
+        answer: 0,
+        whyDarija: "Plus + adjectif + que: plus grande que.",
+        whyEn: "Plus + adjective + que: plus grande que.",
+      },
+      {
+        q: "Ce restaurant est ___ que l'autre. (bon)",
+        options: ["plus bon", "meilleur", "mieux"],
+        answer: 1,
+        whyDarija: "Bon kaywelli meilleur, machi «plus bon». Mieux l adverbe.",
+        whyEn: "Bon becomes meilleur, never “plus bon”. Mieux is the adverb.",
+      },
+      {
+        q: "Tu chantes ___ que moi. (bien)",
+        options: ["meilleur", "plus bien", "mieux"],
+        answer: 2,
+        whyDarija: "M3a verbe (chanter), sta3mel mieux: tu chantes mieux.",
+        whyEn: "With a verb (chanter), use mieux: tu chantes mieux.",
+      },
+      {
+        q: "Il est aussi grand ___ son frère.",
+        options: ["de", "que", "comme"],
+        answer: 1,
+        whyDarija: "Aussi…que: aussi grand que son frère.",
+        whyEn: "Aussi…que: aussi grand que son frère.",
+      },
+      {
+        q: "J'ai moins ___ temps que toi cette semaine.",
+        options: ["de", "que", "des"],
+        answer: 0,
+        whyDarija: "Quantité: moins de + nom: moins de temps que toi.",
+        whyEn: "Quantity: moins de + noun: moins de temps que toi.",
+      },
+    ],
+  },
 ];
 
 export const verbTables: VerbTable[] = [

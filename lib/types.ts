@@ -37,10 +37,37 @@ export interface DialogueOption {
   whyEn: string;
 }
 
+export interface NpcLine {
+  speaker: string;
+  fr: string;
+  darija: string;
+  english: string;
+}
+
+export interface BranchOption {
+  text: string;
+  /** NPC line that changes depending on this choice */
+  reply: NpcLine;
+}
+
 export type DialogueTurn =
   | { kind: "npc"; speaker: string; fr: string; darija: string; english: string }
   | { kind: "choice"; promptDarija: string; promptEn: string; options: DialogueOption[] }
-  | { kind: "build"; promptDarija: string; promptEn: string; answer: string; tiles: string[] };
+  | { kind: "build"; promptDarija: string; promptEn: string; answer: string; tiles: string[] }
+  | { kind: "branch"; promptDarija: string; promptEn: string; options: BranchOption[] }
+  | {
+      kind: "freewrite";
+      promptDarija: string;
+      promptEn: string;
+      /** natural model answer shown after checking */
+      model: string;
+      modelDarija: string;
+      modelEn: string;
+      /** keyword groups: every group must match (any alternative inside a group) */
+      groups: string[][];
+      hintDarija: string;
+      hintEn: string;
+    };
 
 export interface Dialogue {
   id: string;
@@ -82,4 +109,15 @@ export interface VerbTable {
   darija: string;
   english: string;
   forms: [string, string, string, string, string, string]; // je tu il/elle nous vous ils/elles
+}
+
+export type Tense = "present" | "passeCompose" | "futurSimple" | "imparfait";
+
+export interface VerbConjugation {
+  verb: string;
+  darija: string;
+  english: string;
+  auxiliary: "avoir" | "être";
+  participle: string;
+  forms: Record<Tense, [string, string, string, string, string, string]>;
 }

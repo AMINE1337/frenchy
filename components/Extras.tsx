@@ -1,0 +1,959 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { Dialogue, HelpLang } from "../lib/types";
+import { checkTyped, normalizeFr, shuffle } from "../lib/evaluate";
+import { t } from "../lib/i18n";
+import { ChunkyButton, Confetti, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
+import { SessionResult } from "./PhraseBank";
+import { chunks, generateOralQuiz, oralEntries } from "../data/oral";
+import { pronunciationLessons, readAloudSentences } from "../data/pronunciation";
+import { stories, type Story } from "../data/stories";
+import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses } from "../data/methods";
+import { generateConjugationDrill } from "../data/verbs";
+import { starsForScore, type ProgressState } from "../lib/storage";
+
+type Finish = (r: { pct: number; xp: number }) => void;
+const L = (lang: HelpLang, darija: string, english: string) => (lang === "darija" ? darija : english);
+
+export interface McQuestion {
+  prompt: string;
+  sub?: string;
+  options: string[];
+  answer: string;
+  whyDarija: string;
+  whyEn: string;
+}
+
+export function McQuiz({
+  questions,
+  lang,
+  emoji,
+  color = "#2FBF71",
+  onFinish,
+  onExit,
+}: {
+  questions: McQuestion[];
+  lang: HelpLang;
+  emoji: string;
+  color?: string;
+  onFinish: Finish;
+  onExit: () => void;
+}) {
+  const [idx, setIdx] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const q = questions[idx];
+  const pct = questions.length ? Math.round((correct / questions.length) * 100) : 100;
+  const xp = correct * 10 + 10;
+  if (done || !q) {
+    return (
+      <SessionResult
+        lang={lang}
+        emoji={emoji}
+        title={t(lang, "sessionDone")}
+        lines={[`${correct}/${questions.length} (${pct}%)`]}
+        xp={xp}
+        celebrate={pct >= 70}
+        onDone={() => onFinish({ pct, xp })}
+      />
+    );
+  }
+  return (
+    <div className="pb-10">
+      <div className="flex items-center gap-3 mb-3">
+        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <div className="flex-1"><ProgressBar value={idx / questions.length} color={color} /></div>
+        <span className="font-black text-ink/50">{idx + 1}/{questions.length}</span>
+      </div>
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
+        <p className="font-black text-2xl leading-snug">{q.prompt}</p>
+        {q.sub && <p className="font-semibold text-ink/60 mt-1">{q.sub}</p>}
+        <div className="grid gap-2.5 mt-5">
+          {q.options.map((opt) => {
+            const isAnswer = opt === q.answer;
+            const isPicked = picked === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                disabled={picked !== null}
+                onClick={() => {
+                  setPicked(opt);
+                  if (isAnswer) setCorrect((c) => c + 1);
+                }}
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+                  picked && isAnswer
+                    ? "border-leaf bg-good"
+                    : picked && isPicked
+                      ? "border-coral bg-bad anim-shake"
+                      : "border-ink/10 bg-paper hover:border-sky2"
+                }`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+        {picked && (
+          <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${picked === q.answer ? "bg-good" : "bg-bad text-bad"}`}>
+            {picked === q.answer ? "🎉 " : "🦊 "}
+            {L(lang, q.whyDarija, q.whyEn)}
+            {picked !== q.answer && <div className="mt-1">{t(lang, "correctAnswer")}: {q.answer}</div>}
+          </div>
+        )}
+      </div>
+      {picked && (
+        <ChunkyButton
+          className="mt-4 w-full"
+          color={color}
+          onClick={() => {
+            setPicked(null);
+            if (idx + 1 >= questions.length) setDone(true);
+            else setIdx(idx + 1);
+          }}
+        >
+          {t(lang, "continue")} →
+        </ChunkyButton>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Français oral ---------------- */
+
+const ORAL_SECTIONS: { id: string; emoji: string; darija: string; english: string }[] = [
+  { id: "contractions", emoji: "🗜️", darija: "Contractions", english: "Contractions" },
+  { id: "reductions", emoji: "✂️", darija: "Réductions", english: "Reductions" },
+  { id: "argot", emoji: "😎", darija: "Argot poli", english: "Friendly slang" },
+  { id: "expressions", emoji: "💬", darija: "Expressions", english: "Expressions" },
+  { id: "connecteurs", emoji: "🔗", darija: "Connecteurs", english: "Connectors" },
+];
+
+export function OralSection({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+  const [section, setSection] = useState("contractions");
+  const [quizKey, setQuizKey] = useState<number | null>(null);
+  const entries = oralEntries.filter((e) => e.section === section);
+  if (quizKey !== null) {
+    const questions = generateOralQuiz(10).map((q) => ({
+      prompt: q.promptKind === "oral" ? `🗣️ « ${q.prompt} »` : `✍️ « ${q.prompt} »`,
+      sub: L(lang, "Chnou kat3ni / kifach katkteb?", "What does it mean / how is it written?"),
+      options: q.options,
+      answer: q.answer,
+      whyDarija: q.explanationDarija,
+      whyEn: q.explanationEn,
+    }));
+    return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} />;
+  }
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">🗣️ Français oral</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {L(lang, "Lfrançais dyal zan9a: kifach katssme3 b sah, w imta tsta3melha.", "Street French: how it really sounds, and when to use it.")}
+      </p>
+      <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1">
+        {ORAL_SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSection(s.id)}
+            className={`shrink-0 rounded-full px-4 py-2 font-extrabold ${section === s.id ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}
+          >
+            {s.emoji} {L(lang, s.darija, s.english)}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-2.5 mt-4">
+        {entries.map((e) => (
+          <div key={e.id} className="bg-paper rounded-3xl shadow-card px-4 py-3">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-semibold text-ink/50 line-through decoration-coral/60">{e.written}</span>
+              <span className="text-xl">→</span>
+              <span className="font-black text-xl">« {e.oral} »</span>
+              <span className={`ml-auto text-xs font-black rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-sun/30" : "bg-good"}`}>
+                {e.register === "amis" ? "👯 amis" : e.register === "attention" ? "⚠️ attention" : "✅ neutre"}
+              </span>
+            </div>
+            <div className="font-bold text-ink/80 mt-1">{L(lang, e.darija, e.english)}</div>
+            <div className="font-semibold text-ink/55 text-sm">{L(lang, e.noteDarija, e.noteEn)}</div>
+          </div>
+        ))}
+      </div>
+      <ChunkyButton className="mt-6 w-full" color="#FF8C42" onClick={() => setQuizKey(Date.now())}>
+        ❓ {L(lang, "Quiz oral — 10 as2ila", "Oral quiz — 10 questions")}
+      </ChunkyButton>
+    </div>
+  );
+}
+
+/* ---------------- Pronunciation (written) ---------------- */
+
+export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [quizId, setQuizId] = useState<string | null>(null);
+  const [readIdx, setReadIdx] = useState(0);
+  const [revealed, setRevealed] = useState(0);
+  const lesson = pronunciationLessons.find((l) => l.id === openId);
+  const read = readAloudSentences[readIdx % readAloudSentences.length];
+
+  if (quizId) {
+    const l = pronunciationLessons.find((x) => x.id === quizId)!;
+    return (
+      <McQuiz
+        questions={l.questions.map((q) => ({ prompt: q.q, options: q.options, answer: q.options[q.answer], whyDarija: q.whyDarija, whyEn: q.whyEn }))}
+        lang={lang}
+        emoji="👄"
+        color="#3EC1D3"
+        onFinish={onFinish}
+        onExit={() => setQuizId(null)}
+      />
+    );
+  }
+  if (lesson) {
+    return (
+      <div className="pb-10">
+        <button onClick={() => setOpenId(null)} className="font-black text-ink/60 text-lg">← Prononciation</button>
+        <h2 className="text-3xl font-black mt-2">{lesson.emoji} {lesson.titleFr}</h2>
+        <p className="font-semibold text-ink/70 mt-1">{L(lang, lesson.introDarija, lesson.introEn)}</p>
+        <div className="bg-paper rounded-3xl shadow-card p-5 mt-4">
+          <h3 className="font-black text-lg">👄 {L(lang, "Kifach tdir fomek", "What your mouth does")}</h3>
+          <ul className="mt-2 space-y-1.5 font-semibold text-ink/85">
+            {(lang === "darija" ? lesson.tipsDarija : lesson.tipsEn).map((tip, i) => <li key={i}>• {tip}</li>)}
+          </ul>
+        </div>
+        <div className="grid gap-2 mt-4">
+          {lesson.examples.map((ex, i) => (
+            <div key={i} className="bg-paper rounded-2xl shadow-card px-4 py-3">
+              <span className="font-black text-lg">{ex.fr}</span>
+              <span className="font-semibold text-ink/60"> — {L(lang, ex.noteDarija, ex.noteEn)}</span>
+            </div>
+          ))}
+          {lesson.pairs?.map((p, i) => (
+            <div key={`p${i}`} className="bg-bubble rounded-2xl px-4 py-3 font-bold">
+              {p.a} <span className="text-ink/40">vs</span> {p.b}
+              <span className="block font-semibold text-ink/65 text-sm">{L(lang, p.darija, p.english)}</span>
+            </div>
+          ))}
+        </div>
+        <ChunkyButton className="mt-6 w-full" color="#3EC1D3" onClick={() => setQuizId(lesson.id)}>
+          ❓ {L(lang, "Quiz dyal had ders", "Quiz for this lesson")}
+        </ChunkyButton>
+      </div>
+    );
+  }
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">👄 Prononciation</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {L(lang, "Bla sout: guide maktoub b les sons, les liaisons w les lettres muettes.", "No audio: a written guide to sounds, liaisons and silent letters.")}
+      </p>
+      <div className="grid sm:grid-cols-2 gap-3 mt-5">
+        {pronunciationLessons.map((l) => (
+          <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card">
+            <span className="text-4xl">{l.emoji}</span>
+            <div className="font-black text-lg mt-2">{l.titleFr}</div>
+            <div className="font-semibold text-ink/60">{L(lang, l.titleDarija, l.titleEn)}</div>
+          </button>
+        ))}
+      </div>
+
+      <h3 className="font-black text-2xl mt-8">📖 {L(lang, "9ra b sout 3ali (chunk b chunk)", "Read aloud (chunk by chunk)")}</h3>
+      <p className="font-semibold text-ink/65 text-sm mt-1">
+        {L(lang, "9iss bach yban chunk jdid, w 9rah b soutek. ‿ = liaison, w l7orof li ma katnet9ch mktoba f note.", "Tap to reveal each chunk and read it out loud. ‿ = liaison; silent letters are explained in the note.")}
+      </p>
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-3">
+        <div className="flex flex-wrap gap-2">
+          {read.chunks.map((c, i) => (
+            <span key={i} className={`rounded-xl px-3 py-2 font-black text-lg transition ${i < revealed ? "bg-good" : "bg-ink/10 text-transparent select-none"}`}>
+              {c}
+            </span>
+          ))}
+        </div>
+        {revealed >= read.chunks.length && (
+          <div className="mt-4 font-semibold text-ink/75 anim-pop">
+            <div>{read.liaisonMarks}</div>
+            <div className="text-sm text-ink/55 mt-1">{L(lang, read.silentNoteDarija, read.silentNoteEn)}</div>
+            <div className="mt-1">{L(lang, read.darija, read.english)}</div>
+          </div>
+        )}
+        <div className="flex gap-2 mt-4">
+          {revealed < read.chunks.length ? (
+            <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => setRevealed(revealed + 1)}>
+              👆 {L(lang, "Chunk jdid", "Next chunk")}
+            </ChunkyButton>
+          ) : (
+            <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => { setReadIdx(readIdx + 1); setRevealed(0); }}>
+              ➡️ {L(lang, "Jomla okhra", "Another sentence")}
+            </ChunkyButton>
+          )}
+          <GhostButton onClick={() => setRevealed(0)}>↺</GhostButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Phrasebook ---------------- */
+
+export function Phrasebook({
+  lang,
+  dialogues,
+  favoritePhrases,
+  onTogglePhrase,
+  onExit,
+}: {
+  lang: HelpLang;
+  dialogues: Dialogue[];
+  favoritePhrases: string[];
+  onTogglePhrase: (fr: string) => void;
+  onExit: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("all");
+  const q = normalizeFr(query);
+  const all = useMemo(() => {
+    const fromChunks = chunks.map((c) => ({ fr: c.fr, darija: c.darija, english: c.english, group: c.group }));
+    const fromDialogues = dialogues.flatMap((d) => d.keyPhrases.map((k) => ({ ...k, group: "dialogues" })));
+    const seen = new Set<string>();
+    return [...fromChunks, ...fromDialogues].filter((p) => {
+      const key = normalizeFr(p.fr);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [dialogues]);
+  const groups = ["all", "favorites", ...Array.from(new Set(all.map((p) => p.group)))];
+  const shown = all.filter(
+    (p) =>
+      (group === "all" || (group === "favorites" ? favoritePhrases.includes(p.fr) : p.group === group)) &&
+      (q.length < 2 || normalizeFr(`${p.fr} ${p.darija} ${p.english}`).includes(q)),
+  );
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">📌 Phrasebook</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {all.length} {L(lang, "jomal jahza l lhudra. ⭐ bach tkhali li bghiti.", "ready sentences for speaking. ⭐ to keep the ones you love.")}
+      </p>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={`🔎 ${L(lang, "9alleb b français, darija wla english…", "Search French, Darija or English…")}`}
+        className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-5 py-3.5 text-lg font-bold outline-none focus:border-sky2"
+      />
+      <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+        {groups.map((g) => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => setGroup(g)}
+            className={`shrink-0 rounded-full px-4 py-2 font-extrabold capitalize ${group === g ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}
+          >
+            {g === "all" ? "🌍 Tout" : g === "favorites" ? "⭐ Favorites" : g}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-2 mt-4">
+        {shown.map((p) => (
+          <div key={p.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="font-black text-lg">🇫🇷 {p.fr}</div>
+              <div className="font-semibold text-ink/70">{L(lang, p.darija, p.english)}</div>
+            </div>
+            <button
+              type="button"
+              aria-label="Favorite"
+              onClick={() => onTogglePhrase(p.fr)}
+              className={`text-2xl ${favoritePhrases.includes(p.fr) ? "" : "opacity-30 grayscale"}`}
+            >
+              ⭐
+            </button>
+          </div>
+        ))}
+        {shown.length === 0 && <p className="font-bold text-ink/60 text-center py-8">🦊 {L(lang, "Ma l9ina walo.", "Nothing found.")}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Stories ---------------- */
+
+export function StoriesSection({
+  lang,
+  progress,
+  onOpen,
+  onExit,
+}: {
+  lang: HelpLang;
+  progress: Record<string, { best: number; done: boolean }>;
+  onOpen: (s: Story) => void;
+  onExit: () => void;
+}) {
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">📖 Histoires</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {L(lang, "12 histoire 3la hyat Amine f Paris — lkhedma, lbanka, ssakan, shab… w Khaoula! 9iss kelma s3iba bach tchouf tarjama.", "12 stories from Amine's Paris life — work, bank, housing, friends… and Khaoula! Tap a hard word for its translation.")}
+      </p>
+      <div className="grid gap-3 mt-5">
+        {stories.map((s, i) => {
+          const p = progress[s.id];
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onOpen(s)}
+              className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card border-l-8 flex items-center gap-4"
+              style={{ borderLeftColor: s.color }}
+            >
+              <span className="text-5xl">{s.emoji}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-black text-lg">{i + 1}. {s.titleFr}</span>
+                <span className="block font-semibold text-ink/60">{L(lang, s.titleDarija, s.titleEn)}</span>
+                {p?.done && <span className="block font-extrabold text-leafdark">✓ {p.best}%</span>}
+              </span>
+              {p?.done ? <Stars n={starsForScore(p.best)} size="text-base" /> : <span className="text-2xl">▶️</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function StoryPlayer({
+  story,
+  lang,
+  favoritePhrases,
+  onTogglePhrase,
+  onFinish,
+  onExit,
+}: {
+  story: Story;
+  lang: HelpLang;
+  favoritePhrases: string[];
+  onTogglePhrase: (fr: string) => void;
+  onFinish: Finish;
+  onExit: () => void;
+}) {
+  const [phase, setPhase] = useState<"read" | "quiz" | "done">("read");
+  const [tapped, setTapped] = useState<{ word: string; darija: string; english: string } | null>(null);
+  const [qIdx, setQIdx] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+
+  const glossaryMap = useMemo(() => {
+    const map = new Map<string, { word: string; darija: string; english: string }>();
+    for (const g of story.glossary) map.set(normalizeFr(g.word), g);
+    return map;
+  }, [story]);
+
+  const renderParagraph = (para: string, pi: number) => (
+    <p key={pi} className="text-lg leading-relaxed font-medium">
+      {para.split(/(\s+)/).map((token, i) => {
+        const clean = normalizeFr(token);
+        const g = clean ? glossaryMap.get(clean) : undefined;
+        if (!g) return <span key={i}>{token}</span>;
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setTapped(g)}
+            className="font-black underline decoration-dotted decoration-sky2 decoration-2 underline-offset-4"
+          >
+            {token}
+          </button>
+        );
+      })}
+    </p>
+  );
+
+  if (phase === "done") {
+    const pct = Math.round((correct / story.questions.length) * 100);
+    const xp = correct * 10 + 20;
+    return (
+      <div className="anim-pop pb-10">
+        {pct >= 70 && <Confetti />}
+        <div className="text-center py-4">
+          <div className="text-8xl anim-bounce-soft">{story.emoji}</div>
+          <h2 className="text-3xl font-black mt-3">{story.titleFr}</h2>
+          <div className="mt-2"><Stars n={starsForScore(pct)} size="text-3xl" /></div>
+          <p className="font-bold text-ink/80 mt-2">{correct}/{story.questions.length} ({pct}%) · +{xp} XP ⭐</p>
+        </div>
+        <h3 className="font-black text-xl mt-4">📌 {t(lang, "keyPhrases")}</h3>
+        <div className="grid gap-2 mt-3">
+          {story.keyPhrases.map((kp) => (
+            <div key={kp.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-start gap-3">
+              <div className="flex-1">
+                <span className="font-black">🇫🇷 {kp.fr}</span>
+                <span className="block font-semibold text-ink/70">{L(lang, kp.darija, kp.english)}</span>
+              </div>
+              <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase(kp.fr)} className={`text-2xl ${favoritePhrases.includes(kp.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
+            </div>
+          ))}
+        </div>
+        <ChunkyButton className="mt-6 w-full" color={story.color} onClick={() => onFinish({ pct, xp })}>
+          {t(lang, "continue")} →
+        </ChunkyButton>
+      </div>
+    );
+  }
+
+  if (phase === "quiz") {
+    const q = story.questions[qIdx];
+    return (
+      <div className="pb-10">
+        <div className="flex items-center gap-3 mb-3">
+          <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+          <div className="flex-1"><ProgressBar value={qIdx / story.questions.length} color={story.color} /></div>
+          <span className="font-black text-ink/50">{qIdx + 1}/{story.questions.length}</span>
+        </div>
+        <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={qIdx}>
+          <p className="font-black text-xl">{q.q}</p>
+          <div className="grid gap-2.5 mt-5">
+            {q.options.map((opt, i) => (
+              <button
+                key={i}
+                type="button"
+                disabled={picked !== null}
+                onClick={() => {
+                  setPicked(i);
+                  if (i === q.answer) setCorrect((c) => c + 1);
+                }}
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+                  picked !== null && i === q.answer ? "border-leaf bg-good" : picked === i ? "border-coral bg-bad anim-shake" : "border-ink/10 bg-paper hover:border-sky2"
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          {picked !== null && (
+            <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${picked === q.answer ? "bg-good" : "bg-bad text-bad"}`}>
+              🦊 {L(lang, q.whyDarija, q.whyEn)}
+            </div>
+          )}
+        </div>
+        {picked !== null && (
+          <ChunkyButton className="mt-4 w-full" color={story.color} onClick={() => {
+            setPicked(null);
+            if (qIdx + 1 >= story.questions.length) setPhase("done");
+            else setQIdx(qIdx + 1);
+          }}>
+            {t(lang, "continue")} →
+          </ChunkyButton>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← Histoires</button>
+      <div className="rounded-4xl p-5 mt-3 text-white shadow-card" style={{ backgroundColor: story.color }}>
+        <span className="text-6xl">{story.emoji}</span>
+        <h2 className="font-black text-3xl mt-2">{story.titleFr}</h2>
+        <div className="font-bold text-white/85">{L(lang, story.titleDarija, story.titleEn)}</div>
+      </div>
+      <p className="font-semibold text-ink/55 text-sm mt-3">👆 {L(lang, "9iss kelma b no9at bach tchouf tarjama.", "Tap a dotted word to see its translation.")}</p>
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-2 space-y-4">
+        {story.paragraphs.map(renderParagraph)}
+      </div>
+      {tapped && (
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-ink text-cream rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
+          <span className="font-black text-lg">{tapped.word}</span>
+          <span className="font-semibold"> — {L(lang, tapped.darija, tapped.english)}</span>
+          <button type="button" onClick={() => setTapped(null)} className="ml-3 font-black" aria-label="Close">✕</button>
+        </div>
+      )}
+      <div className="bg-bubble rounded-3xl p-4 mt-4">
+        <h3 className="font-black">📚 Glossaire</h3>
+        <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-2 font-semibold">
+          {story.glossary.map((g) => (
+            <div key={g.word}><span className="font-black">{g.word}</span> — {L(lang, g.darija, g.english)}</div>
+          ))}
+        </div>
+      </div>
+      <ChunkyButton className="mt-6 w-full" color={story.color} onClick={() => setPhase("quiz")}>
+        ❓ {L(lang, "As2ila 3la l'histoire", "Questions about the story")}
+      </ChunkyButton>
+    </div>
+  );
+}
+
+/* ---------------- Methods: trois temps, shadowing, missions ---------------- */
+
+export function MethodsSection({
+  lang,
+  state,
+  today,
+  onMission,
+  onFinish,
+  onExit,
+}: {
+  lang: HelpLang;
+  state: ProgressState;
+  today: string;
+  onMission: (missionId: string, xp: number) => void;
+  onFinish: (id: string, r: { pct: number; xp: number }) => void;
+  onExit: () => void;
+}) {
+  const [tab, setTab] = useState<"trois" | "shadow" | "missions">("trois");
+  const [gameKey, setGameKey] = useState<number | null>(null);
+  const [shadowIdx, setShadowIdx] = useState(0);
+  const [revealed, setRevealed] = useState(0);
+  const [shadowDone, setShadowDone] = useState(0);
+
+  const troisQuestions = useMemo<McQuestion[]>(() => {
+    if (gameKey === null) return [];
+    return shuffle(threeTenses).slice(0, 10).map((item) => {
+      const forms = [
+        { label: "présent", text: item.present },
+        { label: "passé composé", text: item.passeCompose },
+        { label: "futur simple", text: item.futurSimple },
+      ];
+      const from = Math.floor(Math.random() * 3);
+      let to = Math.floor(Math.random() * 3);
+      if (to === from) to = (to + 1) % 3;
+      const answer = forms[to].text;
+      const wrong = forms.filter((_, i) => i !== to).map((f) => f.text);
+      const other = shuffle(threeTenses.filter((x) => x.id !== item.id))[0];
+      return {
+        prompt: `⏰ ${forms[from].label} → ${forms[to].label}`,
+        sub: `« ${forms[from].text} »`,
+        options: shuffle([answer, ...wrong, to === 0 ? other.present : to === 1 ? other.passeCompose : other.futurSimple]),
+        answer,
+        whyDarija: `${item.darija} — présent: ${item.present} · passé: ${item.passeCompose} · futur: ${item.futurSimple}`,
+        whyEn: `${item.english} — present: ${item.present} · past: ${item.passeCompose} · future: ${item.futurSimple}`,
+      };
+    });
+  }, [gameKey]);
+
+  if (gameKey !== null) {
+    return <McQuiz key={gameKey} questions={troisQuestions} lang={lang} emoji="⏰" color="#7C5CBF" onFinish={(r) => onFinish("trois-temps", r)} onExit={() => setGameKey(null)} />;
+  }
+
+  const shadow = shadowingSentences[shadowIdx % shadowingSentences.length];
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">🧠 Méthodes</h2>
+      <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1">
+        {([
+          ["trois", "⏰ Trois temps"],
+          ["shadow", "🗣️ Shadowing"],
+          ["missions", "🎯 Missions"],
+        ] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setTab(id)} className={`shrink-0 rounded-full px-4 py-2 font-extrabold ${tab === id ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "trois" && (
+        <div className="mt-4">
+          <Mascot lang={lang} line={L(lang, "Nafs ljomla f 3 azmina: présent, passé composé, futur simple!", "The same sentence in 3 tenses: present, passé composé, futur simple!")} />
+          <div className="grid gap-2 mt-5">
+            {threeTenses.slice(0, 3).map((item) => (
+              <div key={item.id} className="bg-paper rounded-3xl shadow-card px-4 py-3 font-semibold">
+                <div>🟢 {item.present}</div>
+                <div>🔵 {item.passeCompose}</div>
+                <div>🟠 {item.futurSimple}</div>
+                <div className="text-ink/55 text-sm mt-1">{L(lang, item.darija, item.english)}</div>
+              </div>
+            ))}
+          </div>
+          <ChunkyButton className="mt-6 w-full" color="#7C5CBF" onClick={() => setGameKey(Date.now())}>
+            ⏰ {L(lang, "L3ab: baddel zzaman (10 as2ila)", "Play: change the tense (10 questions)")}
+          </ChunkyButton>
+        </div>
+      )}
+
+      {tab === "shadow" && (
+        <div className="mt-4">
+          <p className="font-semibold text-ink/70">
+            {L(lang, "Shadowing b nass: 9ra chunk, 3awdo b soutek b nafs rythme, w kammel. Bla sout dyal app — soutek nta howa lmohem!", "Text shadowing: read a chunk, repeat it aloud with the same rhythm, keep going. No app voice — your voice is the point!")}
+          </p>
+          <div className="bg-paper rounded-4xl shadow-card p-5 mt-3">
+            <div className="font-extrabold text-ink/55 text-sm">🎯 {L(lang, shadow.focusDarija, shadow.focusEn)}</div>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {shadow.chunks.map((c, i) => (
+                <span key={i} className={`rounded-xl px-3 py-2 font-black text-lg transition ${i < revealed ? "bg-good" : "bg-ink/10 text-transparent select-none"}`}>{c}</span>
+              ))}
+            </div>
+            {revealed >= shadow.chunks.length && (
+              <div className="mt-4 font-semibold text-ink/75 anim-pop">
+                <div className="font-black text-lg">{shadow.full}</div>
+                <div>{L(lang, shadow.darija, shadow.english)}</div>
+                <div className="mt-2">🗣️ {L(lang, "Daba 9olha kamla b sout 3ali, 3 marrat, b sor3a!", "Now say it all out loud, 3 times, faster each time!")}</div>
+              </div>
+            )}
+            <div className="flex gap-2 mt-4">
+              {revealed < shadow.chunks.length ? (
+                <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => setRevealed(revealed + 1)}>👆 Chunk</ChunkyButton>
+              ) : (
+                <ChunkyButton className="flex-1" color="#2FBF71" onClick={() => {
+                  const doneCount = shadowDone + 1;
+                  setShadowDone(doneCount);
+                  setShadowIdx(shadowIdx + 1);
+                  setRevealed(0);
+                  if (doneCount >= 5) onFinish("shadowing", { pct: 100, xp: 40 });
+                }}>
+                  ✓ {L(lang, `Salit (${shadowDone + 1}/5)`, `Done (${shadowDone + 1}/5)`)}
+                </ChunkyButton>
+              )}
+              <GhostButton onClick={() => setRevealed(0)}>↺</GhostButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "missions" && (
+        <div className="mt-4">
+          <p className="font-semibold text-ink/70">
+            {L(lang, "Missions dyal immersion f lhayat lha9i9iya. Dir wa7da lyoum w 3allem 3liha!", "Real-life immersion missions. Do one today and tick it off!")}
+          </p>
+          <div className="grid gap-2.5 mt-4">
+            {missions.map((m) => {
+              const doneToday = state.missionsDone[m.id] === today;
+              return (
+                <div key={m.id} className={`rounded-3xl shadow-card px-4 py-3 flex items-start gap-3 ${doneToday ? "bg-good" : "bg-paper"}`}>
+                  <span className="text-4xl">{m.emoji}</span>
+                  <div className="flex-1">
+                    <div className="font-black">{L(lang, m.titleDarija, m.titleEn)}</div>
+                    <div className="font-semibold text-ink/65 text-sm">{L(lang, m.detailDarija, m.detailEn)}</div>
+                    <div className="font-extrabold text-leafdark text-sm mt-0.5">+{m.xp} XP</div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={doneToday}
+                    onClick={() => onMission(m.id, m.xp)}
+                    className={`btn-chunky rounded-2xl px-4 py-2 font-extrabold text-white ${doneToday ? "bg-leaf opacity-60" : "bg-leaf"}`}
+                  >
+                    {doneToday ? "✓" : L(lang, "Salit!", "Done!")}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Placement + DELF + conjugation drill ---------------- */
+
+export function PlacementTest({
+  lang,
+  onFinish,
+  onExit,
+}: {
+  lang: HelpLang;
+  onFinish: (r: { correct: number; total: number }) => void;
+  onExit: () => void;
+}) {
+  const [idx, setIdx] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const q = placementQuestions[idx];
+  if (done) {
+    const suggestion =
+      correct <= 5
+        ? L(lang, "Bda mn lawal: Salutations → Se présenter. Tri9 maftou7 lik!", "Start from the beginning: Greetings → Introducing yourself. The path is open!")
+        : correct <= 9
+          ? L(lang, "Niveau mzyan! Fta7na lik tri9 hta catégorie 7. Kammel mn Famille w Nourriture.", "Good level! We unlocked the path up to unit 7. Continue from Family & Food.")
+          : correct <= 12
+            ? L(lang, "Qrib l A1 kamel! Fta7na lik hta catégorie 13. Rakkez 3la passé composé w mohadatat.", "Almost full A1! Unlocked up to unit 13. Focus on passé composé and conversations.")
+            : L(lang, "A1 9rib kamel! Fta7na lik tri9 kamel. Daba histoires, oral w DELF mock!", "Nearly complete A1! The whole path is unlocked. Now stories, oral French and the DELF mock!");
+    return (
+      <SessionResult
+        lang={lang}
+        emoji="🧭"
+        title={L(lang, "Natijat test niveau", "Placement result")}
+        lines={[`${correct}/${placementQuestions.length}`, suggestion]}
+        xp={correct * 5 + 10}
+        celebrate={correct >= 10}
+        onDone={() => onFinish({ correct, total: placementQuestions.length })}
+      />
+    );
+  }
+  if (!q) return null;
+  return (
+    <div className="pb-10">
+      <div className="flex items-center gap-3 mb-3">
+        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <div className="flex-1"><ProgressBar value={idx / placementQuestions.length} color="#FFC93C" /></div>
+        <span className="font-black text-ink/50">{idx + 1}/{placementQuestions.length}</span>
+      </div>
+      <h2 className="text-2xl font-black">🧭 {L(lang, "Test dyal niveau", "Placement test")}</h2>
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
+        <p className="font-black text-xl">{q.q}</p>
+        <div className="grid gap-2.5 mt-5">
+          {q.options.map((opt, i) => (
+            <button
+              key={i}
+              type="button"
+              disabled={picked !== null}
+              onClick={() => {
+                setPicked(i);
+                if (i === q.answer) setCorrect((c) => c + 1);
+              }}
+              className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+                picked !== null && i === q.answer ? "border-leaf bg-good" : picked === i ? "border-coral bg-bad anim-shake" : "border-ink/10 bg-paper hover:border-sky2"
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      </div>
+      {picked !== null && (
+        <ChunkyButton className="mt-4 w-full" color="#E0A81E" onClick={() => {
+          setPicked(null);
+          if (idx + 1 >= placementQuestions.length) setDone(true);
+          else setIdx(idx + 1);
+        }}>
+          {t(lang, "continue")} →
+        </ChunkyButton>
+      )}
+    </div>
+  );
+}
+
+export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+  const [phase, setPhase] = useState<"read" | "quiz" | "write" | "done">("read");
+  const [text, setText] = useState("");
+  const [checked, setChecked] = useState<boolean[]>([]);
+  const [showModel, setShowModel] = useState(false);
+  const [correct, setCorrect] = useState(0);
+
+  if (phase === "quiz") {
+    return (
+      <McQuiz
+        questions={delfMock.readingQuestions.map((q) => ({ prompt: q.q, options: q.options, answer: q.options[q.answer], whyDarija: q.whyDarija, whyEn: q.whyEn }))}
+        lang={lang}
+        emoji="🎓"
+        color="#118AB2"
+        onFinish={(r) => {
+          setCorrect(Math.round((r.pct / 100) * delfMock.readingQuestions.length));
+          setPhase("write");
+        }}
+        onExit={onExit}
+      />
+    );
+  }
+  if (phase === "done") {
+    const pct = Math.round((correct / delfMock.readingQuestions.length) * 100);
+    return (
+      <SessionResult
+        lang={lang}
+        emoji="🎓"
+        title="DELF A1 — Lecture + Écriture"
+        lines={[
+          `${L(lang, "Lecture", "Reading")}: ${correct}/${delfMock.readingQuestions.length} (${pct}%)`,
+          L(lang, "L'écriture t9ayyemat b rassek m3a checklist w modèle.", "Writing was self-checked with the checklist and model."),
+        ]}
+        xp={correct * 10 + 30}
+        celebrate={pct >= 60}
+        onDone={() => onFinish({ pct, xp: correct * 10 + 30 })}
+      />
+    );
+  }
+  return (
+    <div className="pb-10">
+      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-2">🎓 DELF A1</h2>
+      <p className="font-semibold text-ink/70 mt-1">
+        {L(lang, "Mock test ghir Lecture + Écriture (bla écoute w bla oral, hit ma kaynach sout).", "Mock test: Reading + Writing only (no listening/speaking — there is no audio).")}
+      </p>
+      {phase === "read" && (
+        <>
+          <div className="bg-paper rounded-4xl shadow-card p-5 mt-4">
+            <h3 className="font-black text-xl">{delfMock.titleFr}</h3>
+            <p className="text-lg leading-relaxed font-medium mt-3 whitespace-pre-line">{delfMock.readingText}</p>
+          </div>
+          <ChunkyButton className="mt-6 w-full" color="#118AB2" onClick={() => setPhase("quiz")}>
+            ❓ {L(lang, "As2ila 3la nass", "Questions on the text")}
+          </ChunkyButton>
+        </>
+      )}
+      {phase === "write" && (
+        <>
+          <div className="bg-paper rounded-4xl shadow-card p-5 mt-4">
+            <h3 className="font-black text-xl">✍️ {L(lang, "Écriture", "Writing")}</h3>
+            <p className="font-semibold text-ink/80 mt-2">{L(lang, delfMock.writingPromptDarija, delfMock.writingPromptEn)}</p>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={7}
+              placeholder="Bonjour, je m'appelle…"
+              className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 text-lg font-semibold outline-none focus:border-sky2"
+            />
+            <div className="text-sm font-bold text-ink/50 mt-1">{text.trim() ? text.trim().split(/\s+/).length : 0} {t(lang, "words")}</div>
+          </div>
+          <div className="bg-bubble rounded-3xl p-4 mt-4">
+            <h4 className="font-black">✅ Checklist</h4>
+            <div className="grid gap-2 mt-2">
+              {(lang === "darija" ? delfMock.writingChecklistDarija : delfMock.writingChecklistEn).map((item, i) => (
+                <label key={i} className="flex items-start gap-2 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!checked[i]}
+                    onChange={() => setChecked((c) => { const n = [...c]; n[i] = !n[i]; return n; })}
+                    className="mt-1 w-5 h-5 accent-[#2FBF71]"
+                  />
+                  {item}
+                </label>
+              ))}
+            </div>
+          </div>
+          {showModel ? (
+            <div className="bg-paper rounded-3xl shadow-card p-4 mt-4 anim-pop">
+              <h4 className="font-black">📌 {L(lang, "Modèle dyal jawb", "Model answer")}</h4>
+              <p className="font-medium mt-2 whitespace-pre-line">{delfMock.modelAnswer}</p>
+            </div>
+          ) : (
+            <GhostButton className="mt-4 w-full" onClick={() => setShowModel(true)}>
+              👀 {L(lang, "Chouf modèle (ba3d ma tkteb!)", "See the model (after writing!)")}
+            </GhostButton>
+          )}
+          <ChunkyButton className="mt-4 w-full" color="#118AB2" onClick={() => setPhase("done")}>
+            🎓 {L(lang, "Sali l'examen", "Finish the exam")}
+          </ChunkyButton>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function ConjugationDrill({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+  const [round, setRound] = useState(0);
+  const questions = useMemo<McQuestion[]>(
+    () =>
+      generateConjugationDrill(12).map((q) => ({
+        prompt: `🔤 ${q.prompt}`,
+        sub: L(lang, "Khtar lforme s7i7a", "Choose the correct form"),
+        options: q.options,
+        answer: q.answer,
+        whyDarija: `Lforme s7i7a hiya « ${q.answer} ».`,
+        whyEn: `The correct form is "${q.answer}".`,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [round],
+  );
+  return (
+    <div>
+      <McQuiz key={round} questions={questions} lang={lang} emoji="🔤" color="#FF595E" onFinish={onFinish} onExit={onExit} />
+      <button type="button" onClick={() => setRound(round + 1)} className="hidden" aria-hidden />
+    </div>
+  );
+}
+
+// typing helper re-exported for drill variants
+export { checkTyped };

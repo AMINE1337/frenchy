@@ -5,6 +5,15 @@ export const metadata: Metadata = {
   title: "Frenchy 🦊 Français A1 — kalemat w mohadatat",
   description:
     "T3allem lfrançais A1 b tari9a fun: categories m9adin, vocabulaire kamel, mohadatat tafa3oliya, jeux w XP. L lmagharba, b Darija w English.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
+  appleWebApp: { capable: true, title: "Frenchy", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

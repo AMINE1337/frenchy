@@ -2,6 +2,7 @@ import type { Category, RawCategory, Word } from "../lib/types";
 import { vocabA } from "./vocab-a";
 import { vocabB } from "./vocab-b";
 import { vocabC } from "./vocab-c";
+import { vocabD } from "./vocab-d";
 
 interface CategoryMeta {
   id: string;
@@ -17,17 +18,24 @@ interface CategoryMeta {
 export const categoryMeta: CategoryMeta[] = [
   { id: "salutations", titleFr: "Salutations & politesse", titleDarija: "Salam w l'adab", titleEn: "Greetings & politeness", emoji: "👋", color: "#2FBF71", dark: "#1E9E57" },
   { id: "presentation", titleFr: "Se présenter", titleDarija: "Nqaddem rassi", titleEn: "Introducing yourself", emoji: "🙋", color: "#3EC1D3", dark: "#2596A6" },
+  { id: "routine", titleFr: "Routine quotidienne", titleDarija: "Routine dyal kol nhar", titleEn: "Daily routine", emoji: "⏰", color: "#FF9F1C", dark: "#E07F00" },
   { id: "nombres", titleFr: "Nombres & temps", titleDarija: "Ar9am w lwa9t", titleEn: "Numbers & time", emoji: "🔢", color: "#FFC93C", dark: "#E0A81E" },
+  { id: "calendrier", titleFr: "Calendrier & dates", titleDarija: "Calendrier w ttawarikh", titleEn: "Calendar & dates", emoji: "📅", color: "#8338EC", dark: "#6A28C9" },
   { id: "famille", titleFr: "Famille & gens", titleDarija: "L3a2ila w nnass", titleEn: "Family & people", emoji: "👨‍👩‍👧", color: "#FF6B6B", dark: "#E04E4E" },
+  { id: "emotions", titleFr: "Émotions & caractère", titleDarija: "Lmacha3ir w chchakhsiya", titleEn: "Emotions & character", emoji: "😊", color: "#FF70A6", dark: "#E04E85" },
   { id: "nourriture", titleFr: "Nourriture & boissons", titleDarija: "Lmakla w chrab", titleEn: "Food & drinks", emoji: "🍎", color: "#FF8C42", dark: "#E06E24" },
   { id: "restaurant", titleFr: "Au café & restaurant", titleDarija: "F l9ahwa w resto", titleEn: "At the café & restaurant", emoji: "☕", color: "#B5651D", dark: "#8F4E14" },
   { id: "maison", titleFr: "Maison & objets", titleDarija: "Ddar w l7wayej", titleEn: "Home & objects", emoji: "🏠", color: "#7C5CBF", dark: "#5F43A0" },
+  { id: "technologie", titleFr: "Technologie & internet", titleDarija: "Technologia w internet", titleEn: "Technology & internet", emoji: "📱", color: "#4361EE", dark: "#2F4BC4" },
   { id: "ville", titleFr: "Ville & directions", titleDarija: "Lmdina w tri9", titleEn: "City & directions", emoji: "🗺️", color: "#4D96FF", dark: "#2F74D6" },
+  { id: "urgence", titleFr: "Urgences & papiers", titleDarija: "Ttawari2 w lwra9", titleEn: "Emergencies & paperwork", emoji: "🚨", color: "#D90429", dark: "#B00321" },
   { id: "transport", titleFr: "Transport & voyage", titleDarija: "Transport w safar", titleEn: "Transport & travel", emoji: "🚆", color: "#00B8A9", dark: "#008F83" },
   { id: "shopping", titleFr: "Shopping & argent", titleDarija: "T9addya w lflouss", titleEn: "Shopping & money", emoji: "🛍️", color: "#F15BB5", dark: "#C93A92" },
+  { id: "quantites", titleFr: "Quantités & mesures", titleDarija: "Lkammiyat w l9iyas", titleEn: "Quantities & measures", emoji: "⚖️", color: "#2A9D8F", dark: "#1F7A6E" },
   { id: "vetements", titleFr: "Vêtements & couleurs", titleDarija: "L7wayej w lalwan", titleEn: "Clothes & colors", emoji: "👕", color: "#9B5DE5", dark: "#7A3FC4" },
   { id: "corps", titleFr: "Corps & santé", titleDarija: "Ljism w sse7a", titleEn: "Body & health", emoji: "🩺", color: "#EF476F", dark: "#C92C52" },
   { id: "travail", titleFr: "Travail & école", titleDarija: "Lkhedma w lmadrasa", titleEn: "Work & school", emoji: "💼", color: "#118AB2", dark: "#0B6B8A" },
+  { id: "professions", titleFr: "Professions & métiers", titleDarija: "Lmihan w l7iraf", titleEn: "Professions & jobs", emoji: "👷", color: "#F77F00", dark: "#D96A00" },
   { id: "meteo", titleFr: "Météo & saisons", titleDarija: "Ljaw w lfossoul", titleEn: "Weather & seasons", emoji: "🌦️", color: "#06D6A0", dark: "#04A87D" },
   { id: "loisirs", titleFr: "Loisirs & sport", titleDarija: "Lhoubayat w sport", titleEn: "Hobbies & sport", emoji: "⚽", color: "#FFD166", dark: "#E0B13E" },
   { id: "animaux", titleFr: "Animaux & nature", titleDarija: "L7ayawanat w tabi3a", titleEn: "Animals & nature", emoji: "🦁", color: "#8AC926", dark: "#6BA31B" },
@@ -36,7 +44,7 @@ export const categoryMeta: CategoryMeta[] = [
 ];
 
 const rawById = new Map<string, RawCategory>();
-for (const raw of [...vocabA, ...vocabB, ...vocabC]) rawById.set(raw.id, raw);
+for (const raw of [...vocabA, ...vocabB, ...vocabC, ...vocabD]) rawById.set(raw.id, raw);
 
 export const categories: Category[] = categoryMeta.map((meta) => {
   const raw = rawById.get(meta.id);

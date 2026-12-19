@@ -20,28 +20,44 @@ Live on Vercel: https://frenchy.vercel.app
 
 ## What's inside
 
-- **🗺️ Learning path** — 18 category units in a sensible order
-  (greetings → introduce yourself → numbers → family → food → …),
-  each with stars and progress, plus free browsing of all categories.
-- **📚 Vocabulary** — 563 A1 words across 18 categories (salutations,
-  famille, nourriture, restaurant, maison, ville, transport, shopping,
-  vêtements, corps & santé, travail, météo, loisirs, animaux, verbes,
-  mots utiles…). Every word has its article (le/la/les), Darija and
-  English meanings, and a natural example sentence.
-- **💬 Conversations** — 12 interactive dialogues (au café, à la
-  boulangerie, chez le médecin, à la gare, entretien de travail…) in a
-  chat-bubble UI: pick the right reply, build sentences from word tiles,
-  learn from friendly explanations, and keep a phrasebook of key phrases.
-- **📐 Grammar** — 10 short, example-heavy mini-lessons (être & avoir,
-  articles, présent en -er, négation, questions, futur proche…) each
-  ending in quick practice, plus present-tense tables for 12 key verbs.
-- **🎮 Games** — flip flashcards with a spaced-repetition review queue
-  (Leitner boxes), mixed quizzes (multiple choice, typing with
-  accent-tolerant checking, fill-in-the-blank, sentence builder), a
-  timed match game, and a daily challenge.
-- **⭐ Progression** — XP, levels, day streak, achievements, per-category
-  progress and accuracy. Everything is stored locally on the device
-  (`localStorage`); no account, no backend, works offline after load.
+- **🗺️ Learning path** — 25 category units in a sensible order, each with
+  stars and progress, plus free browsing of all categories. A placement
+  test can unlock the path up to your level.
+- **📚 Vocabulary** — **852 unique A1 words** across 25 categories
+  (salutations, routine, nombres, calendrier, famille, émotions,
+  nourriture, restaurant, maison, technologie, ville, urgence, transport,
+  shopping, quantités, vêtements, corps & santé, travail, professions,
+  météo, loisirs, animaux, verbes, mots utiles…). Every word has its
+  article (le/la/les), Darija and English meanings, and a natural example
+  sentence. Star favorites ⭐ and see your weak words in Progress.
+- **💬 Conversations** — 18 interactive dialogues (au café, boulangerie,
+  médecin, gare, appel téléphonique, entretien d'embauche, coiffeur,
+  location d'appartement, urgence…) with branching choices and free-write
+  turns where you type your own sentence. A searchable **phrasebook**
+  collects 56 ready-made chunks + dialogue key phrases.
+- **📖 Histoires** — 12 stories from Amine's Paris life (recherche
+  d'emploi, appel du recruteur, entretien, au travail, banque,
+  associations Linkee/COP1, transports, logement, courses, amis,
+  problèmes du quotidien, aventure avec Khaoula), tap-a-word glossary,
+  comprehension questions and key phrases.
+- **📐 Grammar & conjugation** — 20 mini-lessons (présent, passé composé,
+  avoir ou être, futur simple, imparfait, verbes irréguliers, articles,
+  partitif, possessifs, réfléchis, impératif, comparatif…) plus tables
+  for **37 most-used verbs × 4 tenses** and a conjugation drill game.
+- **🗣️ Français oral** — contractions (chuis, t'as, chais pas), réductions,
+  friendly slang, expressions, connectors and ready-made chunks, with a
+  register warning (amis vs formel) and a quiz.
+- **👄 Prononciation (written)** — nasal vowels, silent letters, liaisons,
+  ou/u, eu, oi, ill, gn, French r — mouth tips, minimal pairs, quizzes and
+  chunk-by-chunk read-aloud practice. No fake voices.
+- **🧠 Méthodes** — technique des trois temps (40 sentence triples),
+  text shadowing, daily immersion missions, spaced repetition review.
+- **🎓 DELF A1 mock** — reading + writing only (labelled honestly; no
+  listening/speaking without audio), with checklist and model answer.
+- **🎮 Games & progression** — flashcards (Leitner), mixed quizzes, timed
+  match, daily challenge, XP/levels/streak/achievements, daily goal,
+  dark mode 🌙, and progress export/import backup codes. Stored locally
+  (`localStorage`), no account. **PWA**: installable, offline app shell.
 - **🦊 Renard**, the fox mascot, cheers you on in Darija or English.
 
 ## Run it
@@ -58,11 +74,13 @@ npm run lint    # eslint
 ```
 
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS.
-Content lives in `data/` (`vocab-a/b/c.ts`, `dialogues.ts`, `grammar.ts`),
-game logic in `lib/` (`quiz.ts`, `progress.ts`), UI in `components/`.
+Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
+`grammar.ts`, `verbs.ts`, `oral.ts`, `pronunciation.ts`, `methods.ts`),
+game logic in `lib/` (`evaluate.ts`, `storage.ts`), UI in `components/`
+(`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`).
+PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
 
 ## Roadmap
 
-- A2 level: more categories, passé composé conversations, longer dialogues
-- More dialogues per category and branching choices
+- A2 level: more categories, longer dialogues and stories
 - Optional real native-speaker audio if recordings become available

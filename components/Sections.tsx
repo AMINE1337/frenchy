@@ -8,14 +8,19 @@ import {
   achievements,
   currentStreak,
   dayKey,
+  exportProgress,
+  importProgress,
   levelFromXp,
   levelProgress,
   reviewWordIds,
   unlockedAchievements,
+  weakWordIds,
   wordsMasteredCount,
   wordsSeenCount,
+  xpEarnedToday,
   xpForLevel,
 } from "../lib/storage";
+import { missions } from "../data/methods";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { t } from "../lib/i18n";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
@@ -42,6 +47,10 @@ export function HomeTab({
   onDaily,
   onReview,
   onDialogue,
+  onExtra,
+  onGoal,
+  onDismissInstall,
+  onMission,
 }: {
   categories: Category[];
   dialogues: Dialogue[];
@@ -51,6 +60,10 @@ export function HomeTab({
   onDaily: () => void;
   onReview: () => void;
   onDialogue: (d: Dialogue) => void;
+  onExtra: (name: string) => void;
+  onGoal: (xp: number | null) => void;
+  onDismissInstall: () => void;
+  onMission: (missionId: string, xp: number) => void;
 }) {
   const today = dayKey(new Date());
   const dailyDone = state.dailyDoneDay === today;
@@ -58,7 +71,7 @@ export function HomeTab({
   const nextDialogue = dialogues.find((d) => !state.dialogues[d.id]?.done) ?? dialogues[0];
 
   const isUnlocked = (i: number) => {
-    if (i <= 1) return true;
+    if (i <= Math.max(1, state.unlockedUpTo ?? 1)) return true;
     const prev = categories[i - 1];
     return !!state.units[prev.id]?.learnDone || categorySeen(state, prev) >= 5;
   };
@@ -73,6 +86,79 @@ export function HomeTab({
             : `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`
         }
       />
+
+      {!state.onboarded && (
+        <div className="bg-paper rounded-4xl shadow-card p-5 mt-5 anim-pop">
+          <h3 className="font-black text-xl">🎯 {lang === "darija" ? "Chhal bghiti tt3allem koul nhar?" : "How much do you want to learn each day?"}</h3>
+          <div className="grid grid-cols-3 gap-2 mt-3">
+            {([[5, 30], [10, 60], [20, 120]] as const).map(([min, xp]) => (
+              <button key={min} type="button" onClick={() => onGoal(xp)} className="btn-chunky rounded-2xl bg-leaf text-white font-black py-3">
+                {min} min<br /><span className="text-sm text-white/85">{xp} XP</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => onGoal(null)} className="mt-3 font-bold text-ink/50 underline">
+            {lang === "darija" ? "Tkhata daba" : "Skip for now"}
+          </button>
+        </div>
+      )}
+
+      {state.dailyGoalXp && (
+        <div className="bg-paper rounded-3xl shadow-card px-4 py-3 mt-4 flex items-center gap-4">
+          <span className="text-4xl">{xpEarnedToday(state, today) >= state.dailyGoalXp ? "🏆" : "🎯"}</span>
+          <div className="flex-1">
+            <div className="font-black">{lang === "darija" ? "Hadaf lyoum" : "Today's goal"}: {xpEarnedToday(state, today)}/{state.dailyGoalXp} XP</div>
+            <div className="mt-1.5"><ProgressBar value={xpEarnedToday(state, today) / state.dailyGoalXp} color="#FFC93C" height={12} /></div>
+          </div>
+        </div>
+      )}
+
+      {!state.installDismissed && (
+        <div className="bg-bubble rounded-3xl px-4 py-3 mt-3 flex items-start gap-3">
+          <span className="text-3xl">📱</span>
+          <div className="flex-1 font-semibold text-sm">
+            <span className="font-black">{lang === "darija" ? "Installi Frenchy f telephonek" : "Install Frenchy on your phone"}</span>
+            <span className="block text-ink/70">{lang === "darija" ? "Menu dyal navigateur → Ajouter à l'écran d'accueil. Ghadi tkhdem hta bla internet!" : "Browser menu → Add to Home Screen. It even works offline!"}</span>
+          </div>
+          <button type="button" onClick={onDismissInstall} aria-label="Dismiss" className="font-black text-ink/50">✕</button>
+        </div>
+      )}
+
+      {(() => {
+        const mission = missions.find((m) => state.missionsDone[m.id] !== today) ?? missions[0];
+        if (!mission) return null;
+        const doneToday = state.missionsDone[mission.id] === today;
+        return (
+          <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 flex items-start gap-3">
+            <span className="text-4xl">{mission.emoji}</span>
+            <div className="flex-1">
+              <div className="font-black">🎯 {lang === "darija" ? "Mission dyal lyoum" : "Today's mission"}: {lang === "darija" ? mission.titleDarija : mission.titleEn}</div>
+              <div className="font-semibold text-ink/65 text-sm">{lang === "darija" ? mission.detailDarija : mission.detailEn}</div>
+            </div>
+            <button type="button" disabled={doneToday} onClick={() => onMission(mission.id, mission.xp)} className="btn-chunky rounded-2xl px-4 py-2 font-extrabold text-white bg-leaf disabled:opacity-60">
+              {doneToday ? "✓" : `+${mission.xp} XP`}
+            </button>
+          </div>
+        );
+      })()}
+
+      <div className="grid grid-cols-4 gap-2 mt-4">
+        {([
+          ["oral", "🗣️", "Oral"],
+          ["pronunciation", "👄", "Pronon."],
+          ["stories", "📖", "Histoires"],
+          ["phrasebook", "📌", "Phrases"],
+          ["methods", "🧠", "Méthodes"],
+          ["drill", "🔤", "Conjug."],
+          ["placement", "🧭", "Niveau"],
+          ["delf", "🎓", "DELF A1"],
+        ] as const).map(([name, emoji, label]) => (
+          <button key={name} type="button" onClick={() => onExtra(name)} className="btn-chunky bg-paper rounded-3xl shadow-card py-3 flex flex-col items-center gap-1 font-extrabold text-xs">
+            <span className="text-3xl">{emoji}</span>
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className="grid grid-cols-2 gap-3 mt-5">
         <button
@@ -280,6 +366,7 @@ export function CategoryDetail({
   onMatch,
   onDialogue,
   onBack,
+  onToggleFavorite,
 }: {
   category: Category;
   dialogue?: Dialogue;
@@ -290,6 +377,7 @@ export function CategoryDetail({
   onMatch: () => void;
   onDialogue: (d: Dialogue) => void;
   onBack: () => void;
+  onToggleFavorite: (wordId: string) => void;
 }) {
   const [openWord, setOpenWord] = useState<string | null>(null);
   const seen = categorySeen(state, category);
@@ -368,6 +456,14 @@ export function CategoryDetail({
                   <span className="font-black text-lg">{w.fr}</span>
                   <span className="font-semibold text-ink/60"> — {meaningOf(w, lang)}</span>
                 </span>
+                <span
+                  role="button"
+                  aria-label="Favorite"
+                  onClick={(e) => { e.stopPropagation(); onToggleFavorite(w.id); }}
+                  className={`text-xl cursor-pointer ${state.favorites.includes(w.id) ? "" : "opacity-30 grayscale"}`}
+                >
+                  ⭐
+                </span>
                 {wp && wp.box >= 4 ? (
                   <span title="mastered">🎯</span>
                 ) : wp && wp.seen > 0 ? (
@@ -399,17 +495,28 @@ export function ProgressTab({
   state,
   totalWords,
   onReset,
+  onToggleFavorite,
+  onImport,
 }: {
   categories: Category[];
   lang: HelpLang;
   state: ProgressState;
   totalWords: number;
   onReset: () => void;
+  onToggleFavorite: (wordId: string) => void;
+  onImport: (s: ProgressState) => void;
 }) {
   const today = dayKey(new Date());
   const level = levelFromXp(state.xp);
   const unlocked = new Set(unlockedAchievements(state).map((a) => a.id));
   const [confirmReset, setConfirmReset] = useState(false);
+  const [importCode, setImportCode] = useState("");
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const allWords = categories.flatMap((c) => c.words);
+  const wordByIdLocal = new Map(allWords.map((w) => [w.id, w]));
+  const favoriteWords = state.favorites.map((id) => wordByIdLocal.get(id)).filter((w): w is Word => !!w);
+  const weakWords = weakWordIds(state).map((id) => wordByIdLocal.get(id)).filter((w): w is Word => !!w);
 
   return (
     <div className="pb-6">
@@ -488,6 +595,68 @@ export function ProgressTab({
             </div>
           );
         })}
+      </div>
+
+      <h3 className="font-black text-xl mt-6 mb-3">⭐ {lang === "darija" ? "Kalemat favorites" : "Favorite words"} ({favoriteWords.length})</h3>
+      {favoriteWords.length === 0 ? (
+        <p className="font-semibold text-ink/55">{lang === "darija" ? "9iss ⭐ hda ay kelma bach tkhaliha hna." : "Tap ⭐ next to any word to keep it here."}</p>
+      ) : (
+        <div className="grid gap-2">
+          {favoriteWords.map((w) => (
+            <div key={w.id} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3">
+              <div className="flex-1"><span className="font-black">{w.fr}</span><span className="font-semibold text-ink/60"> — {meaningOf(w, lang)}</span></div>
+              <button type="button" aria-label="Remove favorite" onClick={() => onToggleFavorite(w.id)} className="text-xl">⭐</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h3 className="font-black text-xl mt-6 mb-3">🩹 {lang === "darija" ? "Kalemat s3iba (weak)" : "Weak words"} ({weakWords.length})</h3>
+      {weakWords.length === 0 ? (
+        <p className="font-semibold text-ink/55">{lang === "darija" ? "Walo daba — mzyan! 🎉" : "None right now — nice! 🎉"}</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {weakWords.map((w) => (
+            <span key={w.id} className="bg-bad rounded-full px-3 py-1.5 font-extrabold text-sm">{w.fr} · {meaningOf(w, lang)}</span>
+          ))}
+        </div>
+      )}
+
+      <h3 className="font-black text-xl mt-6 mb-3">💾 {lang === "darija" ? "Backup dyal taqaddom" : "Progress backup"}</h3>
+      <div className="bg-paper rounded-3xl shadow-card p-4">
+        <p className="font-semibold text-ink/70 text-sm">
+          {lang === "darija" ? "Copier had lcode w khallih 3ndek. Ila bdelti telephone, collih hna bach yrje3 taqaddom dyalek." : "Copy this code and keep it safe. On a new phone, paste it here to restore your progress."}
+        </p>
+        <div className="flex gap-2 mt-3">
+          <button
+            type="button"
+            className="btn-chunky flex-1 rounded-2xl bg-leaf text-white font-extrabold py-3"
+            onClick={async () => {
+              try { await navigator.clipboard.writeText(exportProgress(state)); setCopied(true); } catch { setImportCode(exportProgress(state)); }
+            }}
+          >
+            {copied ? "✓ Copié!" : `📋 ${lang === "darija" ? "Copier lcode" : "Copy my code"}`}
+          </button>
+        </div>
+        <textarea
+          value={importCode}
+          onChange={(e) => setImportCode(e.target.value)}
+          rows={3}
+          placeholder={lang === "darija" ? "Colli lcode dyal backup hna…" : "Paste a backup code here…"}
+          className="mt-3 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 font-mono text-xs outline-none focus:border-sky2"
+        />
+        <button
+          type="button"
+          className="btn-chunky mt-2 w-full rounded-2xl bg-sky2 text-white font-extrabold py-3"
+          onClick={() => {
+            const imported = importProgress(importCode);
+            if (imported) { onImport(imported); setImportMsg(lang === "darija" ? "✓ Taqaddom rje3!" : "✓ Progress restored!"); }
+            else setImportMsg(lang === "darija" ? "❌ Had lcode machi s7i7." : "❌ That code is not valid.");
+          }}
+        >
+          📥 {lang === "darija" ? "Importer" : "Import"}
+        </button>
+        {importMsg && <p className="font-bold mt-2">{importMsg}</p>}
       </div>
 
       <div className="mt-8 text-center">

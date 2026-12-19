@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
-import { normalizeFr } from "../lib/evaluate";
+import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
 import { t } from "../lib/i18n";
 import { ChunkyButton, Confetti, GhostButton, ProgressBar, Stars } from "./ui";
 import { starsForScore } from "../lib/storage";
@@ -83,6 +83,8 @@ export function DialoguePlayer({
   const [scoredTurns, setScoredTurns] = useState(0);
   const [attempted, setAttempted] = useState(false);
   const [built, setBuilt] = useState<string[]>([]);
+  const [freeText, setFreeText] = useState("");
+  const [freeResult, setFreeResult] = useState<{ ok: boolean; missing: string[][] } | null>(null);
   const [done, setDone] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -198,6 +200,42 @@ export function DialoguePlayer({
     }
   };
 
+  const pickBranch = (optIdx: number) => {
+    if (!turn || turn.kind !== "branch") return;
+    const opt = turn.options[optIdx];
+    setScore((s) => s + 1);
+    setScoredTurns((s) => s + 1);
+    setBubbles((b) => [
+      ...b,
+      { from: "me", fr: opt.text },
+      {
+        from: "npc",
+        speaker: opt.reply.speaker,
+        fr: opt.reply.fr,
+        translation: lang === "darija" ? opt.reply.darija : opt.reply.english,
+      },
+    ]);
+    setTurnIdx((i) => i + 1);
+  };
+
+  const checkFree = () => {
+    if (!turn || turn.kind !== "freewrite") return;
+    const res = checkFreeWrite(freeText, turn.groups);
+    setFreeResult(res);
+    if (res.ok && !attempted) setScore((s) => s + 1);
+    if (!attempted) setAttempted(true);
+  };
+
+  const continueFree = () => {
+    if (!turn || turn.kind !== "freewrite") return;
+    setScoredTurns((s) => s + 1);
+    setBubbles((b) => [...b, { from: "me", fr: freeText.trim() || turn.model }]);
+    setFreeText("");
+    setFreeResult(null);
+    setAttempted(false);
+    setTurnIdx((i) => i + 1);
+  };
+
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
@@ -266,6 +304,58 @@ export function DialoguePlayer({
           {explanation && (
             <div className="mt-3 bg-bad rounded-2xl px-4 py-3 font-bold text-bad anim-pop">🦊 {explanation}</div>
           )}
+        </div>
+      )}
+
+      {turn?.kind === "branch" && (
+        <div className="mt-6 anim-slide-up">
+          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <p className="font-semibold text-ink/55 text-sm">{lang === "darija" ? "Jouj ikhtiyarat s7a7 — lhiwar ghadi ytbaddel 3la hsab ikhtiyarek!" : "Both choices are valid — the conversation changes with your pick!"}</p>
+          <div className="grid gap-2.5 mt-3">
+            {turn.options.map((opt, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => pickBranch(i)}
+                className="btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-paper border-ink/10 hover:border-sky2"
+              >
+                {opt.text}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {turn?.kind === "freewrite" && (
+        <div className="mt-6 anim-slide-up">
+          <p className="font-black text-lg">✍️ {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <p className="font-semibold text-ink/55 text-sm">💡 {lang === "darija" ? turn.hintDarija : turn.hintEn}</p>
+          <textarea
+            value={freeText}
+            onChange={(e) => setFreeText(e.target.value)}
+            rows={3}
+            placeholder={t(lang, "typeFrench")}
+            className="mt-3 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-4 py-3 text-lg font-bold outline-none focus:border-sky2"
+          />
+          {freeResult && (
+            <div className={`mt-3 rounded-2xl px-4 py-3 font-bold anim-pop ${freeResult.ok ? "bg-good" : "bg-bad text-bad"}`}>
+              {freeResult.ok
+                ? lang === "darija" ? "🎉 Bravo! Jomla mfhoma w s7i7a!" : "🎉 Bravo! Clear and correct sentence!"
+                : lang === "darija"
+                  ? `9rib! Na9es: ${freeResult.missing.map((g) => g[0]).join(" · ")} — jarreb zidhom w 3awed.`
+                  : `Close! Missing: ${freeResult.missing.map((g) => g[0]).join(" · ")} — add them and retry.`}
+              <div className="mt-2 font-black">📌 {turn.model}</div>
+              <div className="font-semibold opacity-80">{lang === "darija" ? turn.modelDarija : turn.modelEn}</div>
+            </div>
+          )}
+          <div className="flex gap-2 mt-4">
+            <ChunkyButton className="flex-1" color={dialogue.color} disabled={freeText.trim().length === 0} onClick={checkFree}>
+              {t(lang, "check")}
+            </ChunkyButton>
+            {freeResult && (
+              <GhostButton onClick={continueFree}>{t(lang, "continue")} →</GhostButton>
+            )}
+          </div>
         </div>
       )}
 

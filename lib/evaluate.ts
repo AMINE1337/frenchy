@@ -152,3 +152,19 @@ export function generateQuiz(
 
   return questions;
 }
+
+/** Free-write check: every keyword group must have one alternative present (accent-tolerant). */
+export function checkFreeWrite(
+  input: string,
+  groups: string[][],
+): { ok: boolean; matched: number; total: number; missing: string[][] } {
+  const got = ` ${normalizeFr(input)} `;
+  const missing: string[][] = [];
+  let matched = 0;
+  for (const group of groups) {
+    const hit = group.some((alt) => got.includes(normalizeFr(alt)));
+    if (hit) matched += 1;
+    else missing.push(group);
+  }
+  return { ok: missing.length === 0 && got.trim().length > 0, matched, total: groups.length, missing };
+}
