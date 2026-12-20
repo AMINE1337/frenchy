@@ -73,7 +73,7 @@ export function GrammarList({
       </div>
 
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4 px-2 break-words">🔤<br />{L(lang, "Verbes f 3 azmina (100+)", "Verbs in 3 tenses (100+)", "Verbes en 3 temps (100+)")}</button>
+        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4 px-2 break-words">⭐<br />Top 30 verbes — 3 temps<br /><span className="text-sm font-bold text-white/85">{L(lang, "5 f nhar × 6 iyam + kol les verbes (131)", "5 a day × 6 days + all 131 verbs", "5 par jour × 6 jours + les 131 verbes")}</span></button>
         <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl bg-[#7C5CBF] text-white font-black py-4 px-2 break-words">🎨<br />{L(lang, "Adjectifs (100+)", "Adjectives (100+)", "Adjectifs (100+)")}</button>
       </div>
 

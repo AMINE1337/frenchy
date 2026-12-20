@@ -15,6 +15,8 @@ import {
   isIrregular,
   masterVerbs,
   sentenceFor,
+  top30DaySet,
+  top30Verbs,
   trioSentences,
   verbById,
   verbFamilies,
@@ -42,6 +44,12 @@ export interface VerbMasterProps {
   onFinish: (r: { pct: number; xp: number }) => void;
   onExit: () => void;
   onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
+  /** Top-30 5-per-day plan (optional in old saves). */
+  top30PlanStart?: string | null;
+  top30DaysDone?: Record<string, string>;
+  todayKey?: string;
+  onTop30PlanStart?: (day: string) => void;
+  onTop30DayDone?: (planDay: number, day: string) => void;
 }
 
 /* ---------------- helpers ---------------- */
@@ -918,12 +926,12 @@ interface SpeedItem {
   tense: "present" | "passeCompose" | "futurSimple";
 }
 
-function randomSpeedItem(exclude?: SpeedItem): SpeedItem {
+function randomSpeedItem(exclude?: SpeedItem, pool: MasterVerb[] = masterVerbs): SpeedItem {
   const tenses: SpeedItem["tense"][] = ["present", "passeCompose", "futurSimple"];
   let item: SpeedItem;
   do {
     item = {
-      verb: masterVerbs[Math.floor(Math.random() * masterVerbs.length)],
+      verb: pool[Math.floor(Math.random() * pool.length)],
       tense: tenses[Math.floor(Math.random() * tenses.length)],
     };
   } while (exclude && item.verb.id === exclude.verb.id && item.tense === exclude.tense);
@@ -932,6 +940,7 @@ function randomSpeedItem(exclude?: SpeedItem): SpeedItem {
 
 function SpeedSession({
   lang,
+  pool = masterVerbs,
   best,
   onBest,
   onMistake,
@@ -939,6 +948,7 @@ function SpeedSession({
   onBack,
 }: {
   lang: HelpLang;
+  pool?: MasterVerb[];
   best: number;
   onBest: (score: number) => void;
   onMistake?: VerbMasterProps["onMistake"];
@@ -947,7 +957,7 @@ function SpeedSession({
 }) {
   const [phase, setPhase] = useState<"idle" | "running" | "done">("idle");
   const [timeLeft, setTimeLeft] = useState(60);
-  const [item, setItem] = useState<SpeedItem>(() => randomSpeedItem());
+  const [item, setItem] = useState<SpeedItem>(() => randomSpeedItem(undefined, pool));
   const [input, setInput] = useState("");
   const [correct, setCorrect] = useState(0);
   const [attempts, setAttempts] = useState(0);
@@ -977,7 +987,7 @@ function SpeedSession({
     setStreak(0);
     setLast(null);
     setInput("");
-    setItem(randomSpeedItem());
+    setItem(randomSpeedItem(undefined, pool));
     setTimeLeft(60);
     endRef.current = Date.now() + 60_000;
     setPhase("running");
@@ -1002,7 +1012,7 @@ function SpeedSession({
       });
     }
     setLast({ ok, expected, infinitive: item.verb.infinitive });
-    setItem(randomSpeedItem(item));
+    setItem(randomSpeedItem(item, pool));
     setInput("");
     inputRef.current?.focus();
   };
@@ -1097,6 +1107,184 @@ function SpeedSession({
   );
 }
 
+
+/* ---------------- Top 30 most-used verbs ---------------- */
+
+const TOP30_TENSES: { tense: Tense; emoji: string; label: string }[] = [
+  { tense: "passeCompose", emoji: "🟠", label: "Hier" },
+  { tense: "present", emoji: "🟢", label: "Aujourd'hui" },
+  { tense: "futurSimple", emoji: "🔵", label: "Demain" },
+];
+
+/** One-screen trio table: je / tu / on × passé / présent / futur. */
+function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
+  const persons: { label: string; idx: number; subject: string }[] = [
+    { label: "je", idx: 0, subject: "je" },
+    { label: "tu", idx: 1, subject: "tu" },
+    { label: "on", idx: 2, subject: "on" },
+  ];
+  return (
+    <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+      <table className="w-full border-separate" style={{ borderSpacing: 4 }}>
+        <thead>
+          <tr>
+            <th className="text-left text-xs font-black text-ink/60 w-8" aria-label="personne" />
+            {TOP30_TENSES.map((t) => (
+              <th key={t.tense} className="text-left text-xs sm:text-sm font-black text-ink/70 break-words">
+                {t.emoji} {t.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {persons.map((person) => (
+            <tr key={person.label}>
+              <th className="text-left font-black text-ink/60 align-top pt-1.5">{person.label}</th>
+              {TOP30_TENSES.map((t) => {
+                const form = conjugate(verb, t.tense)[person.idx];
+                const full =
+                  person.idx === 0
+                    ? withSubject(0, form)
+                    : `${person.subject} ${form}`;
+                return (
+                  <td key={t.tense} className="bg-bubble rounded-xl px-2 py-1.5 align-top">
+                    <span className="font-extrabold text-[13px] sm:text-base break-words leading-snug">
+                      {person.idx === 0 ? (
+                        full
+                      ) : (
+                        <>
+                          {person.subject}{" "}
+                          <HighlightedForm verb={verb} tense={t.tense} form={form} />
+                        </>
+                      )}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <span className="sr-only">{tenseLabel(lang, "present")}</span>
+    </div>
+  );
+}
+
+function Top30Card({
+  verb,
+  rank,
+  lang,
+  progress,
+  onOpen,
+}: {
+  verb: MasterVerb;
+  rank: number;
+  lang: HelpLang;
+  progress?: VerbProgress;
+  onOpen: (verb: MasterVerb) => void;
+}) {
+  const now = Date.now();
+  return (
+    <li className="bg-paper border-2 border-ink/10 rounded-3xl shadow-card p-3 sm:p-4 min-w-0">
+      <button type="button" onClick={() => onOpen(verb)} className="w-full text-left min-h-[44px]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="bg-ink text-cream rounded-full px-2 py-0.5 text-xs font-black shrink-0">#{rank}</span>
+          <span className="font-black text-xl sm:text-2xl break-words">{verb.infinitive}</span>
+          {isIrregular(verb) && <span aria-label="irrégulier">⭐</span>}
+          {isMastered(progress) ? (
+            <span className="text-xs font-extrabold bg-good rounded-full px-2 py-0.5">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
+          ) : isDue(progress, now) ? (
+            <span className="text-xs font-extrabold bg-bad rounded-full px-2 py-0.5">⏰ {L(lang, "due", "due", "à réviser")}</span>
+          ) : progress?.seen ? (
+            <span className="text-xs font-bold text-ink/60">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
+          ) : null}
+          <span className="ml-auto text-ink/50 font-black" aria-hidden>›</span>
+        </span>
+        <span className="block font-semibold text-ink/70 break-words mt-0.5">{meaning(verb, lang)}</span>
+      </button>
+      <div className="mt-1">
+        <Top30TrioTable verb={verb} lang={lang} />
+      </div>
+    </li>
+  );
+}
+
+function MasteryRing({ value, total }: { value: number; total: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const frac = total ? value / total : 0;
+  return (
+    <div className="relative w-[84px] h-[84px] shrink-0" role="img" aria-label={`${value}/${total}`}>
+      <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90">
+        <circle cx="42" cy="42" r={r} fill="none" strokeWidth="10" className="stroke-ink/10" />
+        <circle
+          cx="42" cy="42" r={r} fill="none" stroke="#FF595E" strokeWidth="10" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="font-black text-xl leading-none">{value}/{total}</span>
+        <span className="text-[10px] font-extrabold text-ink/60">⭐ TOP 30</span>
+      </div>
+    </div>
+  );
+}
+
+function ChantSession({
+  queueIds,
+  lang,
+  onVerbResult,
+  onFinishMode,
+  onBack,
+}: {
+  queueIds: string[];
+  lang: HelpLang;
+  onVerbResult: (verbId: string, correct: boolean) => void;
+  onFinishMode: (r: { pct: number; xp: number }) => void;
+  onBack: () => void;
+}) {
+  const [idx, setIdx] = useState(0);
+  const [known, setKnown] = useState(0);
+  const verb = verbById[queueIds[idx]];
+  const total = queueIds.length;
+  if (!verb) return null;
+  const next = (isKnown: boolean) => {
+    onVerbResult(verb.id, isKnown);
+    const k = known + (isKnown ? 1 : 0);
+    setKnown(k);
+    if (idx + 1 >= total) onFinishMode({ pct: Math.round((k / total) * 100), xp: k * 10 + (total - k) * 3 });
+    else setIdx(idx + 1);
+  };
+  return (
+    <div className="anim-slide-up">
+      <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Hier / Aujourd'hui / Demain", "Read aloud: Hier / Aujourd'hui / Demain", "Lis à voix haute : Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
+      <div className="flex items-center gap-3 mb-4">
+        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#FF595E" /></div>
+        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
+      </div>
+      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6">
+        <div className="font-black text-3xl sm:text-4xl break-words">{verb.infinitive}</div>
+        <p className="font-semibold text-ink/70 break-words">{meaning(verb, lang)}</p>
+        <p className="mt-3 font-bold text-ink/75 break-words">
+          🔊 {L(lang, "9ra l 3 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 3 sentences out loud, with rhythm: HIER… AUJOURD'HUI… DEMAIN…", "Lis les 3 phrases à voix haute, avec le rythme : HIER… AUJOURD'HUI… DEMAIN…")}
+        </p>
+        <div className="mt-3">
+          <TrioCards verb={verb} personIndex={0} lang={lang} big />
+        </div>
+        <div className="mt-3">
+          <Top30TrioTable verb={verb} lang={lang} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mt-5">
+        <ChunkyButton color="#FF6B6B" onClick={() => next(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
+        <ChunkyButton color="#2FBF71" onClick={() => next(true)}>
+          {L(lang, "9ritha mzyan ✓", "I read it well ✓", "Bien lu ✓")}
+        </ChunkyButton>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- hub ---------------- */
 
 type MasteryFilter = "all" | "mastered" | "learning" | "new" | "due" | "weak";
@@ -1134,10 +1322,12 @@ type Screen =
   | { kind: "flash"; queue: string[]; title: string; origin: "smart" | "weak" | "fixed"; sessionKey: number }
   | { kind: "transform"; sessionKey: number }
   | { kind: "conversation"; sessionKey: number }
-  | { kind: "speed"; sessionKey: number };
+  | { kind: "chant"; queue: string[]; sessionKey: number }
+  | { kind: "speed"; sessionKey: number; top30?: boolean };
 
-export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, onExit, onMistake }: VerbMasterProps) {
+export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone }: VerbMasterProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "hub" });
+  const [tab, setTab] = useState<"top30" | "all">("top30");
   const [search, setSearch] = useState("");
   const [familyFilter, setFamilyFilter] = useState<VerbFamilyId | "all">("all");
   const [auxFilter, setAuxFilter] = useState<AuxFilter>("all");
@@ -1265,11 +1455,24 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
       />
     );
   }
+  if (screen.kind === "chant") {
+    return (
+      <ChantSession
+        key={screen.sessionKey}
+        queueIds={screen.queue}
+        lang={lang}
+        onVerbResult={onVerbResult}
+        onFinishMode={finishMode}
+        onBack={backToHub}
+      />
+    );
+  }
   if (screen.kind === "speed") {
     return (
       <SpeedSession
         key={screen.sessionKey}
         lang={lang}
+        pool={screen.top30 ? top30Verbs : masterVerbs}
         best={bestSpeed}
         onBest={(score) => setBestSpeed((b) => Math.max(b, score))}
         onMistake={onMistake}
@@ -1296,6 +1499,20 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
     }
     return true;
   });
+
+  const top30Mastered = top30Verbs.filter((v) => isMastered(progress[v.id])).length;
+  const top30Due = top30Verbs.filter((v) => isDue(progress[v.id], now)).length;
+  const top30Queue = [
+    ...shuffle(top30Verbs.filter((v) => isWeak(progress[v.id], now))),
+    ...shuffle(top30Verbs.filter((v) => !progress[v.id]?.seen)),
+    ...shuffle(top30Verbs.filter((v) => progress[v.id]?.seen && !isWeak(progress[v.id], now))),
+  ].slice(0, 12).map((v) => v.id);
+  const planDayToday = (() => {
+    if (!top30PlanStart || !todayKey) return 1;
+    const diff = Math.round((Date.parse(todayKey + "T12:00:00") - Date.parse(top30PlanStart + "T12:00:00")) / 86400000);
+    return Math.min(7, Math.max(1, diff + 1));
+  })();
+  const todaySet = top30DaySet(Math.min(planDayToday, 6) - 1);
 
   const modes: { emoji: string; title: string; desc: string; color: string; action: () => void }[] = [
     {
@@ -1374,6 +1591,137 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-2 mt-1 mb-4" role="tablist" aria-label="Top 30 / Tous les verbes">
+        <button
+          type="button" role="tab" aria-selected={tab === "top30"}
+          onClick={() => setTab("top30")}
+          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "top30" ? "bg-[#FF595E] text-white" : "bg-paper border-2 border-ink/15"}`}
+        >
+          ⭐ Top 30 — 3 temps
+        </button>
+        <button
+          type="button" role="tab" aria-selected={tab === "all"}
+          onClick={() => setTab("all")}
+          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "all" ? "bg-ink text-cream" : "bg-paper border-2 border-ink/15"}`}
+        >
+          📚 {L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}
+        </button>
+      </div>
+
+      {tab === "top30" ? (
+        <div>
+          <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5">
+            <div className="flex items-center gap-4">
+              <MasteryRing value={top30Mastered} total={30} />
+              <div className="flex-1 min-w-0">
+                <h3 className="font-black text-xl sm:text-2xl break-words">
+                  ⭐ {L(lang, "Les 30 verbes li kaytsta3mlou bzaf", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
+                </h3>
+                <p className="font-semibold text-ink/70 break-words mt-1">
+                  {L(lang,
+                    "Hado homa les verbes dyal l7ayat lyawmiya. 7fedhom b 3 jomal: Hier / Aujourd'hui / Demain, w ghadi t9der tdwi.",
+                    "These are the verbs of daily life. Learn each as 3 sentences — Hier / Aujourd'hui / Demain — and you can talk.",
+                    "Ce sont les verbes de la vie de tous les jours. Apprends-les en 3 phrases : Hier / Aujourd'hui / Demain.")}
+                </p>
+                {top30Due > 0 && (
+                  <span className="inline-block mt-2 bg-bad rounded-full px-3 py-1 font-extrabold text-sm">
+                    ⏰ {top30Due} {L(lang, "due l moraja3a", "due for review", "à réviser")}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-bubble rounded-4xl shadow-card p-4 sm:p-5 mt-3">
+            <h3 className="font-black text-lg break-words">
+              📅 {L(lang, "Plan: 5 verbes f nhar × 6 iyam", "Plan: 5 verbs a day × 6 days", "Plan : 5 verbes par jour × 6 jours")}
+            </h3>
+            {!top30PlanStart ? (
+              <>
+                <p className="font-semibold text-ink/75 break-words mt-1">
+                  {L(lang,
+                    "Bda lyoum: nhar 1 = être, avoir, aller, faire, pouvoir. F 6 iyam ghadi tsali Top 30 kamel, men ba3d moraja3a.",
+                    "Start today: day 1 = être, avoir, aller, faire, pouvoir. In 6 days you cover all 30, then review.",
+                    "Commence aujourd'hui : jour 1 = être, avoir, aller, faire, pouvoir. En 6 jours, les 30 sont faits, puis révision.")}
+                </p>
+                <ChunkyButton className="mt-3 w-full" color="#FF595E" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
+                  🚀 {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
+                </ChunkyButton>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-1.5 mt-3" aria-label="plan days">
+                  {[1, 2, 3, 4, 5, 6].map((d) => (
+                    <span key={d} className={`rounded-full px-3 py-1.5 font-extrabold text-sm ${top30DaysDone?.[String(d)] ? "bg-good" : d === planDayToday ? "bg-ink text-cream" : "bg-paper"}`}>
+                      {top30DaysDone?.[String(d)] ? "✅" : d === planDayToday ? "👉" : "○"} {L(lang, "Nhar", "Day", "Jour")} {d}
+                    </span>
+                  ))}
+                </div>
+                <p className="font-bold text-ink/80 break-words mt-3">
+                  {planDayToday > 6
+                    ? L(lang, "🎉 Saliti 6 iyam! Daba moraja3a: Flash Top 30 koul nhar chwiya.", "🎉 6 days done! Now review: a little Top-30 Flash every day.", "🎉 6 jours finis ! Maintenant, révision : un peu de Flash Top 30 chaque jour.")
+                    : `${L(lang, "Verbes dyal lyoum", "Today's verbs", "Les verbes du jour")} (Jour ${planDayToday}) : ${todaySet.map((v) => v.infinitive).join(" · ")}`}
+                </p>
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                  <ChunkyButton color="#FF595E" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
+                    🗣️ {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
+                  </ChunkyButton>
+                  <ChunkyButton
+                    color="#2FBF71"
+                    disabled={planDayToday > 6 || !!top30DaysDone?.[String(planDayToday)]}
+                    onClick={() => todayKey && planDayToday <= 6 && onTop30DayDone?.(planDayToday, todayKey)}
+                  >
+                    {top30DaysDone?.[String(planDayToday)] ? "✅" : "✓"} {L(lang, "Salit lyoum", "Done today", "Fait aujourd'hui")}
+                  </ChunkyButton>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-3">
+            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#2FBF71" }}>
+              <span className="text-2xl sm:text-3xl block" aria-hidden>🃏</span>
+              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">Flash Top 30</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">{L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")}</span>
+            </button>
+            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#F4842C" }}>
+              <span className="text-2xl sm:text-3xl block" aria-hidden>🗣️</span>
+              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">Hier · Aujourd&apos;hui · Demain</span>
+            </button>
+            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#E0A800" }}>
+              <span className="text-2xl sm:text-3xl block" aria-hidden>⚡</span>
+              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">60s · je + 3 temps</span>
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left bg-paper border-2 border-ink/15">
+              <span className="text-2xl sm:text-3xl block" aria-hidden>🖨️</span>
+              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-ink/65">{L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")}</span>
+            </button>
+          </div>
+
+          <ol className="space-y-3 mt-5 print-area">
+            {top30Verbs.map((verb, i) => (
+              <Top30Card
+                key={verb.id}
+                verb={verb}
+                rank={i + 1}
+                lang={lang}
+                progress={progress[verb.id]}
+                onOpen={(v) => setScreen({ kind: "verb", verbId: v.id, from: { kind: "hub" } })}
+              />
+            ))}
+          </ol>
+          <p className="mt-4 text-sm font-semibold text-ink/60 break-words">
+            {L(lang,
+              "Tartib ta9ribi 3la hsab l'isti3mal lyawmi — machi classement 3ilmi b dabt. ⭐ = irrégulier, khasso ythfed.",
+              "Approximate everyday-frequency order, not an exact corpus ranking. ⭐ = irregular, learn it by heart.",
+              "Ordre approximatif selon l'usage quotidien, pas un classement exact. ⭐ = irrégulier, à apprendre par cœur.")}
+          </p>
+        </div>
+      ) : (
+        <>
       <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xl sm:text-2xl font-black">
@@ -1512,6 +1860,8 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
           onOpenVerb={(verb) => setScreen({ kind: "verb", verbId: verb.id, from: { kind: "hub" } })}
         />
       </div>
+        </>
+      )}
     </div>
   );
 }

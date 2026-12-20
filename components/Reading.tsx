@@ -27,6 +27,7 @@ import type { ProgressState } from "../lib/storage";
 import { readingDueIds, starsForScore } from "../lib/storage";
 import type { HelpLang } from "../lib/types";
 import { ChunkyButton, Confetti, ProgressBar, Stars } from "./ui";
+import { UniversalDecoder } from "./UniversalDecoder";
 
 export interface ReadingFinish {
   pct: number;
@@ -44,10 +45,13 @@ export interface ReadingProps {
   onFinishUnit: (unitId: string, result: ReadingFinish) => void;
   onFinishText: (textId: string, result: ReadingFinish) => void;
   onFinishGame: (activityId: string, result: ReadingFinish) => void;
+  initialMode?: "hub" | "universal";
+  onDecoderHistory?: (entry: string) => void;
 }
 
 type Mode =
   | "hub"
+  | "universal"
   | "path"
   | "unit"
   | "sounds"
@@ -1185,8 +1189,10 @@ export function ReadingSection({
   onFinishUnit,
   onFinishText,
   onFinishGame,
+  initialMode,
+  onDecoderHistory,
 }: ReadingProps) {
-  const [mode, setMode] = useState<Mode>("hub");
+  const [mode, setMode] = useState<Mode>(initialMode ?? "hub");
   const [unitId, setUnitId] = useState(readingUnits[0].id);
   const [soundId, setSoundId] = useState(readingSounds[0].id);
   const [passageId, setPassageId] = useState(readingPassages[0].id);
@@ -1216,6 +1222,26 @@ export function ReadingSection({
     window.scrollTo({ top: 0 });
   };
 
+  if (mode === "universal") {
+    return (
+      <div className="pb-10 min-w-0">
+        <button type="button" onClick={backHub} className="font-black text-ink/70 text-lg min-h-[44px]">
+          ← {tx(lang, "Apprendre à lire", "Learn to read", "Apprendre à lire")}
+        </button>
+        <div className="mt-2">
+          <UniversalDecoder
+            lang={lang}
+            history={state.decoderHistory ?? []}
+            favorites={state.favoriteReading ?? []}
+            onHistory={(entry) => onDecoderHistory?.(entry)}
+            onToggleFavorite={onToggleFavorite}
+            onMistake={onMistake}
+            onFinishGame={onFinishGame}
+          />
+        </div>
+      </div>
+    );
+  }
   if (mode === "unit") {
     return (
       <UnitPlayer
@@ -1648,6 +1674,18 @@ export function ReadingSection({
           <span className="bg-white/20 rounded-full px-3 py-1.5 font-black">{doneUnits}/12 {tx(lang, "unités", "units", "unités")}</span>
           {due.length > 0 && <span className="bg-sun text-ink rounded-full px-3 py-1.5 font-black">⏰ {due.length} due</span>}
         </div>
+      </div>
+
+      <div className="mt-4">
+        <UniversalDecoder
+          lang={lang}
+          history={state.decoderHistory ?? []}
+          favorites={state.favoriteReading ?? []}
+          onHistory={(entry) => onDecoderHistory?.(entry)}
+          onToggleFavorite={onToggleFavorite}
+          onMistake={onMistake}
+          onFinishGame={onFinishGame}
+        />
       </div>
 
       <div className="bg-bubble rounded-3xl p-4 mt-4 font-semibold text-ink/85">

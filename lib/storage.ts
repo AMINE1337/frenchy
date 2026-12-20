@@ -90,6 +90,10 @@ export interface ProgressState {
   readingProgress: Record<string, WordProgress>;
   favoriteReading: string[]; // decoded/tricky word ids
   readingTexts: Record<string, { best: number; done: boolean; bestWpm?: number }>;
+  /* --- décodeur universel + top-30 verbes (optional in old saves) --- */
+  decoderHistory: string[]; // recently decoded words/phrases, newest first
+  top30PlanStart: string | null; // dayKey the 5-per-day plan started
+  top30DaysDone: Record<string, string>; // plan day "1".."6" -> dayKey completed
 }
 
 export const emptyProgress: ProgressState = {
@@ -141,6 +145,9 @@ export const emptyProgress: ProgressState = {
   readingProgress: {},
   favoriteReading: [],
   readingTexts: {},
+  decoderHistory: [],
+  top30PlanStart: null,
+  top30DaysDone: {},
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -155,7 +162,10 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.diary)) merged.diary = [];
   if (!Array.isArray(merged.favoriteOral)) merged.favoriteOral = [];
   if (!Array.isArray(merged.favoriteReading)) merged.favoriteReading = [];
-  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress", "readingUnits", "readingProgress", "readingTexts"] as const) {
+  if (!Array.isArray(merged.decoderHistory)) merged.decoderHistory = [];
+  merged.decoderHistory = merged.decoderHistory.filter((w) => typeof w === "string").slice(0, 30);
+  if (typeof merged.top30PlanStart !== "string") merged.top30PlanStart = null;
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress", "readingUnits", "readingProgress", "readingTexts", "top30DaysDone"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
@@ -511,6 +521,8 @@ achievements.push(
   { id: "reading-6-units", emoji: "🔎", darija: "6 unités dyal décodage", english: "6 decoding units", test: (s) => Object.values(s.readingUnits ?? {}).filter((u) => u.done).length >= 6 },
   { id: "reading-12-units", emoji: "👑", darija: "12 unités dyal l9raya kamlin", english: "All 12 reading units", test: (s) => Object.values(s.readingUnits ?? {}).filter((u) => u.done).length >= 12 },
   { id: "reading-texts-5", emoji: "🗣️", darija: "5 textes t9raw b sout 3ali", english: "5 texts read aloud", test: (s) => Object.values(s.readingTexts ?? {}).filter((u) => u.done).length >= 5 },
+  { id: "decoder-10", emoji: "🔍", darija: "10 kalemat jdad tdecodaw", english: "10 new words decoded", test: (s) => (s.decoderHistory ?? []).length >= 10 },
+  { id: "top30-plan", emoji: "⭐", darija: "Plan Top 30: 6 iyam kamlin", english: "Top-30 plan: all 6 days done", test: (s) => Object.keys(s.top30DaysDone ?? {}).length >= 6 },
 );
 
 export function unlockedAchievements(state: ProgressState): Achievement[] {
@@ -735,4 +747,25 @@ export function readingDueIds(state: ProgressState, now: number = Date.now()): s
     .filter(([, w]) => w.seen > 0 && typeof w.dueAt === "number" && w.dueAt <= now)
     .sort((a, b) => (a[1].dueAt ?? 0) - (b[1].dueAt ?? 0) || a[1].box - b[1].box)
     .map(([id]) => id);
+}
+
+/* ---------- décodeur universel + top-30 verbes ---------- */
+
+export function withDecoderHistory(state: ProgressState, entry: string): ProgressState {
+  const clean = entry.trim().toLowerCase().slice(0, 80);
+  if (!clean) return state;
+  const rest = (state.decoderHistory ?? []).filter((w) => w !== clean);
+  return { ...state, decoderHistory: [clean, ...rest].slice(0, 30) };
+}
+
+export function withTop30PlanStart(state: ProgressState, day: string): ProgressState {
+  return { ...state, top30PlanStart: state.top30PlanStart ?? day };
+}
+
+export function withTop30DayDone(state: ProgressState, planDay: number, day: string): ProgressState {
+  return {
+    ...state,
+    top30PlanStart: state.top30PlanStart ?? day,
+    top30DaysDone: { ...(state.top30DaysDone ?? {}), [String(planDay)]: day },
+  };
 }

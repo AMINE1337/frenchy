@@ -112,4 +112,6 @@ input, textarea, select { font-size: 16px; }
   main { padding: 0 !important; max-width: 100% !important; }
   .print-area { box-shadow: none !important; }
   .print-area * { color: #000 !important; }
+  .print-area li { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; padding: 6px !important; }
+  .print-area table td { background: #f3f3f3 !important; }
 }

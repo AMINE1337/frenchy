@@ -26,6 +26,7 @@ import {
   xpForLevel,
 } from "../lib/storage";
 import { missions } from "../data/methods";
+import { TOP30_VERB_IDS } from "../data/verb-master";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueIntroFr } from "../data/dialogue-fr";
@@ -94,6 +95,31 @@ export function HomeTab({
             `Salut ! Je suis Renard 🦊 On apprend le français A1 : des mots, des conversations et des jeux !`)
         }
       />
+
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 mt-5">
+        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#FF595E" }}>
+          <div className="text-3xl">⭐</div>
+          <div className="font-black text-xl leading-tight mt-1">Top 30 verbes — 3 temps</div>
+          <div className="font-bold text-white/90 text-sm break-words">
+            {L(lang,
+              `Les verbes li kaytsta3mlou bzaf: Hier / Aujourd'hui / Demain · 5 f nhar · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 t7afdou`,
+              `Most-used verbs: Hier / Aujourd'hui / Demain · 5 a day · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 mastered`,
+              `Les verbes les plus utilisés : Hier / Aujourd'hui / Demain · 5 par jour · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 appris`)}
+          </div>
+        </button>
+        <button type="button" onClick={() => onExtra("decoder")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#118AB2" }}>
+          <div className="text-3xl">🔍</div>
+          <div className="font-black text-xl leading-tight mt-1 break-words">
+            {L(lang, "Kteb ay kelma jdida → n9raha lik", "Type any new word → read it", "Écris un mot nouveau → lis-le")}
+          </div>
+          <div className="font-bold text-white/90 text-sm break-words">
+            {L(lang,
+              "Décodeur universel: les groupes, les lettres muettes, les syllabes — bla ghalat",
+              "Universal decoder: letter groups, silent letters, syllables — no mistakes",
+              "Décodeur universel : les groupes, les lettres muettes, les syllabes")}
+          </div>
+        </button>
+      </div>
 
       {lang === "francais" && (
         <div className="bg-bubble rounded-4xl shadow-card p-5 mt-5 anim-pop">

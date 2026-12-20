@@ -37,6 +37,9 @@ import {
   withReadingUnit,
   toggleFavoriteReading,
   toggleFavoriteOral,
+  withDecoderHistory,
+  withTop30DayDone,
+  withTop30PlanStart,
   type ProgressState,
 } from "../lib/storage";
 import { generateQuiz, sample, shuffle } from "../lib/evaluate";
@@ -80,7 +83,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder"; key: number }
   | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
@@ -213,7 +216,7 @@ export default function Page() {
       ? "categories"
       : view.name === "dialogue"
         ? "dialogues"
-        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" || view.name === "reading"
+        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" || view.name === "reading" || view.name === "decoder"
           ? "grammar"
           : view.name === "stories" || view.name === "story" || view.name === "phrasebook"
             ? "dialogues"
@@ -793,6 +796,11 @@ function MainView({
           progress={state.verbProgress ?? {}}
           mistakes={state.mistakes}
           onVerbResult={(verbId, correct) => update((st) => withVerbResult(st, verbId, correct))}
+          top30PlanStart={state.top30PlanStart ?? null}
+          top30DaysDone={state.top30DaysDone ?? {}}
+          todayKey={today}
+          onTop30PlanStart={(day) => update((st) => withTop30PlanStart(st, day))}
+          onTop30DayDone={(planDay, day) => update((st) => withTop30DayDone(st, planDay, day))}
           onExit={() => setView({ name: "grammar" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
           onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "verb-master", pct), xp, { name: "verbs", key: Date.now() }); }}
@@ -811,11 +819,14 @@ function MainView({
         />
       );
     case "reading":
+    case "decoder":
       return (
         <ReadingSection
           key={view.key}
           lang={lang}
           state={state}
+          initialMode={view.name === "decoder" ? "universal" : "hub"}
+          onDecoderHistory={(entry) => update((st) => withDecoderHistory(st, entry))}
           onExit={() => setView({ name: "home" })}
           onToggleFavorite={(id) => update((st) => toggleFavoriteReading(st, id))}
           onReadingResult={(id, correct) => update((st) => withReadingResult(st, id, correct))}

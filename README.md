@@ -60,6 +60,13 @@ Live on Vercel: https://frenchy.vercel.app
   pronoms COD/COI, y/en, relatif qui/que/où, conditionnel de politesse,
   passé récent, modaux + infinitif, négation complète…) plus tables
   for **37 most-used verbs × 4 tenses** and a conjugation drill game.
+- **⭐ Top 30 verbes — 3 temps** — the 30 most-used verbs (être, avoir,
+  aller, faire, pouvoir… approximate everyday-frequency order) unmissable
+  on Home and the default Verb Master tab: one-screen je/tu/on ×
+  passé/présent/futur trio table per verb, **5 verbs a day × 6 days** plan
+  with daily set, Flash Top 30 (SRS due/weak first), read-aloud chant
+  (Hier / Aujourd'hui / Demain), Top-30 speed round, mastery ring X/30 and
+  a printable one-page sheet.
 - **🔤 Verb Master — les verbes en 3 temps** — **131 essential verbs**
   learned by pattern families (-ER, -ER changements, -IR finir/partir,
   -RE, irréguliers, réfléchis, maison d'être) with memory tricks and
@@ -82,6 +89,21 @@ Live on Vercel: https://frenchy.vercel.app
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,
   quizzes and chunk-by-chunk read-aloud practice. No fake voices.
+- **🔍 Décodeur universel** — type/paste **any** new French word or phrase
+  (home card + top of the Reading hub) and get colored grapheme chunks,
+  silent letters greyed, nasal groups underlined, syllable split with
+  last-syllable stress, IPA + simple respelling, a step-by-step "why" for
+  every chunk in Darija/English/Français facile, a confidence badge
+  (✅ sure rule / 🟡 probable / ⭐ exception / 🤔 ambiguous with both
+  readings), meaning lookup, star-to-tricky-words and decode history.
+  Phrase mode adds liaison arcs (obligatory/optional/forbidden) and
+  breath groups. Rule engine (`lib/decoder.ts`) with ordered grapheme
+  parsing, context rules (c/g/s, denasalization, CaReFuL finals, -ent/-er
+  heuristics) and a **266-word exceptions dictionary**; **802-word
+  accuracy suite** in tests, all passing — rules + dictionary, honestly
+  not 100% for every French word. Includes the teachable **5-step method**
+  stepper (groupes → lettres muettes → syllabes → accent → groupes) and a
+  "you try first" practice mode with new words.
 - **📖 Apprendre à lire / Nt3allem n9ra** — a visual French decoding
   course for reading difficulty: **45 sounds & rules** in a sound map
   (vowels, nasals, semi-vowels, consonants, c/g/s rules, silent finals,

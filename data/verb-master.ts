@@ -950,3 +950,26 @@ export const conversationPrompts: ConversationPrompt[] = [
     hintFrancais: "« Je déménagerai… » ou « Je resterai ici »",
   },
 ];
+
+/* ---------------- Top 30 most-used verbs ----------------
+ * Approximate frequency ranking for everyday spoken French (être/avoir/
+ * aller/faire… dominate every frequency list), slightly re-ordered toward
+ * Amine's life (travailler, payer, chercher, arriver…). It is a learning
+ * order, not a corpus-exact ranking. */
+
+export const TOP30_VERB_IDS = [
+  "etre", "avoir", "aller", "faire", "pouvoir",
+  "vouloir", "devoir", "venir", "prendre", "mettre",
+  "dire", "voir", "savoir", "connaitre", "parler",
+  "manger", "travailler", "habiter", "aimer", "regarder",
+  "ecouter", "acheter", "payer", "chercher", "trouver",
+  "demander", "donner", "partir", "sortir", "arriver",
+] as const;
+
+export const top30Verbs: MasterVerb[] = TOP30_VERB_IDS.map((id) => verbById[id]).filter(Boolean);
+
+/** 5 verbs per day × 6 days. dayIndex is 0-based; wraps for review weeks. */
+export function top30DaySet(dayIndex: number): MasterVerb[] {
+  const day = ((dayIndex % 6) + 6) % 6;
+  return top30Verbs.slice(day * 5, day * 5 + 5);
+}
