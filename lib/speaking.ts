@@ -16,7 +16,7 @@ export interface ScriptProfile {
 
 /** Placeholder defaults so every script reads complete before personalisation. */
 const SLOT_DEFAULTS: Required<ScriptProfile> = {
-  prenom: "Amine",
+  prenom: "Adam",
   metier: "plongeur",
   ville: "Paris",
   experience: "deux ans d'expérience",

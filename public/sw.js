@@ -156,7 +156,7 @@ self.addEventListener("periodicsync", (event) => {
           new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" } })
         );
       } catch (err) {
-        /* best effort: a missed reminder is never an error for Amine */
+        /* best effort: a missed reminder is never an error for Adam */
       }
     })()
   );

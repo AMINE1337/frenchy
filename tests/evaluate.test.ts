@@ -358,7 +358,7 @@ describe("stories", () => {
     expect(stories.map((s) => s.topic)).toEqual([
       "recherche-emploi", "appel-recruteur", "entretien-embauche", "au-travail",
       "a-la-banque", "les-associations", "les-transports", "le-logement",
-      "les-courses", "les-amis-paris", "problemes-quotidien", "aventure-khaoula",
+      "les-courses", "les-amis-paris", "problemes-quotidien", "aventure-lina",
     ]);
     for (const s of stories) {
       const words = s.paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
@@ -368,8 +368,8 @@ describe("stories", () => {
       expect(s.questions.length, s.topic).toBe(4);
       expect(s.keyPhrases.length, s.topic).toBe(5);
     }
-    const khaoula = stories.filter((s) => s.paragraphs.join(" ").includes("Khaoula"));
-    expect(khaoula.length).toBeGreaterThanOrEqual(2);
+    const lina = stories.filter((s) => s.paragraphs.join(" ").includes("Lina"));
+    expect(lina.length).toBeGreaterThanOrEqual(2);
   });
 });
 

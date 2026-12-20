@@ -22,10 +22,10 @@ export const stories: Story[] = [
     emoji: "🔍",
     color: "#2563eb",
     paragraphs: [
-      "Amine est arrivé à Paris en septembre. Il habitait dans une petite chambre et il cherchait du travail tous les jours. Le matin, il regardait les annonces sur son téléphone. Il voulait travailler dans un restaurant, un hôtel ou le nettoyage.",
+      "Adam est arrivé à Paris en septembre. Il habitait dans une petite chambre et il cherchait du travail tous les jours. Le matin, il regardait les annonces sur son téléphone. Il voulait travailler dans un restaurant, un hôtel ou le nettoyage.",
       "Un jour, il a préparé son CV avec l'aide d'un ami. Il a écrit son expérience au Maroc et ses qualités : sérieux, ponctuel et motivé. Ensuite, il a envoyé le CV à dix entreprises. Le soir, il était fatigué, mais il gardait espoir.",
-      "Le lendemain, Khaoula lui a téléphoné. « Alors, t'as des réponses ? » elle a demandé. « Pas encore, a dit Amine. Du coup, je vais aussi aller dans les agences demain. » Khaoula a répondu : « Ben oui, c'est une bonne idée. Courage ! »",
-      "Amine a imprimé son CV et il a préparé ses phrases en français. Il répétait : « Bonjour, je cherche du travail. Voici mon CV. » Il ne savait pas encore, mais une agence allait l'appeler très bientôt. Son aventure à Paris commençait vraiment.",
+      "Le lendemain, Lina lui a téléphoné. « Alors, t'as des réponses ? » elle a demandé. « Pas encore, a dit Adam. Du coup, je vais aussi aller dans les agences demain. » Lina a répondu : « Ben oui, c'est une bonne idée. Courage ! »",
+      "Adam a imprimé son CV et il a préparé ses phrases en français. Il répétait : « Bonjour, je cherche du travail. Voici mon CV. » Il ne savait pas encore, mais une agence allait l'appeler très bientôt. Son aventure à Paris commençait vraiment.",
     ],
     glossary: [
       { word: "une annonce", darija: "i3lan dyal khedma", english: "a job advert" },
@@ -40,10 +40,10 @@ export const stories: Story[] = [
       { word: "imprimer", darija: "ytbe3", english: "to print" },
     ],
     questions: [
-      { q: "Quand est-ce qu'Amine est arrivé à Paris ?", options: ["En septembre", "En janvier", "En été"], answer: 0, whyDarija: "L histoire katgoul : \"Amine est arrivé à Paris en septembre\".", whyEn: "The story says: \"Amine est arrivé à Paris en septembre\"." },
-      { q: "Qu'est-ce qu'Amine a envoyé à dix entreprises ?", options: ["Une lettre d'amour", "Son CV", "Des photos"], answer: 1, whyDarija: "Sifet CV dyalo l 3echra dyal charikat.", whyEn: "He sent his CV to ten companies." },
-      { q: "Qui a téléphoné à Amine ?", options: ["Sa mère", "Le directeur", "Khaoula"], answer: 2, whyDarija: "Khaoula 3eytet lih w sewelato 3la les réponses.", whyEn: "Khaoula called him and asked about replies." },
-      { q: "Qu'est-ce qu'Amine va faire demain ?", options: ["Aller dans les agences", "Partir en vacances", "Dormir toute la journée"], answer: 0, whyDarija: "Gal : \"je vais aussi aller dans les agences demain\".", whyEn: "He said: \"je vais aussi aller dans les agences demain\"." },
+      { q: "Quand est-ce qu'Adam est arrivé à Paris ?", options: ["En septembre", "En janvier", "En été"], answer: 0, whyDarija: "L histoire katgoul : \"Adam est arrivé à Paris en septembre\".", whyEn: "The story says: \"Adam est arrivé à Paris en septembre\"." },
+      { q: "Qu'est-ce qu'Adam a envoyé à dix entreprises ?", options: ["Une lettre d'amour", "Son CV", "Des photos"], answer: 1, whyDarija: "Sifet CV dyalo l 3echra dyal charikat.", whyEn: "He sent his CV to ten companies." },
+      { q: "Qui a téléphoné à Adam ?", options: ["Sa mère", "Le directeur", "Lina"], answer: 2, whyDarija: "Lina 3eytet lih w sewelato 3la les réponses.", whyEn: "Lina called him and asked about replies." },
+      { q: "Qu'est-ce qu'Adam va faire demain ?", options: ["Aller dans les agences", "Partir en vacances", "Dormir toute la journée"], answer: 0, whyDarija: "Gal : \"je vais aussi aller dans les agences demain\".", whyEn: "He said: \"je vais aussi aller dans les agences demain\"." },
     ],
     keyPhrases: [
       { fr: "Je cherche du travail.", darija: "Kan9elleb 3la khedma.", english: "I'm looking for work." },
@@ -62,10 +62,10 @@ export const stories: Story[] = [
     emoji: "📞",
     color: "#0f766e",
     paragraphs: [
-      "Mardi matin, Amine prenait son petit déjeuner quand son téléphone a sonné. C'était un numéro inconnu. Son cœur battait vite. Il a répondu doucement : « Allô, bonjour ? » Une femme a dit : « Bonjour, c'est l'agence Horizon Travail. »",
-      "La recruteuse parlait vite et Amine ne comprenait pas tout. Il était un peu stressé, mais il a respiré et il a dit : « Excusez-moi, vous pouvez répéter plus lentement, s'il vous plaît ? » La femme a répété calmement, avec le sourire dans la voix.",
-      "« On a reçu votre CV, a-t-elle expliqué. Vous pouvez venir jeudi à dix heures pour un entretien ? » Amine a regardé son agenda. « Oui, jeudi à dix heures, c'est parfait pour moi. » Il a écrit la date sur un papier, en grosses lettres.",
-      "Après l'appel, Amine a sauté de joie dans sa petite chambre. Il a envoyé un message à Khaoula : « L'agence m'a appelé ! Entretien jeudi ! » Elle a répondu : « Ben voilà ! Je savais que ça allait marcher. » Amine souriait toute la journée.",
+      "Mardi matin, Adam prenait son petit déjeuner quand son téléphone a sonné. C'était un numéro inconnu. Son cœur battait vite. Il a répondu doucement : « Allô, bonjour ? » Une femme a dit : « Bonjour, c'est l'agence Horizon Travail. »",
+      "La recruteuse parlait vite et Adam ne comprenait pas tout. Il était un peu stressé, mais il a respiré et il a dit : « Excusez-moi, vous pouvez répéter plus lentement, s'il vous plaît ? » La femme a répété calmement, avec le sourire dans la voix.",
+      "« On a reçu votre CV, a-t-elle expliqué. Vous pouvez venir jeudi à dix heures pour un entretien ? » Adam a regardé son agenda. « Oui, jeudi à dix heures, c'est parfait pour moi. » Il a écrit la date sur un papier, en grosses lettres.",
+      "Après l'appel, Adam a sauté de joie dans sa petite chambre. Il a envoyé un message à Lina : « L'agence m'a appelé ! Entretien jeudi ! » Elle a répondu : « Ben voilà ! Je savais que ça allait marcher. » Adam souriait toute la journée.",
     ],
     glossary: [
       { word: "sonner", darija: "y3eyyet / yrinn (téléphone)", english: "to ring" },
@@ -80,10 +80,10 @@ export const stories: Story[] = [
       { word: "ben voilà", darija: "ha howa ! (oral)", english: "there you go! (spoken)" },
     ],
     questions: [
-      { q: "Qui a appelé Amine ?", options: ["Khaoula", "L'agence Horizon Travail", "Un restaurant"], answer: 1, whyDarija: "La femme galet : \"c'est l'agence Horizon Travail\".", whyEn: "The woman said: \"c'est l'agence Horizon Travail\"." },
-      { q: "Pourquoi Amine a demandé de répéter ?", options: ["La recruteuse parlait vite", "Il dormait", "Il n'aimait pas la voix"], answer: 0, whyDarija: "Kant katheder b zerba w howa ma fhemch kolchi.", whyEn: "She was speaking fast and he didn't understand everything." },
+      { q: "Qui a appelé Adam ?", options: ["Lina", "L'agence Horizon Travail", "Un restaurant"], answer: 1, whyDarija: "La femme galet : \"c'est l'agence Horizon Travail\".", whyEn: "The woman said: \"c'est l'agence Horizon Travail\"." },
+      { q: "Pourquoi Adam a demandé de répéter ?", options: ["La recruteuse parlait vite", "Il dormait", "Il n'aimait pas la voix"], answer: 0, whyDarija: "Kant katheder b zerba w howa ma fhemch kolchi.", whyEn: "She was speaking fast and he didn't understand everything." },
       { q: "Quand est l'entretien ?", options: ["Mardi à dix heures", "Vendredi soir", "Jeudi à dix heures"], answer: 2, whyDarija: "L entretien nhar lkhamis f l3echra.", whyEn: "The interview is on Thursday at ten." },
-      { q: "Qu'est-ce qu'Amine a fait après l'appel ?", options: ["Il a pleuré", "Il a envoyé un message à Khaoula", "Il est allé dormir"], answer: 1, whyDarija: "Sifet message l Khaoula b lkhabar zwin.", whyEn: "He sent Khaoula a message with the good news." },
+      { q: "Qu'est-ce qu'Adam a fait après l'appel ?", options: ["Il a pleuré", "Il a envoyé un message à Lina", "Il est allé dormir"], answer: 1, whyDarija: "Sifet message l Lina b lkhabar zwin.", whyEn: "He sent Lina a message with the good news." },
     ],
     keyPhrases: [
       { fr: "Allô, bonjour ?", darija: "Allô, salam ?", english: "Hello?" },
@@ -102,10 +102,10 @@ export const stories: Story[] = [
     emoji: "💼",
     color: "#7c3aed",
     paragraphs: [
-      "Jeudi matin, Amine s'est levé tôt. Il a mis une chemise propre et il a pris son CV dans un dossier bleu. Dans le métro, il répétait ses phrases : « Je m'appelle Amine, je viens du Maroc, j'ai deux ans d'expérience. »",
-      "À l'agence, la recruteuse l'attendait avec un sourire. « Bonjour Amine, asseyez-vous. Parlez-moi de vous. » Amine a parlé lentement. Il a expliqué son travail au Maroc et il a dit qu'il aimait travailler en équipe et apprendre de nouvelles choses.",
-      "La recruteuse a posé des questions sur ses horaires et sa disponibilité. Amine a répondu : « Je suis disponible du lundi au samedi, même le matin tôt. » Elle a noté quelque chose sur son papier et elle a souri encore.",
-      "À la fin, Amine a posé une question polie sur la formation. La recruteuse a dit : « On vous appelle vendredi. » Dans la rue, Amine était fier de lui. Il avait fait de son mieux, et c'était déjà une victoire.",
+      "Jeudi matin, Adam s'est levé tôt. Il a mis une chemise propre et il a pris son CV dans un dossier bleu. Dans le métro, il répétait ses phrases : « Je m'appelle Adam, je viens du Maroc, j'ai deux ans d'expérience. »",
+      "À l'agence, la recruteuse l'attendait avec un sourire. « Bonjour Adam, asseyez-vous. Parlez-moi de vous. » Adam a parlé lentement. Il a expliqué son travail au Maroc et il a dit qu'il aimait travailler en équipe et apprendre de nouvelles choses.",
+      "La recruteuse a posé des questions sur ses horaires et sa disponibilité. Adam a répondu : « Je suis disponible du lundi au samedi, même le matin tôt. » Elle a noté quelque chose sur son papier et elle a souri encore.",
+      "À la fin, Adam a posé une question polie sur la formation. La recruteuse a dit : « On vous appelle vendredi. » Dans la rue, Adam était fier de lui. Il avait fait de son mieux, et c'était déjà une victoire.",
     ],
     glossary: [
       { word: "se lever tôt", darija: "yfi9 bekri", english: "to get up early" },
@@ -120,13 +120,13 @@ export const stories: Story[] = [
       { word: "fier de lui", darija: "fakhor b rasso", english: "proud of himself" },
     ],
     questions: [
-      { q: "Qu'est-ce qu'Amine a mis jeudi matin ?", options: ["Un pyjama", "Une chemise propre", "Un costume de clown"], answer: 1, whyDarija: "Lbes 9amija n9iya l entretien.", whyEn: "He wore a clean shirt for the interview." },
-      { q: "Combien d'années d'expérience a Amine ?", options: ["Deux ans", "Dix ans", "Zéro"], answer: 0, whyDarija: "Gal : \"j'ai deux ans d'expérience\".", whyEn: "He said: \"j'ai deux ans d'expérience\"." },
-      { q: "Quand est-ce qu'Amine est disponible ?", options: ["Seulement le dimanche", "Du lundi au samedi", "Jamais le matin"], answer: 1, whyDarija: "Disponible mn tnin l sebt, hata sbah bekri.", whyEn: "Available Monday to Saturday, even early morning." },
-      { q: "Quand l'agence va appeler Amine ?", options: ["Vendredi", "Dans un mois", "Jamais"], answer: 0, whyDarija: "La recruteuse galet : \"On vous appelle vendredi\".", whyEn: "The recruiter said: \"On vous appelle vendredi\"." },
+      { q: "Qu'est-ce qu'Adam a mis jeudi matin ?", options: ["Un pyjama", "Une chemise propre", "Un costume de clown"], answer: 1, whyDarija: "Lbes 9amija n9iya l entretien.", whyEn: "He wore a clean shirt for the interview." },
+      { q: "Combien d'années d'expérience a Adam ?", options: ["Deux ans", "Dix ans", "Zéro"], answer: 0, whyDarija: "Gal : \"j'ai deux ans d'expérience\".", whyEn: "He said: \"j'ai deux ans d'expérience\"." },
+      { q: "Quand est-ce qu'Adam est disponible ?", options: ["Seulement le dimanche", "Du lundi au samedi", "Jamais le matin"], answer: 1, whyDarija: "Disponible mn tnin l sebt, hata sbah bekri.", whyEn: "Available Monday to Saturday, even early morning." },
+      { q: "Quand l'agence va appeler Adam ?", options: ["Vendredi", "Dans un mois", "Jamais"], answer: 0, whyDarija: "La recruteuse galet : \"On vous appelle vendredi\".", whyEn: "The recruiter said: \"On vous appelle vendredi\"." },
     ],
     keyPhrases: [
-      { fr: "Je m'appelle Amine, je viens du Maroc.", darija: "Smiti Amine, ana mn lMaghrib.", english: "My name is Amine, I come from Morocco." },
+      { fr: "Je m'appelle Adam, je viens du Maroc.", darija: "Smiti Adam, ana mn lMaghrib.", english: "My name is Adam, I come from Morocco." },
       { fr: "J'ai deux ans d'expérience.", darija: "3ndi jouj snin dyal expérience.", english: "I have two years of experience." },
       { fr: "J'aime travailler en équipe.", darija: "Kanbghi nekhdem f équipe.", english: "I like working in a team." },
       { fr: "Je suis disponible du lundi au samedi.", darija: "Ana disponible mn tnin l sebt.", english: "I am available from Monday to Saturday." },
@@ -142,10 +142,10 @@ export const stories: Story[] = [
     emoji: "🍽️",
     color: "#b45309",
     paragraphs: [
-      "Vendredi, l'agence a appelé Amine : il avait le travail ! Lundi, il a commencé dans un petit restaurant près de la gare. Le chef s'appelait Karim et il parlait français et un peu arabe. Amine était nerveux, mais très content.",
-      "Le matin, il a préparé les tables et il a aidé en cuisine. À midi, il y avait beaucoup de clients et tout allait très vite. Amine courait partout avec les assiettes. Une fois, il a failli renverser un café, mais il a gardé l'équilibre. Ouf !",
-      "Le soir, Karim lui a dit : « T'as bien travaillé aujourd'hui, Amine. T'es sérieux, ça se voit. » Amine a souri : « Merci chef, je vais apprendre vite. » Il a aussi travaillé parfois dans un hôtel et dans le nettoyage avec l'agence.",
-      "En rentrant chez lui, Amine était fatigué mais heureux. Il a appelé sa famille au Maroc et il a dit : « J'ai commencé le travail ! » Sa mère a pleuré de joie. Paris devenait, petit à petit, sa nouvelle maison.",
+      "Vendredi, l'agence a appelé Adam : il avait le travail ! Lundi, il a commencé dans un petit restaurant près de la gare. Le chef s'appelait Karim et il parlait français et un peu arabe. Adam était nerveux, mais très content.",
+      "Le matin, il a préparé les tables et il a aidé en cuisine. À midi, il y avait beaucoup de clients et tout allait très vite. Adam courait partout avec les assiettes. Une fois, il a failli renverser un café, mais il a gardé l'équilibre. Ouf !",
+      "Le soir, Karim lui a dit : « T'as bien travaillé aujourd'hui, Adam. T'es sérieux, ça se voit. » Adam a souri : « Merci chef, je vais apprendre vite. » Il a aussi travaillé parfois dans un hôtel et dans le nettoyage avec l'agence.",
+      "En rentrant chez lui, Adam était fatigué mais heureux. Il a appelé sa famille au Maroc et il a dit : « J'ai commencé le travail ! » Sa mère a pleuré de joie. Paris devenait, petit à petit, sa nouvelle maison.",
     ],
     glossary: [
       { word: "nerveux", darija: "mtewetter / nerveux", english: "nervous" },
@@ -160,10 +160,10 @@ export const stories: Story[] = [
       { word: "petit à petit", darija: "chwiya b chwiya", english: "little by little" },
     ],
     questions: [
-      { q: "Où Amine a commencé à travailler ?", options: ["Dans un petit restaurant", "Dans une banque", "Dans une école"], answer: 0, whyDarija: "Bda f restaurant sghir 9rib mn la gare.", whyEn: "He started in a small restaurant near the station." },
+      { q: "Où Adam a commencé à travailler ?", options: ["Dans un petit restaurant", "Dans une banque", "Dans une école"], answer: 0, whyDarija: "Bda f restaurant sghir 9rib mn la gare.", whyEn: "He started in a small restaurant near the station." },
       { q: "Comment s'appelle le chef ?", options: ["Pierre", "Karim", "Hugo"], answer: 1, whyDarija: "Chef smito Karim.", whyEn: "The chef's name is Karim." },
-      { q: "Qu'est-ce qu'Amine a failli renverser ?", options: ["Une soupe", "Un café", "Une chaise"], answer: 1, whyDarija: "9rib ykebb café, walakin hafe9 3la tawazoun.", whyEn: "He almost spilled a coffee but kept his balance." },
-      { q: "Qui Amine a appelé le soir ?", options: ["L'agence", "Sa famille au Maroc", "Le chef"], answer: 1, whyDarija: "3eyyet l familia dyalo f lMaghrib.", whyEn: "He called his family in Morocco." },
+      { q: "Qu'est-ce qu'Adam a failli renverser ?", options: ["Une soupe", "Un café", "Une chaise"], answer: 1, whyDarija: "9rib ykebb café, walakin hafe9 3la tawazoun.", whyEn: "He almost spilled a coffee but kept his balance." },
+      { q: "Qui Adam a appelé le soir ?", options: ["L'agence", "Sa famille au Maroc", "Le chef"], answer: 1, whyDarija: "3eyyet l familia dyalo f lMaghrib.", whyEn: "He called his family in Morocco." },
     ],
     keyPhrases: [
       { fr: "C'est mon premier jour de travail.", darija: "Hada awel nhar dyal lkhedma dyali.", english: "It's my first day of work." },
@@ -182,10 +182,10 @@ export const stories: Story[] = [
     emoji: "🏦",
     color: "#0369a1",
     paragraphs: [
-      "Après son premier salaire, Amine est allé à la banque pour ouvrir un compte. Il avait son passeport, son contrat de travail et un justificatif de domicile. L'employée était gentille et elle parlait lentement, ce qui aidait beaucoup Amine.",
-      "« Vous voulez une carte bancaire aussi ? » elle a demandé. Amine a dit oui et il a signé les papiers. Il était fier : c'était son premier compte en France. Il a reçu sa carte une semaine plus tard, par la poste.",
-      "Un mois après, Amine a voulu envoyer de l'argent à sa famille. Mais le virement ne marchait pas sur l'application. Il était inquiet. Du coup, il est retourné à la banque et il a expliqué le problème calmement.",
-      "L'employée a regardé l'écran et elle a souri : « Ben, c'est juste un chiffre faux dans le numéro. On corrige ça tout de suite. » Le virement est parti le soir même. Amine a appris une leçon : vérifier les chiffres, toujours !",
+      "Après son premier salaire, Adam est allé à la banque pour ouvrir un compte. Il avait son passeport, son contrat de travail et un justificatif de domicile. L'employée était gentille et elle parlait lentement, ce qui aidait beaucoup Adam.",
+      "« Vous voulez une carte bancaire aussi ? » elle a demandé. Adam a dit oui et il a signé les papiers. Il était fier : c'était son premier compte en France. Il a reçu sa carte une semaine plus tard, par la poste.",
+      "Un mois après, Adam a voulu envoyer de l'argent à sa famille. Mais le virement ne marchait pas sur l'application. Il était inquiet. Du coup, il est retourné à la banque et il a expliqué le problème calmement.",
+      "L'employée a regardé l'écran et elle a souri : « Ben, c'est juste un chiffre faux dans le numéro. On corrige ça tout de suite. » Le virement est parti le soir même. Adam a appris une leçon : vérifier les chiffres, toujours !",
     ],
     glossary: [
       { word: "le salaire", darija: "salaire / lkholasa", english: "salary" },
@@ -200,10 +200,10 @@ export const stories: Story[] = [
       { word: "vérifier", darija: "yt7a99e9 / yvérifi", english: "to check" },
     ],
     questions: [
-      { q: "Pourquoi Amine est allé à la banque ?", options: ["Pour ouvrir un compte", "Pour acheter du pain", "Pour voir un film"], answer: 0, whyDarija: "Mcha bach yhel compte mora awel salaire.", whyEn: "He went to open an account after his first salary." },
+      { q: "Pourquoi Adam est allé à la banque ?", options: ["Pour ouvrir un compte", "Pour acheter du pain", "Pour voir un film"], answer: 0, whyDarija: "Mcha bach yhel compte mora awel salaire.", whyEn: "He went to open an account after his first salary." },
       { q: "Quand a-t-il reçu sa carte ?", options: ["Le même jour", "Une semaine plus tard", "Jamais"], answer: 1, whyDarija: "Wsalto carte mora simana, b la poste.", whyEn: "He received the card a week later, by post." },
       { q: "Quel était le problème du virement ?", options: ["Pas d'argent", "Un chiffre faux", "La banque était fermée"], answer: 1, whyDarija: "Kan ra9m ghalat f numero.", whyEn: "There was a wrong digit in the number." },
-      { q: "Quelle leçon Amine a apprise ?", options: ["Ne jamais envoyer d'argent", "Vérifier les chiffres", "Dormir à la banque"], answer: 1, whyDarija: "T3ellem yvérifi les chiffres dima.", whyEn: "He learned to always check the digits." },
+      { q: "Quelle leçon Adam a apprise ?", options: ["Ne jamais envoyer d'argent", "Vérifier les chiffres", "Dormir à la banque"], answer: 1, whyDarija: "T3ellem yvérifi les chiffres dima.", whyEn: "He learned to always check the digits." },
     ],
     keyPhrases: [
       { fr: "Je voudrais ouvrir un compte, s'il vous plaît.", darija: "Bghit nhel compte, 3afak.", english: "I would like to open an account, please." },
@@ -222,10 +222,10 @@ export const stories: Story[] = [
     emoji: "🤲",
     color: "#15803d",
     paragraphs: [
-      "Quand Amine est arrivé à Paris, il ne connaissait presque personne. Un jour, un voisin lui a parlé des associations Linkee et COP1. Elles aident les étudiants et les personnes qui ont un petit budget, avec des distributions de nourriture et des produits de base.",
-      "Amine était un peu timide la première fois. Il a dit doucement : « Bonjour, excusez-moi, c'est ma première fois. Comment ça marche, s'il vous plaît ? » Une bénévole a souri : « Bienvenue ! Tu t'inscris ici, et ensuite tu choisis ce qu'il te faut. »",
-      "Il a reçu du riz, des pâtes, des légumes et du lait. Tout le monde était respectueux et gentil. Amine a dit merci plusieurs fois. La bénévole a répondu : « C'est normal, on est là pour ça. Bon courage pour le travail ! »",
-      "Plus tard, quand Amine a eu un travail stable, il est revenu comme bénévole un samedi. Il aidait les nouveaux avec le sourire. Il savait ce que ça fait d'être nouveau, et il voulait rendre un peu de la gentillesse reçue.",
+      "Quand Adam est arrivé à Paris, il ne connaissait presque personne. Un jour, un voisin lui a parlé des associations Linkee et COP1. Elles aident les étudiants et les personnes qui ont un petit budget, avec des distributions de nourriture et des produits de base.",
+      "Adam était un peu timide la première fois. Il a dit doucement : « Bonjour, excusez-moi, c'est ma première fois. Comment ça marche, s'il vous plaît ? » Une bénévole a souri : « Bienvenue ! Tu t'inscris ici, et ensuite tu choisis ce qu'il te faut. »",
+      "Il a reçu du riz, des pâtes, des légumes et du lait. Tout le monde était respectueux et gentil. Adam a dit merci plusieurs fois. La bénévole a répondu : « C'est normal, on est là pour ça. Bon courage pour le travail ! »",
+      "Plus tard, quand Adam a eu un travail stable, il est revenu comme bénévole un samedi. Il aidait les nouveaux avec le sourire. Il savait ce que ça fait d'être nouveau, et il voulait rendre un peu de la gentillesse reçue.",
     ],
     glossary: [
       { word: "une association", darija: "jam3iya / association", english: "an association / charity" },
@@ -240,10 +240,10 @@ export const stories: Story[] = [
       { word: "rendre la gentillesse", darija: "yrje3 lkhayr / lloutf", english: "to give back the kindness" },
     ],
     questions: [
-      { q: "Qui a parlé des associations à Amine ?", options: ["Un voisin", "Le chef Karim", "La banque"], answer: 0, whyDarija: "Wa7ed jjar hder lih 3la Linkee w COP1.", whyEn: "A neighbour told him about Linkee and COP1." },
-      { q: "Qu'est-ce qu'Amine a reçu ?", options: ["De l'argent", "Du riz, des pâtes, des légumes et du lait", "Un téléphone"], answer: 1, whyDarija: "Khda riz, pâtes, khodra w l7lib.", whyEn: "He received rice, pasta, vegetables and milk." },
+      { q: "Qui a parlé des associations à Adam ?", options: ["Un voisin", "Le chef Karim", "La banque"], answer: 0, whyDarija: "Wa7ed jjar hder lih 3la Linkee w COP1.", whyEn: "A neighbour told him about Linkee and COP1." },
+      { q: "Qu'est-ce qu'Adam a reçu ?", options: ["De l'argent", "Du riz, des pâtes, des légumes et du lait", "Un téléphone"], answer: 1, whyDarija: "Khda riz, pâtes, khodra w l7lib.", whyEn: "He received rice, pasta, vegetables and milk." },
       { q: "Comment étaient les gens de l'association ?", options: ["Méchants", "Respectueux et gentils", "Pressés et froids"], answer: 1, whyDarija: "Kanou kay7tarmou nass w gentils.", whyEn: "They were respectful and kind." },
-      { q: "Qu'est-ce qu'Amine a fait plus tard ?", options: ["Il est revenu comme bénévole", "Il a oublié l'association", "Il a déménagé"], answer: 0, whyDarija: "Rje3 comme bénévole bach y3awen jdad.", whyEn: "He came back as a volunteer to help newcomers." },
+      { q: "Qu'est-ce qu'Adam a fait plus tard ?", options: ["Il est revenu comme bénévole", "Il a oublié l'association", "Il a déménagé"], answer: 0, whyDarija: "Rje3 comme bénévole bach y3awen jdad.", whyEn: "He came back as a volunteer to help newcomers." },
     ],
     keyPhrases: [
       { fr: "Bonjour, c'est ma première fois. Comment ça marche ?", darija: "Salam, hadi awel mera dyali. Kifach kaykhdem hadchi ?", english: "Hello, it's my first time. How does it work?" },
@@ -262,10 +262,10 @@ export const stories: Story[] = [
     emoji: "🚆",
     color: "#0284c7",
     paragraphs: [
-      "Un dimanche, Amine voulait visiter un ami qui habitait loin de Paris. Il a pris le RER, mais il ne connaissait pas bien les lignes. Le train roulait vite et les stations passaient les unes après les autres. Amine regardait la carte avec attention.",
+      "Un dimanche, Adam voulait visiter un ami qui habitait loin de Paris. Il a pris le RER, mais il ne connaissait pas bien les lignes. Le train roulait vite et les stations passaient les unes après les autres. Adam regardait la carte avec attention.",
       "Soudain, il a compris son erreur : il était dans le mauvais train ! Il est descendu à la station suivante. Le quai était presque vide. Il a demandé à une dame : « Excusez-moi, pour aller à Saint-Denis, c'est quel train, s'il vous plaît ? »",
-      "La dame a expliqué calmement : « Vous devez changer ici et prendre le train en face, direction nord. » Amine a répété pour vérifier : « Le train en face, direction nord. Merci beaucoup, Madame ! » Elle a souri : « De rien, bon voyage ! »",
-      "Amine est arrivé chez son ami avec trente minutes de retard, mais avec une bonne histoire à raconter. Depuis ce jour, il vérifie toujours la direction avant de monter dans le train. Paris lui apprend quelque chose chaque semaine.",
+      "La dame a expliqué calmement : « Vous devez changer ici et prendre le train en face, direction nord. » Adam a répété pour vérifier : « Le train en face, direction nord. Merci beaucoup, Madame ! » Elle a souri : « De rien, bon voyage ! »",
+      "Adam est arrivé chez son ami avec trente minutes de retard, mais avec une bonne histoire à raconter. Depuis ce jour, il vérifie toujours la direction avant de monter dans le train. Paris lui apprend quelque chose chaque semaine.",
     ],
     glossary: [
       { word: "une ligne", darija: "khatt (dyal train/métro)", english: "a line (train/metro)" },
@@ -280,10 +280,10 @@ export const stories: Story[] = [
       { word: "de rien", darija: "bla jmil / de rien", english: "you're welcome" },
     ],
     questions: [
-      { q: "Où Amine voulait aller dimanche ?", options: ["Chez un ami loin de Paris", "Au travail", "À la banque"], answer: 0, whyDarija: "Bgha yzour sahbo li saken b3id 3la Paris.", whyEn: "He wanted to visit a friend who lived far from Paris." },
-      { q: "Quel était le problème d'Amine ?", options: ["Il n'avait pas de billet", "Il était dans le mauvais train", "Le train était en retard"], answer: 1, whyDarija: "Kan f train lghalat !", whyEn: "He was on the wrong train!" },
-      { q: "Qui l'a aidé ?", options: ["Khaoula", "Un agent", "Une dame"], answer: 2, whyDarija: "Wa7da dame char7et lih tri9 b hodo2.", whyEn: "A lady calmly explained the way." },
-      { q: "Qu'est-ce qu'Amine vérifie maintenant ?", options: ["La direction avant de monter", "La météo", "Son téléphone"], answer: 0, whyDarija: "Kayvérifi direction 9bel ma yetla3 f train.", whyEn: "He checks the direction before getting on." },
+      { q: "Où Adam voulait aller dimanche ?", options: ["Chez un ami loin de Paris", "Au travail", "À la banque"], answer: 0, whyDarija: "Bgha yzour sahbo li saken b3id 3la Paris.", whyEn: "He wanted to visit a friend who lived far from Paris." },
+      { q: "Quel était le problème d'Adam ?", options: ["Il n'avait pas de billet", "Il était dans le mauvais train", "Le train était en retard"], answer: 1, whyDarija: "Kan f train lghalat !", whyEn: "He was on the wrong train!" },
+      { q: "Qui l'a aidé ?", options: ["Lina", "Un agent", "Une dame"], answer: 2, whyDarija: "Wa7da dame char7et lih tri9 b hodo2.", whyEn: "A lady calmly explained the way." },
+      { q: "Qu'est-ce qu'Adam vérifie maintenant ?", options: ["La direction avant de monter", "La météo", "Son téléphone"], answer: 0, whyDarija: "Kayvérifi direction 9bel ma yetla3 f train.", whyEn: "He checks the direction before getting on." },
     ],
     keyPhrases: [
       { fr: "Excusez-moi, pour aller à Saint-Denis, c'est quel train ?", darija: "Sme7 liya, bach nemchi l Saint-Denis, achmen train ?", english: "Excuse me, which train goes to Saint-Denis?" },
@@ -302,10 +302,10 @@ export const stories: Story[] = [
     emoji: "🏠",
     color: "#C2410C",
     paragraphs: [
-      "Après quelques mois de travail, Amine a trouvé un petit studio plus grand, avec une vraie cuisine. Le loyer était de sept cents euros par mois. Il aimait son nouveau quartier : il y avait un marché, une boulangerie et des voisins gentils.",
-      "Mais un matin d'hiver, il a entendu un bruit bizarre dans la salle de bain. Il y avait de l'eau partout sur le sol ! Une fuite ! Amine a fermé l'eau et il a mis des serviettes par terre. Il était inquiet pour le voisin du dessous.",
+      "Après quelques mois de travail, Adam a trouvé un petit studio plus grand, avec une vraie cuisine. Le loyer était de sept cents euros par mois. Il aimait son nouveau quartier : il y avait un marché, une boulangerie et des voisins gentils.",
+      "Mais un matin d'hiver, il a entendu un bruit bizarre dans la salle de bain. Il y avait de l'eau partout sur le sol ! Une fuite ! Adam a fermé l'eau et il a mis des serviettes par terre. Il était inquiet pour le voisin du dessous.",
       "Il a appelé le propriétaire et il a expliqué calmement : « Bonjour Monsieur, il y a une fuite d'eau dans la salle de bain. Vous pouvez envoyer un plombier, s'il vous plaît ? » Le propriétaire a dit : « Bien sûr, il vient demain matin. »",
-      "Le plombier a réparé le tuyau en une heure. Le soir, Amine a préparé un thé et il a regardé son studio propre et sec. Il a souri : même les problèmes, en français, il savait maintenant les expliquer.",
+      "Le plombier a réparé le tuyau en une heure. Le soir, Adam a préparé un thé et il a regardé son studio propre et sec. Il a souri : même les problèmes, en français, il savait maintenant les expliquer.",
     ],
     glossary: [
       { word: "un studio", darija: "studio / appartement sghir", english: "a studio flat" },
@@ -321,9 +321,9 @@ export const stories: Story[] = [
     ],
     questions: [
       { q: "Combien coûte le loyer du studio ?", options: ["Cinq cents euros", "Sept cents euros", "Mille euros"], answer: 1, whyDarija: "Loyer howa seb3miya euros f chhar.", whyEn: "The rent is seven hundred euros a month." },
-      { q: "Qu'est-ce qu'Amine a trouvé dans la salle de bain ?", options: ["Un chat", "De l'eau partout", "Un trésor"], answer: 1, whyDarija: "L9a lma f kol blasa : fuite !", whyEn: "He found water everywhere: a leak!" },
-      { q: "Qui Amine a appelé ?", options: ["Khaoula", "Le propriétaire", "La police"], answer: 1, whyDarija: "3eyyet l propriétaire w chara7 lih lmouchkil.", whyEn: "He called the landlord and explained the problem." },
-      { q: "Qui a réparé le tuyau ?", options: ["Amine", "Le voisin", "Le plombier"], answer: 2, whyDarija: "Plombier salla7 tuyau f sa3a wa7da.", whyEn: "The plumber repaired the pipe in one hour." },
+      { q: "Qu'est-ce qu'Adam a trouvé dans la salle de bain ?", options: ["Un chat", "De l'eau partout", "Un trésor"], answer: 1, whyDarija: "L9a lma f kol blasa : fuite !", whyEn: "He found water everywhere: a leak!" },
+      { q: "Qui Adam a appelé ?", options: ["Lina", "Le propriétaire", "La police"], answer: 1, whyDarija: "3eyyet l propriétaire w chara7 lih lmouchkil.", whyEn: "He called the landlord and explained the problem." },
+      { q: "Qui a réparé le tuyau ?", options: ["Adam", "Le voisin", "Le plombier"], answer: 2, whyDarija: "Plombier salla7 tuyau f sa3a wa7da.", whyEn: "The plumber repaired the pipe in one hour." },
     ],
     keyPhrases: [
       { fr: "Il y a une fuite d'eau dans la salle de bain.", darija: "Kayn tsarrob dyal lma f salle de bain.", english: "There is a water leak in the bathroom." },
@@ -342,10 +342,10 @@ export const stories: Story[] = [
     emoji: "🛒",
     color: "#4D7C0F",
     paragraphs: [
-      "Le samedi matin, Amine allait au marché de son quartier. Il aimait les couleurs, les odeurs et les voix des vendeurs. Il achetait des légumes, des fruits, du pain et parfois du fromage pour découvrir de nouveaux goûts français.",
-      "Ce samedi-là, il voulait des tomates pour une salade. Le vendeur a dit : « Bonjour jeune homme ! T'as vu mes tomates ? Elles sont magnifiques aujourd'hui ! » Amine a ri : « Oui, je voudrais un kilo de tomates, s'il vous plaît. »",
-      "Le vendeur a pesé les tomates et il a ajouté un citron gratuit : « Cadeau de la maison ! » Amine a payé en espèces et il a dit : « Merci beaucoup, vous êtes très gentil. » Le vendeur a répondu : « À samedi prochain, alors ! »",
-      "En rentrant, Amine a préparé une grande salade avec les tomates du marché. Il pensait à sa mère et à ses plats au Maroc. La cuisine, c'était son petit pont entre deux pays, et il aimait ça.",
+      "Le samedi matin, Adam allait au marché de son quartier. Il aimait les couleurs, les odeurs et les voix des vendeurs. Il achetait des légumes, des fruits, du pain et parfois du fromage pour découvrir de nouveaux goûts français.",
+      "Ce samedi-là, il voulait des tomates pour une salade. Le vendeur a dit : « Bonjour jeune homme ! T'as vu mes tomates ? Elles sont magnifiques aujourd'hui ! » Adam a ri : « Oui, je voudrais un kilo de tomates, s'il vous plaît. »",
+      "Le vendeur a pesé les tomates et il a ajouté un citron gratuit : « Cadeau de la maison ! » Adam a payé en espèces et il a dit : « Merci beaucoup, vous êtes très gentil. » Le vendeur a répondu : « À samedi prochain, alors ! »",
+      "En rentrant, Adam a préparé une grande salade avec les tomates du marché. Il pensait à sa mère et à ses plats au Maroc. La cuisine, c'était son petit pont entre deux pays, et il aimait ça.",
     ],
     glossary: [
       { word: "le marché", darija: "souk", english: "the market" },
@@ -360,10 +360,10 @@ export const stories: Story[] = [
       { word: "un pont", darija: "9antara / jisr", english: "a bridge" },
     ],
     questions: [
-      { q: "Quand Amine allait au marché ?", options: ["Le samedi matin", "Le lundi soir", "Jamais"], answer: 0, whyDarija: "Kan kaymchi l souk nhar sebt f sbah.", whyEn: "He went to the market on Saturday mornings." },
-      { q: "Qu'est-ce qu'Amine a acheté ce samedi ?", options: ["Un kilo de tomates", "Du poisson", "Des fleurs"], answer: 0, whyDarija: "Chra kilo dyal maticha l salade.", whyEn: "He bought a kilo of tomatoes for a salad." },
+      { q: "Quand Adam allait au marché ?", options: ["Le samedi matin", "Le lundi soir", "Jamais"], answer: 0, whyDarija: "Kan kaymchi l souk nhar sebt f sbah.", whyEn: "He went to the market on Saturday mornings." },
+      { q: "Qu'est-ce qu'Adam a acheté ce samedi ?", options: ["Un kilo de tomates", "Du poisson", "Des fleurs"], answer: 0, whyDarija: "Chra kilo dyal maticha l salade.", whyEn: "He bought a kilo of tomatoes for a salad." },
       { q: "Qu'est-ce que le vendeur a ajouté ?", options: ["Un citron gratuit", "Une pomme", "Rien"], answer: 0, whyDarija: "Zad lih citron b lash, cadeau.", whyEn: "He added a free lemon, a gift." },
-      { q: "Comment Amine a payé ?", options: ["Par carte", "En espèces", "Il n'a pas payé"], answer: 1, whyDarija: "Khelles b lflos (en espèces).", whyEn: "He paid in cash." },
+      { q: "Comment Adam a payé ?", options: ["Par carte", "En espèces", "Il n'a pas payé"], answer: 1, whyDarija: "Khelles b lflos (en espèces).", whyEn: "He paid in cash." },
     ],
     keyPhrases: [
       { fr: "Je voudrais un kilo de tomates, s'il vous plaît.", darija: "Bghit kilo dyal maticha, 3afak.", english: "I would like a kilo of tomatoes, please." },
@@ -382,10 +382,10 @@ export const stories: Story[] = [
     emoji: "🎉",
     color: "#db2777",
     paragraphs: [
-      "Au début, Amine se sentait parfois seul à Paris. Il travaillait beaucoup et il ne connaissait que Khaoula et quelques collègues. Mais petit à petit, il a rencontré des gens au cours de français et dans son quartier. Les sourires devenaient des conversations.",
-      "Un soir, Khaoula l'a invité à un pique-nique près de la Seine avec ses amis. Il y avait de la musique, des fruits et beaucoup de rires. Amine a raconté une histoire drôle de son travail et tout le monde a ri aux éclats.",
-      "« T'es vraiment drôle, Amine ! » a dit une nouvelle amie, Léa. « Ben, c'est le français qui me rend drôle », a répondu Amine en riant. Il faisait des erreurs parfois, mais personne ne se moquait de lui. Au contraire, on l'aidait.",
-      "En rentrant chez lui ce soir-là, Amine regardait les lumières de Paris. Il n'était plus un étranger perdu. Il avait un travail, un studio et des amis. Paris n'était pas parfaite, mais elle commençait à ressembler à une maison.",
+      "Au début, Adam se sentait parfois seul à Paris. Il travaillait beaucoup et il ne connaissait que Lina et quelques collègues. Mais petit à petit, il a rencontré des gens au cours de français et dans son quartier. Les sourires devenaient des conversations.",
+      "Un soir, Lina l'a invité à un pique-nique près de la Seine avec ses amis. Il y avait de la musique, des fruits et beaucoup de rires. Adam a raconté une histoire drôle de son travail et tout le monde a ri aux éclats.",
+      "« T'es vraiment drôle, Adam ! » a dit une nouvelle amie, Léa. « Ben, c'est le français qui me rend drôle », a répondu Adam en riant. Il faisait des erreurs parfois, mais personne ne se moquait de lui. Au contraire, on l'aidait.",
+      "En rentrant chez lui ce soir-là, Adam regardait les lumières de Paris. Il n'était plus un étranger perdu. Il avait un travail, un studio et des amis. Paris n'était pas parfaite, mais elle commençait à ressembler à une maison.",
     ],
     glossary: [
       { word: "se sentir seul", darija: "y7ess b rasso bo7do", english: "to feel alone" },
@@ -400,10 +400,10 @@ export const stories: Story[] = [
       { word: "ressembler à", darija: "ychebbeh l", english: "to look like / resemble" },
     ],
     questions: [
-      { q: "Comment Amine se sentait au début ?", options: ["Parfois seul", "Toujours en fête", "Très riche"], answer: 0, whyDarija: "Kan kay7ess b rasso bo7do chi marrat.", whyEn: "He sometimes felt alone." },
+      { q: "Comment Adam se sentait au début ?", options: ["Parfois seul", "Toujours en fête", "Très riche"], answer: 0, whyDarija: "Kan kay7ess b rasso bo7do chi marrat.", whyEn: "He sometimes felt alone." },
       { q: "Où était le pique-nique ?", options: ["Près de la Seine", "Dans un bureau", "À la gare"], answer: 0, whyDarija: "Pique-nique kan 9rib mn Seine.", whyEn: "The picnic was near the Seine." },
-      { q: "Qui a invité Amine ?", options: ["Léa", "Khaoula", "Karim"], answer: 1, whyDarija: "Khaoula 3erdet 3lih m3a shabha.", whyEn: "Khaoula invited him with her friends." },
-      { q: "Qu'est-ce qu'Amine avait à la fin ?", options: ["Un travail, un studio et des amis", "Une voiture", "Rien"], answer: 0, whyDarija: "Wlla 3ndo khedma, studio w ashab.", whyEn: "He had a job, a studio and friends." },
+      { q: "Qui a invité Adam ?", options: ["Léa", "Lina", "Karim"], answer: 1, whyDarija: "Lina 3erdet 3lih m3a shabha.", whyEn: "Lina invited him with her friends." },
+      { q: "Qu'est-ce qu'Adam avait à la fin ?", options: ["Un travail, un studio et des amis", "Une voiture", "Rien"], answer: 0, whyDarija: "Wlla 3ndo khedma, studio w ashab.", whyEn: "He had a job, a studio and friends." },
     ],
     keyPhrases: [
       { fr: "Tu veux venir avec nous ?", darija: "Bghiti tji m3ana ?", english: "Do you want to come with us?" },
@@ -422,10 +422,10 @@ export const stories: Story[] = [
     emoji: "😅",
     color: "#ca8a04",
     paragraphs: [
-      "La vie à Paris n'était pas toujours facile. Un jour, Amine a oublié ses clés dans son studio. La porte était fermée et il était dehors, en pyjama presque ! Il a respiré, il a appelé son voisin et il a attendu le serrurier avec un thé offert par la voisine.",
-      "Une autre fois, au restaurant, il a dit à un client : « Bon appétit, Monsieur le poulet ! » au lieu de « Voici votre poulet ». Tout le monde a ri, même le client. Amine est devenu tout rouge, mais il a ri aussi. Les erreurs font partie de l'apprentissage.",
-      "Amine avait des phrases de secours pour les moments difficiles : « Pardon, je débute en français », « Vous pouvez répéter, s'il vous plaît ? » et « Je ne comprends pas encore, mais j'apprends ». Ces phrases ouvraient les cœurs presque toujours.",
-      "Le soir, il racontait ses petites catastrophes à Khaoula et ils riaient ensemble. « Ben, au moins, t'as des histoires », disait-elle. Amine souriait : chaque problème résolu en français était une petite médaille invisible sur sa poitrine.",
+      "La vie à Paris n'était pas toujours facile. Un jour, Adam a oublié ses clés dans son studio. La porte était fermée et il était dehors, en pyjama presque ! Il a respiré, il a appelé son voisin et il a attendu le serrurier avec un thé offert par la voisine.",
+      "Une autre fois, au restaurant, il a dit à un client : « Bon appétit, Monsieur le poulet ! » au lieu de « Voici votre poulet ». Tout le monde a ri, même le client. Adam est devenu tout rouge, mais il a ri aussi. Les erreurs font partie de l'apprentissage.",
+      "Adam avait des phrases de secours pour les moments difficiles : « Pardon, je débute en français », « Vous pouvez répéter, s'il vous plaît ? » et « Je ne comprends pas encore, mais j'apprends ». Ces phrases ouvraient les cœurs presque toujours.",
+      "Le soir, il racontait ses petites catastrophes à Lina et ils riaient ensemble. « Ben, au moins, t'as des histoires », disait-elle. Adam souriait : chaque problème résolu en français était une petite médaille invisible sur sa poitrine.",
     ],
     glossary: [
       { word: "oublier ses clés", darija: "ynsa swarito / les clés", english: "to forget one's keys" },
@@ -440,10 +440,10 @@ export const stories: Story[] = [
       { word: "une médaille", darija: "midaliya", english: "a medal" },
     ],
     questions: [
-      { q: "Qu'est-ce qu'Amine a oublié dans son studio ?", options: ["Son téléphone", "Ses clés", "Son CV"], answer: 1, whyDarija: "Nsa swarito w lbab tsedd 3lih.", whyEn: "He forgot his keys and the door was locked." },
-      { q: "Qu'est-ce qu'Amine a dit au client ?", options: ["Bon appétit, Monsieur le poulet !", "Au revoir, Madame", "Voici l'addition"], answer: 0, whyDarija: "Gal \"Monsieur le poulet\" b lghalat, w kolchi de7k.", whyEn: "He said \"Monsieur le poulet\" by mistake, and everyone laughed." },
-      { q: "Quelle est une phrase de secours d'Amine ?", options: ["Je ne parle jamais", "Pardon, je débute en français", "Parlez plus vite"], answer: 1, whyDarija: "\"Pardon, je débute en français\" katftah l9loub.", whyEn: "\"Pardon, je débute en français\" opens hearts." },
-      { q: "Avec qui Amine riait de ses problèmes ?", options: ["Avec Khaoula", "Avec le propriétaire", "Tout seul toujours"], answer: 0, whyDarija: "Kan kay3awed l Khaoula w kayde7kou bjuj.", whyEn: "He told Khaoula and they laughed together." },
+      { q: "Qu'est-ce qu'Adam a oublié dans son studio ?", options: ["Son téléphone", "Ses clés", "Son CV"], answer: 1, whyDarija: "Nsa swarito w lbab tsedd 3lih.", whyEn: "He forgot his keys and the door was locked." },
+      { q: "Qu'est-ce qu'Adam a dit au client ?", options: ["Bon appétit, Monsieur le poulet !", "Au revoir, Madame", "Voici l'addition"], answer: 0, whyDarija: "Gal \"Monsieur le poulet\" b lghalat, w kolchi de7k.", whyEn: "He said \"Monsieur le poulet\" by mistake, and everyone laughed." },
+      { q: "Quelle est une phrase de secours d'Adam ?", options: ["Je ne parle jamais", "Pardon, je débute en français", "Parlez plus vite"], answer: 1, whyDarija: "\"Pardon, je débute en français\" katftah l9loub.", whyEn: "\"Pardon, je débute en français\" opens hearts." },
+      { q: "Avec qui Adam riait de ses problèmes ?", options: ["Avec Lina", "Avec le propriétaire", "Tout seul toujours"], answer: 0, whyDarija: "Kan kay3awed l Lina w kayde7kou bjuj.", whyEn: "He told Lina and they laughed together." },
     ],
     keyPhrases: [
       { fr: "Pardon, je débute en français.", darija: "Sme7 liya, ana yallah badi f lfrancais.", english: "Sorry, I'm a beginner in French." },
@@ -454,18 +454,18 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: "aventure-khaoula",
-    topic: "aventure-khaoula",
-    titleFr: "L'aventure avec Khaoula",
-    titleDarija: "L'aventure m3a Khaoula",
-    titleEn: "The adventure with Khaoula",
+    id: "aventure-lina",
+    topic: "aventure-lina",
+    titleFr: "L'aventure avec Lina",
+    titleDarija: "L'aventure m3a Lina",
+    titleEn: "The adventure with Lina",
     emoji: "🗺️",
     color: "#c026d3",
     paragraphs: [
-      "Un samedi, Khaoula a téléphoné à Amine avec une voix mystérieuse : « Prépare ton sac, on part en aventure ! » Amine a demandé : « Où ça ? » Elle a ri : « C'est une surprise. T'as confiance en moi ou pas ? »",
-      "Ils ont pris un train pour une petite ville près de Paris. Khaoula avait une vieille carte en papier et un plan secret : trouver le meilleur gâteau de la région. Mais la carte était à l'envers et ils se sont perdus trois fois dans des rues magnifiques.",
+      "Un samedi, Lina a téléphoné à Adam avec une voix mystérieuse : « Prépare ton sac, on part en aventure ! » Adam a demandé : « Où ça ? » Elle a ri : « C'est une surprise. T'as confiance en moi ou pas ? »",
+      "Ils ont pris un train pour une petite ville près de Paris. Lina avait une vieille carte en papier et un plan secret : trouver le meilleur gâteau de la région. Mais la carte était à l'envers et ils se sont perdus trois fois dans des rues magnifiques.",
       "Soudain, la pluie a commencé ! Ils ont couru sous un arbre en riant comme des enfants. Un vieux monsieur leur a montré une petite boulangerie cachée. Là, ils ont goûté un gâteau incroyable, encore chaud, avec du chocolat partout.",
-      "Le soir, dans le train du retour, Khaoula a sorti deux billets de cinéma de sa poche : « La vraie surprise, c'était ça. Mais l'aventure était meilleure, non ? » Amine a souri : avec Khaoula, même se perdre devenait un cadeau.",
+      "Le soir, dans le train du retour, Lina a sorti deux billets de cinéma de sa poche : « La vraie surprise, c'était ça. Mais l'aventure était meilleure, non ? » Adam a souri : avec Lina, même se perdre devenait un cadeau.",
     ],
     glossary: [
       { word: "mystérieuse", darija: "ghamida / mystérieuse", english: "mysterious" },
@@ -480,10 +480,10 @@ export const stories: Story[] = [
       { word: "un cadeau", darija: "hadiya / cadeau", english: "a gift" },
     ],
     questions: [
-      { q: "Qu'est-ce que Khaoula a préparé pour Amine ?", options: ["Une surprise / une aventure", "Un examen", "Un déménagement"], answer: 0, whyDarija: "Wejdet lih aventure w surprise.", whyEn: "She prepared an adventure and a surprise." },
+      { q: "Qu'est-ce que Lina a préparé pour Adam ?", options: ["Une surprise / une aventure", "Un examen", "Un déménagement"], answer: 0, whyDarija: "Wejdet lih aventure w surprise.", whyEn: "She prepared an adventure and a surprise." },
       { q: "Pourquoi ils se sont perdus ?", options: ["La carte était à l'envers", "Il n'y avait pas de rues", "Le train était fermé"], answer: 0, whyDarija: "Kharita kant m9louba, tlefo tlata marrat.", whyEn: "The map was upside down; they got lost three times." },
       { q: "Qu'est-ce qu'ils ont trouvé dans la boulangerie ?", options: ["Un gâteau incroyable au chocolat", "Du pain sec", "Rien"], answer: 0, whyDarija: "L9aw gâteau incroyable b chocolat, mazal skhoun.", whyEn: "They found an incredible chocolate cake, still warm." },
-      { q: "Quelle était la vraie surprise de Khaoula ?", options: ["Deux billets de cinéma", "Un nouveau travail", "Un appartement"], answer: 0, whyDarija: "Surprise lha9i9iya kant jouj billets dyal cinéma.", whyEn: "The real surprise was two cinema tickets." },
+      { q: "Quelle était la vraie surprise de Lina ?", options: ["Deux billets de cinéma", "Un nouveau travail", "Un appartement"], answer: 0, whyDarija: "Surprise lha9i9iya kant jouj billets dyal cinéma.", whyEn: "The real surprise was two cinema tickets." },
     ],
     keyPhrases: [
       { fr: "Prépare ton sac, on part en aventure !", darija: "Wejed sac dyalek, ghadi nemchiw f aventure !", english: "Pack your bag, we're going on an adventure!" },

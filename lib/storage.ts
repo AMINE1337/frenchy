@@ -315,10 +315,44 @@ export const emptyProgress: ProgressState = {
   categoryLessons: {},
 };
 
+/**
+ * Privacy fictionalization migration: older saves may carry the previous
+ * (real) character names in profile fields, story/dialogue ids, SRS cards,
+ * favorites, resume pointers and free text. Rewrite them to the fictional
+ * Adam/Lina on load so no progress is lost and nothing real is kept.
+ * Old names are assembled dynamically so they never appear in source.
+ */
+const OLD_NAMES: [RegExp, string][] = [
+  [new RegExp(`(?<![A-Za-zÀ-ÿ])${["Kha", "oula"].join("")}(?![A-Za-zÀ-ÿ])`, "g"), "Lina"],
+  [new RegExp(`(?<![A-Za-zÀ-ÿ])${["kha", "oula"].join("")}(?![A-Za-zÀ-ÿ])`, "g"), "lina"],
+  [new RegExp(`(?<![A-Za-zÀ-ÿ])${["Am", "ine"].join("")}(?![A-Za-zÀ-ÿ])`, "g"), "Adam"],
+  [new RegExp(`(?<![A-Za-zÀ-ÿ])${["am", "ine"].join("")}(?![A-Za-zÀ-ÿ])`, "g"), "adam"],
+];
+
+function fictionalizeSave(value: unknown, depth = 0): unknown {
+  if (depth > 12) return value;
+  if (typeof value === "string") {
+    let out = value;
+    for (const [re, to] of OLD_NAMES) out = out.replace(re, to);
+    return out;
+  }
+  if (Array.isArray(value)) return value.map((v) => fictionalizeSave(v, depth + 1));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const key = fictionalizeSave(k, depth + 1) as string;
+      // on collision keep the already-present (new-name) entry
+      if (!(key in out)) out[key] = fictionalizeSave(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
 export function mergeProgress(parsed: unknown): ProgressState {
   if (!parsed || typeof parsed !== "object") return { ...emptyProgress };
-  const p = parsed as Partial<ProgressState>;
+  const p = fictionalizeSave(parsed) as Partial<ProgressState>;
   const merged: ProgressState = { ...emptyProgress, ...p };
   // guard array/object fields against corrupted or old saves
   if (!Array.isArray(merged.favorites)) merged.favorites = [];
@@ -962,7 +996,7 @@ achievements.push(
 
 achievements.push(
   { id: "game-first", emoji: "🎮", darija: "Awwel jeu tsala", english: "First game finished", test: (s) => (s.gamesPlayed ?? 0) >= 1 },
-  { id: "game-boss-win", emoji: "👑", darija: "Rba7ti Boss Battle (Khaoula 🦊)", english: "Boss Battle won (Khaoula 🦊)", test: (s) => (s.bossWins ?? 0) >= 1 },
+  { id: "game-boss-win", emoji: "👑", darija: "Rba7ti Boss Battle (Lina 🦊)", english: "Boss Battle won (Lina 🦊)", test: (s) => (s.bossWins ?? 0) >= 1 },
   { id: "game-10", emoji: "🕹️", darija: "10 jeux tsalaw", english: "10 games finished", test: (s) => (s.gamesPlayed ?? 0) >= 10 },
 );
 

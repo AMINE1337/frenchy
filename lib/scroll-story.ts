@@ -5,7 +5,7 @@
  * content, never re-authored: 36 season chapters + 12 original stories
  * flow as one infinite swipe stream (see the story section below).
  * Ana cards come from the 15 speaking scripts (NPC prompt -> my answer)
- * and live in the Kolchi feed. No audio anywhere: Amine reads himself.
+ * and live in the Kolchi feed. No audio anywhere: Adam reads himself.
  */
 import { seasons, chapterById } from "../data/seasons";
 import { stories } from "../data/stories";
@@ -378,7 +378,7 @@ export function applyAnaResult(
 
 /* ---------------- 📖 Fun story reading (infinite swipe stream) ----------------
  *
- * Amine's correction, twice: NOT video, NOT gated episode lessons. Stories
+ * Adam's correction, twice: NOT video, NOT gated episode lessons. Stories
  * to READ, in a fun way, so reading never bores him. One story flows scene
  * by scene (2–3 big sentences max), then the next story auto-starts. Swipe
  * ALWAYS works — decisions are light and optional, they only branch the
@@ -620,8 +620,8 @@ export function defaultEpisodeId(state: ProgressState): string {
 }
 
 const CHARACTER_EMOJI: [RegExp, string][] = [
-  [/khaoula/i, "🧕"],
-  [/amine/i, "🧑"],
+  [/\blina\b/i, "👩"],
+  [/\badam\b/i, "🧑"],
   [/nadia|recrut/i, "📞"],
   [/karim|chef/i, "👨‍🍳"],
   [/leroy|gouvernante/i, "🏨"],
@@ -745,7 +745,7 @@ function dialogueFormat(
     || CALL_RE.test(speaker)
     || (CALL_RE.test(context) && /\bvous\b|allô/i.test(text));
   // Loop variation: on later cycles some chats become calls and back.
-  if (cycle % 2 === 1 && /khaoula|ami|sophie|yassine/i.test(speaker)) return "call";
+  if (cycle % 2 === 1 && /\blina\b|ami|sophie|yassine/i.test(speaker)) return "call";
   return isCall ? "call" : "chat";
 }
 
@@ -775,9 +775,9 @@ const FUNNY_OPTION = {
   good: false,
   funny: true,
   outcome: {
-    darija: "Koulchi kaydha9! Amine kaychreb 9ahwa, kaytneffes… w men be3d kaydir l7aja s7i7a. 😄",
-    english: "Everyone laughs! Amine drinks a coffee, breathes… then does the right thing. 😄",
-    francais: "Tout le monde rit ! Amine boit un café, respire… puis il fait la bonne chose. 😄",
+    darija: "Koulchi kaydha9! Adam kaychreb 9ahwa, kaytneffes… w men be3d kaydir l7aja s7i7a. 😄",
+    english: "Everyone laughs! Adam drinks a coffee, breathes… then does the right thing. 😄",
+    francais: "Tout le monde rit ! Adam boit un café, respire… puis il fait la bonne chose. 😄",
   } as TriText,
 };
 
@@ -843,7 +843,7 @@ function phraseDrafts(
   chosen.forEach((phrase, i) => {
     drafts.push({
       step: { type: "phrase", format: "phrase", phrase, part: i + 1, totalParts: chosen.length },
-      character: "Amine",
+      character: "Adam",
       emoji: "🔑",
     });
   });
@@ -862,7 +862,7 @@ function phraseDrafts(
           totalParts: chosen.length + 1,
           echo: true,
         },
-        character: "Khaoula",
+        character: "Lina",
         emoji: "🔁",
       });
     }
@@ -892,7 +892,7 @@ function cliffhangerDraft(
       reviewCount,
       ...(extension ? { extension } : {}),
     },
-    character: "Khaoula",
+    character: "Lina",
     emoji: "😱",
   };
 }
@@ -924,7 +924,7 @@ function buildChapterScenes(
       optionGroups: optionGroups(state, episodeId),
       ...(level === "B1" || level === "B2" ? { extension: chapter.extension } : {}),
     },
-    character: season.characters[1] ?? "Amine",
+    character: season.characters[1] ?? "Adam",
     emoji: chapter.emoji,
   });
 
@@ -943,7 +943,7 @@ function buildChapterScenes(
           tenseNotes: tenseNotesIn(chapter, sceneText),
           glossary: chapter.vocab.map((v) => ({ word: v.fr, darija: v.darija, english: v.english })),
         },
-        character: "Amine",
+        character: "Adam",
         emoji: "📖",
       });
     }
@@ -996,7 +996,7 @@ function buildChapterScenes(
         prompt: authored.prompt,
         options,
       },
-      character: "Amine",
+      character: "Adam",
       emoji: "🤔",
     });
     push({
@@ -1017,7 +1017,7 @@ function buildChapterScenes(
             : []),
         ],
       },
-      character: "Khaoula",
+      character: "Lina",
       emoji: "🦊",
     });
   };
@@ -1100,14 +1100,14 @@ function buildStoryScenes(
       hook: {
         darija: story.titleDarija,
         english: story.titleEn,
-        francais: "Une histoire de la vraie vie d'Amine à Paris, en français facile.",
+        francais: "Une histoire fictive avec Adam à Paris, en français facile.",
       },
-      seasonTitle: "Saison 1 — La vie d'Amine à Paris",
+      seasonTitle: "Saison 1 — Adam à Paris (histoires fictives)",
       chapterLabel: `🦊 Saison 1 · Histoire ${storyIndex + 1}/12 · A1/A2`,
-      characters: ["Amine", "Khaoula"],
+      characters: ["Adam", "Lina"],
       optionGroups: optionGroups(state, episodeId),
     },
-    character: "Khaoula",
+    character: "Lina",
     emoji: story.emoji,
   });
 
@@ -1120,7 +1120,7 @@ function buildStoryScenes(
   // Parse each paragraph in order: narration fragments and « quoted »
   // dialogue become alternating bite-size scenes.
   const lightChoice = () => {
-  // One light choice: what does Amine say? (key phrases + a funny option;
+  // One light choice: what does Adam say? (key phrases + a funny option;
   // swiping past it is fine — the consequence narrates the best line.)
   const [first, second] = story.keyPhrases;
   if (first && second) {
@@ -1130,11 +1130,11 @@ function buildStoryScenes(
         type: "decision",
         format: "decision",
         key,
-        promptFr: "Amine doit répondre. Qu'est-ce qu'il dit ?",
+        promptFr: "Adam doit répondre. Qu'est-ce qu'il dit ?",
         prompt: {
-          darija: "Amine khasso yjawb. Chno ghadi ygoul? Khtar — wla swipe, l'histoire ghadi tkammel.",
-          english: "Amine has to answer. What does he say? Choose — or swipe, the story continues.",
-          francais: "Amine doit répondre. Que dit-il ? Choisis — ou swipe, l'histoire continue.",
+          darija: "Adam khasso yjawb. Chno ghadi ygoul? Khtar — wla swipe, l'histoire ghadi tkammel.",
+          english: "Adam has to answer. What does he say? Choose — or swipe, the story continues.",
+          francais: "Adam doit répondre. Que dit-il ? Choisis — ou swipe, l'histoire continue.",
         },
         options: [
           { text: first.fr, good: true },
@@ -1142,7 +1142,7 @@ function buildStoryScenes(
           { text: FUNNY_OPTION.text, good: false, funny: true },
         ],
       },
-      character: "Amine",
+      character: "Adam",
       emoji: "🤔",
     });
     push({
@@ -1151,7 +1151,7 @@ function buildStoryScenes(
         format: "consequence",
         key: `${episodeId}:consequence-0`,
         decisionKey: key,
-        promptFr: "Amine doit répondre. Qu'est-ce qu'il dit ?",
+        promptFr: "Adam doit répondre. Qu'est-ce qu'il dit ?",
         outcomes: [
           {
             text: first.fr,
@@ -1174,7 +1174,7 @@ function buildStoryScenes(
           { text: FUNNY_OPTION.text, outcome: FUNNY_OPTION.outcome, good: false, funny: true },
         ],
       },
-      character: "Khaoula",
+      character: "Lina",
       emoji: "🦊",
     });
   }
@@ -1199,18 +1199,18 @@ function buildStoryScenes(
               tenseNotes: [],
               glossary: story.glossary,
             },
-            character: "Amine",
+            character: "Adam",
             emoji: "📖",
           });
         }
         return;
       }
       const around = `${parts[partIndex - 1] ?? ""} ${parts[partIndex + 1] ?? ""}`;
-      const speaker = /khaoula/i.test(around)
-        ? "Khaoula"
-        : /amine/i.test(around)
-          ? "Amine"
-          : quoteCount % 2 === 0 ? "Khaoula" : "Amine";
+      const speaker = /\blina\b/i.test(around)
+        ? "Lina"
+        : /\badam\b/i.test(around)
+          ? "Adam"
+          : quoteCount % 2 === 0 ? "Lina" : "Adam";
       quoteCount += 1;
       const text = quote[1].trim();
       for (const sentences of chunkSentences(splitSentences(text), level)) {

@@ -2,7 +2,7 @@
 
 /**
  * 🗣️ Ana li kandwi — first-person speaking rehearsal.
- * Not a story about Amine: scripts where HE speaks, to memorize answers
+ * First-person scripts: lines YOU speak, to memorize answers
  * for the recruiter call, the interview, work and daily life.
  * No audio (his rule): he reads aloud himself, chunk by chunk.
  * Orbit blocks only, quiet chrome; color = tense/state only.
@@ -121,7 +121,7 @@ export function SpeakingHub({
         {showProfile && (
           <div className="grid sm:grid-cols-2 gap-3 mt-3">
             {([
-              ["prenom", L(lang, "Prénom (smiytek)", "First name", "Prénom"), "Amine"],
+              ["prenom", L(lang, "Prénom (smiytek)", "First name", "Prénom"), "Adam"],
               ["metier", L(lang, "Métier", "Job", "Métier"), "plongeur"],
               ["ville", L(lang, "Ville", "City", "Ville"), "Paris"],
               ["experience", L(lang, "Expérience", "Experience", "Expérience"), "deux ans d'expérience"],

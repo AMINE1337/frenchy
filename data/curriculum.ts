@@ -136,7 +136,7 @@ export const curriculumUnits: CurriculumUnit[] = [
     speakingTask: t("Gol 5 jomal 3la rasek b sout 3ali: smiya, blad, 3mer, khedma/9raya, hobb", "Say 5 sentences about yourself out loud: name, country, age, work/studies, a hobby", "Dis 5 phrases sur toi à voix haute : nom, pays, âge, travail/études, un loisir"),
     estimatedDays: 4,
     exitCheck: [
-      ["Je ___ Amine.", "suis", "es", "est"],
+      ["Je ___ Adam.", "suis", "es", "est"],
       ["J'ai 25 ___.", "ans", "an", "âge"],
       ["« Tu t'appelles comment ? » — …", "Je m'appelle Sara.", "J'ai Sara.", "Je habite Sara."],
       ["Je viens ___ Maroc.", "du", "de le", "des"],

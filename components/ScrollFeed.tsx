@@ -71,7 +71,7 @@ import { Modal } from "./Modal";
  * kandwi/micro-quizzes. 📖 Histoires is fun story READING: an infinite
  * swipe stream of bite-size story scenes (2–3 big sentences, rotating
  * formats), swipe never gated, next story auto-starts. Answers update
- * the real SRS/progress. No audio: Amine reads aloud himself.
+ * the real SRS/progress. No audio: Adam reads aloud himself.
  *
  * Layout contract (the fixes for "scroll ma khdamch mzyan"):
  * - The snap container owns the ONLY vertical scroll. Card content never
@@ -2051,7 +2051,7 @@ function CardBody({
               <div>
                 {header}
                 <h2 className={H_MED}>
-                  🤔 {L(lang, "Chno ghadi ydir Amine?", "What does Amine do?", "Que fait Amine ?")}
+                  🤔 {L(lang, "Chno ghadi ydir Adam?", "What does Adam do?", "Que fait Adam ?")}
                 </h2>
                 <FeedPanel>
                   {tapText(step.promptFr, [], "font-semibold text-2xl leading-relaxed break-words")}
@@ -2117,9 +2117,9 @@ function CardBody({
                   {!chosen && (
                     <p className="font-semibold text-white/85 mt-3 break-words">
                       {L(lang,
-                        `Ma khtarti walou — Amine khtar bou7do: « ${best.text} »`,
-                        `You just kept reading — Amine chose himself: "${best.text}"`,
-                        `Tu as juste continué à lire — Amine a choisi tout seul : « ${best.text} »`)}
+                        `Ma khtarti walou — Adam khtar bou7do: « ${best.text} »`,
+                        `You just kept reading — Adam chose himself: "${best.text}"`,
+                        `Tu as juste continué à lire — Adam a choisi tout seul : « ${best.text} »`)}
                     </p>
                   )}
                   {chosen && !chosen.good && !chosen.funny && (

@@ -260,7 +260,7 @@ const RAW_WORDS: RawWord[] = [
 ["seha","thermomètre","تيرمومتر","un thermomètre","thermometer","tèr-mo-mètr","9iss lharara b thermomètre.","Mesure la fièvre avec un thermomètre."],
 ["seha","seringue","سيرانغ","une seringue","syringe","se-ring","Infirmyi sta3mel seringue jdida.","L'infirmier a utilisé une seringue neuve."],
 ["seha","masque","ماسك","un masque","mask","mask","Labes masque f sbitar.","Je porte un masque à l'hôpital."],
-["seha","vitamine","فيتامين","une vitamine","vitamin","vi-ta-min","Khassni vitamine D.","Il me faut de la vitamine D."],
+["seha","pommade","بوماد","une pommade","ointment","po-mad","Dir pommade 3la ljar7 joj marrat f nhar.","Mets de la pommade sur la blessure deux fois par jour."],
 ["seha","antibiotique","أنتيبيوتيك","un antibiotique","antibiotic","an-ti-byo-tik","Antibiotique khassou ytkammel kamel.","Il faut terminer tout l'antibiotique."],
 ["seha","dolipran","دوليبران","du paracétamol (Doliprane)","paracetamol","pa-ra-sé-ta-mol","Khod dolipran ila 3ndek skhouniya.","Prends du paracétamol si tu as de la fièvre.","shifted","F Darija dolipran howa ay dwa dyal skhouniya. F lfrançais Doliprane hiya marka, w lkelma l3ilmiya paracétamol.","In Darija dolipran is any fever medicine. In French Doliprane is a brand; the generic word is paracétamol.","B1"],
 ["seha","aspirine","أسبرين","de l'aspirine","aspirin","as-pi-rin","Aspirine katkhffef ssda3.","L'aspirine soulage le mal de tête."],

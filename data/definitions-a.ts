@@ -248,7 +248,7 @@ export const definitionsA: Record<string, string> = {
   "le riz": "de petits grains blancs qu'on cuisine",
   "la pomme": "un fruit rond, rouge ou vert",
   "la banane": "un fruit long et jaune",
-  "l'orange": "un fruit rond et juteux, plein de vitamine",
+  "l'orange": "un fruit rond et juteux, bon pour la santé",
   "le légume": "une plante qu'on mange, comme la carotte",
   "le fruit": "un aliment sucré d'un arbre ou d'une plante",
   "le sucre": "une poudre blanche et douce",

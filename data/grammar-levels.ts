@@ -93,7 +93,7 @@ export const levelGrammarLessons: GrammarLesson[] = [
       b("1) Futur proche: aller + infinitif — daba w 9rib", [
         "Je vais appeler l'agence maintenant. — ghadi n3ayyet l agence daba / I'm going to call the agency now",
         "Attention, le bus va partir ! — red balek, l bus ghadi ymchi! / Careful, the bus is about to leave!",
-        "Ce soir, on va manger chez Khaoula. — had lila ghadi naklou 3nd Khaoula / Tonight we're going to eat at Khaoula's",
+        "Ce soir, on va manger chez Lina. — had lila ghadi naklou 3nd Lina / Tonight we're going to eat at Lina's",
         "Tu vas être en retard si tu ne pars pas. — ghadi twsal m3attel ila ma mchitich / You're going to be late if you don't leave",
         "F l'hdra l'yawmiya, futur proche huwa l'akter isti3mal. / In everyday speech, the near future is the most used.",
       ]),

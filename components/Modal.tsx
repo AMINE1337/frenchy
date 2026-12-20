@@ -3,7 +3,7 @@
 /**
  * Modal — the ONLY way to render a dialog/sheet in Frenchy.
  *
- * Why a portal is mandatory (Amine screenshot bug, 2026-12-20):
+ * Why a portal is mandatory (Adam screenshot bug, 2026-12-20):
  * the level badge lives inside the sticky header, and the header uses
  * `backdrop-blur`. A `backdrop-filter` (like `filter`, `transform`,
  * `perspective`, `will-change: transform`, …) makes that ancestor the

@@ -56,7 +56,7 @@ export interface ShadowingSentence {
 /** Same sentence in présent / passé composé / futur simple — technique des trois temps. */
 export const threeTenses: ThreeTense[] = [
   { id: "tt-aller-travail", present: "Je vais au travail en métro.", passeCompose: "Je suis allé au travail en métro.", futurSimple: "J'irai au travail en métro.", darija: "Kanmchi l lkhedma b métro.", english: "I go to work by metro." },
-  { id: "tt-venir-paris", present: "Khaoula vient à Paris ce week-end.", passeCompose: "Khaoula est venue à Paris ce week-end.", futurSimple: "Khaoula viendra à Paris ce week-end.", darija: "Khaoula katji l Paris had week-end.", english: "Khaoula comes to Paris this weekend." },
+  { id: "tt-venir-paris", present: "Lina vient à Paris ce week-end.", passeCompose: "Lina est venue à Paris ce week-end.", futurSimple: "Lina viendra à Paris ce week-end.", darija: "Lina katji l Paris had week-end.", english: "Lina comes to Paris this weekend." },
   { id: "tt-se-lever", present: "Je me lève à six heures.", passeCompose: "Je me suis levé à six heures.", futurSimple: "Je me lèverai à six heures.", darija: "Kanfi9 f ssta.", english: "I get up at six o'clock." },
   { id: "tt-se-coucher", present: "Je me couche à vingt-trois heures.", passeCompose: "Je me suis couché à vingt-trois heures.", futurSimple: "Je me coucherai à vingt-trois heures.", darija: "Kanne3s f hdach dyal lil.", english: "I go to bed at eleven p.m." },
   { id: "tt-manger", present: "Je mange un croissant le matin.", passeCompose: "J'ai mangé un croissant le matin.", futurSimple: "Je mangerai un croissant le matin.", darija: "Kanakol croissant f sbah.", english: "I eat a croissant in the morning." },
@@ -67,7 +67,7 @@ export const threeTenses: ThreeTense[] = [
   { id: "tt-faire-sport", present: "Je fais du sport le dimanche.", passeCompose: "J'ai fait du sport le dimanche.", futurSimple: "Je ferai du sport le dimanche.", darija: "Kandir sport nhar lhad.", english: "I do sport on Sundays." },
   { id: "tt-voir-amis", present: "Je vois mes amis le samedi.", passeCompose: "J'ai vu mes amis le samedi.", futurSimple: "Je verrai mes amis le samedi.", darija: "Kanchouf shabhi nhar sebt.", english: "I see my friends on Saturdays." },
   { id: "tt-appeler-mere", present: "J'appelle ma mère le soir.", passeCompose: "J'ai appelé ma mère le soir.", futurSimple: "J'appellerai ma mère le soir.", darija: "Kan3eyyet l mmi f l3chiya.", english: "I call my mother in the evening." },
-  { id: "tt-ecrire", present: "Tu écris un message à Khaoula.", passeCompose: "Tu as écrit un message à Khaoula.", futurSimple: "Tu écriras un message à Khaoula.", darija: "Kat kteb message l Khaoula.", english: "You write a message to Khaoula." },
+  { id: "tt-ecrire", present: "Tu écris un message à Lina.", passeCompose: "Tu as écrit un message à Lina.", futurSimple: "Tu écriras un message à Lina.", darija: "Kat kteb message l Lina.", english: "You write a message to Lina." },
   { id: "tt-lire", present: "Je lis un livre en français.", passeCompose: "J'ai lu un livre en français.", futurSimple: "Je lirai un livre en français.", darija: "Kan9ra kitab b lfrancais.", english: "I read a book in French." },
   { id: "tt-partir", present: "Le train part à neuf heures.", passeCompose: "Le train est parti à neuf heures.", futurSimple: "Le train partira à neuf heures.", darija: "Train kaymchi f ts3oud.", english: "The train leaves at nine o'clock." },
   { id: "tt-arriver", present: "J'arrive à la maison à dix-huit heures.", passeCompose: "Je suis arrivé à la maison à dix-huit heures.", futurSimple: "J'arriverai à la maison à dix-huit heures.", darija: "Kanwassel l dar f ssta dyal l3chiya.", english: "I arrive home at six p.m." },
@@ -105,7 +105,7 @@ export const missions: Mission[] = [
   { id: "mission-etiquettes", emoji: "🏷️", titleDarija: "Lsa9 étiquettes 3la les objets f dar", titleEn: "Label objects at home", detailDarija: "Kteb smiyat 10 objets f dar (la porte, la fenêtre...) 3la papiers sghar w lsa9hom 3lihom.", detailEn: "Write the names of 10 objects at home (la porte, la fenêtre...) on small papers and stick them on.", xp: 25 },
   { id: "mission-commander", emoji: "☕", titleDarija: "Commandi b lfrancais", titleEn: "Order in French", detailDarija: "Commandi café wla sandwich b lfrancais kamel : bonjour, je voudrais..., merci, au revoir.", detailEn: "Order a coffee or sandwich entirely in French: bonjour, je voudrais..., merci, au revoir.", xp: 20 },
   { id: "mission-ecouter-rue", emoji: "👂", titleDarija: "Sme3 nass f café wla métro 5 d9aye9", titleEn: "Listen to people in a café or metro, 5 minutes", detailDarija: "Gles f café wla métro w sme3 les conversations. Achmen kelmat sme3ti bezzaf ? Ktebhom.", detailEn: "Sit in a café or metro and listen to conversations. Which words did you hear a lot? Write them down.", xp: 15 },
-  { id: "mission-message", emoji: "💬", titleDarija: "Sifet message b lfrancais l sahbek", titleEn: "Send a message in French to a friend", detailDarija: "Kteb message sghir b lfrancais l Khaoula wla sahbek : salut, ça va, on se voit quand ?", detailEn: "Write a short message in French to Khaoula or a friend: salut, ça va, on se voit quand?", xp: 15 },
+  { id: "mission-message", emoji: "💬", titleDarija: "Sifet message b lfrancais l sahbek", titleEn: "Send a message in French to a friend", detailDarija: "Kteb message sghir b lfrancais l Lina wla sahbek : salut, ça va, on se voit quand ?", detailEn: "Write a short message in French to Lina or a friend: salut, ça va, on se voit quand?", xp: 15 },
   { id: "mission-trois-temps", emoji: "⏳", titleDarija: "Technique des trois temps : 5 phrases", titleEn: "Three-tenses technique: 5 sentences", detailDarija: "Khod 5 phrases mn nharek w goulhom b présent, passé composé w futur simple b sout 3ali.", detailEn: "Take 5 sentences from your day and say them in present, passé composé and futur simple out loud.", xp: 20 },
   { id: "mission-lire-article", emoji: "📰", titleDarija: "9ra article sghir wla menu", titleEn: "Read a short article or a menu", detailDarija: "9ra menu dyal restaurant wla article sghir. Fhem l fikra l3amma, machi kol kelma.", detailEn: "Read a restaurant menu or a short article. Understand the general idea, not every word.", xp: 15 },
   { id: "mission-demander-chemin", emoji: "🧭", titleDarija: "Sewel 3la tri9 b lfrancais", titleEn: "Ask for directions in French", detailDarija: "Sewel chi wa7ed : \"Excusez-moi, la gare, c'est où ?\" Hata ila 3arf tri9, l hadaf howa tehder.", detailEn: "Ask someone: \"Excusez-moi, la gare, c'est où?\" Even if you know the way, the goal is to speak.", xp: 20 },
@@ -117,7 +117,7 @@ export const missions: Mission[] = [
 ];
 
 export const placementQuestions: PlacementQuestion[] = [
-  { q: "Comment tu ___ ? — Je m'appelle Amine.", options: ["t'appelles", "appelle", "suis"], answer: 0, level: 1 },
+  { q: "Comment tu ___ ? — Je m'appelle Adam.", options: ["t'appelles", "appelle", "suis"], answer: 0, level: 1 },
   { q: "Je ___ du Maroc.", options: ["viens", "vient", "venir"], answer: 0, level: 1 },
   { q: "« Une baguette » : baguette est...", options: ["masculin", "féminin", "pluriel"], answer: 1, level: 1 },
   { q: "Au café, tu dis poliment :", options: ["Donne-moi un café.", "Je voudrais un café, s'il vous plaît.", "Café vite !"], answer: 1, level: 1 },
@@ -128,7 +128,7 @@ export const placementQuestions: PlacementQuestion[] = [
   { q: "« Vous pouvez répéter plus lentement ? » veut dire :", options: ["Parlez plus vite", "Répétez doucement, s'il vous plaît", "Au revoir"], answer: 1, level: 2 },
   { q: "Je me lève ___ six heures.", options: ["à", "dans le", "chez"], answer: 0, level: 2 },
   { q: "Quand j'étais petit, je ___ au football tous les jours.", options: ["jouais", "ai joué demain", "jouerai hier"], answer: 0, level: 3 },
-  { q: "« T'as vu Khaoula ? » en français clair :", options: ["Tu as vu Khaoula ?", "Tu es Khaoula ?", "T'as = merci"], answer: 0, level: 3 },
+  { q: "« T'as vu Lina ? » en français clair :", options: ["Tu as vu Lina ?", "Tu es Lina ?", "T'as = merci"], answer: 0, level: 3 },
   { q: "L'année prochaine, je ___ un meilleur travail.", options: ["trouverai", "trouvais hier", "suis trouvé"], answer: 0, level: 3 },
   { q: "Au téléphone, pour prendre rendez-vous :", options: ["Salut, rendez-vous vite !", "Bonjour Madame, je voudrais prendre rendez-vous.", "Tu rendez-vous ?"], answer: 1, level: 3 },
   { q: "Il pleuvait quand je ___ de la maison.", options: ["suis sorti", "sortirai demain", "sors hier"], answer: 0, level: 3 },
@@ -164,12 +164,12 @@ export const delfMock: DelfMock = {
     "40-60 words, short clear sentences",
   ],
   modelAnswer:
-    "Salut Khaoula ! Je m'appelle Amine et je viens du Maroc. J'habite à Paris, dans un petit studio. Je travaille dans un restaurant et j'apprends le français tous les jours. L'année prochaine, je veux trouver un travail stable et un appartement plus grand. À bientôt ! Amine",
+    "Salut Lina ! Je m'appelle Adam et je viens du Maroc. J'habite à Paris, dans un petit studio. Je travaille dans un restaurant et j'apprends le français tous les jours. L'année prochaine, je veux trouver un travail stable et un appartement plus grand. À bientôt ! Adam",
 };
 
 export const shadowingSentences: ShadowingSentence[] = [
   { id: "sh-01", chunks: ["Bonjour Madame,", "je voudrais", "un café,", "s'il vous plaît."], full: "Bonjour Madame, je voudrais un café, s'il vous plaît.", darija: "Salam Madame, bghit 9ahwa, 3afak.", english: "Hello Madam, I would like a coffee, please.", focusDarija: "Rythme dyal politesse : pause sghir mora kol chunk.", focusEn: "Politeness rhythm: a small pause after each chunk." },
-  { id: "sh-02", chunks: ["Je m'appelle Amine,", "je viens du Maroc", "et j'habite à Paris."], full: "Je m'appelle Amine, je viens du Maroc et j'habite à Paris.", darija: "Smiti Amine, ana mn lMaghrib w saken f Paris.", english: "My name is Amine, I come from Morocco and I live in Paris.", focusDarija: "Contractions : je m'appelle, j'habite (bla pause binathom).", focusEn: "Contractions: je m'appelle, j'habite (no pause inside)." },
+  { id: "sh-02", chunks: ["Je m'appelle Adam,", "je viens du Maroc", "et j'habite à Paris."], full: "Je m'appelle Adam, je viens du Maroc et j'habite à Paris.", darija: "Smiti Adam, ana mn lMaghrib w saken f Paris.", english: "My name is Adam, I come from Morocco and I live in Paris.", focusDarija: "Contractions : je m'appelle, j'habite (bla pause binathom).", focusEn: "Contractions: je m'appelle, j'habite (no pause inside)." },
   { id: "sh-03", chunks: ["Excusez-moi,", "vous pouvez répéter", "plus lentement,", "s'il vous plaît ?"], full: "Excusez-moi, vous pouvez répéter plus lentement, s'il vous plaît ?", darija: "Sme7 liya, t9der t3awed b chwiya, 3afak ?", english: "Excuse me, can you repeat more slowly, please?", focusDarija: "Liaison : vous‿pouvez ma kaynach, walakin \"plus lentement\" b rythme wa7ed.", focusEn: "Rhythm: \"plus lentement\" flows as one group." },
   { id: "sh-04", chunks: ["Hier,", "je suis allé au marché", "et j'ai acheté", "des légumes frais."], full: "Hier, je suis allé au marché et j'ai acheté des légumes frais.", darija: "Lbare7, mchit l souk w chrit khodra triya.", english: "Yesterday, I went to the market and bought fresh vegetables.", focusDarija: "Connecteur \"et\" kayrbet jouj actions b passé composé.", focusEn: "Connector \"et\" links two passé composé actions." },
   { id: "sh-05", chunks: ["Du coup,", "je vais appeler l'agence", "demain matin."], full: "Du coup, je vais appeler l'agence demain matin.", darija: "Donc, ghadi n3eyyet l agence gheda f sbah.", english: "So, I'm going to call the agency tomorrow morning.", focusDarija: "\"Du coup\" f lbedya, pause sghir, men be3d phrase kamla.", focusEn: "\"Du coup\" first, small pause, then the whole sentence." },

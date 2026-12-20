@@ -5,7 +5,7 @@
  * Connected chapters (emploi, restaurant, hôtel, retail, logistique,
  * étudiant/vie quotidienne) with decisions, typed roleplay, clickable
  * translations, 4-tense highlights, formal↔oral dialogue and TEXT
- * shadowing. Honest limit shown in UI: no native audio model — Amine
+ * shadowing. Honest limit shown in UI: no native audio model — Adam
  * reads aloud himself; roleplay checking is keyword/structure based.
  */
 import { chapterChallengeLevel, chapterLevel, currentLevel, difficultyFor } from "../lib/level";
@@ -287,10 +287,10 @@ export function SeasonsHub({
             <span className="text-5xl shrink-0" aria-hidden>🦊</span>
             <span className="flex-1 min-w-0">
               <span className="block font-semibold text-lg leading-tight">
-                {L(lang, "Saison 1 — Hyat Amine f Paris", "Season 1 — Amine's Paris life", "Saison 1 — La vie d'Amine à Paris")}
+                {L(lang, "Saison 1 — Adam f Paris (histoires fictives)", "Season 1 — Adam in Paris (fictional stories)", "Saison 1 — Adam à Paris (histoires fictives)")}
               </span>
               <span className="block font-semibold text-muted text-sm truncate">
-                {L(lang, "12 histoires: khedma, banka, sakan, shab… w Khaoula!", "12 stories: work, bank, housing, friends… and Khaoula!", "12 histoires : travail, banque, logement, amis… et Khaoula !")}
+                {L(lang, "12 histoires: khedma, banka, sakan, shab… w Lina!", "12 stories: work, bank, housing, friends… and Lina!", "12 histoires : travail, banque, logement, amis… et Lina !")}
               </span>
               <span className="block font-semibold text-muted text-xs mt-1">
                 {stories.filter((s) => state.stories[s.id]?.done).length}/12 {L(lang, "tsalaw", "done", "terminées")}

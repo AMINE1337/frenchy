@@ -133,7 +133,7 @@ describe("global search", () => {
 
   it("finds lessons, dialogues, stories and theories", () => {
     expect(searchAll("passe compose", "francais").some((r) => r.target.kind === "lesson")).toBe(true);
-    expect(searchAll("khaoula", "francais").some((r) => r.target.kind === "story")).toBe(true);
+    expect(searchAll("lina", "francais").some((r) => r.target.kind === "story")).toBe(true);
     expect(searchAll("feynman", "francais").some((r) => r.target.kind === "extra")).toBe(true);
     expect(searchAll("entretien", "darija").length).toBeGreaterThan(0);
     expect(searchAll("x", "francais")).toEqual([]);

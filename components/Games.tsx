@@ -1498,10 +1498,10 @@ function BossGame(props: ScreenProps) {
 
   const taunt =
     bossHp <= 3
-      ? L("Khaoula: « Ayy! 9rib tsalini… » 🦊💦", "Khaoula: “Ouch! Almost there…” 🦊💦", "Khaoula : « Aïe ! Tu es presque là… » 🦊💦")
+      ? L("Lina: « Ayy! 9rib tsalini… » 🦊💦", "Lina: “Ouch! Almost there…” 🦊💦", "Lina : « Aïe ! Tu es presque là… » 🦊💦")
       : hearts === 1
-        ? L("Khaoula: « Ba9i lik 9elb wa7ed! » 🦊😏", "Khaoula: “One heart left!” 🦊😏", "Khaoula : « Plus qu'un cœur ! » 🦊😏")
-        : L("Khaoula: « Yallah, werrini chno t3allemti! » 🦊👑", "Khaoula: “Show me what you learned!” 🦊👑", "Khaoula : « Montre-moi ce que tu as appris ! » 🦊👑");
+        ? L("Lina: « Ba9i lik 9elb wa7ed! » 🦊😏", "Lina: “One heart left!” 🦊😏", "Lina : « Plus qu'un cœur ! » 🦊😏")
+        : L("Lina: « Yallah, werrini chno t3allemti! » 🦊👑", "Lina: “Show me what you learned!” 🦊👑", "Lina : « Montre-moi ce que tu as appris ! » 🦊👑");
 
   const choose = (option: string) => {
     if (answered || result) return;
@@ -1563,7 +1563,7 @@ function BossGame(props: ScreenProps) {
           </div>
           <div className="flex-1 min-w-0 space-y-2">
             <div className="font-semibold text-ink">
-              Khaoula · HP {bossHp}/{bossMaxHp} · {currentLevel(ctx.state)}
+              Lina · HP {bossHp}/{bossMaxHp} · {currentLevel(ctx.state)}
             </div>
             <div role="progressbar" aria-valuenow={bossHp} aria-valuemin={0} aria-valuemax={bossMaxHp} aria-label="Boss HP">
               <Progress value={bossHp / bossMaxHp} color="#D90429" height={14} />
@@ -1623,7 +1623,7 @@ function BossGame(props: ScreenProps) {
               {lastOk
                 ? crit
                   ? `💥 ${L("Coup critique! -2 HP!", "Critical hit! -2 HP!", "Coup critique ! -2 HP !")}`
-                  : `🎉 ${L("S7i7! -1 HP l Khaoula", "Correct! -1 HP to Khaoula", "Correct ! -1 HP pour Khaoula")}`
+                  : `🎉 ${L("S7i7! -1 HP l Lina", "Correct! -1 HP to Lina", "Correct ! -1 HP pour Lina")}`
                 : `🦊 ${L("Ghalat! -1 ❤️", "Wrong! -1 ❤️", "Faux ! -1 ❤️")}`}
               <span className="block font-semibold text-ink2">{question.explanation}</span>
             </div>
@@ -1645,12 +1645,12 @@ function BossGame(props: ScreenProps) {
             emoji={won ? "👑🦊🏆" : "🦊💪"}
             title={
               won
-                ? L("Rba7ti Khaoula! Nta l Boss daba! 👑", "You beat Khaoula! You're the Boss now! 👑", "Tu as battu Khaoula ! Tu es le Boss ! 👑")
+                ? L("Rba7ti Lina! Nta l Boss daba! 👑", "You beat Lina! You're the Boss now! 👑", "Tu as battu Lina ! Tu es le Boss ! 👑")
                 : hearts <= 0
-                  ? L("Khaoula rba7at had lmera…", "Khaoula wins this time…", "Khaoula gagne cette fois…")
-                  : L("Khaoula ba9a wa9fa b HP 9lil…", "Khaoula survives with a little HP…", "Khaoula survit avec peu de HP…")
+                  ? L("Lina rba7at had lmera…", "Lina wins this time…", "Lina gagne cette fois…")
+                  : L("Lina ba9a wa9fa b HP 9lil…", "Lina survives with a little HP…", "Lina survit avec peu de HP…")
             }
-            detail={`${correctCount}/${questions.length} ${L("s7a7", "correct", "corrects")} · ❤️ ${hearts} · Khaoula HP ${bossHp}`}
+            detail={`${correctCount}/${questions.length} ${L("s7a7", "correct", "corrects")} · ❤️ ${hearts} · Lina HP ${bossHp}`}
             info={result}
             celebrate={won}
             onReplay={props.onReplay}

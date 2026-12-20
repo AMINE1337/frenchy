@@ -36,7 +36,7 @@ export const vocabA: RawCategory[] = [
     ["à tout à l'heure", "nchoufek mn ba3d chwiya", "see you later (today)", "À tout à l'heure, à la maison !", "See you later, at home!"],
   ]},
   { id: "presentation", words: [
-    ["je m'appelle", "smiti / ana smiti", "my name is", "Je m'appelle Amine.", "My name is Amine."],
+    ["je m'appelle", "smiti / ana smiti", "my name is", "Je m'appelle Adam.", "My name is Adam."],
     ["le nom", "l ism l 3a2ili / lkniya", "surname / last name", "Quel est ton nom ?", "What is your surname?"],
     ["le prénom", "l ism l awwal", "first name", "Mon prénom est Sara.", "My first name is Sara."],
     ["l'âge", "l3omr / ssin", "age", "Quel âge as-tu ?", "How old are you?"],

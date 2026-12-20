@@ -1,6 +1,6 @@
 /**
  * "ANA LI KANDWI" (ana li kandwi = c'est moi qui parle) — first-person
- * scripts Amine himself speaks and memorises: recruiter calls, interviews,
+ * scripts Adam himself speaks and memorises: recruiter calls, interviews,
  * work and daily life. No audio: read the chunks, repeat, recall.
  *
  * Every line is MY answer. `npc` is what the other person just said (empty

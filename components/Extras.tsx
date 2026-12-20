@@ -540,7 +540,7 @@ export function StoriesSection({
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
       <Heading title="📖 Histoires" />
       <p className="font-semibold text-muted mt-1">
-        {L(lang, "12 histoire 3la hyat Amine f Paris — lkhedma, lbanka, ssakan, shab… w Khaoula! 9iss kelma s3iba bach tchouf tarjama.", "12 stories from Amine's Paris life — work, bank, housing, friends… and Khaoula! Tap a hard word for its translation.", "12 histoires de la vie d'Amine à Paris : le travail, la banque, le logement, les amis… et Khaoula ! Touche un mot difficile pour voir l'explication simple.")}
+        {L(lang, "12 histoires fictives m3a Adam f Paris — lkhedma, lbanka, ssakan, shab… w Lina! 9iss kelma s3iba bach tchouf tarjama.", "12 fictional stories with Adam in Paris — work, bank, housing, friends… and Lina! Tap a hard word for its translation.", "12 histoires fictives avec Adam à Paris : le travail, la banque, le logement, les amis… et Lina ! Touche un mot difficile pour voir l'explication simple.")}
       </p>
       <div className="grid gap-3 mt-5">
         {stories.map((s, i) => {

@@ -202,8 +202,8 @@ describe("integration", () => {
   it("search indexes chapters and characters", () => {
     const byChapter = searchAll(allChapters[0].titleFr.split(" ")[0], "darija");
     expect(byChapter.some((r) => r.target.kind === "chapter")).toBe(true);
-    const byKhaoula = searchAll("Khaoula", "darija");
-    expect(byKhaoula.length).toBeGreaterThan(0);
+    const byLina = searchAll("Lina", "darija");
+    expect(byLina.length).toBeGreaterThan(0);
     expect(chapterById(allChapters[0].id)?.chapter.id).toBe(allChapters[0].id);
   });
 

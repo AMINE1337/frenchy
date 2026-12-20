@@ -7,7 +7,7 @@ import { grammarLevelsFr } from "./grammar-levels";
 export const grammarFr: Record<string, string> = {
   ...grammarLevelsFr,
   "etre-avoir":
-    "Avec être, tu dis qui tu es : je suis Amine, elle est fatiguée. Avec avoir, tu dis ce que tu as : j'ai un frère, tu as un stylo. Pour l'âge, dis j'ai vingt ans, pas je suis vingt ans.",
+    "Avec être, tu dis qui tu es : je suis Adam, elle est fatiguée. Avec avoir, tu dis ce que tu as : j'ai un frère, tu as un stylo. Pour l'âge, dis j'ai vingt ans, pas je suis vingt ans.",
   pronoms:
     "En français, mets toujours le petit mot devant le verbe : je, tu, il, elle, nous, vous, ils, elles. Dis tu avec un ami. Dis vous avec une personne importante, ou avec plusieurs personnes.",
   articles:

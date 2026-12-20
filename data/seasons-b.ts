@@ -1,5 +1,5 @@
 /* Story seasons B: hôtel (housekeeping) + retail (boulangerie / supermarché).
-   Amine à Paris, français réel du travail : vous avec les clients et les chefs,
+   Adam à Paris, français réel du travail : vous avec les clients et les chefs,
    contractions à l'oral avec les collègues et les amis. */
 
 import type {
@@ -76,27 +76,27 @@ const hotelCh1: Chapter = {
   titleEn: "Housekeeping: first day",
   emoji: "🛏️",
   scene: tri(
-    "Amine kayebda khedma jdida f hôtel f Paris. Mme Leroy hiya la gouvernante, w Yassine collègue dyalo.",
-    "Amine starts a new job in a Paris hotel. Mme Leroy is the head housekeeper, Yassine is his colleague.",
-    "Amine commence un nouveau travail dans un hôtel à Paris. Mme Leroy est la gouvernante, Yassine est son collègue."
+    "Adam kayebda khedma jdida f hôtel f Paris. Mme Leroy hiya la gouvernante, w Yassine collègue dyalo.",
+    "Adam starts a new job in a Paris hotel. Mme Leroy is the head housekeeper, Yassine is his colleague.",
+    "Adam commence un nouveau travail dans un hôtel à Paris. Mme Leroy est la gouvernante, Yassine est son collègue."
   ),
   paragraphs: [
-    "Lundi matin, Amine est arrivé à l'hôtel à sept heures. Avant, il travaillait dans un restaurant et il ne connaissait pas les chambres. Mme Leroy, la gouvernante, l'attendait près de l'ascenseur avec un grand sourire et une liste.",
-    "Elle a montré le chariot à Amine. Sur le chariot, il y avait des draps propres, des serviettes, du savon et des produits de nettoyage. Amine a pris un produit rouge, mais Yassine a dit : « Attention, celui-là, c'est pour la salle de bain ! »",
-    "Amine a nettoyé sa première chambre lentement. Il a ouvert les fenêtres, il a fait le lit et il a vidé la poubelle. Soudain, un petit chat en peluche est tombé du lit. Amine a ri : le client dormait avec une peluche !",
-    "À midi, Mme Leroy a regardé la chambre. « C'est propre, Amine. Demain, vous ferez six chambres et vous serez plus rapide. » Amine était fatigué, mais il était fier. Ce soir, il racontera tout à Khaoula.",
+    "Lundi matin, Adam est arrivé à l'hôtel à sept heures. Avant, il travaillait dans un restaurant et il ne connaissait pas les chambres. Mme Leroy, la gouvernante, l'attendait près de l'ascenseur avec un grand sourire et une liste.",
+    "Elle a montré le chariot à Adam. Sur le chariot, il y avait des draps propres, des serviettes, du savon et des produits de nettoyage. Adam a pris un produit rouge, mais Yassine a dit : « Attention, celui-là, c'est pour la salle de bain ! »",
+    "Adam a nettoyé sa première chambre lentement. Il a ouvert les fenêtres, il a fait le lit et il a vidé la poubelle. Soudain, un petit chat en peluche est tombé du lit. Adam a ri : le client dormait avec une peluche !",
+    "À midi, Mme Leroy a regardé la chambre. « C'est propre, Adam. Demain, vous ferez six chambres et vous serez plus rapide. » Adam était fatigué, mais il était fier. Ce soir, il racontera tout à Lina.",
   ],
   dialogue: [
     {
       speaker: "Mme Leroy",
-      formal: "Bonjour Amine, aujourd'hui vous allez nettoyer six chambres avec Yassine.",
-      oral: "Alors Amine, aujourd'hui, c'est six chambres avec Yassine, ça va aller ?",
-      darija: "Salam Amine, lyoum ghadi tneddef setta dyal chambres m3a Yassine.",
-      english: "Hello Amine, today you will clean six rooms with Yassine.",
+      formal: "Bonjour Adam, aujourd'hui vous allez nettoyer six chambres avec Yassine.",
+      oral: "Alors Adam, aujourd'hui, c'est six chambres avec Yassine, ça va aller ?",
+      darija: "Salam Adam, lyoum ghadi tneddef setta dyal chambres m3a Yassine.",
+      english: "Hello Adam, today you will clean six rooms with Yassine.",
       register: REG_CHEF,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "D'accord madame, je commence par quelle chambre, s'il vous plaît ?",
       oral: "D'accord madame, chuis prêt, je commence par quelle chambre ?",
       darija: "Wakha madame, ana wajed, b achmen chambre ghadi nbda ?",
@@ -112,7 +112,7 @@ const hotelCh1: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Merci Yassine, je vais faire attention aux produits de nettoyage.",
       oral: "Merci Yassine, je vais faire gaffe aux produits, promis.",
       darija: "Choukran Yassine, ghadi nred l bal l les produits.",
@@ -122,11 +122,11 @@ const hotelCh1: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Amine ne sait pas quel produit utiliser. Qu'est-ce qu'il fait ?",
+      promptFr: "Adam ne sait pas quel produit utiliser. Qu'est-ce qu'il fait ?",
       prompt: tri(
-        "Amine ma 3refch achmen produit ysta3mel. Ach ghadi ydir ?",
-        "Amine doesn't know which product to use. What does he do?",
-        "Amine ne sait pas quel produit utiliser. Que fait-il ?"
+        "Adam ma 3refch achmen produit ysta3mel. Ach ghadi ydir ?",
+        "Adam doesn't know which product to use. What does he do?",
+        "Adam ne sait pas quel produit utiliser. Que fait-il ?"
       ),
       options: [
         {
@@ -157,11 +157,11 @@ const hotelCh1: Chapter = {
       ],
     },
     {
-      promptFr: "Mme Leroy dit : « Demain, six chambres. » Amine répond comment ?",
+      promptFr: "Mme Leroy dit : « Demain, six chambres. » Adam répond comment ?",
       prompt: tri(
-        "Mme Leroy galet ghadda setta dyal chambres. Amine ach kayjaweb ?",
-        "Mme Leroy says: tomorrow, six rooms. How does Amine answer?",
-        "Mme Leroy dit : demain, six chambres. Amine répond comment ?"
+        "Mme Leroy galet ghadda setta dyal chambres. Adam ach kayjaweb ?",
+        "Mme Leroy says: tomorrow, six rooms. How does Adam answer?",
+        "Mme Leroy dit : demain, six chambres. Adam répond comment ?"
       ),
       options: [
         {
@@ -194,7 +194,7 @@ const hotelCh1: Chapter = {
   ],
   roleplay: {
     npc: "Mme Leroy",
-    npcLine: "Amine, vous commencez par la chambre 204, d'accord ?",
+    npcLine: "Adam, vous commencez par la chambre 204, d'accord ?",
     prompt: tri(
       "Jaweb b adab: goul wakha, w sewwel fin kayn l chariot.",
       "Answer politely: say OK, and ask where the trolley is.",
@@ -218,7 +218,7 @@ const hotelCh1: Chapter = {
   },
   questions: [
     q(
-      "À quelle heure Amine est arrivé à l'hôtel ?",
+      "À quelle heure Adam est arrivé à l'hôtel ?",
       ["À sept heures", "À midi", "À dix heures"],
       0,
       "L histoire katgoul : \"à sept heures\".",
@@ -226,7 +226,7 @@ const hotelCh1: Chapter = {
     ),
     q(
       "Qui est Mme Leroy ?",
-      ["Une cliente", "La gouvernante", "La sœur d'Amine"],
+      ["Une cliente", "La gouvernante", "La sœur d'Adam"],
       1,
       "Mme Leroy hiya la gouvernante, chef dyal housekeeping.",
       "Mme Leroy is the head housekeeper."
@@ -235,11 +235,11 @@ const hotelCh1: Chapter = {
       "Qu'est-ce qui est tombé du lit ?",
       ["Un téléphone", "Un passeport", "Un chat en peluche"],
       2,
-      "Tah chat en peluche mn l lit, w Amine d7ek.",
-      "A toy cat fell from the bed, and Amine laughed."
+      "Tah chat en peluche mn l lit, w Adam d7ek.",
+      "A toy cat fell from the bed, and Adam laughed."
     ),
     q(
-      "Combien de chambres Amine fera demain ?",
+      "Combien de chambres Adam fera demain ?",
       ["Deux chambres", "Six chambres", "Dix chambres"],
       1,
       "Mme Leroy galet : \"Demain, vous ferez six chambres\".",
@@ -295,12 +295,12 @@ const hotelCh1: Chapter = {
     { text: "faire attention", darija: "yred l bal", english: "to be careful", defFr: "Regarder bien, ne pas faire d'erreur." },
   ],
   extension: {
-    line: "Bien que ce soit son premier jour, Amine s'en est plutôt bien sorti, ce qui a rassuré la gouvernante.",
+    line: "Bien que ce soit son premier jour, Adam s'en est plutôt bien sorti, ce qui a rassuré la gouvernante.",
     question: "Pourquoi Mme Leroy est-elle rassurée, à ton avis ?",
     answerHint: tri(
-      "Hit Amine neddef la chambre mzyan f awel nhar.",
-      "Because Amine cleaned the room well on his first day.",
-      "Parce qu'Amine a bien nettoyé la chambre le premier jour."
+      "Hit Adam neddef la chambre mzyan f awel nhar.",
+      "Because Adam cleaned the room well on his first day.",
+      "Parce qu'Adam a bien nettoyé la chambre le premier jour."
     ),
   },
 };
@@ -314,15 +314,15 @@ const hotelCh2: Chapter = {
   titleEn: "Sheets and towels",
   emoji: "🛏️",
   scene: tri(
-    "Nhar tani: Amine kayt3allem ybeddel les draps w ydir lit au carré m3a Yassine.",
-    "Day two: Amine learns to change sheets and make a perfect bed with Yassine.",
-    "Deuxième jour : Amine apprend à changer les draps et à faire un lit au carré avec Yassine."
+    "Nhar tani: Adam kayt3allem ybeddel les draps w ydir lit au carré m3a Yassine.",
+    "Day two: Adam learns to change sheets and make a perfect bed with Yassine.",
+    "Deuxième jour : Adam apprend à changer les draps et à faire un lit au carré avec Yassine."
   ),
   paragraphs: [
-    "Le deuxième jour, Amine savait déjà où était le chariot. Avant, au Maroc, il faisait son lit vite, sans regarder les détails. Ici, Mme Leroy voulait un lit au carré, beau comme dans un magazine.",
-    "Yassine a enlevé les draps sales et il a mis des draps propres. « Tu tires bien les coins, comme ça », il a expliqué. Amine a tiré fort, et soudain le drap a sauté comme un trampoline. Les deux ont ri très fort.",
-    "Après, Amine a plié les serviettes propres dans la salle de bain. Il a mis deux grandes serviettes, deux petites et un tapis de bain. Il vérifiait tout : le savon, le papier toilette et les verres.",
-    "Mme Leroy est entrée et elle a touché le lit. « Très bien, Amine. Demain, vous changerez les draps tout seul et vous préparerez les serviettes. » Amine a souri : le lit au carré, maintenant, il le connaît.",
+    "Le deuxième jour, Adam savait déjà où était le chariot. Avant, au Maroc, il faisait son lit vite, sans regarder les détails. Ici, Mme Leroy voulait un lit au carré, beau comme dans un magazine.",
+    "Yassine a enlevé les draps sales et il a mis des draps propres. « Tu tires bien les coins, comme ça », il a expliqué. Adam a tiré fort, et soudain le drap a sauté comme un trampoline. Les deux ont ri très fort.",
+    "Après, Adam a plié les serviettes propres dans la salle de bain. Il a mis deux grandes serviettes, deux petites et un tapis de bain. Il vérifiait tout : le savon, le papier toilette et les verres.",
+    "Mme Leroy est entrée et elle a touché le lit. « Très bien, Adam. Demain, vous changerez les draps tout seul et vous préparerez les serviettes. » Adam a souri : le lit au carré, maintenant, il le connaît.",
   ],
   dialogue: [
     {
@@ -334,7 +334,7 @@ const hotelCh2: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "D'accord, mais je ne sais pas faire un lit au carré.",
       oral: "Ok, mais le lit au carré, chais pas le faire, moi.",
       darija: "Wakha, walakin ma kan3refch ndir lit au carré.",
@@ -350,7 +350,7 @@ const hotelCh2: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Merci, je vais essayer. Les serviettes propres sont sur le chariot ?",
       oral: "Merci, j'essaie. Les serviettes propres, elles sont sur le chariot ?",
       darija: "Choukran, ghadi njerreb. Serviettes n9iyin f l chariot ?",
@@ -360,11 +360,11 @@ const hotelCh2: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Le drap d'Amine n'est pas beau. Qu'est-ce qu'il fait ?",
+      promptFr: "Le drap d'Adam n'est pas beau. Qu'est-ce qu'il fait ?",
       prompt: tri(
-        "Drap dyal Amine machi zwin. Ach ghadi ydir ?",
-        "Amine's sheet doesn't look good. What does he do?",
-        "Le drap d'Amine n'est pas beau. Que fait-il ?"
+        "Drap dyal Adam machi zwin. Ach ghadi ydir ?",
+        "Adam's sheet doesn't look good. What does he do?",
+        "Le drap d'Adam n'est pas beau. Que fait-il ?"
       ),
       options: [
         {
@@ -395,11 +395,11 @@ const hotelCh2: Chapter = {
       ],
     },
     {
-      promptFr: "Il manque une serviette propre sur le chariot. Amine dit quoi ?",
+      promptFr: "Il manque une serviette propre sur le chariot. Adam dit quoi ?",
       prompt: tri(
-        "Na9sa serviette n9iya f chariot. Amine ach kaygoul ?",
-        "A clean towel is missing on the trolley. What does Amine say?",
-        "Il manque une serviette propre. Amine dit quoi ?"
+        "Na9sa serviette n9iya f chariot. Adam ach kaygoul ?",
+        "A clean towel is missing on the trolley. What does Adam say?",
+        "Il manque une serviette propre. Adam dit quoi ?"
       ),
       options: [
         {
@@ -432,7 +432,7 @@ const hotelCh2: Chapter = {
   ],
   roleplay: {
     npc: "Yassine",
-    npcLine: "Amine, tu peux finir les serviettes de la 204 ?",
+    npcLine: "Adam, tu peux finir les serviettes de la 204 ?",
     prompt: tri(
       "Jaweb Yassine: goul wakha, w goul belli ghadi tbeddel les draps men be3d.",
       "Answer Yassine: say OK, and say you will change the sheets after.",
@@ -463,21 +463,21 @@ const hotelCh2: Chapter = {
       "She wants a perfect, square-made bed."
     ),
     q(
-      "Pourquoi Amine et Yassine ont ri ?",
+      "Pourquoi Adam et Yassine ont ri ?",
       ["Le drap a sauté comme un trampoline", "Un client a chanté", "Le chariot est tombé"],
       0,
       "Drap n9ez bhal trampoline mli jbed b l9owa.",
       "The sheet jumped like a trampoline when he pulled hard."
     ),
     q(
-      "Combien de grandes serviettes Amine a mises ?",
+      "Combien de grandes serviettes Adam a mises ?",
       ["Une", "Deux", "Cinq"],
       1,
       "Dar jouj serviettes kbar w jouj sghar.",
       "He put two large towels and two small ones."
     ),
     q(
-      "Qu'est-ce qu'Amine fera demain ?",
+      "Qu'est-ce qu'Adam fera demain ?",
       ["Il changera les draps tout seul", "Il dormira à l'hôtel", "Il partira en vacances"],
       0,
       "Mme Leroy galet : ghadda ghadi tbeddel draps bouhdek.",
@@ -533,8 +533,8 @@ const hotelCh2: Chapter = {
     { text: "salle de bain", darija: "hammam", english: "bathroom", defFr: "La pièce avec la douche." },
   ],
   extension: {
-    line: "À force de répéter les mêmes gestes chaque matin, Amine finira par faire un lit au carré en trois minutes.",
-    question: "Pourquoi Amine deviendra-t-il rapide ?",
+    line: "À force de répéter les mêmes gestes chaque matin, Adam finira par faire un lit au carré en trois minutes.",
+    question: "Pourquoi Adam deviendra-t-il rapide ?",
     answerHint: tri(
       "Hit kay3awed nafs les gestes kol sbah.",
       "Because he repeats the same movements every morning.",
@@ -552,27 +552,27 @@ const hotelCh3: Chapter = {
   titleEn: "Laundry and the laundry room",
   emoji: "🧺",
   scene: tri(
-    "Amine kaymchi l buanderie: trier l linge, machine, repasser. W kayn surprise m3a chemise rose !",
-    "Amine goes to the laundry room: sorting, machines, ironing. And a pink-shirt surprise!",
-    "Amine va à la buanderie : trier le linge, la machine, repasser. Et une surprise avec une chemise rose !"
+    "Adam kaymchi l buanderie: trier l linge, machine, repasser. W kayn surprise m3a chemise rose !",
+    "Adam goes to the laundry room: sorting, machines, ironing. And a pink-shirt surprise!",
+    "Adam va à la buanderie : trier le linge, la machine, repasser. Et une surprise avec une chemise rose !"
   ),
   paragraphs: [
-    "Mercredi, Mme Leroy a envoyé Amine à la buanderie. Avant, il lavait ses vêtements à la main dans sa petite chambre. Ici, il y avait de grandes machines qui tournaient toute la journée avec du linge blanc.",
-    "Amine a trié le linge : les draps blancs d'un côté, les serviettes de l'autre. Soudain, il a vu une chemise rouge dans le linge blanc. « Oh non ! Si je lave ça, tout deviendra rose ! » Il a enlevé la chemise très vite.",
-    "Yassine est arrivé avec un grand sac de linge sale. « T'as bien trié ? a-t-il demandé. La semaine dernière, je mettais tout ensemble et Mme Leroy n'était pas contente. » Amine a ri et il a montré la chemise rouge.",
-    "Après, Amine a repassé des serviettes et il les a pliées proprement. Mme Leroy a dit : « Demain, vous préparerez le linge pour tout l'étage. » Amine était content : la buanderie, ce n'était plus un mystère.",
+    "Mercredi, Mme Leroy a envoyé Adam à la buanderie. Avant, il lavait ses vêtements à la main dans sa petite chambre. Ici, il y avait de grandes machines qui tournaient toute la journée avec du linge blanc.",
+    "Adam a trié le linge : les draps blancs d'un côté, les serviettes de l'autre. Soudain, il a vu une chemise rouge dans le linge blanc. « Oh non ! Si je lave ça, tout deviendra rose ! » Il a enlevé la chemise très vite.",
+    "Yassine est arrivé avec un grand sac de linge sale. « T'as bien trié ? a-t-il demandé. La semaine dernière, je mettais tout ensemble et Mme Leroy n'était pas contente. » Adam a ri et il a montré la chemise rouge.",
+    "Après, Adam a repassé des serviettes et il les a pliées proprement. Mme Leroy a dit : « Demain, vous préparerez le linge pour tout l'étage. » Adam était content : la buanderie, ce n'était plus un mystère.",
   ],
   dialogue: [
     {
       speaker: "Mme Leroy",
-      formal: "Amine, vous allez trier le linge à la buanderie ce matin.",
-      oral: "Amine, ce matin, c'est le linge à la buanderie, d'accord ?",
-      darija: "Amine, had sbah ghadi trier l linge f buanderie.",
-      english: "Amine, you will sort the laundry in the laundry room this morning.",
+      formal: "Adam, vous allez trier le linge à la buanderie ce matin.",
+      oral: "Adam, ce matin, c'est le linge à la buanderie, d'accord ?",
+      darija: "Adam, had sbah ghadi trier l linge f buanderie.",
+      english: "Adam, you will sort the laundry in the laundry room this morning.",
       register: REG_CHEF,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "D'accord madame, je mets les draps blancs dans cette machine ?",
       oral: "D'accord madame, les draps blancs, c'est dans cette machine ?",
       darija: "Wakha madame, les draps lbyed f had machine ?",
@@ -588,7 +588,7 @@ const hotelCh3: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Je sais, j'ai trouvé une chemise rouge dans le linge blanc !",
       oral: "Je sais, j'ai trouvé une chemise rouge dans le blanc, imagine !",
       darija: "3reft, l9it chemise hamra f l linge lbyed !",
@@ -598,11 +598,11 @@ const hotelCh3: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Amine voit une chemise rouge dans le linge blanc. Il fait quoi ?",
+      promptFr: "Adam voit une chemise rouge dans le linge blanc. Il fait quoi ?",
       prompt: tri(
-        "Amine chaf chemise hamra f linge lbyed. Ach ydir ?",
-        "Amine sees a red shirt in the white laundry. What does he do?",
-        "Amine voit une chemise rouge dans le blanc. Que fait-il ?"
+        "Adam chaf chemise hamra f linge lbyed. Ach ydir ?",
+        "Adam sees a red shirt in the white laundry. What does he do?",
+        "Adam voit une chemise rouge dans le blanc. Que fait-il ?"
       ),
       options: [
         {
@@ -633,11 +633,11 @@ const hotelCh3: Chapter = {
       ],
     },
     {
-      promptFr: "La machine fait un bruit bizarre. Amine dit quoi à Mme Leroy ?",
+      promptFr: "La machine fait un bruit bizarre. Adam dit quoi à Mme Leroy ?",
       prompt: tri(
-        "Machine katdir sout gharib. Amine ach ygoul l Mme Leroy ?",
-        "The machine makes a strange noise. What does Amine tell Mme Leroy?",
-        "La machine fait un bruit bizarre. Amine dit quoi ?"
+        "Machine katdir sout gharib. Adam ach ygoul l Mme Leroy ?",
+        "The machine makes a strange noise. What does Adam tell Mme Leroy?",
+        "La machine fait un bruit bizarre. Adam dit quoi ?"
       ),
       options: [
         {
@@ -694,14 +694,14 @@ const hotelCh3: Chapter = {
   },
   questions: [
     q(
-      "Où Mme Leroy a envoyé Amine mercredi ?",
+      "Où Mme Leroy a envoyé Adam mercredi ?",
       ["À la buanderie", "Au restaurant", "À la réception"],
       0,
       "Sifetato l buanderie bach ydir trier l linge.",
       "She sent him to the laundry room to sort laundry."
     ),
     q(
-      "Qu'est-ce qu'Amine a trouvé dans le linge blanc ?",
+      "Qu'est-ce qu'Adam a trouvé dans le linge blanc ?",
       ["Un chat", "Une chemise rouge", "Un passeport"],
       1,
       "L9a chemise hamra, w 7eyyedha b zerba.",
@@ -711,11 +711,11 @@ const hotelCh3: Chapter = {
       "Qu'est-ce qui se passe si on lave la chemise rouge avec le blanc ?",
       ["Tout devient rose", "Tout devient propre", "Rien"],
       0,
-      "Kolchi ghadi ywelli rose, bhal ma gal Amine.",
-      "Everything turns pink, as Amine said."
+      "Kolchi ghadi ywelli rose, bhal ma gal Adam.",
+      "Everything turns pink, as Adam said."
     ),
     q(
-      "Qu'est-ce qu'Amine préparera demain ?",
+      "Qu'est-ce qu'Adam préparera demain ?",
       ["Le petit déjeuner", "Le linge pour tout l'étage", "Les factures"],
       1,
       "Mme Leroy galet : ghadda ghadi twejed l linge dyal l étage kamel.",
@@ -771,8 +771,8 @@ const hotelCh3: Chapter = {
     { text: "chemise rouge", darija: "chemise hamra", english: "red shirt", defFr: "Une chemise de couleur rouge, pas blanche." },
   ],
   extension: {
-    line: "Si Amine n'avait pas vu la chemise rouge à temps, tout le linge de l'étage serait devenu rose.",
-    question: "Qu'est-ce qui se serait passé sans Amine ?",
+    line: "Si Adam n'avait pas vu la chemise rouge à temps, tout le linge de l'étage serait devenu rose.",
+    question: "Qu'est-ce qui se serait passé sans Adam ?",
     answerHint: tri(
       "L linge kamel ghadi ywelli rose.",
       "All the laundry would have turned pink.",
@@ -790,15 +790,15 @@ const hotelCh4: Chapter = {
   titleEn: "A guest asks for something",
   emoji: "🔔",
   scene: tri(
-    "Client kaytleb serviette zayda w petit déjeuner. Amine kayjaweb b \"vous\" w b adab.",
-    "A guest asks for an extra towel and breakfast. Amine answers politely with \"vous\".",
-    "Un client demande une serviette en plus et le petit déjeuner. Amine répond avec « vous », poliment."
+    "Client kaytleb serviette zayda w petit déjeuner. Adam kayjaweb b \"vous\" w b adab.",
+    "A guest asks for an extra towel and breakfast. Adam answers politely with \"vous\".",
+    "Un client demande une serviette en plus et le petit déjeuner. Adam répond avec « vous », poliment."
   ),
   paragraphs: [
-    "Jeudi matin, Amine nettoyait le couloir quand une cliente est sortie de la chambre 312. Avant, il avait peur de parler aux clients. Maintenant, il souriait et il disait bonjour avec confiance.",
-    "La cliente a dit : « Excusez-moi, vous pouvez me donner une serviette en plus, s'il vous plaît ? » Amine a répondu : « Bien sûr madame, je vous apporte ça tout de suite. » Il est allé chercher une grande serviette propre sur le chariot.",
-    "Ensuite, la cliente a demandé : « Le petit déjeuner, c'est à quelle heure ? » Amine a expliqué : « De sept heures à dix heures, au rez-de-chaussée. Demain, vous trouverez aussi des croissants chauds. » La cliente était contente.",
-    "Le soir, Khaoula a téléphoné à Amine. « Alors, les clients, ça va ? » Amine a ri : « Aujourd'hui, j'ai parlé avec une cliente sans stress. La prochaine fois, je serai encore plus à l'aise. »",
+    "Jeudi matin, Adam nettoyait le couloir quand une cliente est sortie de la chambre 312. Avant, il avait peur de parler aux clients. Maintenant, il souriait et il disait bonjour avec confiance.",
+    "La cliente a dit : « Excusez-moi, vous pouvez me donner une serviette en plus, s'il vous plaît ? » Adam a répondu : « Bien sûr madame, je vous apporte ça tout de suite. » Il est allé chercher une grande serviette propre sur le chariot.",
+    "Ensuite, la cliente a demandé : « Le petit déjeuner, c'est à quelle heure ? » Adam a expliqué : « De sept heures à dix heures, au rez-de-chaussée. Demain, vous trouverez aussi des croissants chauds. » La cliente était contente.",
+    "Le soir, Lina a téléphoné à Adam. « Alors, les clients, ça va ? » Adam a ri : « Aujourd'hui, j'ai parlé avec une cliente sans stress. La prochaine fois, je serai encore plus à l'aise. »",
   ],
   dialogue: [
     {
@@ -810,7 +810,7 @@ const hotelCh4: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Bien sûr madame, je vous apporte ça tout de suite.",
       oral: "Bien sûr madame, je vous apporte ça de suite.",
       darija: "Bien sûr madame, ghadi njibha lik daba.",
@@ -826,7 +826,7 @@ const hotelCh4: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Jusqu'à dix heures, madame, au rez-de-chaussée, près de la réception.",
       oral: "Jusqu'à dix heures, madame, en bas, près de la réception.",
       darija: "Htal l3echra madame, lteht, 9rib mn réception.",
@@ -836,11 +836,11 @@ const hotelCh4: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "La cliente demande une serviette en plus. Amine répond comment ?",
+      promptFr: "La cliente demande une serviette en plus. Adam répond comment ?",
       prompt: tri(
-        "Cliente katleb serviette zayda. Amine ach kayjaweb ?",
-        "The guest asks for an extra towel. How does Amine reply?",
-        "La cliente demande une serviette en plus. Amine répond comment ?"
+        "Cliente katleb serviette zayda. Adam ach kayjaweb ?",
+        "The guest asks for an extra towel. How does Adam reply?",
+        "La cliente demande une serviette en plus. Adam répond comment ?"
       ),
       options: [
         {
@@ -871,11 +871,11 @@ const hotelCh4: Chapter = {
       ],
     },
     {
-      promptFr: "Amine ne connaît pas l'heure du petit déjeuner. Il fait quoi ?",
+      promptFr: "Adam ne connaît pas l'heure du petit déjeuner. Il fait quoi ?",
       prompt: tri(
-        "Amine ma 3refch sa3a dyal petit déjeuner. Ach ydir ?",
-        "Amine doesn't know the breakfast time. What does he do?",
-        "Amine ne connaît pas l'heure du petit déjeuner. Que fait-il ?"
+        "Adam ma 3refch sa3a dyal petit déjeuner. Ach ydir ?",
+        "Adam doesn't know the breakfast time. What does he do?",
+        "Adam ne connaît pas l'heure du petit déjeuner. Que fait-il ?"
       ),
       options: [
         {
@@ -946,18 +946,18 @@ const hotelCh4: Chapter = {
       "From seven to ten, on the ground floor."
     ),
     q(
-      "Comment Amine parlait aux clients avant ?",
+      "Comment Adam parlait aux clients avant ?",
       ["Il avait peur", "Il chantait", "Il ne disait rien"],
       0,
       "9bel kan kaykhaf yehder m3a les clients.",
       "Before, he was afraid to talk to guests."
     ),
     q(
-      "Qui a téléphoné à Amine le soir ?",
-      ["Mme Leroy", "Yassine", "Khaoula"],
+      "Qui a téléphoné à Adam le soir ?",
+      ["Mme Leroy", "Yassine", "Lina"],
       2,
-      "Khaoula 3eytet lih w sewelato 3la les clients.",
-      "Khaoula called him and asked about the guests."
+      "Lina 3eytet lih w sewelato 3la les clients.",
+      "Lina called him and asked about the guests."
     ),
   ],
   keyPhrases: [
@@ -1009,8 +1009,8 @@ const hotelCh4: Chapter = {
     { text: "tout de suite", darija: "daba daba", english: "right away", defFr: "Maintenant, sans attendre." },
   ],
   extension: {
-    line: "Plus Amine parle aux clients, plus il prend confiance, même si certaines demandes restent compliquées.",
-    question: "Pourquoi Amine prend-il confiance ?",
+    line: "Plus Adam parle aux clients, plus il prend confiance, même si certaines demandes restent compliquées.",
+    question: "Pourquoi Adam prend-il confiance ?",
     answerHint: tri(
       "Hit kayehder m3a les clients bezzaf.",
       "Because he talks to guests often.",
@@ -1028,27 +1028,27 @@ const hotelCh5: Chapter = {
   titleEn: "Mme Leroy's inspection",
   emoji: "🔍",
   scene: tri(
-    "Mme Leroy katverifi les chambres dyal Amine, détail b détail. Stress w feedback !",
-    "Mme Leroy inspects Amine's rooms, detail by detail. Stress and feedback!",
-    "Mme Leroy vérifie les chambres d'Amine, détail par détail. Stress et retour !"
+    "Mme Leroy katverifi les chambres dyal Adam, détail b détail. Stress w feedback !",
+    "Mme Leroy inspects Adam's rooms, detail by detail. Stress and feedback!",
+    "Mme Leroy vérifie les chambres d'Adam, détail par détail. Stress et retour !"
   ),
   paragraphs: [
-    "Vendredi, Mme Leroy a fait le contrôle des chambres d'Amine. Avant, quand un chef le regardait, Amine stressait beaucoup. Cette fois, il a respiré calmement et il a suivi la gouvernante dans la chambre 204.",
-    "Mme Leroy a regardé partout : le lit, la salle de bain, les verres et même sous le lit. « Le lit est beau, a-t-elle dit, mais il manque un savon et le miroir n'est pas parfait. » Amine a noté tout dans son carnet.",
-    "Dans la chambre suivante, tout était propre et rangé. Mme Leroy a souri : « Là, c'est excellent. Vous progressez vite, Amine. » Amine a senti la fierté monter, comme un petit soleil dans la poitrine.",
-    "« La semaine prochaine, vous travaillerez seul sur tout l'étage », a annoncé Mme Leroy. Amine a répondu : « Merci madame, je ferai de mon mieux. » Le soir, il a raconté la bonne nouvelle à Yassine et Khaoula.",
+    "Vendredi, Mme Leroy a fait le contrôle des chambres d'Adam. Avant, quand un chef le regardait, Adam stressait beaucoup. Cette fois, il a respiré calmement et il a suivi la gouvernante dans la chambre 204.",
+    "Mme Leroy a regardé partout : le lit, la salle de bain, les verres et même sous le lit. « Le lit est beau, a-t-elle dit, mais il manque un savon et le miroir n'est pas parfait. » Adam a noté tout dans son carnet.",
+    "Dans la chambre suivante, tout était propre et rangé. Mme Leroy a souri : « Là, c'est excellent. Vous progressez vite, Adam. » Adam a senti la fierté monter, comme un petit soleil dans la poitrine.",
+    "« La semaine prochaine, vous travaillerez seul sur tout l'étage », a annoncé Mme Leroy. Adam a répondu : « Merci madame, je ferai de mon mieux. » Le soir, il a raconté la bonne nouvelle à Yassine et Lina.",
   ],
   dialogue: [
     {
       speaker: "Mme Leroy",
-      formal: "Amine, je vais contrôler vos chambres, vous venez avec moi ?",
-      oral: "Amine, je contrôle vos chambres, vous venez avec moi ?",
-      darija: "Amine, ghadi nverifi les chambres dyalek, ghadi tji m3aya ?",
-      english: "Amine, I'm going to inspect your rooms, will you come with me?",
+      formal: "Adam, je vais contrôler vos chambres, vous venez avec moi ?",
+      oral: "Adam, je contrôle vos chambres, vous venez avec moi ?",
+      darija: "Adam, ghadi nverifi les chambres dyalek, ghadi tji m3aya ?",
+      english: "Adam, I'm going to inspect your rooms, will you come with me?",
       register: REG_CHEF,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Oui madame, je vous suis. J'ai fini les six chambres.",
       oral: "Oui madame, je vous suis, les six chambres sont finies.",
       darija: "Ah madame, ghadi nteb3ek. Salit setta dyal chambres.",
@@ -1064,7 +1064,7 @@ const hotelCh5: Chapter = {
       register: REG_CHEF,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Pardon madame, je vais l'ajouter tout de suite, merci pour le retour.",
       oral: "Pardon madame, je l'ajoute de suite, merci.",
       darija: "Smeh liya madame, ghadi nzido daba, choukran 3la retour.",
@@ -1074,11 +1074,11 @@ const hotelCh5: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Mme Leroy dit qu'il manque un savon. Amine réagit comment ?",
+      promptFr: "Mme Leroy dit qu'il manque un savon. Adam réagit comment ?",
       prompt: tri(
-        "Mme Leroy galet na9es saboun. Amine ach kaydir ?",
-        "Mme Leroy says a soap is missing. How does Amine react?",
-        "Mme Leroy dit qu'il manque un savon. Amine réagit comment ?"
+        "Mme Leroy galet na9es saboun. Adam ach kaydir ?",
+        "Mme Leroy says a soap is missing. How does Adam react?",
+        "Mme Leroy dit qu'il manque un savon. Adam réagit comment ?"
       ),
       options: [
         {
@@ -1109,11 +1109,11 @@ const hotelCh5: Chapter = {
       ],
     },
     {
-      promptFr: "Mme Leroy propose tout l'étage seul la semaine prochaine. Amine dit quoi ?",
+      promptFr: "Mme Leroy propose tout l'étage seul la semaine prochaine. Adam dit quoi ?",
       prompt: tri(
-        "Mme Leroy 9tarhet l étage kamel bouhdo simana jaya. Amine ach ygoul ?",
-        "Mme Leroy offers him the whole floor alone next week. What does Amine say?",
-        "Mme Leroy propose tout l'étage seul. Amine dit quoi ?"
+        "Mme Leroy 9tarhet l étage kamel bouhdo simana jaya. Adam ach ygoul ?",
+        "Mme Leroy offers him the whole floor alone next week. What does Adam say?",
+        "Mme Leroy propose tout l'étage seul. Adam dit quoi ?"
       ),
       options: [
         {
@@ -1146,7 +1146,7 @@ const hotelCh5: Chapter = {
   ],
   roleplay: {
     npc: "Mme Leroy",
-    npcLine: "Amine, le miroir de la 204 n'est pas parfait.",
+    npcLine: "Adam, le miroir de la 204 n'est pas parfait.",
     prompt: tri(
       "Jaweb b adab: a3tader w goul ghadi tnedfo daba.",
       "Answer politely: apologise and say you'll clean it now.",
@@ -1184,14 +1184,14 @@ const hotelCh5: Chapter = {
       "It was clean and tidy; Mme Leroy said excellent."
     ),
     q(
-      "Qu'est-ce qu'Amine a fait avec les remarques ?",
+      "Qu'est-ce qu'Adam a fait avec les remarques ?",
       ["Il les a notées dans son carnet", "Il les a oubliées", "Il a ri"],
       0,
       "Kteb kolchi f carnet dyalo bach ma ynsach.",
       "He wrote everything in his notebook so as not to forget."
     ),
     q(
-      "Qu'est-ce qu'Amine fera la semaine prochaine ?",
+      "Qu'est-ce qu'Adam fera la semaine prochaine ?",
       ["Il travaillera seul sur tout l'étage", "Il changera d'hôtel", "Il prendra des vacances"],
       0,
       "Ghadi yekhdem bouhdo 3la l étage kamel.",
@@ -1247,8 +1247,8 @@ const hotelCh5: Chapter = {
     { text: "salle de bain", darija: "hammam", english: "bathroom", defFr: "La pièce avec la douche." },
   ],
   extension: {
-    line: "Au lieu de se vexer, Amine a pris les remarques de Mme Leroy comme des conseils pour progresser plus vite.",
-    question: "Comment Amine voit-il les remarques de Mme Leroy ?",
+    line: "Au lieu de se vexer, Adam a pris les remarques de Mme Leroy comme des conseils pour progresser plus vite.",
+    question: "Comment Adam voit-il les remarques de Mme Leroy ?",
     answerHint: tri(
       "Kaychoufhom conseils bach yt9eddem, machi attaque.",
       "He sees them as advice to improve, not an attack.",
@@ -1266,19 +1266,19 @@ const hotelCh6: Chapter = {
   titleEn: "Lost passport and a water leak",
   emoji: "💧",
   scene: tri(
-    "Nhar m3emmer: client nsa passeport, w fuite dyal lma f chambre. Amine khasso yreacti b zerba !",
-    "A busy day: a guest forgot his passport, and there's a water leak. Amine must react fast!",
-    "Journée pleine : un client a oublié son passeport, et il y a une fuite d'eau. Amine doit réagir vite !"
+    "Nhar m3emmer: client nsa passeport, w fuite dyal lma f chambre. Adam khasso yreacti b zerba !",
+    "A busy day: a guest forgot his passport, and there's a water leak. Adam must react fast!",
+    "Journée pleine : un client a oublié son passeport, et il y a une fuite d'eau. Adam doit réagir vite !"
   ),
   paragraphs: [
-    "Samedi, Amine travaillait seul sur l'étage quand il a trouvé un passeport sous l'oreiller de la chambre 208. Le client était déjà parti. Amine a pris le passeport et il a couru à la réception.",
+    "Samedi, Adam travaillait seul sur l'étage quand il a trouvé un passeport sous l'oreiller de la chambre 208. Le client était déjà parti. Adam a pris le passeport et il a couru à la réception.",
     "La réceptionniste a appelé le client tout de suite. Le client était à la gare et il stressait beaucoup. « Merci ! Je reviendrai chercher mon passeport dans une heure », a-t-il dit, soulagé.",
-    "Ensuite, dans la chambre 210, Amine a vu de l'eau par terre : une fuite sous le lavabo. Il a fermé l'eau, il a mis des serviettes par terre et il a appelé Mme Leroy. « Vous avez bien réagi », elle a dit.",
-    "Le soir, le client est revenu avec des chocolats pour Amine. Khaoula a ri au téléphone : « Passeport, fuite d'eau… Amine, tu es un héros d'hôtel maintenant ! » Amine a souri : demain sera peut-être plus calme.",
+    "Ensuite, dans la chambre 210, Adam a vu de l'eau par terre : une fuite sous le lavabo. Il a fermé l'eau, il a mis des serviettes par terre et il a appelé Mme Leroy. « Vous avez bien réagi », elle a dit.",
+    "Le soir, le client est revenu avec des chocolats pour Adam. Lina a ri au téléphone : « Passeport, fuite d'eau… Adam, tu es un héros d'hôtel maintenant ! » Adam a souri : demain sera peut-être plus calme.",
   ],
   dialogue: [
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Madame, j'ai trouvé un passeport dans la chambre 208.",
       oral: "Madame, j'ai trouvé un passeport dans la 208, là.",
       darija: "Madame, l9it passeport f chambre 208.",
@@ -1287,14 +1287,14 @@ const hotelCh6: Chapter = {
     },
     {
       speaker: "La réceptionniste",
-      formal: "Merci Amine, je vais appeler le client tout de suite.",
-      oral: "Merci Amine, j'appelle le client de suite.",
-      darija: "Choukran Amine, ghadi n3eyyet l client daba.",
-      english: "Thank you Amine, I'll call the guest right away.",
+      formal: "Merci Adam, je vais appeler le client tout de suite.",
+      oral: "Merci Adam, j'appelle le client de suite.",
+      darija: "Choukran Adam, ghadi n3eyyet l client daba.",
+      english: "Thank you Adam, I'll call the guest right away.",
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Il y a aussi une fuite d'eau dans la chambre 210, sous le lavabo.",
       oral: "Y'a aussi une fuite d'eau dans la 210, sous le lavabo.",
       darija: "Kayna hta fuite dyal lma f chambre 210, teht lavabo.",
@@ -1303,20 +1303,20 @@ const hotelCh6: Chapter = {
     },
     {
       speaker: "Mme Leroy",
-      formal: "Vous avez bien réagi, Amine. Le technicien viendra dans dix minutes.",
-      oral: "Vous avez bien réagi, Amine. Le technicien arrive dans dix minutes.",
-      darija: "Reactiti mzyan Amine. Technicien ghadi yji f 3echr d9aye9.",
-      english: "You reacted well, Amine. The technician will come in ten minutes.",
+      formal: "Vous avez bien réagi, Adam. Le technicien viendra dans dix minutes.",
+      oral: "Vous avez bien réagi, Adam. Le technicien arrive dans dix minutes.",
+      darija: "Reactiti mzyan Adam. Technicien ghadi yji f 3echr d9aye9.",
+      english: "You reacted well, Adam. The technician will come in ten minutes.",
       register: REG_CHEF,
     },
   ],
   decisions: [
     {
-      promptFr: "Amine trouve un passeport dans une chambre. Il fait quoi ?",
+      promptFr: "Adam trouve un passeport dans une chambre. Il fait quoi ?",
       prompt: tri(
-        "Amine l9a passeport f chambre. Ach ydir ?",
-        "Amine finds a passport in a room. What does he do?",
-        "Amine trouve un passeport. Que fait-il ?"
+        "Adam l9a passeport f chambre. Ach ydir ?",
+        "Adam finds a passport in a room. What does he do?",
+        "Adam trouve un passeport. Que fait-il ?"
       ),
       options: [
         {
@@ -1347,11 +1347,11 @@ const hotelCh6: Chapter = {
       ],
     },
     {
-      promptFr: "Il y a une fuite d'eau sous le lavabo. Amine fait quoi d'abord ?",
+      promptFr: "Il y a une fuite d'eau sous le lavabo. Adam fait quoi d'abord ?",
       prompt: tri(
-        "Kayna fuite dyal lma teht lavabo. Amine ach ydir awal ?",
-        "There's a water leak under the sink. What does Amine do first?",
-        "Il y a une fuite d'eau. Amine fait quoi d'abord ?"
+        "Kayna fuite dyal lma teht lavabo. Adam ach ydir awal ?",
+        "There's a water leak under the sink. What does Adam do first?",
+        "Il y a une fuite d'eau. Adam fait quoi d'abord ?"
       ),
       options: [
         {
@@ -1384,7 +1384,7 @@ const hotelCh6: Chapter = {
   ],
   roleplay: {
     npc: "Mme Leroy",
-    npcLine: "Amine, qu'est-ce qui se passe dans la chambre 210 ?",
+    npcLine: "Adam, qu'est-ce qui se passe dans la chambre 210 ?",
     prompt: tri(
       "Jaweb Mme Leroy: goul kayna fuite dyal lma w sedditi lma.",
       "Answer Mme Leroy: say there's a water leak and you closed the water.",
@@ -1408,7 +1408,7 @@ const hotelCh6: Chapter = {
   },
   questions: [
     q(
-      "Où Amine a trouvé le passeport ?",
+      "Où Adam a trouvé le passeport ?",
       ["Sous l'oreiller de la 208", "Dans le couloir", "À la réception"],
       0,
       "L9ah teht oreiller f chambre 208.",
@@ -1422,7 +1422,7 @@ const hotelCh6: Chapter = {
       "He was at the station and very stressed."
     ),
     q(
-      "Qu'est-ce qu'Amine a fait pour la fuite ?",
+      "Qu'est-ce qu'Adam a fait pour la fuite ?",
       ["Il a fermé l'eau et appelé Mme Leroy", "Il a dormi", "Il a réparé avec du scotch"],
       0,
       "Sedd lma, dar serviettes f lard w 3eyyet l Mme Leroy.",
@@ -1432,8 +1432,8 @@ const hotelCh6: Chapter = {
       "Qu'est-ce que le client a apporté le soir ?",
       ["Des fleurs", "Des chocolats", "Un passeport"],
       1,
-      "Jab chocolats l Amine bach ychokro.",
-      "He brought chocolates to thank Amine."
+      "Jab chocolats l Adam bach ychokro.",
+      "He brought chocolates to thank Adam."
     ),
   ],
   keyPhrases: [
@@ -1485,8 +1485,8 @@ const hotelCh6: Chapter = {
     { text: "tout de suite", darija: "daba daba", english: "right away", defFr: "Maintenant, sans attendre." },
   ],
   extension: {
-    line: "Grâce à sa réaction rapide, Amine a évité un dégât des eaux bien plus grave dans la chambre 210.",
-    question: "Qu'est-ce qu'Amine a évité grâce à sa réaction ?",
+    line: "Grâce à sa réaction rapide, Adam a évité un dégât des eaux bien plus grave dans la chambre 210.",
+    question: "Qu'est-ce qu'Adam a évité grâce à sa réaction ?",
     answerHint: tri(
       "Tjenneb mochkil kbir dyal lma f la chambre.",
       "He avoided much worse water damage in the room.",
@@ -1503,7 +1503,7 @@ const hotelSeason: Season = {
   titleEn: "Hotel Season: housekeeping in Paris",
   emoji: "🏨",
   color: "#0f766e",
-  characters: ["Amine", "Mme Leroy (gouvernante)", "Yassine (collègue)", "Khaoula (cameo)"],
+  characters: ["Adam", "Mme Leroy (gouvernante)", "Yassine (collègue)", "Lina (cameo)"],
   chapters: [hotelCh1, hotelCh2, hotelCh3, hotelCh4, hotelCh5, hotelCh6],
 };
 
@@ -1518,27 +1518,27 @@ const retailCh1: Chapter = {
   titleEn: "Bakery: first day",
   emoji: "🥐",
   scene: tri(
-    "Amine kayebda khedma f boulangerie m3a Sophie la manager. Croissants, baguettes w \"et avec ceci ?\"",
-    "Amine starts work in a bakery with Sophie the manager. Croissants, baguettes and \"et avec ceci ?\"",
-    "Amine commence à la boulangerie avec Sophie, la manager. Croissants, baguettes et « et avec ceci ? »"
+    "Adam kayebda khedma f boulangerie m3a Sophie la manager. Croissants, baguettes w \"et avec ceci ?\"",
+    "Adam starts work in a bakery with Sophie the manager. Croissants, baguettes and \"et avec ceci ?\"",
+    "Adam commence à la boulangerie avec Sophie, la manager. Croissants, baguettes et « et avec ceci ? »"
   ),
   paragraphs: [
-    "Lundi matin, Amine est arrivé à la boulangerie à six heures. L'odeur du pain chaud remplissait la rue. Avant, il achetait son pain comme client. Aujourd'hui, c'est lui qui servait les clients derrière le comptoir.",
-    "Sophie, la manager, lui a montré les croissants, les pains au chocolat et les baguettes. « Tu dis bonjour, tu demandes ce que le client veut, et tu finis par : et avec ceci ? » Amine a répété la phrase dix fois dans sa tête.",
-    "La première cliente a demandé : « Une baguette, s'il vous plaît. » Amine a pris la baguette, il l'a mise dans un sachet et il a dit fièrement : « Et avec ceci ? » La cliente a souri : « Un croissant aussi, merci ! »",
-    "À midi, Sophie a dit : « Tu t'en sors bien, Amine. Demain, tu serviras les clients tout seul le matin. » Amine a envoyé un message à Khaoula : « Premier jour à la boulangerie, et déjà des clients contents ! »",
+    "Lundi matin, Adam est arrivé à la boulangerie à six heures. L'odeur du pain chaud remplissait la rue. Avant, il achetait son pain comme client. Aujourd'hui, c'est lui qui servait les clients derrière le comptoir.",
+    "Sophie, la manager, lui a montré les croissants, les pains au chocolat et les baguettes. « Tu dis bonjour, tu demandes ce que le client veut, et tu finis par : et avec ceci ? » Adam a répété la phrase dix fois dans sa tête.",
+    "La première cliente a demandé : « Une baguette, s'il vous plaît. » Adam a pris la baguette, il l'a mise dans un sachet et il a dit fièrement : « Et avec ceci ? » La cliente a souri : « Un croissant aussi, merci ! »",
+    "À midi, Sophie a dit : « Tu t'en sors bien, Adam. Demain, tu serviras les clients tout seul le matin. » Adam a envoyé un message à Lina : « Premier jour à la boulangerie, et déjà des clients contents ! »",
   ],
   dialogue: [
     {
       speaker: "Sophie",
-      formal: "Bonjour Amine, aujourd'hui tu vas servir les clients avec moi.",
-      oral: "Salut Amine, aujourd'hui tu sers les clients avec moi, ok ?",
-      darija: "Salam Amine, lyoum ghadi tservi les clients m3aya.",
-      english: "Hello Amine, today you'll serve customers with me.",
+      formal: "Bonjour Adam, aujourd'hui tu vas servir les clients avec moi.",
+      oral: "Salut Adam, aujourd'hui tu sers les clients avec moi, ok ?",
+      darija: "Salam Adam, lyoum ghadi tservi les clients m3aya.",
+      english: "Hello Adam, today you'll serve customers with me.",
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "D'accord Sophie, je dis bonjour et je demande ce qu'ils veulent ?",
       oral: "Ok Sophie, je dis bonjour et je demande ce qu'ils veulent, c'est ça ?",
       darija: "Wakha Sophie, kangoul bonjour w kansewwel ach bghaw ?",
@@ -1554,7 +1554,7 @@ const retailCh1: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Bien sûr madame. Et avec ceci, ce sera tout ?",
       oral: "Bien sûr madame. Et avec ceci ?",
       darija: "Bien sûr madame. W m3a hada, safi ?",
@@ -1564,11 +1564,11 @@ const retailCh1: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Une cliente entre dans la boulangerie. Amine dit quoi d'abord ?",
+      promptFr: "Une cliente entre dans la boulangerie. Adam dit quoi d'abord ?",
       prompt: tri(
-        "Cliente dkhlat l boulangerie. Amine ach ygoul awal ?",
-        "A customer enters the bakery. What does Amine say first?",
-        "Une cliente entre. Amine dit quoi d'abord ?"
+        "Cliente dkhlat l boulangerie. Adam ach ygoul awal ?",
+        "A customer enters the bakery. What does Adam say first?",
+        "Une cliente entre. Adam dit quoi d'abord ?"
       ),
       options: [
         {
@@ -1599,11 +1599,11 @@ const retailCh1: Chapter = {
       ],
     },
     {
-      promptFr: "Amine ne comprend pas la commande d'un client. Il fait quoi ?",
+      promptFr: "Adam ne comprend pas la commande d'un client. Il fait quoi ?",
       prompt: tri(
-        "Amine ma fhemch commande dyal client. Ach ydir ?",
-        "Amine doesn't understand a customer's order. What does he do?",
-        "Amine ne comprend pas la commande. Que fait-il ?"
+        "Adam ma fhemch commande dyal client. Ach ydir ?",
+        "Adam doesn't understand a customer's order. What does he do?",
+        "Adam ne comprend pas la commande. Que fait-il ?"
       ),
       options: [
         {
@@ -1660,14 +1660,14 @@ const retailCh1: Chapter = {
   },
   questions: [
     q(
-      "À quelle heure Amine est arrivé à la boulangerie ?",
+      "À quelle heure Adam est arrivé à la boulangerie ?",
       ["À six heures", "À neuf heures", "À midi"],
       0,
       "Wsel f setta dyal sbah, rihat lkhobz skhoun f zen9a.",
       "He arrived at six, with the smell of warm bread in the street."
     ),
     q(
-      "Quelle phrase Sophie apprend à Amine ?",
+      "Quelle phrase Sophie apprend à Adam ?",
       ["Et avec ceci ?", "À demain", "Bonne nuit"],
       0,
       "Sophie 3elmatou ygoul \"et avec ceci ?\" f akhir commande.",
@@ -1681,7 +1681,7 @@ const retailCh1: Chapter = {
       "After \"et avec ceci ?\", she added a croissant."
     ),
     q(
-      "Qu'est-ce qu'Amine fera demain matin ?",
+      "Qu'est-ce qu'Adam fera demain matin ?",
       ["Il servira les clients tout seul", "Il dormira", "Il fera les croissants"],
       0,
       "Sophie galet ghadda ghadi yservi les clients bouhdo.",
@@ -1756,15 +1756,15 @@ const retailCh2: Chapter = {
   titleEn: "Helping customers in the supermarket",
   emoji: "🛒",
   scene: tri(
-    "Sophie kat7awwel Amine l supermarché dyal nafs groupe: les rayons, w client kay9elleb 3la produit.",
-    "Sophie moves Amine to the group's supermarket: aisles, and a customer looking for a product.",
-    "Sophie envoie Amine au supermarché du même groupe : les rayons, un client cherche un produit."
+    "Sophie kat7awwel Adam l supermarché dyal nafs groupe: les rayons, w client kay9elleb 3la produit.",
+    "Sophie moves Adam to the group's supermarket: aisles, and a customer looking for a product.",
+    "Sophie envoie Adam au supermarché du même groupe : les rayons, un client cherche un produit."
   ),
   paragraphs: [
-    "La semaine suivante, Sophie a envoyé Amine au supermarché du même groupe. Le magasin était grand, avec des rayons de pâtes, de lait, de fruits et de produits pour la maison. Amine regardait tout avec de grands yeux.",
-    "Un monsieur âgé cherchait du café partout. « Excusez-moi jeune homme, le café, c'est où ? » Amine a souri : « C'est au rayon quatre, monsieur, à côté du thé. Je vous montre le chemin. » Il a marché avec le monsieur jusqu'au café.",
-    "Avant, Amine se perdait lui-même dans les grands magasins. Maintenant, il connaissait les rayons et il aidait les autres. Une dame a demandé les œufs, un étudiant cherchait le riz le moins cher.",
-    "À la fin de la journée, Sophie a dit : « Les clients t'aiment bien, Amine. Demain, tu seras à la caisse avec Yassine. » Amine a eu un petit stress, mais aussi beaucoup de fierté.",
+    "La semaine suivante, Sophie a envoyé Adam au supermarché du même groupe. Le magasin était grand, avec des rayons de pâtes, de lait, de fruits et de produits pour la maison. Adam regardait tout avec de grands yeux.",
+    "Un monsieur âgé cherchait du café partout. « Excusez-moi jeune homme, le café, c'est où ? » Adam a souri : « C'est au rayon quatre, monsieur, à côté du thé. Je vous montre le chemin. » Il a marché avec le monsieur jusqu'au café.",
+    "Avant, Adam se perdait lui-même dans les grands magasins. Maintenant, il connaissait les rayons et il aidait les autres. Une dame a demandé les œufs, un étudiant cherchait le riz le moins cher.",
+    "À la fin de la journée, Sophie a dit : « Les clients t'aiment bien, Adam. Demain, tu seras à la caisse avec Yassine. » Adam a eu un petit stress, mais aussi beaucoup de fierté.",
   ],
   dialogue: [
     {
@@ -1776,7 +1776,7 @@ const retailCh2: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Bien sûr monsieur, c'est au rayon quatre, à côté du thé.",
       oral: "Bien sûr monsieur, rayon quatre, juste à côté du thé.",
       darija: "Bien sûr monsieur, f rayon reb3a, 9rib mn atay.",
@@ -1792,7 +1792,7 @@ const retailCh2: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Avec plaisir monsieur, je vous montre le chemin si vous voulez.",
       oral: "Avec plaisir monsieur, je vous montre, venez.",
       darija: "B koul farah monsieur, ghadi nwerric tri9 ila bghit.",
@@ -1802,11 +1802,11 @@ const retailCh2: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Un client cherche un produit qu'Amine ne connaît pas. Il fait quoi ?",
+      promptFr: "Un client cherche un produit qu'Adam ne connaît pas. Il fait quoi ?",
       prompt: tri(
-        "Client kay9elleb 3la produit Amine ma kay3erfoch. Ach ydir ?",
-        "A customer looks for a product Amine doesn't know. What does he do?",
-        "Un client cherche un produit inconnu pour Amine. Que fait-il ?"
+        "Client kay9elleb 3la produit Adam ma kay3erfoch. Ach ydir ?",
+        "A customer looks for a product Adam doesn't know. What does he do?",
+        "Un client cherche un produit inconnu pour Adam. Que fait-il ?"
       ),
       options: [
         {
@@ -1837,11 +1837,11 @@ const retailCh2: Chapter = {
       ],
     },
     {
-      promptFr: "Une dame demande le produit le moins cher. Amine répond comment ?",
+      promptFr: "Une dame demande le produit le moins cher. Adam répond comment ?",
       prompt: tri(
-        "Dame katleb produit arkhass. Amine ach kayjaweb ?",
-        "A lady asks for the cheapest product. How does Amine answer?",
-        "Une dame demande le produit le moins cher. Amine répond comment ?"
+        "Dame katleb produit arkhass. Adam ach kayjaweb ?",
+        "A lady asks for the cheapest product. How does Adam answer?",
+        "Une dame demande le produit le moins cher. Adam répond comment ?"
       ),
       options: [
         {
@@ -1905,7 +1905,7 @@ const retailCh2: Chapter = {
       "Coffee is in aisle four, next to the tea."
     ),
     q(
-      "Qu'est-ce qu'Amine faisait avant dans les grands magasins ?",
+      "Qu'est-ce qu'Adam faisait avant dans les grands magasins ?",
       ["Il se perdait", "Il travaillait", "Il chantait"],
       0,
       "9bel kan kaytih bouhdo f les grands magasins.",
@@ -1919,7 +1919,7 @@ const retailCh2: Chapter = {
       "The student was looking for the cheapest rice."
     ),
     q(
-      "Où Amine travaillera demain ?",
+      "Où Adam travaillera demain ?",
       ["À la caisse avec Yassine", "À la boulangerie", "À la buanderie"],
       0,
       "Sophie galet ghadda ghadi ykoun f la caisse m3a Yassine.",
@@ -1975,8 +1975,8 @@ const retailCh2: Chapter = {
     { text: "avec plaisir", darija: "b koul farah", english: "with pleasure", defFr: "On le dit quand on aide avec le sourire." },
   ],
   extension: {
-    line: "Connaître les rayons par cœur permet à Amine de répondre aux clients sans hésiter, même aux heures de pointe.",
-    question: "Pourquoi connaître les rayons aide-t-il Amine ?",
+    line: "Connaître les rayons par cœur permet à Adam de répondre aux clients sans hésiter, même aux heures de pointe.",
+    question: "Pourquoi connaître les rayons aide-t-il Adam ?",
     answerHint: tri(
       "Hit kayjaweb les clients b zerba bla ma ytfekker bezzaf.",
       "Because he answers customers quickly without hesitating.",
@@ -1994,19 +1994,19 @@ const retailCh3: Chapter = {
   titleEn: "Payment: card or cash?",
   emoji: "💳",
   scene: tri(
-    "Amine f la caisse m3a Yassine: terminal, monnaie, ticket de caisse, sans contact. W client nssa code dyalo !",
-    "Amine at the till with Yassine: terminal, change, receipt, contactless. And a customer forgot his PIN!",
-    "Amine à la caisse avec Yassine : terminal, monnaie, ticket de caisse, sans contact. Un client a oublié son code !"
+    "Adam f la caisse m3a Yassine: terminal, monnaie, ticket de caisse, sans contact. W client nssa code dyalo !",
+    "Adam at the till with Yassine: terminal, change, receipt, contactless. And a customer forgot his PIN!",
+    "Adam à la caisse avec Yassine : terminal, monnaie, ticket de caisse, sans contact. Un client a oublié son code !"
   ),
   paragraphs: [
-    "Mercredi, Amine travaillait à la caisse avec Yassine. Avant, les chiffres en français lui faisaient peur : soixante-dix, quatre-vingts… Maintenant, il répétait les prix calmement et les clients comprenaient.",
-    "Une cliente a payé par carte sans contact. Amine a dit : « Vous pouvez poser votre carte sur le terminal, madame. » Bip ! Le paiement était accepté. Il lui a donné le ticket de caisse avec le sourire.",
-    "Ensuite, un monsieur a payé en espèces avec un billet de cinquante euros. Amine a calculé la monnaie lentement : « Ça fait douze euros cinquante, je vous rends trente-sept euros cinquante. » Le monsieur a vérifié et il a hoché la tête.",
-    "Soudain, un client a oublié son code de carte. Il stressait, la file attendait. Amine a dit calmement : « Pas de souci monsieur, on va réessayer. » Le code a marché au deuxième essai. Yassine a murmuré : « Bien géré, Amine. Demain, tu ouvriras la caisse tout seul. »",
+    "Mercredi, Adam travaillait à la caisse avec Yassine. Avant, les chiffres en français lui faisaient peur : soixante-dix, quatre-vingts… Maintenant, il répétait les prix calmement et les clients comprenaient.",
+    "Une cliente a payé par carte sans contact. Adam a dit : « Vous pouvez poser votre carte sur le terminal, madame. » Bip ! Le paiement était accepté. Il lui a donné le ticket de caisse avec le sourire.",
+    "Ensuite, un monsieur a payé en espèces avec un billet de cinquante euros. Adam a calculé la monnaie lentement : « Ça fait douze euros cinquante, je vous rends trente-sept euros cinquante. » Le monsieur a vérifié et il a hoché la tête.",
+    "Soudain, un client a oublié son code de carte. Il stressait, la file attendait. Adam a dit calmement : « Pas de souci monsieur, on va réessayer. » Le code a marché au deuxième essai. Yassine a murmuré : « Bien géré, Adam. Demain, tu ouvriras la caisse tout seul. »",
   ],
   dialogue: [
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Bonjour madame, ça fera douze euros cinquante, s'il vous plaît.",
       oral: "Bonjour madame, ça fera douze cinquante.",
       darija: "Salam madame, ghadi ykoun tnach euro w khamsin.",
@@ -2022,7 +2022,7 @@ const retailCh3: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Bien sûr, vous pouvez poser votre carte sur le terminal.",
       oral: "Bien sûr, posez votre carte sur le terminal, là.",
       darija: "Bien sûr, hot carte dyalek 3la terminal.",
@@ -2040,11 +2040,11 @@ const retailCh3: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Un client a oublié son code et la file attend. Amine fait quoi ?",
+      promptFr: "Un client a oublié son code et la file attend. Adam fait quoi ?",
       prompt: tri(
-        "Client nssa code dyalo w la file katsenna. Amine ach ydir ?",
-        "A customer forgot his PIN and the queue is waiting. What does Amine do?",
-        "Un client a oublié son code. Amine fait quoi ?"
+        "Client nssa code dyalo w la file katsenna. Adam ach ydir ?",
+        "A customer forgot his PIN and the queue is waiting. What does Adam do?",
+        "Un client a oublié son code. Adam fait quoi ?"
       ),
       options: [
         {
@@ -2075,11 +2075,11 @@ const retailCh3: Chapter = {
       ],
     },
     {
-      promptFr: "Amine n'est pas sûr de la monnaie à rendre. Il fait quoi ?",
+      promptFr: "Adam n'est pas sûr de la monnaie à rendre. Il fait quoi ?",
       prompt: tri(
-        "Amine machi met2akked mn monnaie. Ach ydir ?",
-        "Amine isn't sure about the change. What does he do?",
-        "Amine n'est pas sûr de la monnaie. Que fait-il ?"
+        "Adam machi met2akked mn monnaie. Ach ydir ?",
+        "Adam isn't sure about the change. What does he do?",
+        "Adam n'est pas sûr de la monnaie. Que fait-il ?"
       ),
       options: [
         {
@@ -2157,7 +2157,7 @@ const retailCh3: Chapter = {
       "He forgot his card PIN and remembered on the second try."
     ),
     q(
-      "Qu'est-ce qu'Amine fera demain selon Yassine ?",
+      "Qu'est-ce qu'Adam fera demain selon Yassine ?",
       ["Il ouvrira la caisse tout seul", "Il fermera le magasin", "Il partira tôt"],
       0,
       "Yassine gal ghadda ghadi yhel la caisse bouhdo.",
@@ -2232,15 +2232,15 @@ const retailCh4: Chapter = {
   titleEn: "Complaint and refund",
   emoji: "😤",
   scene: tri(
-    "Client mécontent kaytleb remboursement. Amine khasso yeb9a hadi w y3eyyet l Sophie ila khass.",
-    "An unhappy customer wants a refund. Amine must stay calm and call Sophie if needed.",
-    "Un client mécontent demande un remboursement. Amine reste calme et appelle Sophie si besoin."
+    "Client mécontent kaytleb remboursement. Adam khasso yeb9a hadi w y3eyyet l Sophie ila khass.",
+    "An unhappy customer wants a refund. Adam must stay calm and call Sophie if needed.",
+    "Un client mécontent demande un remboursement. Adam reste calme et appelle Sophie si besoin."
   ),
   paragraphs: [
     "Jeudi après-midi, un client est arrivé à la caisse, très mécontent. Il tenait un paquet de fromage et il parlait fort. « Ce fromage est périmé ! Je veux un remboursement tout de suite ! » Les autres clients regardaient.",
-    "Avant, Amine aurait eu peur et il serait parti. Cette fois, il a respiré et il a dit calmement : « Je suis désolé monsieur, je vais vérifier la date avec vous. » La date était dépassée d'un jour, le client avait raison.",
-    "Amine a appelé Sophie, la manager, parce que les remboursements, c'était son travail. Sophie a remboursé le client et elle lui a donné un nouveau fromage. Le client s'est calmé : « Merci, au moins vous écoutez. »",
-    "Après, Sophie a dit à Amine : « Tu as bien géré. Demain, je t'apprendrai la procédure de remboursement. » Le soir, Amine a raconté à Khaoula : « Client en colère, et moi, calme comme un pro ! »",
+    "Avant, Adam aurait eu peur et il serait parti. Cette fois, il a respiré et il a dit calmement : « Je suis désolé monsieur, je vais vérifier la date avec vous. » La date était dépassée d'un jour, le client avait raison.",
+    "Adam a appelé Sophie, la manager, parce que les remboursements, c'était son travail. Sophie a remboursé le client et elle lui a donné un nouveau fromage. Le client s'est calmé : « Merci, au moins vous écoutez. »",
+    "Après, Sophie a dit à Adam : « Tu as bien géré. Demain, je t'apprendrai la procédure de remboursement. » Le soir, Adam a raconté à Lina : « Client en colère, et moi, calme comme un pro ! »",
   ],
   dialogue: [
     {
@@ -2252,7 +2252,7 @@ const retailCh4: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Je suis désolé monsieur, je vais vérifier la date avec vous.",
       oral: "Je suis désolé monsieur, je vérifie la date avec vous, un instant.",
       darija: "Smeh liya monsieur, ghadi nverifi date m3ak.",
@@ -2260,7 +2260,7 @@ const retailCh4: Chapter = {
       register: REG_CLIENT,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Vous avez raison, la date est dépassée. J'appelle ma manager.",
       oral: "Vous avez raison, la date est dépassée. J'appelle ma manager, deux secondes.",
       darija: "3ndek lha9, date dazet. Ghadi n3eyyet l manager dyali.",
@@ -2278,11 +2278,11 @@ const retailCh4: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Un client crie à la caisse. Amine réagit comment ?",
+      promptFr: "Un client crie à la caisse. Adam réagit comment ?",
       prompt: tri(
-        "Client kayghawwet f la caisse. Amine ach kaydir ?",
-        "A customer is shouting at the till. How does Amine react?",
-        "Un client crie à la caisse. Amine réagit comment ?"
+        "Client kayghawwet f la caisse. Adam ach kaydir ?",
+        "A customer is shouting at the till. How does Adam react?",
+        "Un client crie à la caisse. Adam réagit comment ?"
       ),
       options: [
         {
@@ -2313,10 +2313,10 @@ const retailCh4: Chapter = {
       ],
     },
     {
-      promptFr: "Le remboursement n'est pas le travail d'Amine. Il fait quoi ?",
+      promptFr: "Le remboursement n'est pas le travail d'Adam. Il fait quoi ?",
       prompt: tri(
-        "Remboursement machi khedmet Amine. Ach ydir ?",
-        "Refunds aren't Amine's job. What does he do?",
+        "Remboursement machi khedmet Adam. Ach ydir ?",
+        "Refunds aren't Adam's job. What does he do?",
         "Le remboursement n'est pas son travail. Que fait-il ?"
       ),
       options: [
@@ -2381,7 +2381,7 @@ const retailCh4: Chapter = {
       "The cheese was out of date, by one day."
     ),
     q(
-      "Qu'est-ce qu'Amine a fait d'abord ?",
+      "Qu'est-ce qu'Adam a fait d'abord ?",
       ["Il a crié", "Il s'est excusé et a vérifié la date", "Il est parti"],
       1,
       "B9a hadi, a3tader w verifia date m3a client.",
@@ -2389,13 +2389,13 @@ const retailCh4: Chapter = {
     ),
     q(
       "Qui a remboursé le client ?",
-      ["Amine", "Yassine", "Sophie, la manager"],
+      ["Adam", "Yassine", "Sophie, la manager"],
       2,
       "Sophie hiya li rembourse, hit hada khedmetha.",
       "Sophie refunded him, because that's her job."
     ),
     q(
-      "Qu'est-ce que Sophie apprendra à Amine demain ?",
+      "Qu'est-ce que Sophie apprendra à Adam demain ?",
       ["La procédure de remboursement", "Faire des croissants", "Fermer le magasin"],
       0,
       "Ghadda ghadi t3elmo procédure dyal remboursement.",
@@ -2470,27 +2470,27 @@ const retailCh5: Chapter = {
   titleEn: "Stock and shelves",
   emoji: "📦",
   scene: tri(
-    "Amine kaydir inventaire, kayverifi les dates w kay3emmer les rayons m3a Yassine.",
-    "Amine does inventory, checks dates and fills the shelves with Yassine.",
-    "Amine fait l'inventaire, vérifie les dates et remplit les rayons avec Yassine."
+    "Adam kaydir inventaire, kayverifi les dates w kay3emmer les rayons m3a Yassine.",
+    "Adam does inventory, checks dates and fills the shelves with Yassine.",
+    "Adam fait l'inventaire, vérifie les dates et remplit les rayons avec Yassine."
   ),
   paragraphs: [
-    "Vendredi matin, le camion de livraison est arrivé derrière le magasin. Sophie a dit : « Aujourd'hui, on fait l'inventaire et on remplit les rayons. » Amine a pris un carton de lait, il était lourd comme un sac de ciment.",
-    "Yassine lui a montré la règle des dates : « Les produits avec la date proche devant, les nouveaux derrière. Comme ça, on ne jette rien. » Avant, Amine mettait tout au hasard dans son frigo, maintenant il comprenait la logique.",
-    "Dans le rayon des yaourts, Amine a trouvé trois pots périmés. Il les a enlevés tout de suite et il les a notés sur la liste. « Bien vu », a dit Yassine. « Le client d'hier ne reviendra pas crier ! » Les deux ont ri.",
-    "À midi, les rayons étaient pleins et beaux. Sophie a regardé et elle a dit : « Demain samedi, ce sera le grand jour des clients, et vous serez prêts. » Amine a rangé les cartons vides, fatigué mais fier du rayon parfait.",
+    "Vendredi matin, le camion de livraison est arrivé derrière le magasin. Sophie a dit : « Aujourd'hui, on fait l'inventaire et on remplit les rayons. » Adam a pris un carton de lait, il était lourd comme un sac de ciment.",
+    "Yassine lui a montré la règle des dates : « Les produits avec la date proche devant, les nouveaux derrière. Comme ça, on ne jette rien. » Avant, Adam mettait tout au hasard dans son frigo, maintenant il comprenait la logique.",
+    "Dans le rayon des yaourts, Adam a trouvé trois pots périmés. Il les a enlevés tout de suite et il les a notés sur la liste. « Bien vu », a dit Yassine. « Le client d'hier ne reviendra pas crier ! » Les deux ont ri.",
+    "À midi, les rayons étaient pleins et beaux. Sophie a regardé et elle a dit : « Demain samedi, ce sera le grand jour des clients, et vous serez prêts. » Adam a rangé les cartons vides, fatigué mais fier du rayon parfait.",
   ],
   dialogue: [
     {
       speaker: "Sophie",
-      formal: "Amine, tu peux remplir le rayon du lait, s'il te plaît ?",
-      oral: "Amine, tu remplis le rayon du lait, stp ?",
-      darija: "Amine, t9der t3emmer rayon dyal lait, 3afak ?",
-      english: "Amine, can you fill the milk aisle, please?",
+      formal: "Adam, tu peux remplir le rayon du lait, s'il te plaît ?",
+      oral: "Adam, tu remplis le rayon du lait, stp ?",
+      darija: "Adam, t9der t3emmer rayon dyal lait, 3afak ?",
+      english: "Adam, can you fill the milk aisle, please?",
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Oui Sophie, je mets les dates proches devant, c'est ça ?",
       oral: "Oui Sophie, les dates proches devant, c'est ça ?",
       darija: "Ah Sophie, les dates 9rab l9oddam, yak ?",
@@ -2506,7 +2506,7 @@ const retailCh5: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "D'accord, j'ai trouvé trois pots périmés, je les enlève.",
       oral: "Ok, j'ai trouvé trois pots périmés, je les enlève de suite.",
       darija: "Wakha, l9it tlata dyal pots périmés, ghadi n7eyyedhom.",
@@ -2516,11 +2516,11 @@ const retailCh5: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Amine trouve des yaourts périmés dans le rayon. Il fait quoi ?",
+      promptFr: "Adam trouve des yaourts périmés dans le rayon. Il fait quoi ?",
       prompt: tri(
-        "Amine l9a yaourts périmés f rayon. Ach ydir ?",
-        "Amine finds expired yoghurts on the shelf. What does he do?",
-        "Amine trouve des yaourts périmés. Que fait-il ?"
+        "Adam l9a yaourts périmés f rayon. Ach ydir ?",
+        "Adam finds expired yoghurts on the shelf. What does he do?",
+        "Adam trouve des yaourts périmés. Que fait-il ?"
       ),
       options: [
         {
@@ -2551,11 +2551,11 @@ const retailCh5: Chapter = {
       ],
     },
     {
-      promptFr: "Un carton est très lourd. Amine fait quoi ?",
+      promptFr: "Un carton est très lourd. Adam fait quoi ?",
       prompt: tri(
-        "Carton t9il bezzaf. Amine ach ydir ?",
-        "A box is very heavy. What does Amine do?",
-        "Un carton est très lourd. Amine fait quoi ?"
+        "Carton t9il bezzaf. Adam ach ydir ?",
+        "A box is very heavy. What does Adam do?",
+        "Un carton est très lourd. Adam fait quoi ?"
       ),
       options: [
         {
@@ -2588,7 +2588,7 @@ const retailCh5: Chapter = {
   ],
   roleplay: {
     npc: "Sophie",
-    npcLine: "Amine, le rayon des yaourts est terminé ?",
+    npcLine: "Adam, le rayon des yaourts est terminé ?",
     prompt: tri(
       "Jaweb Sophie: goul ah, 3emmerti rayon w 7eyyedti les pots périmés.",
       "Answer Sophie: yes, you filled the aisle and removed the expired pots.",
@@ -2626,7 +2626,7 @@ const retailCh5: Chapter = {
       "Nearest dates at the front so nothing is thrown away."
     ),
     q(
-      "Combien de pots périmés Amine a trouvés ?",
+      "Combien de pots périmés Adam a trouvés ?",
       ["Un", "Trois", "Dix"],
       1,
       "L9a tlata dyal pots périmés f rayon yaourts.",
@@ -2708,27 +2708,27 @@ const retailCh6: Chapter = {
   titleEn: "A colleague is absent",
   emoji: "🤝",
   scene: tri(
-    "Samedi, Yassine absent w magasin 3amer. Sophie katleb mn Amine yremplacer w ydir heures en plus.",
-    "Saturday, Yassine is absent and the shop is full. Sophie asks Amine to cover and do extra hours.",
-    "Samedi, Yassine est absent et le magasin est plein. Sophie demande à Amine de le remplacer."
+    "Samedi, Yassine absent w magasin 3amer. Sophie katleb mn Adam yremplacer w ydir heures en plus.",
+    "Saturday, Yassine is absent and the shop is full. Sophie asks Adam to cover and do extra hours.",
+    "Samedi, Yassine est absent et le magasin est plein. Sophie demande à Adam de le remplacer."
   ),
   paragraphs: [
-    "Samedi matin, le magasin était plein de clients. Mais Yassine était absent : il était malade, avec de la fièvre. Sophie regardait le planning avec stress. « Amine, tu peux rester deux heures en plus ? »",
-    "Avant, Amine disait toujours oui sans réfléchir, même quand il était fatigué. Cette fois, il a regardé son planning : il finissait à quatorze heures et il n'avait rien après. « D'accord Sophie, je remplace Yassine à la caisse. »",
+    "Samedi matin, le magasin était plein de clients. Mais Yassine était absent : il était malade, avec de la fièvre. Sophie regardait le planning avec stress. « Adam, tu peux rester deux heures en plus ? »",
+    "Avant, Adam disait toujours oui sans réfléchir, même quand il était fatigué. Cette fois, il a regardé son planning : il finissait à quatorze heures et il n'avait rien après. « D'accord Sophie, je remplace Yassine à la caisse. »",
     "La journée était longue, mais l'équipe s'entraidait. Une collègue a apporté du café, Sophie a aidé aux rayons. À seize heures, les clients partaient enfin et le magasin devenait calme, presque silencieux.",
-    "Sophie a dit : « Merci Amine, tu as sauvé le samedi. La semaine prochaine, tu auras ton dimanche libre, promis. » Le soir, Khaoula a ri : « Boulangerie, caisse, rayons… Amine, tu es le héros du magasin ! »",
+    "Sophie a dit : « Merci Adam, tu as sauvé le samedi. La semaine prochaine, tu auras ton dimanche libre, promis. » Le soir, Lina a ri : « Boulangerie, caisse, rayons… Adam, tu es le héros du magasin ! »",
   ],
   dialogue: [
     {
       speaker: "Sophie",
-      formal: "Amine, Yassine est absent aujourd'hui, tu peux le remplacer ?",
-      oral: "Amine, Yassine est absent, tu peux le remplacer, stp ?",
-      darija: "Amine, Yassine absent lyoum, t9der tremplacih ?",
-      english: "Amine, Yassine is absent today, can you replace him?",
+      formal: "Adam, Yassine est absent aujourd'hui, tu peux le remplacer ?",
+      oral: "Adam, Yassine est absent, tu peux le remplacer, stp ?",
+      darija: "Adam, Yassine absent lyoum, t9der tremplacih ?",
+      english: "Adam, Yassine is absent today, can you replace him?",
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Oui Sophie, je peux rester deux heures en plus à la caisse.",
       oral: "Oui Sophie, je reste deux heures en plus à la caisse, pas de souci.",
       darija: "Ah Sophie, n9der nb9a jouj sway3 zaydin f la caisse.",
@@ -2744,7 +2744,7 @@ const retailCh6: Chapter = {
       register: REG_COLLEGUE,
     },
     {
-      speaker: "Amine",
+      speaker: "Adam",
       formal: "Avec plaisir, on s'entraide dans l'équipe, c'est normal.",
       oral: "Avec plaisir, on s'entraide, c'est normal entre collègues.",
       darija: "B koul farah, kant3awnou f équipe, hada normal.",
@@ -2754,11 +2754,11 @@ const retailCh6: Chapter = {
   ],
   decisions: [
     {
-      promptFr: "Sophie demande deux heures en plus à Amine. Il répond comment ?",
+      promptFr: "Sophie demande deux heures en plus à Adam. Il répond comment ?",
       prompt: tri(
-        "Sophie katleb jouj sway3 zaydin. Amine ach kayjaweb ?",
-        "Sophie asks Amine for two extra hours. How does he answer?",
-        "Sophie demande deux heures en plus. Amine répond comment ?"
+        "Sophie katleb jouj sway3 zaydin. Adam ach kayjaweb ?",
+        "Sophie asks Adam for two extra hours. How does he answer?",
+        "Sophie demande deux heures en plus. Adam répond comment ?"
       ),
       options: [
         {
@@ -2789,11 +2789,11 @@ const retailCh6: Chapter = {
       ],
     },
     {
-      promptFr: "Amine est très fatigué un autre jour et Sophie demande encore des heures. Il dit quoi ?",
+      promptFr: "Adam est très fatigué un autre jour et Sophie demande encore des heures. Il dit quoi ?",
       prompt: tri(
-        "Amine 3eyyan bezzaf nhar akhor w Sophie katleb heures okhrin. Ach ygoul ?",
-        "Amine is very tired another day and Sophie asks for more hours. What does he say?",
-        "Amine est très fatigué. Sophie demande encore des heures. Il dit quoi ?"
+        "Adam 3eyyan bezzaf nhar akhor w Sophie katleb heures okhrin. Ach ygoul ?",
+        "Adam is very tired another day and Sophie asks for more hours. What does he say?",
+        "Adam est très fatigué. Sophie demande encore des heures. Il dit quoi ?"
       ),
       options: [
         {
@@ -2826,7 +2826,7 @@ const retailCh6: Chapter = {
   ],
   roleplay: {
     npc: "Sophie",
-    npcLine: "Amine, tu peux remplacer Yassine samedi prochain ?",
+    npcLine: "Adam, tu peux remplacer Yassine samedi prochain ?",
     prompt: tri(
       "Jaweb Sophie: goul ah, w sewwel 3la les heures f planning.",
       "Answer Sophie: say yes, and ask about the hours in the schedule.",
@@ -2857,21 +2857,21 @@ const retailCh6: Chapter = {
       "Yassine is ill with a fever, that's why he's absent."
     ),
     q(
-      "Combien d'heures en plus Amine reste ?",
+      "Combien d'heures en plus Adam reste ?",
       ["Une heure", "Deux heures", "Cinq heures"],
       1,
       "B9a jouj sway3 zaydin f la caisse.",
       "He stayed two extra hours at the till."
     ),
     q(
-      "Qu'est-ce qu'Amine faisait avant quand on lui demandait quelque chose ?",
+      "Qu'est-ce qu'Adam faisait avant quand on lui demandait quelque chose ?",
       ["Il disait toujours oui sans réfléchir", "Il disait toujours non", "Il partait"],
       0,
       "9bel kan kaygoul oui dima bla ma yfekker.",
       "Before, he always said yes without thinking."
     ),
     q(
-      "Qu'est-ce que Sophie promet à Amine ?",
+      "Qu'est-ce que Sophie promet à Adam ?",
       ["Son dimanche libre la semaine prochaine", "Une augmentation", "Un nouveau magasin"],
       0,
       "Wa3edato b dimanche libre simana jaya.",
@@ -2945,7 +2945,7 @@ const retailSeason: Season = {
   titleEn: "Retail Season: shop and customer service",
   emoji: "🛍️",
   color: "#db2777",
-  characters: ["Amine", "Sophie (manager)", "Yassine (collègue)", "Le client difficile", "Khaoula (cameo)"],
+  characters: ["Adam", "Sophie (manager)", "Yassine (collègue)", "Le client difficile", "Lina (cameo)"],
   chapters: [retailCh1, retailCh2, retailCh3, retailCh4, retailCh5, retailCh6],
 };
 

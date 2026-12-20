@@ -1006,7 +1006,7 @@ export const conversationPrompts: ConversationPrompt[] = [
 /* ---------------- Top 30 most-used verbs ----------------
  * Approximate frequency ranking for everyday spoken French (être/avoir/
  * aller/faire… dominate every frequency list), slightly re-ordered toward
- * Amine's life (travailler, payer, chercher, arriver…). It is a learning
+ * a job-seeker's daily life (travailler, payer, chercher, arriver…). It is a learning
  * order, not a corpus-exact ranking. */
 
 export const TOP30_VERB_IDS = [

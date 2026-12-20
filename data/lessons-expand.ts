@@ -1156,7 +1156,7 @@ export const categoryPhrases: Record<string, { fr: string; darija: string; en: s
     p("Enchanté de faire votre connaissance.", "Ferhan b ma3riftak (poli).", "Pleased to meet you. (polite)"),
   ],
   presentation: [
-    p("Je m'appelle Amine, je viens du Maroc.", "Smiti Amine, ana men lMaghrib.", "My name is Amine, I come from Morocco."),
+    p("Je m'appelle Adam, je viens du Maroc.", "Smiti Adam, ana men lMaghrib.", "My name is Adam, I come from Morocco."),
     p("J'habite à Paris depuis six mois.", "Saken f Paris men 6 chhour.", "I've lived in Paris for six months."),
     p("Je cherche un travail dans la restauration.", "Kan9alleb 3la khedma f restauration.", "I'm looking for a job in catering."),
     p("Je parle arabe et un peu français.", "Kanhder l3arabiya w chwiya français.", "I speak Arabic and a little French."),

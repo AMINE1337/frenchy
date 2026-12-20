@@ -27,7 +27,7 @@ import type { HelpLang } from "./types";
  * Cards are generated from existing app data, interleaved so no two cards
  * of the same type sit next to each other (in "Kolchi" mode), with a
  * micro-quiz every 5 cards. Due/weak SRS items and favorites are weighted
- * to resurface more often. No audio anywhere: cards are read aloud by Amine.
+ * to resurface more often. No audio anywhere: cards are read aloud by Adam.
  */
 
 export type FeedFilter = "all" | "story" | "ana" | "verbs" | "adjectives" | "conversations" | "oral" | "reading" | "words";

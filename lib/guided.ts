@@ -114,7 +114,7 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
 const CONTEXTS = [
   "📞 Le recruteur t'appelle : « Bonjour, je vous appelle pour le poste. »",
   "🏦 À la banque, l'employé te demande ce qui s'est passé.",
-  "🧑‍🤝‍🧑 Khaoula te demande : « Alors, raconte ! »",
+  "🧑‍🤝‍🧑 Lina te demande : « Alors, raconte ! »",
   "👔 Ton manager te demande un résumé de la journée.",
 ];
 export function contextVariant(e: SrsEntry, seed = 0): string {

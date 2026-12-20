@@ -57,7 +57,7 @@ writing, vocabulary and conversation patterns instead of fake voices.
   immediate repeats, window-rendered and lazy-loaded. Interleaved card
   types (never 2 of a kind in a row): verb trio (je → flip tu/on),
   adjective accord choice, conversation reply choice, oral
-  written→spoken reveal, word flip, reading decode reveal, story/Khaoula
+  written→spoken reveal, word flip, reading decode reveal, story/Lina
   mini-scene, Darija loanword, micro-quiz every 5 cards with streak
   flame, and **🗣️ Ana kandwi cards ~1 in 6** (NPC prompt from the
   15 speaking scripts → your answer: choices with wrong-register/
@@ -135,7 +135,7 @@ Live on Vercel: https://frenchy.vercel.app
   commandes → inventaire → scanner/colis → client absent → retard →
   sécurité; 🎓 étudiant/tech + vie quotidienne: université → projet dev
   → bug/réunion → logement → banque/RER/associations Linkee-COP1 →
-  amis/humour). Recurring characters: Khaoula, recruteuse Nadia, chef
+  amis/humour). Recurring characters: Lina, recruteuse Nadia, chef
   Karim, Mme Leroy, manager Sophie, collègue Yassine. Every chapter:
   decisions with consequences, typed roleplay (keyword/structure checker
   + model formal/oral + correction), **4 tenses highlighted** (présent
@@ -150,7 +150,7 @@ Live on Vercel: https://frenchy.vercel.app
   question per chapter — **not a full B1/B2 course**. The original **12
   stories remain as Saison 1** (recherche d'emploi, appel du recruteur,
   entretien, au travail, banque, Linkee/COP1, transports, logement,
-  courses, amis, problèmes du quotidien, aventure avec Khaoula).
+  courses, amis, problèmes du quotidien, aventure avec Lina).
 - **📐 Grammar & conjugation** — 28 mini-lessons (présent, passé composé,
   avoir ou être, futur simple, imparfait, verbes irréguliers, articles,
   partitif, possessifs, réfléchis, impératif, comparatif, superlatif,
@@ -216,13 +216,13 @@ Live on Vercel: https://frenchy.vercel.app
   → ill/gn/ch/j → c/g/s → silent letters → liaisons → pièges/homophones
   → sentences) has 11 mixed exercises per unit (choose the sound, sort
   by sound, tap silent letters, syllable split, spelling choice,
-  homophone meaning, odd-one-out). **12 read-aloud texts** from Amine's
-  life (CV, RER, marché, banque, logement, association, Khaoula) have
+  homophone meaning, odd-one-out). **12 read-aloud texts** with fictional characters
+  in Paris (CV, RER, marché, banque, logement, association, Lina) have
   toggleable breath-group slashes, liaison ‿, silent/nasal/chunk marks,
   tap-a-word decoding, timer + words-per-minute and a comprehension
   question. Fluency games: 1-second flash word, odd-one-out sound,
   minimal pairs. Starred tricky words feed an SRS review queue and
-  mistakes go to the mistake notebook. Still no audio by design: Amine
+  mistakes go to the mistake notebook. Still no audio by design: the learner
   reads aloud himself; the app guides visually.
 - **🧠 Méthodes** — technique des trois temps (40 sentence triples),
   text shadowing, daily immersion missions.
@@ -333,7 +333,7 @@ facile; dark mode and 320px layouts preserved.
   the « je » form in the landed tense, accent-tolerant check, 5 rounds.
 - **🃏 Bingo des mots** — 3×3 French words, meaning prompts, complete a
   line to win or push for the full card; 3 mistakes ends the game.
-- **👑 Boss Battle** — Khaoula 🦊 has 10 HP, you have 3 hearts ❤️;
+- **👑 Boss Battle** — Lina 🦊 has 10 HP, you have 3 hearts ❤️;
   10 mixed questions (vocab / verb / adjective / oral / reading),
   correct = −1 HP, 3-streak = critical hit −2 HP 💥, lose = review
   your mistakes.

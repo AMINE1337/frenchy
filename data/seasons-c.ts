@@ -1,6 +1,6 @@
 /* Story seasons C: logistique & livraison + étudiant / vie quotidienne.
-   Amine à Paris : entrepôt avec Sophie et Yassine, université et vie quotidienne
-   avec Khaoula. A1-A2 narration, dialogue formel vs oral, Darija (Arabizi) help,
+   Adam à Paris : entrepôt avec Sophie et Yassine, université et vie quotidienne
+   avec Lina. A1-A2 narration, dialogue formel vs oral, Darija (Arabizi) help,
    français facile. Reading + speaking practice only. */
 import type { Season } from "./seasons-types";
 
@@ -13,10 +13,10 @@ const logistiqueSeason: Season = {
   emoji: "📦",
   color: "#7c3aed",
   characters: [
-    "Amine",
+    "Adam",
     "Sophie (manager de l'entrepôt)",
     "Yassine (collègue)",
-    "Khaoula (cameo)"
+    "Lina (cameo)"
   ],
   chapters: [
     {
@@ -28,22 +28,22 @@ const logistiqueSeason: Season = {
       titleEn: "Preparing orders",
       emoji: "📦",
       scene: {
-        darija: "Awel nhar dyal Amine f l'entrepôt: liste, cartons w étiquettes.",
-        english: "Amine's first day in the warehouse: list, boxes and labels.",
-        francais: "Premier jour d'Amine dans l'entrepôt : une liste, des cartons et des étiquettes."
+        darija: "Awel nhar dyal Adam f l'entrepôt: liste, cartons w étiquettes.",
+        english: "Adam's first day in the warehouse: list, boxes and labels.",
+        francais: "Premier jour d'Adam dans l'entrepôt : une liste, des cartons et des étiquettes."
       },
       paragraphs: [
-        "Lundi matin, Amine arrive à l'entrepôt à six heures. Avant, il travaillait dans un restaurant et il ne connaissait pas la logistique. Aujourd'hui, sa manager Sophie lui donne une liste de commandes. « Tu prépares ces cartons, d'accord ? » Amine regarde la liste et il sourit, un peu nerveux.",
-        "Amine a pris un grand carton et il a cherché les produits dans les rayons. Il a compté les boîtes une par une : un, deux, trois... Soudain, il a trouvé un jouet qui faisait de la musique tout seul. Toute l'équipe a ri. Yassine, son collègue, a dit : « Bienvenue dans l'entrepôt ! »",
-        "Ensuite, Amine a fermé le carton et il a collé l'étiquette avec l'adresse du client. Sophie a vérifié le travail et elle a dit : « C'est propre et rapide. Demain, tu prépareras les commandes tout seul. » Amine était fier. Ce soir, il racontera sa première journée à Khaoula."
+        "Lundi matin, Adam arrive à l'entrepôt à six heures. Avant, il travaillait dans un restaurant et il ne connaissait pas la logistique. Aujourd'hui, sa manager Sophie lui donne une liste de commandes. « Tu prépares ces cartons, d'accord ? » Adam regarde la liste et il sourit, un peu nerveux.",
+        "Adam a pris un grand carton et il a cherché les produits dans les rayons. Il a compté les boîtes une par une : un, deux, trois... Soudain, il a trouvé un jouet qui faisait de la musique tout seul. Toute l'équipe a ri. Yassine, son collègue, a dit : « Bienvenue dans l'entrepôt ! »",
+        "Ensuite, Adam a fermé le carton et il a collé l'étiquette avec l'adresse du client. Sophie a vérifié le travail et elle a dit : « C'est propre et rapide. Demain, tu prépareras les commandes tout seul. » Adam était fier. Ce soir, il racontera sa première journée à Lina."
       ],
       dialogue: [
         {
           speaker: "Sophie",
-          formal: "Bonjour Amine, vous avez la liste des commandes du matin ?",
-          oral: "Salut Amine, t'as la liste des commandes de ce matin ?",
-          darija: "Salam Amine, 3ndek liste dyal les commandes dyal sbah ?",
-          english: "Hello Amine, do you have this morning's order list?",
+          formal: "Bonjour Adam, vous avez la liste des commandes du matin ?",
+          oral: "Salut Adam, t'as la liste des commandes de ce matin ?",
+          darija: "Salam Adam, 3ndek liste dyal les commandes dyal sbah ?",
+          english: "Hello Adam, do you have this morning's order list?",
           register: {
             darija: "M3a manager Sophie: vous, phrase kamla w polie. Oral ghir m3a collègue 9rib.",
             english: "With manager Sophie: vous, full polite sentence. Oral only with a close colleague.",
@@ -51,7 +51,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, je l'ai. Je commence par les petits cartons, c'est bien ?",
           oral: "Ouais, je l'ai. Je commence par les p'tits cartons, ça va ?",
           darija: "Ah, 3ndi. Ghadi nbda b les cartons sghar, mzyan ?",
@@ -75,7 +75,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je ferai attention. Merci pour votre aide, Sophie.",
           oral: "D'accord, je ferai gaffe. Merci pour ton aide !",
           darija: "D'accord, ghadi ndir bal. Choukran 3la l'aide dyalek, Sophie.",
@@ -161,7 +161,7 @@ const logistiqueSeason: Season = {
       ],
       roleplay: {
         npc: "Sophie",
-        npcLine: "Amine, les commandes du matin sont prêtes ?",
+        npcLine: "Adam, les commandes du matin sont prêtes ?",
         prompt: {
           darija: "Jawb Sophie b vous: goul belli saliti les cartons, lsse9ti les étiquettes, w ghadi tbedda les commandes dyal l'après-midi.",
           english: "Answer Sophie with vous: say you finished the boxes, stuck the labels, and will start the afternoon orders.",
@@ -205,7 +205,7 @@ const logistiqueSeason: Season = {
       },
       questions: [
         {
-          q: "À quelle heure Amine arrive à l'entrepôt ?",
+          q: "À quelle heure Adam arrive à l'entrepôt ?",
           options: [
             "À six heures",
             "À midi",
@@ -227,7 +227,7 @@ const logistiqueSeason: Season = {
           whyEn: "A toy started playing music by itself."
         },
         {
-          q: "Qu'est-ce qu'Amine colle sur le carton ?",
+          q: "Qu'est-ce qu'Adam colle sur le carton ?",
           options: [
             "Une photo",
             "L'étiquette avec l'adresse",
@@ -238,7 +238,7 @@ const logistiqueSeason: Season = {
           whyEn: "He sticks the label with the client's address."
         },
         {
-          q: "Demain, qu'est-ce qu'Amine fera ?",
+          q: "Demain, qu'est-ce qu'Adam fera ?",
           options: [
             "Il préparera les commandes tout seul",
             "Il restera à la maison",
@@ -464,8 +464,8 @@ const logistiqueSeason: Season = {
         }
       ],
       extension: {
-        line: "Bien que la première journée ait été fatigante, Amine a apprécié l'ambiance de l'équipe.",
-        question: "Pourquoi Amine est content malgré la fatigue ?",
+        line: "Bien que la première journée ait été fatigante, Adam a apprécié l'ambiance de l'équipe.",
+        question: "Pourquoi Adam est content malgré la fatigue ?",
         answerHint: {
           darija: "Hit équipe gentille w khdem mzyan.",
           english: "Because the team is kind and he worked well.",
@@ -482,14 +482,14 @@ const logistiqueSeason: Season = {
       titleEn: "Stock and inventory",
       emoji: "🧮",
       scene: {
-        darija: "Amine w Yassine kay7esbou stock, w kayl9aw problème dyal bouteilles.",
-        english: "Amine and Yassine count the stock and find a bottle problem.",
-        francais: "Amine et Yassine comptent le stock et trouvent un problème de bouteilles."
+        darija: "Adam w Yassine kay7esbou stock, w kayl9aw problème dyal bouteilles.",
+        english: "Adam and Yassine count the stock and find a bottle problem.",
+        francais: "Adam et Yassine comptent le stock et trouvent un problème de bouteilles."
       },
       paragraphs: [
-        "Mercredi, Sophie demande à Amine et Yassine de faire l'inventaire du stock. Avant, Amine comptait seulement les assiettes au restaurant. Maintenant, il compte des centaines de boîtes. Yassine explique : « On compte lentement, sinon on recommence tout. » Amine prend un stylo et une grande feuille.",
-        "Après une heure, Amine a compté trois fois le même rayon. Il a trouvé un problème : il manque dix bouteilles d'eau. « C'est une rupture de stock ? » il demande. Yassine regarde l'ordinateur et il répond : « Non, les bouteilles sont dans l'autre allée, derrière les cartons. »",
-        "Amine a ri de son erreur et il a corrigé la feuille. Sophie a lu le rapport et elle a dit : « Vous avez bien travaillé. Demain, nous commanderons plus de bouteilles. » Le soir, Amine était fatigué, mais il comprenait mieux le stock. Il écrira les nouveaux mots dans son cahier."
+        "Mercredi, Sophie demande à Adam et Yassine de faire l'inventaire du stock. Avant, Adam comptait seulement les assiettes au restaurant. Maintenant, il compte des centaines de boîtes. Yassine explique : « On compte lentement, sinon on recommence tout. » Adam prend un stylo et une grande feuille.",
+        "Après une heure, Adam a compté trois fois le même rayon. Il a trouvé un problème : il manque dix bouteilles d'eau. « C'est une rupture de stock ? » il demande. Yassine regarde l'ordinateur et il répond : « Non, les bouteilles sont dans l'autre allée, derrière les cartons. »",
+        "Adam a ri de son erreur et il a corrigé la feuille. Sophie a lu le rapport et elle a dit : « Vous avez bien travaillé. Demain, nous commanderons plus de bouteilles. » Le soir, Adam était fatigué, mais il comprenait mieux le stock. Il écrira les nouveaux mots dans son cahier."
       ],
       dialogue: [
         {
@@ -505,7 +505,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, mais il manque dix bouteilles, je crois.",
           oral: "Ouais, mais y'a dix bouteilles qui manquent, je crois.",
           darija: "Ah, walakin na9sin 3echra dyal bouteilles, kanfekker.",
@@ -529,7 +529,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Ah oui, je les vois ! Je corrigerai la feuille tout de suite.",
           oral: "Ah ouais, je les vois ! Je corrige la feuille tout de suite.",
           darija: "Ah ah, kanchoufhom ! Ghadi nsalla7 lwar9a daba.",
@@ -615,7 +615,7 @@ const logistiqueSeason: Season = {
       ],
       roleplay: {
         npc: "Sophie",
-        npcLine: "Alors Amine, l'inventaire est terminé ?",
+        npcLine: "Alors Adam, l'inventaire est terminé ?",
         prompt: {
           darija: "Goul l Sophie b vous: saliti l'inventaire, kanou bouteilles na9sin walakin l9itihom, w ghadi tsalla7 rapport.",
           english: "Tell Sophie with vous: you finished the inventory, bottles were missing but you found them, and you'll correct the report.",
@@ -934,22 +934,22 @@ const logistiqueSeason: Season = {
       titleEn: "Scanner and parcels",
       emoji: "🔫",
       scene: {
-        darija: "Amine kayt3allem scanner, w kayl9a colis fragile w t9il bezzaf.",
-        english: "Amine learns the scanner and finds a fragile, very heavy parcel.",
-        francais: "Amine apprend le scanner et trouve un colis fragile et très lourd."
+        darija: "Adam kayt3allem scanner, w kayl9a colis fragile w t9il bezzaf.",
+        english: "Adam learns the scanner and finds a fragile, very heavy parcel.",
+        francais: "Adam apprend le scanner et trouve un colis fragile et très lourd."
       },
       paragraphs: [
-        "Vendredi, Amine apprend à utiliser le scanner. Avant, il pensait que c'était facile, comme au supermarché. Mais le scanner parle avec des bips et des lumières rouges. Yassine montre le code-barres sur chaque colis : « Tu scannes, tu écoutes le bip, et c'est bon. »",
-        "Amine a scanné vingt colis sans problème. Puis il a pris un colis très lourd, avec le mot « fragile » en rouge. Il a appelé Yassine : « Tu peux m'aider ? Ce colis pèse une tonne ! » En fait, c'étaient seulement des livres, mais beaucoup de livres.",
-        "Yassine a soulevé le colis avec Amine et ils l'ont mis sur le chariot. Sophie a dit : « Pour les colis fragiles, vous mettrez toujours cette étiquette rouge. » Amine a noté la règle. Demain, il scannera plus vite, et il portera les colis lourds avec un collègue, jamais tout seul."
+        "Vendredi, Adam apprend à utiliser le scanner. Avant, il pensait que c'était facile, comme au supermarché. Mais le scanner parle avec des bips et des lumières rouges. Yassine montre le code-barres sur chaque colis : « Tu scannes, tu écoutes le bip, et c'est bon. »",
+        "Adam a scanné vingt colis sans problème. Puis il a pris un colis très lourd, avec le mot « fragile » en rouge. Il a appelé Yassine : « Tu peux m'aider ? Ce colis pèse une tonne ! » En fait, c'étaient seulement des livres, mais beaucoup de livres.",
+        "Yassine a soulevé le colis avec Adam et ils l'ont mis sur le chariot. Sophie a dit : « Pour les colis fragiles, vous mettrez toujours cette étiquette rouge. » Adam a noté la règle. Demain, il scannera plus vite, et il portera les colis lourds avec un collègue, jamais tout seul."
       ],
       dialogue: [
         {
           speaker: "Sophie",
-          formal: "Amine, vous avez scanné tous les colis de cette palette ?",
-          oral: "Amine, t'as scanné tous les colis de la palette ?",
-          darija: "Amine, scanniti ga3 les colis dyal had palette ?",
-          english: "Amine, have you scanned all the parcels on this pallet?",
+          formal: "Adam, vous avez scanné tous les colis de cette palette ?",
+          oral: "Adam, t'as scanné tous les colis de la palette ?",
+          darija: "Adam, scanniti ga3 les colis dyal had palette ?",
+          english: "Adam, have you scanned all the parcels on this pallet?",
           register: {
             darija: "M3a manager Sophie: vous, phrase kamla w polie. Oral ghir m3a collègue 9rib.",
             english: "With manager Sophie: vous, full polite sentence. Oral only with a close colleague.",
@@ -957,7 +957,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Presque, il reste un colis fragile et très lourd.",
           oral: "Presque, y reste un colis fragile, super lourd en plus.",
           darija: "9rib, ba9i colis fragile w t9il bezzaf.",
@@ -981,7 +981,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je l'appelle. Nous le mettrons sur le chariot ensemble.",
           oral: "OK, je l'appelle. On le met sur le chariot à deux.",
           darija: "D'accord, ghadi n3eyyet lih. Ghadi n7ettouh 3la chariot bjuj.",
@@ -1067,7 +1067,7 @@ const logistiqueSeason: Season = {
       ],
       roleplay: {
         npc: "Yassine",
-        npcLine: "Ça va, Amine ? Tu as besoin d'aide avec ce colis ?",
+        npcLine: "Ça va, Adam ? Tu as besoin d'aide avec ce colis ?",
         prompt: {
           darija: "Jawb Yassine b tu: goul belli colis fragile w t9il, scannitih, w bghiti t3awnou thezouh l chariot.",
           english: "Answer Yassine with tu: the parcel is fragile and heavy, you scanned it, and you want help lifting it onto the trolley.",
@@ -1109,18 +1109,18 @@ const logistiqueSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce qu'Amine apprend vendredi ?",
+          q: "Qu'est-ce qu'Adam apprend vendredi ?",
           options: [
             "À utiliser le scanner",
             "À conduire le camion",
             "À faire du café"
           ],
           answer: 0,
-          whyDarija: "\"Amine apprend à utiliser le scanner\".",
-          whyEn: "\"Amine apprend à utiliser le scanner\"."
+          whyDarija: "\"Adam apprend à utiliser le scanner\".",
+          whyEn: "\"Adam apprend à utiliser le scanner\"."
         },
         {
-          q: "Combien de colis Amine a scannés sans problème ?",
+          q: "Combien de colis Adam a scannés sans problème ?",
           options: [
             "Cinq",
             "Vingt",
@@ -1386,18 +1386,18 @@ const logistiqueSeason: Season = {
       titleEn: "Delivery: client not home",
       emoji: "🚚",
       scene: {
-        darija: "Amine kaywessel colis, client absent, voisin gentil w point relais.",
-        english: "Amine delivers parcels: absent client, kind neighbour and pickup point.",
-        francais: "Amine livre des colis : client absent, voisin gentil et point relais."
+        darija: "Adam kaywessel colis, client absent, voisin gentil w point relais.",
+        english: "Adam delivers parcels: absent client, kind neighbour and pickup point.",
+        francais: "Adam livre des colis : client absent, voisin gentil et point relais."
       },
       paragraphs: [
-        "Samedi, Amine part en livraison avec Yassine dans un petit camion. Avant, il livrait seulement des pizzas à vélo, le soir. Aujourd'hui, il a vingt colis et une liste d'adresses. Le premier client habite au cinquième étage, sans ascenseur. Amine monte les escaliers en courant.",
-        "Il a sonné trois fois, mais personne n'a répondu. Il a appelé le client : pas de réponse. Alors, il a sonné chez le voisin. Une dame gentille a ouvert la porte : « Je peux garder le colis pour lui, pas de problème. » Amine a écrit son nom sur le bon de livraison.",
-        "Pour le colis suivant, le client était absent aussi. Cette fois, Amine a déposé le colis dans un point relais, près de la boulangerie. Yassine a dit : « Tu vois, il y a toujours une solution. » Demain, Amine livrera dans un nouveau quartier, et il appellera les clients avant d'arriver."
+        "Samedi, Adam part en livraison avec Yassine dans un petit camion. Avant, il livrait seulement des pizzas à vélo, le soir. Aujourd'hui, il a vingt colis et une liste d'adresses. Le premier client habite au cinquième étage, sans ascenseur. Adam monte les escaliers en courant.",
+        "Il a sonné trois fois, mais personne n'a répondu. Il a appelé le client : pas de réponse. Alors, il a sonné chez le voisin. Une dame gentille a ouvert la porte : « Je peux garder le colis pour lui, pas de problème. » Adam a écrit son nom sur le bon de livraison.",
+        "Pour le colis suivant, le client était absent aussi. Cette fois, Adam a déposé le colis dans un point relais, près de la boulangerie. Yassine a dit : « Tu vois, il y a toujours une solution. » Demain, Adam livrera dans un nouveau quartier, et il appellera les clients avant d'arriver."
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bonjour madame, je livre un colis pour votre voisin, mais il est absent.",
           oral: "Bonjour madame, j'ai un colis pour votre voisin, mais y'a personne chez lui.",
           darija: "Salam madame, kanwessel colis l jarek, walakin ma kaynch.",
@@ -1421,7 +1421,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Merci beaucoup. Vous pouvez signer ici, s'il vous plaît ?",
           oral: "Merci beaucoup ! Vous pouvez signer là, s'il vous plaît ?",
           darija: "Choukran bezzaf. T9der tsini hna, 3afak ?",
@@ -1559,18 +1559,18 @@ const logistiqueSeason: Season = {
       },
       questions: [
         {
-          q: "Avec qui Amine part en livraison samedi ?",
+          q: "Avec qui Adam part en livraison samedi ?",
           options: [
             "Avec Sophie",
             "Avec Yassine",
-            "Avec Khaoula"
+            "Avec Lina"
           ],
           answer: 1,
-          whyDarija: "\"Amine part en livraison avec Yassine\".",
-          whyEn: "\"Amine part en livraison avec Yassine\"."
+          whyDarija: "\"Adam part en livraison avec Yassine\".",
+          whyEn: "\"Adam part en livraison avec Yassine\"."
         },
         {
-          q: "Pourquoi Amine monte les escaliers en courant ?",
+          q: "Pourquoi Adam monte les escaliers en courant ?",
           options: [
             "Le client habite au cinquième, sans ascenseur",
             "Il fait du sport",
@@ -1592,7 +1592,7 @@ const logistiqueSeason: Season = {
           whyEn: "A kind neighbour kept the parcel."
         },
         {
-          q: "Où Amine dépose le deuxième colis ?",
+          q: "Où Adam dépose le deuxième colis ?",
           options: [
             "Devant la porte",
             "Dans un point relais",
@@ -1841,13 +1841,13 @@ const logistiqueSeason: Season = {
         francais: "Pluie, GPS faux, mauvaise adresse... et un client qui rit à la fin."
       },
       paragraphs: [
-        "Lundi, il pleut beaucoup et la circulation est terrible. Amine suit le GPS, mais l'adresse du client est fausse : c'est le numéro 12, pas le 21. Avant, il détestait demander son chemin. Maintenant, il respire et il demande poliment à une dame dans la rue.",
-        "La dame a montré la bonne rue avec le sourire. Amine a appelé le client pour expliquer le retard : « Excusez-moi, je suis désolé, j'arrive dans dix minutes. » Le client a répondu calmement. Quand Amine est arrivé, le client a ri : « Le GPS envoie tout le monde chez mon voisin ! »",
-        "Amine a donné le colis et il s'est excusé encore une fois. Le client lui a offert un café chaud. De retour à l'entrepôt, Sophie a dit : « Vous avez bien géré le problème. Demain, nous vérifierons les adresses avant de partir. » Amine écrira cette histoire drôle à Khaoula ce soir."
+        "Lundi, il pleut beaucoup et la circulation est terrible. Adam suit le GPS, mais l'adresse du client est fausse : c'est le numéro 12, pas le 21. Avant, il détestait demander son chemin. Maintenant, il respire et il demande poliment à une dame dans la rue.",
+        "La dame a montré la bonne rue avec le sourire. Adam a appelé le client pour expliquer le retard : « Excusez-moi, je suis désolé, j'arrive dans dix minutes. » Le client a répondu calmement. Quand Adam est arrivé, le client a ri : « Le GPS envoie tout le monde chez mon voisin ! »",
+        "Adam a donné le colis et il s'est excusé encore une fois. Le client lui a offert un café chaud. De retour à l'entrepôt, Sophie a dit : « Vous avez bien géré le problème. Demain, nous vérifierons les adresses avant de partir. » Adam écrira cette histoire drôle à Lina ce soir."
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bonjour monsieur, excusez-moi pour le retard, l'adresse était fausse.",
           oral: "Bonjour monsieur, désolé pour le retard, l'adresse était fausse, en fait.",
           darija: "Salam monsieur, sme7 liya 3la retard, l'adresse kant ghalta.",
@@ -1871,7 +1871,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Merci de votre compréhension. Voici votre colis, il est en bon état.",
           oral: "Merci beaucoup. Voilà votre colis, il est en bon état.",
           darija: "Choukran 3la tfahom dyalek. Ha colis dyalek, f hala mzyana.",
@@ -2029,7 +2029,7 @@ const logistiqueSeason: Season = {
           whyEn: "\"C'est le numéro 12, pas le 21\"."
         },
         {
-          q: "Qu'est-ce qu'Amine fait pour le retard ?",
+          q: "Qu'est-ce qu'Adam fait pour le retard ?",
           options: [
             "Il appelle le client et s'excuse",
             "Il rentre chez lui",
@@ -2040,7 +2040,7 @@ const logistiqueSeason: Season = {
           whyEn: "He calls the client and apologises."
         },
         {
-          q: "Qu'est-ce que le client offre à Amine ?",
+          q: "Qu'est-ce que le client offre à Adam ?",
           options: [
             "Un café chaud",
             "Un parapluie",
@@ -2273,7 +2273,7 @@ const logistiqueSeason: Season = {
       ],
       extension: {
         line: "Le livreur a su transformer un retard gênant en moment de bonne humeur grâce à son honnêteté.",
-        question: "Comment Amine a transformé le retard ?",
+        question: "Comment Adam a transformé le retard ?",
         answerHint: {
           darija: "B sara7a w i3tidar, client dehk.",
           english: "With honesty and an apology, the client laughed.",
@@ -2290,22 +2290,22 @@ const logistiqueSeason: Season = {
       titleEn: "Safety and team",
       emoji: "🦺",
       scene: {
-        darija: "Gants, chaussures de sécurité, pause m3a équipe, w message dyal Khaoula.",
-        english: "Gloves, safety shoes, a team break, and a message from Khaoula.",
-        francais: "Gants, chaussures de sécurité, pause avec l'équipe, et un message de Khaoula."
+        darija: "Gants, chaussures de sécurité, pause m3a équipe, w message dyal Lina.",
+        english: "Gloves, safety shoes, a team break, and a message from Lina.",
+        francais: "Gants, chaussures de sécurité, pause avec l'équipe, et un message de Lina."
       },
       paragraphs: [
-        "Mardi matin, Sophie fait une réunion de sécurité avec toute l'équipe. Avant, Amine travaillait sans gants et il avait mal aux mains le soir. Maintenant, il porte des gants et des chaussures de sécurité. Sophie explique : « La sécurité, ce n'est pas une option, c'est une règle. »",
-        "Pendant la pause, Yassine a partagé son sandwich et Amine a raconté ses erreurs de la semaine. Tout le monde a ri. Puis Sophie a montré le nouveau planning : Amine travaillera le matin la semaine prochaine. « Et le samedi, tu seras libre », elle a ajouté avec le sourire.",
-        "L'après-midi, un nouveau collègue est arrivé et Amine l'a aidé, comme Yassine l'avait aidé avant. Le soir, Khaoula lui a envoyé un message : « Alors, chef de l'entrepôt ? » Amine a répondu en riant. Demain, il commencera tôt, mais il continuera avec cette équipe solidaire."
+        "Mardi matin, Sophie fait une réunion de sécurité avec toute l'équipe. Avant, Adam travaillait sans gants et il avait mal aux mains le soir. Maintenant, il porte des gants et des chaussures de sécurité. Sophie explique : « La sécurité, ce n'est pas une option, c'est une règle. »",
+        "Pendant la pause, Yassine a partagé son sandwich et Adam a raconté ses erreurs de la semaine. Tout le monde a ri. Puis Sophie a montré le nouveau planning : Adam travaillera le matin la semaine prochaine. « Et le samedi, tu seras libre », elle a ajouté avec le sourire.",
+        "L'après-midi, un nouveau collègue est arrivé et Adam l'a aidé, comme Yassine l'avait aidé avant. Le soir, Lina lui a envoyé un message : « Alors, chef de l'entrepôt ? » Adam a répondu en riant. Demain, il commencera tôt, mais il continuera avec cette équipe solidaire."
       ],
       dialogue: [
         {
           speaker: "Sophie",
-          formal: "Amine, vous portez vos gants et vos chaussures de sécurité ?",
-          oral: "Amine, t'as tes gants et tes chaussures de sécurité ?",
-          darija: "Amine, labes les gants w chaussures de sécurité dyalek ?",
-          english: "Amine, are you wearing your gloves and safety shoes?",
+          formal: "Adam, vous portez vos gants et vos chaussures de sécurité ?",
+          oral: "Adam, t'as tes gants et tes chaussures de sécurité ?",
+          darija: "Adam, labes les gants w chaussures de sécurité dyalek ?",
+          english: "Adam, are you wearing your gloves and safety shoes?",
           register: {
             darija: "M3a manager Sophie: vous, phrase kamla w polie. Oral ghir m3a collègue 9rib.",
             english: "With manager Sophie: vous, full polite sentence. Oral only with a close colleague.",
@@ -2313,7 +2313,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, je les porte tous les jours maintenant, promis.",
           oral: "Ouais, je les porte tous les jours maintenant, promis.",
           darija: "Ah, kanlbeshom kol nhar daba, wa3d.",
@@ -2337,7 +2337,7 @@ const logistiqueSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bien sûr, mais demain, nous aiderons le nouveau collègue ensemble.",
           oral: "Bien sûr ! Mais demain, on aide le nouveau collègue ensemble, hein.",
           darija: "Bien sûr, walakin ghadda ghadi n3awnou collègue jdid bjuj.",
@@ -2423,7 +2423,7 @@ const logistiqueSeason: Season = {
       ],
       roleplay: {
         npc: "Sophie",
-        npcLine: "Amine, vous pouvez travailler samedi prochain ?",
+        npcLine: "Adam, vous pouvez travailler samedi prochain ?",
         prompt: {
           darija: "Jawb Sophie b vous: goul belli t9der tkhdem sebt, ghadi tlbes gants w chaussures, w sewel 3la planning.",
           english: "Answer Sophie with vous: you can work Saturday, you'll wear gloves and safety shoes, and ask about the schedule.",
@@ -2465,7 +2465,7 @@ const logistiqueSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce qu'Amine porte maintenant au travail ?",
+          q: "Qu'est-ce qu'Adam porte maintenant au travail ?",
           options: [
             "Des gants et des chaussures de sécurité",
             "Un costume",
@@ -2487,7 +2487,7 @@ const logistiqueSeason: Season = {
           whyEn: "\"Yassine a partagé son sandwich\"."
         },
         {
-          q: "Quand Amine sera libre ?",
+          q: "Quand Adam sera libre ?",
           options: [
             "Le lundi",
             "Le samedi",
@@ -2498,15 +2498,15 @@ const logistiqueSeason: Season = {
           whyEn: "\"Le samedi, tu seras libre\"."
         },
         {
-          q: "Qui envoie un message à Amine le soir ?",
+          q: "Qui envoie un message à Adam le soir ?",
           options: [
             "Sophie",
             "Le client",
-            "Khaoula"
+            "Lina"
           ],
           answer: 2,
-          whyDarija: "Khaoula sifetat: \"Alors, chef de l'entrepôt ?\"",
-          whyEn: "Khaoula sent: \"Alors, chef de l'entrepôt ?\""
+          whyDarija: "Lina sifetat: \"Alors, chef de l'entrepôt ?\"",
+          whyEn: "Lina sent: \"Alors, chef de l'entrepôt ?\""
         }
       ],
       keyPhrases: [
@@ -2730,8 +2730,8 @@ const logistiqueSeason: Season = {
         }
       ],
       extension: {
-        line: "L'entraide au sein de l'équipe a permis à Amine de progresser rapidement malgré ses débuts difficiles.",
-        question: "Qu'est-ce qui a aidé Amine à progresser ?",
+        line: "L'entraide au sein de l'équipe a permis à Adam de progresser rapidement malgré ses débuts difficiles.",
+        question: "Qu'est-ce qui a aidé Adam à progresser ?",
         answerHint: {
           darija: "L'entraide dyal équipe.",
           english: "The team's mutual help.",
@@ -2751,8 +2751,8 @@ const etudiantSeason: Season = {
   emoji: "🎓",
   color: "#0891b2",
   characters: [
-    "Amine",
-    "Khaoula",
+    "Adam",
+    "Lina",
     "Yassine (ami)",
     "Le professeur",
     "Le propriétaire"
@@ -2767,18 +2767,18 @@ const etudiantSeason: Season = {
       titleEn: "University: registration",
       emoji: "🎓",
       scene: {
-        darija: "Amine kaytsajjel f université: secrétariat, carte étudiante, emploi du temps.",
-        english: "Amine registers at university: office, student card, timetable.",
-        francais: "Amine s'inscrit à l'université : secrétariat, carte étudiante, emploi du temps."
+        darija: "Adam kaytsajjel f université: secrétariat, carte étudiante, emploi du temps.",
+        english: "Adam registers at university: office, student card, timetable.",
+        francais: "Adam s'inscrit à l'université : secrétariat, carte étudiante, emploi du temps."
       },
       paragraphs: [
-        "En septembre, Amine arrive à l'université pour son inscription. Avant, il regardait les étudiants de loin et il rêvait d'étudier en France. Aujourd'hui, il entre au secrétariat avec son dossier : passeport, diplôme et photo. Son cœur bat vite, mais il a préparé ses phrases.",
-        "La dame du secrétariat a vérifié ses papiers et elle a souri : « Tout est complet. Voici votre carte étudiante. » Amine a regardé la carte comme un trésor. Khaoula, qui étudiait déjà là, a pris une photo : « Premier jour officiel, monsieur l'étudiant ! » Tout le monde a ri.",
-        "Ensuite, Amine a reçu son emploi du temps : cours le matin, travaux pratiques l'après-midi. Il a noté les salles et les horaires dans son téléphone. Demain, il commencera les cours de programmation. Ce soir, il appellera sa famille pour raconter cette grande journée."
+        "En septembre, Adam arrive à l'université pour son inscription. Avant, il regardait les étudiants de loin et il rêvait d'étudier en France. Aujourd'hui, il entre au secrétariat avec son dossier : passeport, diplôme et photo. Son cœur bat vite, mais il a préparé ses phrases.",
+        "La dame du secrétariat a vérifié ses papiers et elle a souri : « Tout est complet. Voici votre carte étudiante. » Adam a regardé la carte comme un trésor. Lina, qui étudiait déjà là, a pris une photo : « Premier jour officiel, monsieur l'étudiant ! » Tout le monde a ri.",
+        "Ensuite, Adam a reçu son emploi du temps : cours le matin, travaux pratiques l'après-midi. Il a noté les salles et les horaires dans son téléphone. Demain, il commencera les cours de programmation. Ce soir, il appellera sa famille pour raconter cette grande journée."
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bonjour madame, je viens pour mon inscription, voici mon dossier.",
           oral: "Bonjour madame, je viens pour l'inscription, voilà mon dossier.",
           darija: "Salam madame, jit l inscription, ha dossier dyali.",
@@ -2802,7 +2802,7 @@ const etudiantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, tout est dans le dossier. La carte étudiante sera prête quand ?",
           oral: "Ouais, tout est dans le dossier. La carte étudiante, elle sera prête quand ?",
           darija: "Ah, kolchi f dossier. Carte étudiante ghadi tkoun wajda imta ?",
@@ -2853,7 +2853,7 @@ const etudiantSeason: Season = {
               }
             },
             {
-              text: "Je donne la photo de Khaoula.",
+              text: "Je donne la photo de Lina.",
               outcome: {
                 darija: "La ! Photo khassa tkoun dyalek nta.",
                 english: "No! The photo must be yours.",
@@ -2871,7 +2871,7 @@ const etudiantSeason: Season = {
           },
           options: [
             {
-              text: "Je demande à Khaoula de m'expliquer les salles et les horaires.",
+              text: "Je demande à Lina de m'expliquer les salles et les horaires.",
               outcome: {
                 darija: "Sewel sahbek: normal f université.",
                 english: "Ask your friend: normal at university.",
@@ -2939,15 +2939,15 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Pourquoi Amine va à l'université en septembre ?",
+          q: "Pourquoi Adam va à l'université en septembre ?",
           options: [
             "Pour son inscription",
             "Pour un match",
             "Pour manger"
           ],
           answer: 0,
-          whyDarija: "\"Amine arrive à l'université pour son inscription\".",
-          whyEn: "\"Amine arrive à l'université pour son inscription\"."
+          whyDarija: "\"Adam arrive à l'université pour son inscription\".",
+          whyEn: "\"Adam arrive à l'université pour son inscription\"."
         },
         {
           q: "Qu'est-ce qu'il y a dans son dossier ?",
@@ -2961,15 +2961,15 @@ const etudiantSeason: Season = {
           whyEn: "The file has passport, diploma and photo."
         },
         {
-          q: "Qui prend une photo d'Amine ?",
+          q: "Qui prend une photo d'Adam ?",
           options: [
             "La secrétaire",
-            "Khaoula",
+            "Lina",
             "Le professeur"
           ],
           answer: 1,
-          whyDarija: "Khaoula khdat photo: \"monsieur l'étudiant !\"",
-          whyEn: "Khaoula took a photo: \"monsieur l'étudiant !\""
+          whyDarija: "Lina khdat photo: \"monsieur l'étudiant !\"",
+          whyEn: "Lina took a photo: \"monsieur l'étudiant !\""
         },
         {
           q: "Quand commencent les cours de programmation ?",
@@ -3204,8 +3204,8 @@ const etudiantSeason: Season = {
         }
       ],
       extension: {
-        line: "L'inscription terminée, Amine ressentait à la fois de la fierté et une légère appréhension.",
-        question: "Quels sentiments a Amine après l'inscription ?",
+        line: "L'inscription terminée, Adam ressentait à la fois de la fierté et une légère appréhension.",
+        question: "Quels sentiments a Adam après l'inscription ?",
         answerHint: {
           darija: "Fierté w chwiya dyal khawf.",
           english: "Pride and a little apprehension.",
@@ -3222,62 +3222,62 @@ const etudiantSeason: Season = {
       titleEn: "Classes and dev project",
       emoji: "💻",
       scene: {
-        darija: "Projet dev en groupe m3a Khaoula: app l ta3lim lfrançais, w mots à l'envers.",
-        english: "Group dev project with Khaoula: a French-learning app, and upside-down words.",
-        francais: "Projet dev en groupe avec Khaoula : une app pour apprendre le français, mots à l'envers."
+        darija: "Projet dev en groupe m3a Lina: app l ta3lim lfrançais, w mots à l'envers.",
+        english: "Group dev project with Lina: a French-learning app, and upside-down words.",
+        francais: "Projet dev en groupe avec Lina : une app pour apprendre le français, mots à l'envers."
       },
       paragraphs: [
-        "En octobre, Amine suit un cours de développement web. Avant, il codait seul dans sa chambre, le soir. Maintenant, il travaille en groupe avec Khaoula et deux autres étudiants. Leur projet : créer une petite application pour apprendre le français avec des histoires drôles.",
-        "Chaque semaine, ils ont partagé le travail : Khaoula a dessiné les écrans, Amine a codé les pages, et les autres ont écrit les textes. Un jour, l'application a affiché tous les mots à l'envers. Ils ont ri pendant dix minutes avant de corriger le code.",
-        "Le professeur a regardé leur travail et il a dit : « C'est créatif, continuez comme ça. » La semaine prochaine, ils présenteront le projet devant la classe. Amine préparera sa partie ce week-end, et il expliquera chaque écran lentement, avec des exemples simples. Il est un peu stressé, mais aussi très motivé."
+        "En octobre, Adam suit un cours de développement web. Avant, il codait seul dans sa chambre, le soir. Maintenant, il travaille en groupe avec Lina et deux autres étudiants. Leur projet : créer une petite application pour apprendre le français avec des histoires drôles.",
+        "Chaque semaine, ils ont partagé le travail : Lina a dessiné les écrans, Adam a codé les pages, et les autres ont écrit les textes. Un jour, l'application a affiché tous les mots à l'envers. Ils ont ri pendant dix minutes avant de corriger le code.",
+        "Le professeur a regardé leur travail et il a dit : « C'est créatif, continuez comme ça. » La semaine prochaine, ils présenteront le projet devant la classe. Adam préparera sa partie ce week-end, et il expliquera chaque écran lentement, avec des exemples simples. Il est un peu stressé, mais aussi très motivé."
       ],
       dialogue: [
         {
-          speaker: "Khaoula",
-          formal: "Amine, tu as fini la page des histoires, ou pas encore ?",
-          oral: "Amine, t'as fini la page des histoires ou pas encore ?",
-          darija: "Amine, saliti page dyal les histoires wla mazal ?",
-          english: "Amine, have you finished the stories page, or not yet?",
+          speaker: "Lina",
+          formal: "Adam, tu as fini la page des histoires, ou pas encore ?",
+          oral: "Adam, t'as fini la page des histoires ou pas encore ?",
+          darija: "Adam, saliti page dyal les histoires wla mazal ?",
+          english: "Adam, have you finished the stories page, or not yet?",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Presque, je corrige les boutons et je te montre le résultat.",
           oral: "Presque, je corrige les boutons et je te montre, tu vas voir.",
           darija: "9rib, kansalla7 les boutons w ghadi nwerrik résultat.",
           english: "Almost, I'm fixing the buttons and I'll show you the result.",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
-          speaker: "Khaoula",
+          speaker: "Lina",
           formal: "Super. Demain, nous présenterons le projet ensemble en classe.",
           oral: "Super ! Demain, on présente le projet ensemble en classe.",
           darija: "Super. Ghadda ghadi n9edmou projet bjuj f classe.",
           english: "Great. Tomorrow we'll present the project together in class.",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je préparerai les exemples et tu parleras du design.",
           oral: "D'accord, je prépare les exemples et toi, tu parles du design.",
           darija: "D'accord, ghadi nwejed les exemples w nti ghadi tehder 3la design.",
           english: "OK, I'll prepare the examples and you'll talk about the design.",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         }
       ],
@@ -3354,12 +3354,12 @@ const etudiantSeason: Season = {
         }
       ],
       roleplay: {
-        npc: "Khaoula",
+        npc: "Lina",
         npcLine: "Alors, on présente quoi demain exactement ?",
         prompt: {
-          darija: "Jawb Khaoula b tu: goul belli saliti page dyal histoires, ghadi twejed les exemples, w ghadi t9edmou projet bjuj.",
-          english: "Answer Khaoula with tu: you finished the stories page, you'll prepare examples, you'll present together.",
-          francais: "Réponds à Khaoula avec tu : page des histoires finie, exemples à préparer, présentation ensemble."
+          darija: "Jawb Lina b tu: goul belli saliti page dyal histoires, ghadi twejed les exemples, w ghadi t9edmou projet bjuj.",
+          english: "Answer Lina with tu: you finished the stories page, you'll prepare examples, you'll present together.",
+          francais: "Réponds à Lina avec tu : page des histoires finie, exemples à préparer, présentation ensemble."
         },
         keywordGroups: [
           [
@@ -3396,7 +3396,7 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Quel cours Amine suit en octobre ?",
+          q: "Quel cours Adam suit en octobre ?",
           options: [
             "Développement web",
             "Cuisine",
@@ -3418,15 +3418,15 @@ const etudiantSeason: Season = {
           whyEn: "An app to learn French with funny stories."
         },
         {
-          q: "Qu'est-ce que Khaoula a fait dans le projet ?",
+          q: "Qu'est-ce que Lina a fait dans le projet ?",
           options: [
             "Elle a dessiné les écrans",
             "Elle a codé les pages",
             "Elle a écrit les textes"
           ],
           answer: 0,
-          whyDarija: "\"Khaoula a dessiné les écrans\".",
-          whyEn: "\"Khaoula a dessiné les écrans\"."
+          whyDarija: "\"Lina a dessiné les écrans\".",
+          whyEn: "\"Lina a dessiné les écrans\"."
         },
         {
           q: "Qu'est-ce qui a fait rire le groupe ?",
@@ -3442,10 +3442,10 @@ const etudiantSeason: Season = {
       ],
       keyPhrases: [
         {
-          fr: "Je travaille en groupe avec Khaoula.",
-          oral: "Je bosse en groupe avec Khaoula.",
-          darija: "Kankhdem f groupe m3a Khaoula.",
-          english: "I work in a group with Khaoula."
+          fr: "Je travaille en groupe avec Lina.",
+          oral: "Je bosse en groupe avec Lina.",
+          darija: "Kankhdem f groupe m3a Lina.",
+          english: "I work in a group with Lina."
         },
         {
           fr: "Tu as fini ta partie ?",
@@ -3690,17 +3690,17 @@ const etudiantSeason: Season = {
         francais: "Un bug la veille de la présentation, une virgule en trop, et une réunion avec le prof."
       },
       paragraphs: [
-        "La veille de la présentation, Amine teste l'application une dernière fois. Avant, il paniquait vite quand quelque chose ne marchait pas. Ce soir, il respire et il lit le message d'erreur lentement. Le bouton principal ne répond plus, et la réunion avec l'équipe est demain à neuf heures.",
-        "Amine a appelé Khaoula en vidéo : « Il y a un bug, regarde l'écran. » Ils ont cherché ensemble pendant une heure. Finalement, Khaoula a trouvé le problème : une petite virgule en trop dans le code. Ils ont corrigé le bug et l'application a marché de nouveau.",
-        "Le lendemain, pendant la réunion, Amine a expliqué le problème calmement au professeur. Le professeur a souri : « Un bug, ce n'est pas une catastrophe, c'est une leçon. » Demain, l'équipe testera tout plus tôt, et Amine écrira les erreurs dans un carnet pour apprendre."
+        "La veille de la présentation, Adam teste l'application une dernière fois. Avant, il paniquait vite quand quelque chose ne marchait pas. Ce soir, il respire et il lit le message d'erreur lentement. Le bouton principal ne répond plus, et la réunion avec l'équipe est demain à neuf heures.",
+        "Adam a appelé Lina en vidéo : « Il y a un bug, regarde l'écran. » Ils ont cherché ensemble pendant une heure. Finalement, Lina a trouvé le problème : une petite virgule en trop dans le code. Ils ont corrigé le bug et l'application a marché de nouveau.",
+        "Le lendemain, pendant la réunion, Adam a expliqué le problème calmement au professeur. Le professeur a souri : « Un bug, ce n'est pas une catastrophe, c'est une leçon. » Demain, l'équipe testera tout plus tôt, et Adam écrira les erreurs dans un carnet pour apprendre."
       ],
       dialogue: [
         {
           speaker: "Le professeur",
-          formal: "Amine, vous pouvez expliquer le problème d'hier soir à l'équipe ?",
-          oral: "Amine, tu peux expliquer le problème d'hier soir à l'équipe ?",
-          darija: "Amine, t9der tcherra7 mochkil dyal lila l équipe ?",
-          english: "Amine, can you explain last night's problem to the team?",
+          formal: "Adam, vous pouvez expliquer le problème d'hier soir à l'équipe ?",
+          oral: "Adam, tu peux expliquer le problème d'hier soir à l'équipe ?",
+          darija: "Adam, t9der tcherra7 mochkil dyal lila l équipe ?",
+          english: "Adam, can you explain last night's problem to the team?",
           register: {
             darija: "M3a prof wla secrétariat: vous, phrase kamla. Oral m3a shab ghir.",
             english: "With a teacher or office staff: vous, full sentence. Oral is for friends.",
@@ -3708,7 +3708,7 @@ const etudiantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, il y avait un bug à cause d'une virgule dans le code.",
           oral: "Ouais, y'avait un bug à cause d'une virgule dans le code.",
           darija: "Ah, kan bug bsabab virgule f code.",
@@ -3732,7 +3732,7 @@ const etudiantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Nous avons cherché ensemble, et demain nous testerons plus tôt.",
           oral: "On a cherché ensemble, et demain on testera plus tôt, promis.",
           darija: "9ellebna bjuj, w ghadda ghadi ntestiw bekri.",
@@ -3798,7 +3798,7 @@ const etudiantSeason: Season = {
               good: true
             },
             {
-              text: "Je dis que c'est la faute de Khaoula.",
+              text: "Je dis que c'est la faute de Lina.",
               outcome: {
                 darija: "La, équipe wa7da.",
                 english: "No, one team.",
@@ -3818,7 +3818,7 @@ const etudiantSeason: Season = {
       ],
       roleplay: {
         npc: "Le professeur",
-        npcLine: "Amine, qu'est-ce qui s'est passé hier soir avec l'application ?",
+        npcLine: "Adam, qu'est-ce qui s'est passé hier soir avec l'application ?",
         prompt: {
           darija: "Jawb prof b vous: cherra7 belli kan bug bsabab virgule, l9itou hel bjuj, w ghadi ttestiw bekri ghadda.",
           english: "Answer the teacher with vous: explain the comma bug, you found the solution together, you'll test earlier tomorrow.",
@@ -3858,14 +3858,14 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Quand Amine teste l'application ?",
+          q: "Quand Adam teste l'application ?",
           options: [
             "La veille de la présentation",
             "Un mois avant",
             "Après la présentation"
           ],
           answer: 0,
-          whyDarija: "\"La veille de la présentation, Amine teste l'application\".",
+          whyDarija: "\"La veille de la présentation, Adam teste l'application\".",
           whyEn: "\"La veille de la présentation\"."
         },
         {
@@ -4153,18 +4153,18 @@ const etudiantSeason: Season = {
       titleEn: "Housing: the landlord",
       emoji: "🏠",
       scene: {
-        darija: "Fuite f cuisine, appel poli l proprio, w blague dyal Khaoula 3la piscine.",
-        english: "A kitchen leak, a polite call to the landlord, and Khaoula's pool joke.",
-        francais: "Une fuite dans la cuisine, un appel poli au proprio, et la blague piscine de Khaoula."
+        darija: "Fuite f cuisine, appel poli l proprio, w blague dyal Lina 3la piscine.",
+        english: "A kitchen leak, a polite call to the landlord, and Lina's pool joke.",
+        francais: "Une fuite dans la cuisine, un appel poli au proprio, et la blague piscine de Lina."
       },
       paragraphs: [
-        "En novembre, Amine rentre dans sa chambre et il voit de l'eau sous l'évier. Avant, il habitait chez un ami et il ne payait pas de loyer. Maintenant, il a son propre studio, mais la fuite grandit. Il met une bassine sous le tuyau et il prend une photo.",
-        "Amine a appelé le propriétaire poliment : « Bonjour monsieur, excusez-moi de vous déranger, il y a une fuite dans la cuisine. » Le propriétaire a écouté et il a promis d'envoyer un plombier. Khaoula a plaisanté : « Ton studio devient une piscine, invitation quand ? »",
-        "Le plombier est venu le lendemain et il a réparé le tuyau en trente minutes. Amine a payé son loyer le jour même, avec un message de remerciement. Le propriétaire a répondu gentiment. Demain, Amine achètera une petite plante pour fêter sa cuisine enfin sèche."
+        "En novembre, Adam rentre dans sa chambre et il voit de l'eau sous l'évier. Avant, il habitait chez un ami et il ne payait pas de loyer. Maintenant, il a son propre studio, mais la fuite grandit. Il met une bassine sous le tuyau et il prend une photo.",
+        "Adam a appelé le propriétaire poliment : « Bonjour monsieur, excusez-moi de vous déranger, il y a une fuite dans la cuisine. » Le propriétaire a écouté et il a promis d'envoyer un plombier. Lina a plaisanté : « Ton studio devient une piscine, invitation quand ? »",
+        "Le plombier est venu le lendemain et il a réparé le tuyau en trente minutes. Adam a payé son loyer le jour même, avec un message de remerciement. Le propriétaire a répondu gentiment. Demain, Adam achètera une petite plante pour fêter sa cuisine enfin sèche."
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bonjour monsieur, excusez-moi, il y a une fuite sous l'évier.",
           oral: "Bonjour monsieur, excusez-moi, y'a une fuite sous l'évier.",
           darija: "Salam monsieur, sme7 liya, kayn fuite te7t évier.",
@@ -4188,7 +4188,7 @@ const etudiantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "C'est parfait, je serai à la maison. Merci pour votre aide.",
           oral: "Parfait, je serai là. Merci pour votre aide !",
           darija: "Parfait, ghadi nkoun f dar. Choukran 3la l'aide dyalek.",
@@ -4327,7 +4327,7 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce qu'Amine voit sous l'évier ?",
+          q: "Qu'est-ce qu'Adam voit sous l'évier ?",
           options: [
             "De l'eau",
             "Un chat",
@@ -4338,11 +4338,11 @@ const etudiantSeason: Season = {
           whyEn: "\"Il voit de l'eau sous l'évier\"."
         },
         {
-          q: "Avant, où habitait Amine ?",
+          q: "Avant, où habitait Adam ?",
           options: [
             "Chez un ami",
             "Dans un hôtel",
-            "Chez Khaoula"
+            "Chez Lina"
           ],
           answer: 0,
           whyDarija: "\"Avant, il habitait chez un ami\".",
@@ -4351,16 +4351,16 @@ const etudiantSeason: Season = {
         {
           q: "Qui répare le tuyau ?",
           options: [
-            "Amine",
+            "Adam",
             "Le plombier",
-            "Khaoula"
+            "Lina"
           ],
           answer: 1,
           whyDarija: "\"Le plombier est venu... il a réparé le tuyau\".",
           whyEn: "\"Le plombier est venu... il a réparé le tuyau\"."
         },
         {
-          q: "Qu'est-ce qu'Amine achètera demain ?",
+          q: "Qu'est-ce qu'Adam achètera demain ?",
           options: [
             "Une piscine",
             "Une petite plante",
@@ -4607,9 +4607,9 @@ const etudiantSeason: Season = {
         line: "Le propriétaire, prévenu rapidement, a pu faire intervenir un plombier dès le lendemain.",
         question: "Pourquoi le plombier est venu vite ?",
         answerHint: {
-          darija: "Hit Amine 3lem proprio b zerba.",
-          english: "Because Amine warned the landlord quickly.",
-          francais: "Parce qu'Amine a prévenu le proprio rapidement."
+          darija: "Hit Adam 3lem proprio b zerba.",
+          english: "Because Adam warned the landlord quickly.",
+          francais: "Parce qu'Adam a prévenu le proprio rapidement."
         }
       }
     },
@@ -4627,13 +4627,13 @@ const etudiantSeason: Season = {
         francais: "Rendez-vous à la banque pour un virement, RER en retard, distribution Linkee/COP1."
       },
       paragraphs: [
-        "En décembre, Amine a un rendez-vous à la banque pour un problème de virement. Avant, il stressait beaucoup pour les papiers et les rendez-vous officiels. Maintenant, il prépare son dossier la veille : carte, contrat et relevé. Il prend le RER tôt pour arriver en avance.",
-        "Mais le RER a eu un retard de vingt minutes à cause d'un problème sur la voie. Amine a demandé son chemin à un agent : « Excusez-moi, quel train va vers le centre, s'il vous plaît ? » L'agent a montré le bon quai, et Amine a couru avec son dossier.",
-        "À la banque, l'employée a corrigé le virement et elle a expliqué chaque étape lentement. En sortant, Amine a croisé une distribution Linkee près de l'université, comme COP1 pour les étudiants. Il a aidé dix minutes comme bénévole. Demain, il vérifiera son compte, et il gardera ses papiers en ordre."
+        "En décembre, Adam a un rendez-vous à la banque pour un problème de virement. Avant, il stressait beaucoup pour les papiers et les rendez-vous officiels. Maintenant, il prépare son dossier la veille : carte, contrat et relevé. Il prend le RER tôt pour arriver en avance.",
+        "Mais le RER a eu un retard de vingt minutes à cause d'un problème sur la voie. Adam a demandé son chemin à un agent : « Excusez-moi, quel train va vers le centre, s'il vous plaît ? » L'agent a montré le bon quai, et Adam a couru avec son dossier.",
+        "À la banque, l'employée a corrigé le virement et elle a expliqué chaque étape lentement. En sortant, Adam a croisé une distribution Linkee près de l'université, comme COP1 pour les étudiants. Il a aidé dix minutes comme bénévole. Demain, il vérifiera son compte, et il gardera ses papiers en ordre."
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Bonjour madame, j'ai rendez-vous pour un problème de virement.",
           oral: "Bonjour madame, j'ai rendez-vous pour un souci de virement.",
           darija: "Salam madame, 3ndi rendez-vous 3la mochkil dyal virement.",
@@ -4657,7 +4657,7 @@ const etudiantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, voici les documents. Le virement partira quand, s'il vous plaît ?",
           oral: "Ouais, voilà les documents. Le virement, il partira quand ?",
           darija: "Ah, ha les documents. Virement ghadi ymchi imta, 3afak ?",
@@ -4796,7 +4796,7 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Pourquoi Amine va à la banque ?",
+          q: "Pourquoi Adam va à la banque ?",
           options: [
             "Pour un problème de virement",
             "Pour ouvrir un restaurant",
@@ -4818,9 +4818,9 @@ const etudiantSeason: Season = {
           whyEn: "\"Un retard de vingt minutes\"."
         },
         {
-          q: "À qui Amine demande son chemin ?",
+          q: "À qui Adam demande son chemin ?",
           options: [
-            "À Khaoula",
+            "À Lina",
             "À un agent",
             "À l'employée de banque"
           ],
@@ -4829,7 +4829,7 @@ const etudiantSeason: Season = {
           whyEn: "\"Il a demandé son chemin à un agent\"."
         },
         {
-          q: "Qu'est-ce qu'Amine fait après la banque ?",
+          q: "Qu'est-ce qu'Adam fait après la banque ?",
           options: [
             "Il aide à une distribution Linkee",
             "Il dort dans le RER",
@@ -5073,8 +5073,8 @@ const etudiantSeason: Season = {
         }
       ],
       extension: {
-        line: "Malgré le retard du RER, Amine est arrivé à temps grâce à l'aide de l'agent.",
-        question: "Qui a aidé Amine à arriver à temps ?",
+        line: "Malgré le retard du RER, Adam est arrivé à temps grâce à l'aide de l'agent.",
+        question: "Qui a aidé Adam à arriver à temps ?",
         answerHint: {
           darija: "Agent dyal RER werrrah quai sahih.",
           english: "The RER agent showed him the right platform.",
@@ -5091,38 +5091,38 @@ const etudiantSeason: Season = {
       titleEn: "Friends and humour: the evening",
       emoji: "😄",
       scene: {
-        darija: "Soirée couscous m3a Khaoula w Yassine, histoire dyal simana b 4 temps.",
-        english: "Couscous evening with Khaoula and Yassine, telling the week in 4 tenses.",
-        francais: "Soirée couscous avec Khaoula et Yassine, raconter la semaine aux 4 temps."
+        darija: "Soirée couscous m3a Lina w Yassine, histoire dyal simana b 4 temps.",
+        english: "Couscous evening with Lina and Yassine, telling the week in 4 tenses.",
+        francais: "Soirée couscous avec Lina et Yassine, raconter la semaine aux 4 temps."
       },
       paragraphs: [
-        "Samedi soir, Amine invite Khaoula et Yassine dans son petit studio. Avant, il passait ses week-ends seul et il regardait des séries. Maintenant, il cuisine un grand couscous et il raconte sa semaine. Khaoula arrive avec un gâteau et une histoire incroyable de bus perdu.",
-        "Pendant le repas, Amine a raconté sa semaine aux quatre temps, comme un jeu : « Je travaille, j'ai réparé un bug, demain je présenterai mon projet, et avant je stressais pour tout. » Khaoula a fait semblant de pleurer de fierté, et Yassine a ri très fort.",
-        "Après le dessert, ils ont choisi un film drôle et ils ont bu du thé à la menthe. Khaoula a dit : « La semaine prochaine, on fera une soirée chez moi, et Amine racontera la suite. » Amine a souri. Paris, petit à petit, devenait sa maison, avec des amis et beaucoup de rires."
+        "Samedi soir, Adam invite Lina et Yassine dans son petit studio. Avant, il passait ses week-ends seul et il regardait des séries. Maintenant, il cuisine un grand couscous et il raconte sa semaine. Lina arrive avec un gâteau et une histoire incroyable de bus perdu.",
+        "Pendant le repas, Adam a raconté sa semaine aux quatre temps, comme un jeu : « Je travaille, j'ai réparé un bug, demain je présenterai mon projet, et avant je stressais pour tout. » Lina a fait semblant de pleurer de fierté, et Yassine a ri très fort.",
+        "Après le dessert, ils ont choisi un film drôle et ils ont bu du thé à la menthe. Lina a dit : « La semaine prochaine, on fera une soirée chez moi, et Adam racontera la suite. » Adam a souri. Paris, petit à petit, devenait sa maison, avec des amis et beaucoup de rires."
       ],
       dialogue: [
         {
-          speaker: "Khaoula",
-          formal: "Amine, raconte ta semaine, mais avec les quatre temps, s'il te plaît !",
-          oral: "Amine, raconte ta semaine avec les quatre temps, stp !",
-          darija: "Amine, 3awed simana dyalek b les quatre temps, 3afak !",
-          english: "Amine, tell us your week, but with the four tenses, please!",
+          speaker: "Lina",
+          formal: "Adam, raconte ta semaine, mais avec les quatre temps, s'il te plaît !",
+          oral: "Adam, raconte ta semaine avec les quatre temps, stp !",
+          darija: "Adam, 3awed simana dyalek b les quatre temps, 3afak !",
+          english: "Adam, tell us your week, but with the four tenses, please!",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord : je travaille, j'ai corrigé un bug, et demain je présenterai mon projet.",
           oral: "D'accord : je travaille, j'ai corrigé un bug, et demain je présente mon projet.",
           darija: "D'accord: kankhdem, sallaht bug, w ghadda ghadi n9eddem projet dyali.",
           english: "OK: I work, I fixed a bug, and tomorrow I'll present my project.",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
@@ -5132,21 +5132,21 @@ const etudiantSeason: Season = {
           darija: "W 9bel, knti katstressi l kol rendez-vous, yak ?",
           english: "And before, you stressed about every appointment, right?",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         },
         {
-          speaker: "Amine",
-          formal: "Oui, c'est vrai. La semaine prochaine, nous ferons une soirée chez Khaoula.",
-          oral: "Ouais, c'est vrai. La semaine prochaine, on fera une soirée chez Khaoula.",
-          darija: "Ah, s7i7. Simana jaya, ghadi ndirou soirée 3nd Khaoula.",
-          english: "Yes, that's true. Next week, we'll have an evening at Khaoula's.",
+          speaker: "Adam",
+          formal: "Oui, c'est vrai. La semaine prochaine, nous ferons une soirée chez Lina.",
+          oral: "Ouais, c'est vrai. La semaine prochaine, on fera une soirée chez Lina.",
+          darija: "Ah, s7i7. Simana jaya, ghadi ndirou soirée 3nd Lina.",
+          english: "Yes, that's true. Next week, we'll have an evening at Lina's.",
           register: {
-            darija: "M3a Khaoula w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
-            english: "With Khaoula and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
-            francais: "Avec Khaoula et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
+            darija: "M3a Lina w Yassine (shab): tu, chuis/t'as/y'a, fillers bhal ben/du coup.",
+            english: "With Lina and Yassine (friends): tu, chuis/t'as/y'a, fillers like ben/du coup.",
+            francais: "Avec Lina et Yassine (amis) : tu, chuis/t'as/y'a, et des mots comme ben, du coup."
           }
         }
       ],
@@ -5187,11 +5187,11 @@ const etudiantSeason: Season = {
           ]
         },
         {
-          promptFr: "Khaoula raconte une histoire drôle de bus perdu. Tu réagis comment ?",
+          promptFr: "Lina raconte une histoire drôle de bus perdu. Tu réagis comment ?",
           prompt: {
-            darija: "Khaoula kat3awed histoire drôle dyal bus. Kifach tjaweb ?",
-            english: "Khaoula tells a funny lost-bus story. How do you react?",
-            francais: "Khaoula raconte une histoire drôle de bus perdu. Tu réagis comment ?"
+            darija: "Lina kat3awed histoire drôle dyal bus. Kifach tjaweb ?",
+            english: "Lina tells a funny lost-bus story. How do you react?",
+            francais: "Lina raconte une histoire drôle de bus perdu. Tu réagis comment ?"
           },
           options: [
             {
@@ -5214,21 +5214,21 @@ const etudiantSeason: Season = {
             {
               text: "Je dis : « Ton histoire n'est pas drôle. »",
               outcome: {
-                darija: "Ghadi t9elle9 Khaoula.",
-                english: "You'll upset Khaoula.",
-                francais: "Tu vas vexer Khaoula."
+                darija: "Ghadi t9elle9 Lina.",
+                english: "You'll upset Lina.",
+                francais: "Tu vas vexer Lina."
               }
             }
           ]
         }
       ],
       roleplay: {
-        npc: "Khaoula",
-        npcLine: "Allez Amine, raconte ta semaine aux quatre temps !",
+        npc: "Lina",
+        npcLine: "Allez Adam, raconte ta semaine aux quatre temps !",
         prompt: {
-          darija: "3awed simana dyalek l Khaoula b tu: présent (je travaille), passé composé (j'ai corrigé), futur (demain je présenterai), imparfait (avant je stressais).",
-          english: "Tell Khaoula your week with tu: present, passé composé, future, imparfait.",
-          francais: "Raconte ta semaine à Khaoula avec tu : présent, passé composé, futur, imparfait."
+          darija: "3awed simana dyalek l Lina b tu: présent (je travaille), passé composé (j'ai corrigé), futur (demain je présenterai), imparfait (avant je stressais).",
+          english: "Tell Lina your week with tu: present, passé composé, future, imparfait.",
+          francais: "Raconte ta semaine à Lina avec tu : présent, passé composé, futur, imparfait."
         },
         keywordGroups: [
           [
@@ -5269,18 +5269,18 @@ const etudiantSeason: Season = {
       },
       questions: [
         {
-          q: "Qui Amine invite samedi soir ?",
+          q: "Qui Adam invite samedi soir ?",
           options: [
             "Sophie et le professeur",
-            "Khaoula et Yassine",
+            "Lina et Yassine",
             "Le propriétaire"
           ],
           answer: 1,
-          whyDarija: "\"Amine invite Khaoula et Yassine\".",
-          whyEn: "\"Amine invite Khaoula et Yassine\"."
+          whyDarija: "\"Adam invite Lina et Yassine\".",
+          whyEn: "\"Adam invite Lina et Yassine\"."
         },
         {
-          q: "Qu'est-ce qu'Amine cuisine ?",
+          q: "Qu'est-ce qu'Adam cuisine ?",
           options: [
             "Des pâtes",
             "Un grand couscous",
@@ -5291,7 +5291,7 @@ const etudiantSeason: Season = {
           whyEn: "\"Il cuisine un grand couscous\"."
         },
         {
-          q: "Comment Amine raconte sa semaine ?",
+          q: "Comment Adam raconte sa semaine ?",
           options: [
             "Aux quatre temps, comme un jeu",
             "En chantant",
@@ -5306,11 +5306,11 @@ const etudiantSeason: Season = {
           options: [
             "Chez Yassine",
             "Au restaurant",
-            "Chez Khaoula"
+            "Chez Lina"
           ],
           answer: 2,
-          whyDarija: "\"On fera une soirée chez moi\" galet Khaoula.",
-          whyEn: "\"On fera une soirée chez moi\" said Khaoula."
+          whyDarija: "\"On fera une soirée chez moi\" galet Lina.",
+          whyEn: "\"On fera une soirée chez moi\" said Lina."
         }
       ],
       keyPhrases: [
@@ -5558,8 +5558,8 @@ const etudiantSeason: Season = {
         }
       ],
       extension: {
-        line: "Entouré de ses amis, Amine réalisait à quel point sa vie parisienne avait changé en quelques mois.",
-        question: "Qu'est-ce qu'Amine réalise pendant la soirée ?",
+        line: "Entouré de ses amis, Adam réalisait à quel point sa vie parisienne avait changé en quelques mois.",
+        question: "Qu'est-ce qu'Adam réalise pendant la soirée ?",
         answerHint: {
           darija: "Belli hyato f Paris tbdelat bezzaf.",
           english: "That his Paris life has changed a lot.",

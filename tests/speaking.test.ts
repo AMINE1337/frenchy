@@ -104,7 +104,7 @@ describe("ANA LI KANDWI speaking scripts data", () => {
     }
   });
 
-  it("covers the tenses Amine studies", () => {
+  it("covers the tenses Adam studies", () => {
     const tenses = new Set(allLines.map(({ line }) => line.tense));
     for (const tense of ["present", "passeCompose", "futurSimple", "imparfait", "conditionnel", "imperatif"]) {
       expect(tenses.has(tense as never), tense).toBe(true);
@@ -134,10 +134,10 @@ describe("speaking logic", () => {
       }),
     ).toBe("Yasmine est vendeuse à Lyon, trois ans d'expérience, tél 07 00 00 00 00. Yasmine !");
     expect(fillSlots(text, {})).toBe(
-      "Amine est plongeur à Paris, deux ans d'expérience, tél 06 00 00 00 00. Amine !",
+      "Adam est plongeur à Paris, deux ans d'expérience, tél 06 00 00 00 00. Adam !",
     );
     // blank values fall back too, unknown tokens are left alone
-    expect(fillSlots("{prenom} {inconnu}", { prenom: "  " })).toBe("Amine {inconnu}");
+    expect(fillSlots("{prenom} {inconnu}", { prenom: "  " })).toBe("Adam {inconnu}");
   });
 
   it("filled scripts contain no leftover known slots", () => {

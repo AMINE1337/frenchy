@@ -223,7 +223,7 @@ export default function DesignPage() {
           <Field label="Email pour le CV" error="Cet email ne semble pas complet" className="mt-4">
             <input
               type="email"
-              defaultValue="amine@"
+              defaultValue="adam@"
               className="w-full min-h-[48px] bg-surface2 text-ink border border-line rounded-r px-4 py-3 outline-none"
             />
           </Field>
@@ -257,7 +257,7 @@ export default function DesignPage() {
               onClick={() => {}}
             />
             <Card
-              title="L'aventure avec Khaoula"
+              title="L'aventure avec Lina"
               meta="Comédie et situations inattendues à Paris"
               pill={<Pill tone="sky">Histoire</Pill>}
               onClick={() => {}}

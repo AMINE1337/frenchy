@@ -42,8 +42,8 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
     <div>
       {/* moment: the mascot keeps its greeting */}
       <Mascot lang={lang} line={L(lang,
-        "Salam Amine! Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
-        "Hi Amine! Don't wonder what to study today — I'll guide you. 👇",
+        "Salam Adam! Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
+        "Hi Adam! Don't wonder what to study today — I'll guide you. 👇",
         "Salut ! Ne cherche pas quoi étudier — je te guide. 👇")} />
       <div className="flex items-center gap-2 mt-4 flex-wrap">
         {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big onOpenCurriculum={() => onOpen("curriculum")} />}
@@ -357,7 +357,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     <div>{header}
       <Panel className="text-center mt-4">
         <div className="text-7xl anim-float">🦊🎉</div>
-        <h3 className="font-semibold text-xl mt-3">{L(lang, "Session salat! Bravo Amine!", "Session complete! Bravo!", "Session terminée ! Bravo !")}</h3>
+        <h3 className="font-semibold text-xl mt-3">{L(lang, "Session salat! Bravo Adam!", "Session complete! Bravo!", "Session terminée ! Bravo !")}</h3>
         <div className="grid grid-cols-3 gap-2 mt-4">
           <Card><Figure>{session.correct}</Figure><Meta className="truncate">{L(lang, "t3allemti", "learned", "appris")}</Meta></Card>
           <Card><Figure>{session.reviewed}</Figure><Meta className="truncate">reviewed</Meta></Card>

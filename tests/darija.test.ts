@@ -27,7 +27,7 @@ describe("français f darija — loanwords", () => {
       expect(w.exampleDarija.toLowerCase(), w.id).toContain(w.darija.toLowerCase().replace(/^l/, ""));
     }
     expect(loanwords.filter((w) => w.shift !== "same").length).toBeGreaterThanOrEqual(20);
-    // Amine's examples are all there
+    // classic examples are all there
     for (const form of ["tomobil", "biro", "roubini", "formaj", "tilifon"]) {
       expect(loanwords.some((w) => normalizeFr(w.darija).includes(form)), form).toBe(true);
     }

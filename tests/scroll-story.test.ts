@@ -304,7 +304,7 @@ describe("infinite story stream", () => {
       expect(mergeProgress({ scrollEpisode: junk }).scrollEpisode).toBeNull();
     }
     const clamped = mergeProgress({
-      scrollEpisode: { episodeId: "story:aventure-khaoula", cardIndex: 999, cycle: -3, answered: -2, correct: 50 },
+      scrollEpisode: { episodeId: "story:aventure-lina", cardIndex: 999, cycle: -3, answered: -2, correct: 50 },
       storyScenesToday: "junk",
       storyStoriesTotal: -5,
     });
@@ -329,7 +329,7 @@ describe("infinite story stream", () => {
     state = withStorySceneRead(state, "2026-12-20");
     expect(storyReadingToday(state, "2026-12-20")).toEqual({ scenes: 2, stories: 0 });
     expect(storyReadingToday(state, "2026-12-21")).toEqual({ scenes: 0, stories: 0 });
-    const done = completeEpisode(state, "story:aventure-khaoula", 85, NOW);
+    const done = completeEpisode(state, "story:aventure-lina", 85, NOW);
     expect(storyReadingToday(done.state, "2026-12-20").stories).toBe(1);
     expect(done.state.storyStoriesTotal).toBe(1);
   });
@@ -346,8 +346,8 @@ describe("infinite story stream", () => {
     expect(replay.firstCompletion).toBe(false);
     expect(replay.state.sessionsDone).toBe(first.state.sessionsDone);
     expect(Object.keys(replay.state.srs).length).toBe(first.reviewCount);
-    const storyDone = completeEpisode(fresh(), "story:aventure-khaoula", 100, NOW);
-    expect(storyDone.state.stories["aventure-khaoula"]).toEqual({ best: 100, done: true });
+    const storyDone = completeEpisode(fresh(), "story:aventure-lina", 100, NOW);
+    expect(storyDone.state.stories["aventure-lina"]).toEqual({ best: 100, done: true });
   });
 
   it("reading score rewards finishing; choices only nudge stars", () => {

@@ -5,7 +5,7 @@ import { CARD_GRADIENTS } from "../lib/feed";
 
 /**
  * Dark-mode contrast regression scan.
- * Root bug (Amine screenshot): `bg-white text-ink` — ink flips to near-white
+ * Root bug (Adam screenshot): `bg-white text-ink` — ink flips to near-white
  * in .dark, so white panels got white text. Same for `bg-sun text-ink`.
  * Fixed surfaces must pair an explicit background with an explicit,
  * non-flipping foreground (or theme surface + theme ink together).

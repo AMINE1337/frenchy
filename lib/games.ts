@@ -117,11 +117,11 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: "boss", emoji: "👑", color: "#D90429",
-    title: { darija: "Boss Battle: Khaoula 🦊", english: "Boss Battle: Khaoula 🦊", francais: "Boss Battle : Khaoula 🦊" },
+    title: { darija: "Boss Battle: Lina 🦊", english: "Boss Battle: Lina 🦊", francais: "Boss Battle : Lina 🦊" },
     how: {
-      darija: "10 questions. Nta 3ndek 3 9loub ❤️, Khaoula 3ndha 10 HP. Rba7ha!",
-      english: "10 mixed questions. You have 3 hearts ❤️, Khaoula has 10 HP. Beat her!",
-      francais: "10 questions mélangées. Tu as 3 cœurs ❤️, Khaoula a 10 HP. Gagne !",
+      darija: "10 questions. Nta 3ndek 3 9loub ❤️, Lina 3ndha 10 HP. Rba7ha!",
+      english: "10 mixed questions. You have 3 hearts ❤️, Lina has 10 HP. Beat her!",
+      francais: "10 questions mélangées. Tu as 3 cœurs ❤️, Lina a 10 HP. Gagne !",
     },
   },
 ];

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 /**
- * UI modal regression scan (Amine screenshot, 2026-12-20).
+ * UI modal regression scan (Adam screenshot, 2026-12-20).
  * Root cause: LevelBadge sits inside the sticky header, whose
  * `backdrop-blur` (backdrop-filter) makes the header the containing
  * block for fixed descendants — the `fixed inset-0` level sheet was

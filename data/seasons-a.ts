@@ -1,5 +1,5 @@
 /* Story seasons A: emploi (job search) + restaurant (kitchen work).
-   Real-life A1-A2 French for Amine in Paris: narration + formal/oral dialogue,
+   Real-life A1-A2 French, fictional Adam in Paris: narration + formal/oral dialogue,
    Darija (Arabizi) help, français facile. */
 import type { Season } from "./seasons-types";
 
@@ -12,8 +12,8 @@ const emploiSeason: Season = {
   emoji: "🔍",
   color: "#2563eb",
   characters: [
-    "Amine",
-    "Khaoula",
+    "Adam",
+    "Lina",
     "Nadia (recruteuse)",
     "Karim (chef)",
     "Yassine (collègue)"
@@ -28,19 +28,19 @@ const emploiSeason: Season = {
       titleEn: "Sending my CV",
       emoji: "📄",
       scene: {
-        darija: "Amine f bit sghir f Paris m3a Khaoula, kayssayeb CV w kayssifto l restaurants w agences.",
-        english: "Amine in his small Paris room with Khaoula, fixing his CV and sending it to restaurants and agencies.",
-        francais: "Amine est dans sa petite chambre à Paris avec Khaoula. Il prépare son CV."
+        darija: "Adam f bit sghir f Paris m3a Lina, kayssayeb CV w kayssifto l restaurants w agences.",
+        english: "Adam in his small Paris room with Lina, fixing his CV and sending it to restaurants and agencies.",
+        francais: "Adam est dans sa petite chambre à Paris avec Lina. Il prépare son CV."
       },
       paragraphs: [
-        "Lundi matin, Amine était assis dans sa petite chambre à Paris. Avant, au Maroc, il travaillait dans un café et il servait les clients avec le sourire. Maintenant, il cherche un travail en France et il regarde les annonces tous les jours.",
-        "Khaoula est venue avec deux cafés et un ordinateur. Elle a lu son CV lentement. « Tes qualités sont bonnes, mais il faut écrire des phrases courtes », elle a dit. Amine a corrigé le CV : sérieux, ponctuel, motivé et disponible le week-end.",
-        "Ensuite, il a envoyé son CV à huit restaurants et à deux agences d'intérim. Soudain, l'ordinateur a fait un bruit bizarre et l'écran est devenu noir. Amine a paniqué, mais Khaoula a ri : c'était juste la batterie vide !",
-        "Le soir, Amine était fatigué mais fier. Demain, il imprimera son CV et il ira dans les agences. Il se dit : « Je ne parle pas parfaitement, mais je vais apprendre et je vais trouver ma chance. »"
+        "Lundi matin, Adam était assis dans sa petite chambre à Paris. Avant, au Maroc, il travaillait dans un café et il servait les clients avec le sourire. Maintenant, il cherche un travail en France et il regarde les annonces tous les jours.",
+        "Lina est venue avec deux cafés et un ordinateur. Elle a lu son CV lentement. « Tes qualités sont bonnes, mais il faut écrire des phrases courtes », elle a dit. Adam a corrigé le CV : sérieux, ponctuel, motivé et disponible le week-end.",
+        "Ensuite, il a envoyé son CV à huit restaurants et à deux agences d'intérim. Soudain, l'ordinateur a fait un bruit bizarre et l'écran est devenu noir. Adam a paniqué, mais Lina a ri : c'était juste la batterie vide !",
+        "Le soir, Adam était fatigué mais fier. Demain, il imprimera son CV et il ira dans les agences. Il se dit : « Je ne parle pas parfaitement, mais je vais apprendre et je vais trouver ma chance. »"
       ],
       dialogue: [
         {
-          speaker: "Khaoula",
+          speaker: "Lina",
           formal: "Tu dois montrer tes qualités et ton expérience dans ton CV.",
           oral: "Faut montrer tes qualités w ton expérience dans ton CV, tu vois ?",
           darija: "Khass tbeyen les qualités w l expérience dyalek f CV.",
@@ -52,7 +52,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Je suis sérieux et ponctuel, mais je suis un peu stressé.",
           oral: "Chuis sérieux, chuis ponctuel, mais bon, chuis un peu stressé quoi.",
           darija: "Ana sérieux w kanji f lwa9t, walakin stressé chwiya.",
@@ -64,7 +64,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Khaoula",
+          speaker: "Lina",
           formal: "Tu vas envoyer ton CV aujourd'hui, sans attendre demain.",
           oral: "Tu vas l'envoyer aujourd'hui hein, pas demain, faut pas attendre.",
           darija: "Ghadi tsifet CV lyom, bla ma tsennna ghadda.",
@@ -76,7 +76,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je vais aussi préparer une phrase pour me présenter.",
           oral: "Ok, je vais aussi préparer une petite phrase pour me présenter, tu vois.",
           darija: "Safi, ghadi nwejed hta phrase bach n9eddem rassi.",
@@ -90,11 +90,11 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "L'ordinateur s'éteint. Que fait Amine ?",
+          promptFr: "L'ordinateur s'éteint. Que fait Adam ?",
           prompt: {
-            darija: "L ordinateur tfa. Ach ghadi ydir Amine ?",
-            english: "The computer turns off. What does Amine do?",
-            francais: "L'ordinateur ne marche plus. Que fait Amine ?"
+            darija: "L ordinateur tfa. Ach ghadi ydir Adam ?",
+            english: "The computer turns off. What does Adam do?",
+            francais: "L'ordinateur ne marche plus. Que fait Adam ?"
           },
           options: [
             {
@@ -161,8 +161,8 @@ const emploiSeason: Season = {
         }
       ],
       roleplay: {
-        npc: "Khaoula",
-        npcLine: "Alors Amine, présente-toi en une phrase, comme à un recruteur !",
+        npc: "Lina",
+        npcLine: "Alors Adam, présente-toi en une phrase, comme à un recruteur !",
         prompt: {
           darija: "9eddem rassek f phrase wa7da : smiya, expérience, qualités, disponibilité.",
           english: "Introduce yourself in one sentence: name, experience, qualities, availability.",
@@ -171,7 +171,7 @@ const emploiSeason: Season = {
         keywordGroups: [
           [
             "je m'appelle",
-            "je suis amine"
+            "je suis adam"
           ],
           [
             "experience",
@@ -194,8 +194,8 @@ const emploiSeason: Season = {
           "je suis"
         ],
         polite: "either",
-        modelFormal: "Bonjour, je m'appelle Amine. J'ai de l'expérience au Maroc, je suis sérieux et ponctuel, et je suis disponible le week-end.",
-        modelOral: "Salut, moi c'est Amine, j'ai déjà travaillé au Maroc, chuis sérieux, ponctuel, et dispo le week-end.",
+        modelFormal: "Bonjour, je m'appelle Adam. J'ai de l'expérience au Maroc, je suis sérieux et ponctuel, et je suis disponible le week-end.",
+        modelOral: "Salut, moi c'est Adam, j'ai déjà travaillé au Maroc, chuis sérieux, ponctuel, et dispo le week-end.",
         correction: {
           darija: "Goul smiytek, expérience, jouj qualités w disponibilité. Phrase 9sira w wadha.",
           english: "Say your name, experience, two qualities and availability. Short and clear.",
@@ -204,7 +204,7 @@ const emploiSeason: Season = {
       },
       questions: [
         {
-          q: "Où travaillait Amine avant, au Maroc ?",
+          q: "Où travaillait Adam avant, au Maroc ?",
           options: [
             "Dans un café",
             "Dans une banque",
@@ -215,7 +215,7 @@ const emploiSeason: Season = {
           whyEn: "He worked in a café serving customers."
         },
         {
-          q: "À qui Amine a envoyé son CV ?",
+          q: "À qui Adam a envoyé son CV ?",
           options: [
             "À sa famille",
             "À huit restaurants et deux agences",
@@ -230,14 +230,14 @@ const emploiSeason: Season = {
           options: [
             "L'ordinateur est cassé",
             "La batterie était vide",
-            "Khaoula a éteint la lumière"
+            "Lina a éteint la lumière"
           ],
           answer: 1,
           whyDarija: "Ghir batterie khawya, machi ordinateur mkhesser.",
           whyEn: "Just an empty battery, not a broken computer."
         },
         {
-          q: "Qu'est-ce qu'Amine fera demain ?",
+          q: "Qu'est-ce qu'Adam fera demain ?",
           options: [
             "Il dormira toute la journée",
             "Il imprimera son CV et ira dans les agences",
@@ -444,8 +444,8 @@ const emploiSeason: Season = {
         }
       ],
       extension: {
-        line: "Bien que son français soit encore fragile, Amine refuse de baisser les bras.",
-        question: "Pourquoi Amine ne baisse pas les bras ?",
+        line: "Bien que son français soit encore fragile, Adam refuse de baisser les bras.",
+        question: "Pourquoi Adam ne baisse pas les bras ?",
         answerHint: {
           darija: "Hit bgha yel9a khedma w yet3ellem, w ma kaystesslemch.",
           english: "Because he wants a job and to learn; he doesn't give up.",
@@ -462,23 +462,23 @@ const emploiSeason: Season = {
       titleEn: "The recruiter's call",
       emoji: "📞",
       scene: {
-        darija: "Mardi sbah, téléphone dyal Amine kayrinn. Nadia mn agence intérim kat3eyyet lih.",
-        english: "Tuesday morning, Amine's phone rings. Nadia from the temp agency calls him.",
-        francais: "Mardi matin, le téléphone d'Amine sonne. C'est Nadia, de l'agence."
+        darija: "Mardi sbah, téléphone dyal Adam kayrinn. Nadia mn agence intérim kat3eyyet lih.",
+        english: "Tuesday morning, Adam's phone rings. Nadia from the temp agency calls him.",
+        francais: "Mardi matin, le téléphone d'Adam sonne. C'est Nadia, de l'agence."
       },
       paragraphs: [
-        "Mardi matin, Amine prenait son petit déjeuner quand son téléphone a sonné. C'était un numéro inconnu. Son cœur battait vite, mais il a répondu calmement : « Allô, bonjour, c'est Amine. » Une voix gentille a dit : « Bonjour, c'est Nadia, de l'agence Horizon Travail. »",
-        "Nadia parlait vite et Amine ne comprenait pas tout. Avant, il raccrochait quand il avait peur. Aujourd'hui, il respire et il demande poliment de répéter plus lentement. Nadia répète avec le sourire dans la voix, sans se fâcher.",
-        "« Nous avons reçu votre CV, dit Nadia. Vous pouvez venir jeudi à dix heures pour un entretien ? Apportez votre pièce d'identité. » Amine regarde son agenda et il note la date en grosses lettres sur le frigo, pour ne pas oublier.",
-        "Après l'appel, Amine saute de joie dans sa chambre. Il envoie un message à Khaoula : « L'agence m'a appelé ! » Demain, il préparera ses phrases et jeudi, il arrivera en avance. Son aventure commence vraiment."
+        "Mardi matin, Adam prenait son petit déjeuner quand son téléphone a sonné. C'était un numéro inconnu. Son cœur battait vite, mais il a répondu calmement : « Allô, bonjour, c'est Adam. » Une voix gentille a dit : « Bonjour, c'est Nadia, de l'agence Horizon Travail. »",
+        "Nadia parlait vite et Adam ne comprenait pas tout. Avant, il raccrochait quand il avait peur. Aujourd'hui, il respire et il demande poliment de répéter plus lentement. Nadia répète avec le sourire dans la voix, sans se fâcher.",
+        "« Nous avons reçu votre CV, dit Nadia. Vous pouvez venir jeudi à dix heures pour un entretien ? Apportez votre pièce d'identité. » Adam regarde son agenda et il note la date en grosses lettres sur le frigo, pour ne pas oublier.",
+        "Après l'appel, Adam saute de joie dans sa chambre. Il envoie un message à Lina : « L'agence m'a appelé ! » Demain, il préparera ses phrases et jeudi, il arrivera en avance. Son aventure commence vraiment."
       ],
       dialogue: [
         {
           speaker: "Nadia",
-          formal: "Bonjour Amine, nous avons reçu votre CV ce matin.",
-          oral: "Bonjour Amine, on a reçu votre CV ce matin, c'est bon.",
-          darija: "Salam Amine, wselna CV dyalek had sbah.",
-          english: "Hello Amine, we received your CV this morning.",
+          formal: "Bonjour Adam, nous avons reçu votre CV ce matin.",
+          oral: "Bonjour Adam, on a reçu votre CV ce matin, c'est bon.",
+          darija: "Salam Adam, wselna CV dyalek had sbah.",
+          english: "Hello Adam, we received your CV this morning.",
           register: {
             darija: "M3a recruteur wla chef wla chi hed ma kat3rfouch : sta3mel vous w phrases kamlin. L oral ghir m3a shab.",
             english: "With a recruiter, boss or stranger: use vous and full sentences. Spoken contractions are for friends.",
@@ -486,7 +486,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Excusez-moi, vous pouvez répéter plus lentement, s'il vous plaît ?",
           oral: "Pardon, vous pouvez répéter plus lentement s'il vous plaît ? Chuis un peu perdu là.",
           darija: "Smeh liya, t9der t3awed b chwiya 3afak ?",
@@ -510,7 +510,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, jeudi à dix heures, c'est parfait pour moi, merci beaucoup.",
           oral: "Oui oui, jeudi dix heures, parfait pour moi, merci beaucoup hein.",
           darija: "Ah, lkhamis f l3echra parfait liya, choukran bezzaf.",
@@ -524,11 +524,11 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Nadia parle trop vite. Que dit Amine ?",
+          promptFr: "Nadia parle trop vite. Que dit Adam ?",
           prompt: {
-            darija: "Nadia katheder b zerba. Ach ygoul Amine ?",
-            english: "Nadia speaks too fast. What does Amine say?",
-            francais: "Nadia parle vite. Que dit Amine ?"
+            darija: "Nadia katheder b zerba. Ach ygoul Adam ?",
+            english: "Nadia speaks too fast. What does Adam say?",
+            francais: "Nadia parle vite. Que dit Adam ?"
           },
           options: [
             {
@@ -584,7 +584,7 @@ const emploiSeason: Season = {
               }
             },
             {
-              text: "Il demande à Khaoula de venir à sa place.",
+              text: "Il demande à Lina de venir à sa place.",
               outcome: {
                 darija: "Entretien dyalo howa, khasso ymchi b rasso.",
                 english: "It's his interview; he must go himself.",
@@ -635,9 +635,9 @@ const emploiSeason: Season = {
       },
       questions: [
         {
-          q: "Qui appelle Amine mardi matin ?",
+          q: "Qui appelle Adam mardi matin ?",
           options: [
-            "Khaoula",
+            "Lina",
             "Nadia, de l'agence Horizon Travail",
             "Le chef Karim"
           ],
@@ -646,7 +646,7 @@ const emploiSeason: Season = {
           whyEn: "Nadia from the Horizon Travail agency called him."
         },
         {
-          q: "Pourquoi Amine demande de répéter ?",
+          q: "Pourquoi Adam demande de répéter ?",
           options: [
             "Nadia parle vite",
             "Il dort encore",
@@ -668,7 +668,7 @@ const emploiSeason: Season = {
           whyEn: "The interview is Thursday at ten."
         },
         {
-          q: "Où Amine note la date ?",
+          q: "Où Adam note la date ?",
           options: [
             "Sur le frigo",
             "Sur la porte du voisin",
@@ -681,10 +681,10 @@ const emploiSeason: Season = {
       ],
       keyPhrases: [
         {
-          fr: "Allô, bonjour, c'est Amine.",
-          oral: "Allô, ouais c'est Amine.",
-          darija: "Allô, salam, ana Amine.",
-          english: "Hello, this is Amine."
+          fr: "Allô, bonjour, c'est Adam.",
+          oral: "Allô, ouais c'est Adam.",
+          darija: "Allô, salam, ana Adam.",
+          english: "Hello, this is Adam."
         },
         {
           fr: "Vous pouvez répéter plus lentement, s'il vous plaît ?",
@@ -875,8 +875,8 @@ const emploiSeason: Season = {
         }
       ],
       extension: {
-        line: "Malgré son stress, Amine a su demander à son interlocutrice de ralentir le débit.",
-        question: "Qu'est-ce qu'Amine a su faire malgré son stress ?",
+        line: "Malgré son stress, Adam a su demander à son interlocutrice de ralentir le débit.",
+        question: "Qu'est-ce qu'Adam a su faire malgré son stress ?",
         answerHint: {
           darija: "9der ygoul l Nadia t3awed b chwiya, b adab.",
           english: "He managed to politely ask Nadia to repeat slowly.",
@@ -893,15 +893,15 @@ const emploiSeason: Season = {
       titleEn: "The interview: my experience",
       emoji: "💼",
       scene: {
-        darija: "Jeudi, Amine f l agence m3a Nadia. Kayheder 3la l expérience dyalo f lMaghrib.",
-        english: "Thursday, Amine at the agency with Nadia. He talks about his experience in Morocco.",
-        francais: "Jeudi, Amine est à l'agence avec Nadia. Il parle de son expérience."
+        darija: "Jeudi, Adam f l agence m3a Nadia. Kayheder 3la l expérience dyalo f lMaghrib.",
+        english: "Thursday, Adam at the agency with Nadia. He talks about his experience in Morocco.",
+        francais: "Jeudi, Adam est à l'agence avec Nadia. Il parle de son expérience."
       },
       paragraphs: [
-        "Jeudi matin, Amine s'est levé tôt et il a mis une chemise propre. Avant, au Maroc, il travaillait dans un petit café près de la mer. Il servait les clients, il préparait les jus et il nettoyait les tables tous les soirs.",
-        "À l'agence, Nadia l'attendait avec un sourire. « Bonjour Amine, asseyez-vous. Parlez-moi de votre expérience. » Amine a respiré et il a parlé lentement. Il a expliqué son travail et il a dit qu'il aimait travailler en équipe.",
-        "« Et en France, qu'est-ce que vous cherchez ? » demande Nadia. Amine répond qu'il cherche un poste en restaurant ou en nettoyage. Il est disponible du lundi au samedi, même tôt le matin, et il apprend le français tous les jours.",
-        "À la fin, Nadia sourit : « Votre profil est intéressant. Je vous appellerai demain avec une proposition. » Amine sort de l'agence fier de lui. Il n'a pas tout compris, mais il a parlé, et c'est déjà une victoire."
+        "Jeudi matin, Adam s'est levé tôt et il a mis une chemise propre. Avant, au Maroc, il travaillait dans un petit café près de la mer. Il servait les clients, il préparait les jus et il nettoyait les tables tous les soirs.",
+        "À l'agence, Nadia l'attendait avec un sourire. « Bonjour Adam, asseyez-vous. Parlez-moi de votre expérience. » Adam a respiré et il a parlé lentement. Il a expliqué son travail et il a dit qu'il aimait travailler en équipe.",
+        "« Et en France, qu'est-ce que vous cherchez ? » demande Nadia. Adam répond qu'il cherche un poste en restaurant ou en nettoyage. Il est disponible du lundi au samedi, même tôt le matin, et il apprend le français tous les jours.",
+        "À la fin, Nadia sourit : « Votre profil est intéressant. Je vous appellerai demain avec une proposition. » Adam sort de l'agence fier de lui. Il n'a pas tout compris, mais il a parlé, et c'est déjà une victoire."
       ],
       dialogue: [
         {
@@ -917,7 +917,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Je travaillais dans un café et je servais les clients tous les jours.",
           oral: "Avant, je bossais dans un café, je servais les clients tous les jours quoi.",
           darija: "9bel kent kankhdem f café w kansevi les clients kol nhar.",
@@ -941,7 +941,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Je suis disponible du lundi au samedi, même tôt le matin.",
           oral: "Chuis dispo du lundi au samedi, même tôt le matin, y'a pas de souci.",
           darija: "Ana disponible mn tnin l sebt, hata sbah bekri.",
@@ -955,11 +955,11 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Nadia demande : « Parlez-moi de vous. » Que répond Amine ?",
+          promptFr: "Nadia demande : « Parlez-moi de vous. » Que répond Adam ?",
           prompt: {
             darija: "Nadia katgoul hder 3la rassek. Ach yjawb ?",
             english: "Nadia says: tell me about yourself. What does he answer?",
-            francais: "Nadia demande de parler de lui. Que répond Amine ?"
+            francais: "Nadia demande de parler de lui. Que répond Adam ?"
           },
           options: [
             {
@@ -990,10 +990,10 @@ const emploiSeason: Season = {
           ]
         },
         {
-          promptFr: "Amine ne comprend pas une question. Que fait-il ?",
+          promptFr: "Adam ne comprend pas une question. Que fait-il ?",
           prompt: {
-            darija: "Amine ma fhemch question. Ach ydir ?",
-            english: "Amine doesn't understand a question. What does he do?",
+            darija: "Adam ma fhemch question. Ach ydir ?",
+            english: "Adam doesn't understand a question. What does he do?",
             francais: "Il ne comprend pas une question. Que fait-il ?"
           },
           options: [
@@ -1027,7 +1027,7 @@ const emploiSeason: Season = {
       ],
       roleplay: {
         npc: "Nadia",
-        npcLine: "Parlez-moi de votre expérience, Amine.",
+        npcLine: "Parlez-moi de votre expérience, Adam.",
         prompt: {
           darija: "Hder 3la l expérience dyalek b l imparfait : je travaillais, je servais... w goul qualités dyalek.",
           english: "Talk about your experience with imparfait: je travaillais, je servais... and your qualities.",
@@ -1069,7 +1069,7 @@ const emploiSeason: Season = {
       },
       questions: [
         {
-          q: "Où travaillait Amine au Maroc ?",
+          q: "Où travaillait Adam au Maroc ?",
           options: [
             "Dans un petit café près de la mer",
             "Dans un hôpital",
@@ -1091,7 +1091,7 @@ const emploiSeason: Season = {
           whyEn: "He served customers and cleaned tables."
         },
         {
-          q: "Quels jours Amine est disponible ?",
+          q: "Quels jours Adam est disponible ?",
           options: [
             "Seulement le dimanche",
             "Du lundi au samedi",
@@ -1309,8 +1309,8 @@ const emploiSeason: Season = {
         }
       ],
       extension: {
-        line: "Fort de deux années d'expérience, Amine a su convaincre la recruteuse de sa motivation.",
-        question: "Avec quoi Amine a convaincu Nadia ?",
+        line: "Fort de deux années d'expérience, Adam a su convaincre la recruteuse de sa motivation.",
+        question: "Avec quoi Adam a convaincu Nadia ?",
         answerHint: {
           darija: "B jouj snin expérience w motivation dyalo.",
           english: "With two years of experience and his motivation.",
@@ -1327,15 +1327,15 @@ const emploiSeason: Season = {
       titleEn: "Permanent, fixed-term or temp?",
       emoji: "📝",
       scene: {
-        darija: "Nadia katfesser l Amine les contrats, les horaires w salaire brut w net.",
-        english: "Nadia explains contracts, hours and gross vs net salary to Amine.",
+        darija: "Nadia katfesser l Adam les contrats, les horaires w salaire brut w net.",
+        english: "Nadia explains contracts, hours and gross vs net salary to Adam.",
         francais: "Nadia explique les contrats, les horaires et le salaire."
       },
       paragraphs: [
-        "Vendredi, Nadia appelle Amine avec une bonne nouvelle : un restaurant cherche un plongeur. « C'est une mission d'intérim de trois mois, dit-elle. Après, peut-être un CDD, et plus tard un CDI si tout va bien. » Amine écoute, mais les mots sont nouveaux.",
-        "Avant, au Maroc, il travaillait sans contrat écrit. Ici, Nadia explique lentement : le CDI est un contrat sans date de fin, le CDD a une date de fin, et l'intérim passe par l'agence, mission par mission. Amine note tout dans son cahier.",
-        "« Les horaires : du lundi au vendredi, de neuf heures à quinze heures, avec une pause. Le salaire est de mille huit cents euros brut, environ mille quatre cents net. » Amine demande : « Brut et net, c'est quoi la différence ? » Nadia sourit et explique simplement.",
-        "Le soir, Amine a expliqué tout à Khaoula comme un professeur. Elle rit : « Monsieur le spécialiste des contrats ! » Lundi, il signera le contrat à l'agence et il commencera mardi. Il est stressé, mais il comprend enfin les règles du jeu."
+        "Vendredi, Nadia appelle Adam avec une bonne nouvelle : un restaurant cherche un plongeur. « C'est une mission d'intérim de trois mois, dit-elle. Après, peut-être un CDD, et plus tard un CDI si tout va bien. » Adam écoute, mais les mots sont nouveaux.",
+        "Avant, au Maroc, il travaillait sans contrat écrit. Ici, Nadia explique lentement : le CDI est un contrat sans date de fin, le CDD a une date de fin, et l'intérim passe par l'agence, mission par mission. Adam note tout dans son cahier.",
+        "« Les horaires : du lundi au vendredi, de neuf heures à quinze heures, avec une pause. Le salaire est de mille huit cents euros brut, environ mille quatre cents net. » Adam demande : « Brut et net, c'est quoi la différence ? » Nadia sourit et explique simplement.",
+        "Le soir, Adam a expliqué tout à Lina comme un professeur. Elle rit : « Monsieur le spécialiste des contrats ! » Lundi, il signera le contrat à l'agence et il commencera mardi. Il est stressé, mais il comprend enfin les règles du jeu."
       ],
       dialogue: [
         {
@@ -1351,7 +1351,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Excusez-moi, le salaire brut et le salaire net, c'est quoi la différence ?",
           oral: "Pardon, brut et net, c'est quoi la différence exactement ?",
           darija: "Smeh liya, salaire brut w net, ach lfar9 ?",
@@ -1375,7 +1375,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je comprends. Et les horaires, je commence à quelle heure ?",
           oral: "Ok je vois. Et les horaires, je commence à quelle heure moi ?",
           darija: "Safi fhemt. W les horaires, f achmen sa3a kanbda ?",
@@ -1389,10 +1389,10 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Amine ne connaît pas « brut » et « net ». Que fait-il ?",
+          promptFr: "Adam ne connaît pas « brut » et « net ». Que fait-il ?",
           prompt: {
-            darija: "Amine ma kay3refch brut w net. Ach ydir ?",
-            english: "Amine doesn't know gross and net. What does he do?",
+            darija: "Adam ma kay3refch brut w net. Ach ydir ?",
+            english: "Adam doesn't know gross and net. What does he do?",
             francais: "Il ne connaît pas ces mots. Que fait-il ?"
           },
           options: [
@@ -1414,10 +1414,10 @@ const emploiSeason: Season = {
               }
             },
             {
-              text: "Il dit oui et il demande à Khaoula après.",
+              text: "Il dit oui et il demande à Lina après.",
               outcome: {
-                darija: "Ygoul ah w ysouwel Khaoula men be3d, walakin Nadia hiya spécialiste.",
-                english: "Saying yes then asking Khaoula later: Nadia is the specialist.",
+                darija: "Ygoul ah w ysouwel Lina men be3d, walakin Nadia hiya spécialiste.",
+                english: "Saying yes then asking Lina later: Nadia is the specialist.",
                 francais: "Nadia peut expliquer mieux."
               }
             }
@@ -1501,7 +1501,7 @@ const emploiSeason: Season = {
       },
       questions: [
         {
-          q: "Quelle mission Nadia propose à Amine ?",
+          q: "Quelle mission Nadia propose à Adam ?",
           options: [
             "Plongeur en intérim, trois mois",
             "Directeur d'hôtel",
@@ -1534,7 +1534,7 @@ const emploiSeason: Season = {
           whyEn: "Net is what arrives in the account."
         },
         {
-          q: "Quand Amine signera le contrat ?",
+          q: "Quand Adam signera le contrat ?",
           options: [
             "Lundi, à l'agence",
             "Dans un mois",
@@ -1759,15 +1759,15 @@ const emploiSeason: Season = {
       titleEn: "Documents: bank details and papers",
       emoji: "🪪",
       scene: {
-        darija: "Amine f l agence kay3ti les documents : RIB, carte vitale, titre de séjour.",
-        english: "Amine at the agency giving documents: RIB, health card, residence permit.",
-        francais: "Amine donne ses documents à l'agence : RIB, carte vitale, titre de séjour."
+        darija: "Adam f l agence kay3ti les documents : RIB, carte vitale, titre de séjour.",
+        english: "Adam at the agency giving documents: RIB, health card, residence permit.",
+        francais: "Adam donne ses documents à l'agence : RIB, carte vitale, titre de séjour."
       },
       paragraphs: [
-        "Lundi matin, Amine arrive à l'agence avec un grand dossier bleu. Dedans, il y a son passeport, son titre de séjour, sa carte vitale et son RIB. Avant, il gardait tous ses papiers dans un sac en plastique, en désordre.",
-        "Nadia a vérifié chaque document lentement. « Il me faut aussi un justificatif de domicile, par exemple une facture d'électricité », dit-elle. Amine cherche dans son dossier. Ouf, la facture est là, pliée en quatre, entre deux photos de famille.",
-        "« Et pour le salaire, on vous paiera par virement, à la fin du mois », explique Nadia. Amine demande poliment : « Si j'ai un problème avec mes papiers, je peux vous appeler ? » Nadia sourit : « Bien sûr, on est là pour vous aider. »",
-        "En sortant, Amine range ses documents dans des pochettes de couleurs différentes. Demain, il commencera le travail au restaurant. Il enverra une photo de son dossier à Khaoula, avec le message : « Monsieur organisé est prêt ! »"
+        "Lundi matin, Adam arrive à l'agence avec un grand dossier bleu. Dedans, il y a son passeport, son titre de séjour, sa carte vitale et son RIB. Avant, il gardait tous ses papiers dans un sac en plastique, en désordre.",
+        "Nadia a vérifié chaque document lentement. « Il me faut aussi un justificatif de domicile, par exemple une facture d'électricité », dit-elle. Adam cherche dans son dossier. Ouf, la facture est là, pliée en quatre, entre deux photos de famille.",
+        "« Et pour le salaire, on vous paiera par virement, à la fin du mois », explique Nadia. Adam demande poliment : « Si j'ai un problème avec mes papiers, je peux vous appeler ? » Nadia sourit : « Bien sûr, on est là pour vous aider. »",
+        "En sortant, Adam range ses documents dans des pochettes de couleurs différentes. Demain, il commencera le travail au restaurant. Il enverra une photo de son dossier à Lina, avec le message : « Monsieur organisé est prêt ! »"
       ],
       dialogue: [
         {
@@ -1783,7 +1783,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Voici mon RIB, ma carte vitale et mon titre de séjour.",
           oral: "Voilà, mon RIB, ma carte vitale, mon titre de séjour, tout est là.",
           darija: "Ha RIB, carte vitale w titre de séjour dyali.",
@@ -1807,7 +1807,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Si j'ai un problème avec mes papiers, je peux vous appeler ?",
           oral: "Si j'ai un souci avec mes papiers, je peux vous appeler ou pas ?",
           darija: "Ila kan 3ndi mochkil f lwra9, n9der n3eyyet lik ?",
@@ -1821,11 +1821,11 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Nadia demande un justificatif de domicile. Amine ne sait pas ce que c'est.",
+          promptFr: "Nadia demande un justificatif de domicile. Adam ne sait pas ce que c'est.",
           prompt: {
-            darija: "Nadia katleb justificatif de domicile. Amine ma 3refch ach howa.",
-            english: "Nadia asks for proof of address. Amine doesn't know what it is.",
-            francais: "Nadia demande un justificatif. Amine ne connaît pas ce mot."
+            darija: "Nadia katleb justificatif de domicile. Adam ma 3refch ach howa.",
+            english: "Nadia asks for proof of address. Adam doesn't know what it is.",
+            francais: "Nadia demande un justificatif. Adam ne connaît pas ce mot."
           },
           options: [
             {
@@ -1953,7 +1953,7 @@ const emploiSeason: Season = {
           whyEn: "She asked for proof of address, like an electricity bill."
         },
         {
-          q: "Comment Amine recevra son salaire ?",
+          q: "Comment Adam recevra son salaire ?",
           options: [
             "En espèces dans une enveloppe",
             "Par virement, à la fin du mois",
@@ -1964,7 +1964,7 @@ const emploiSeason: Season = {
           whyEn: "Salary by transfer at the end of the month."
         },
         {
-          q: "Que fera Amine demain ?",
+          q: "Que fera Adam demain ?",
           options: [
             "Il commencera le travail au restaurant",
             "Il partira en vacances",
@@ -2189,23 +2189,23 @@ const emploiSeason: Season = {
       titleEn: "First day at work",
       emoji: "🌅",
       scene: {
-        darija: "Amine kaywssel l restaurant bekri. Chef Karim w collègues kaysta9bloh.",
-        english: "Amine arrives early at the restaurant. Chef Karim and colleagues welcome him.",
-        francais: "Amine arrive tôt au restaurant. Le chef Karim l'accueille."
+        darija: "Adam kaywssel l restaurant bekri. Chef Karim w collègues kaysta9bloh.",
+        english: "Adam arrives early at the restaurant. Chef Karim and colleagues welcome him.",
+        francais: "Adam arrive tôt au restaurant. Le chef Karim l'accueille."
       },
       paragraphs: [
-        "Mardi matin, Amine arrive au restaurant à huit heures et demie, une demi-heure en avance. Avant, il rêvait de ce moment dans sa petite chambre. Aujourd'hui, c'est réel : il a un travail, un planning et une équipe qui l'attend.",
-        "Le chef Karim lui serre la main : « Bienvenue Amine ! Ici, on se dit tu. Je te présente Yassine, ton collègue. » Yassine sourit et lui montre les vestiaires, la cuisine et la machine à laver la vaisselle. Tout va vite, mais Amine écoute bien.",
-        "À midi, le restaurant est plein et Amine court partout avec les assiettes propres. Soudain, un client l'appelle : « Monsieur, l'addition, s'il vous plaît ! » Amine a paniqué deux secondes, puis il appelle Yassine avec le sourire. Le client rit gentiment.",
-        "Le soir, Karim lui dit : « Bon premier jour, Amine. Demain, tu commenceras à neuf heures. » Amine rentre chez lui fatigué mais fier. Il appellera sa famille au Maroc et il dira : « Ça y est, j'ai commencé ! »"
+        "Mardi matin, Adam arrive au restaurant à huit heures et demie, une demi-heure en avance. Avant, il rêvait de ce moment dans sa petite chambre. Aujourd'hui, c'est réel : il a un travail, un planning et une équipe qui l'attend.",
+        "Le chef Karim lui serre la main : « Bienvenue Adam ! Ici, on se dit tu. Je te présente Yassine, ton collègue. » Yassine sourit et lui montre les vestiaires, la cuisine et la machine à laver la vaisselle. Tout va vite, mais Adam écoute bien.",
+        "À midi, le restaurant est plein et Adam court partout avec les assiettes propres. Soudain, un client l'appelle : « Monsieur, l'addition, s'il vous plaît ! » Adam a paniqué deux secondes, puis il appelle Yassine avec le sourire. Le client rit gentiment.",
+        "Le soir, Karim lui dit : « Bon premier jour, Adam. Demain, tu commenceras à neuf heures. » Adam rentre chez lui fatigué mais fier. Il appellera sa famille au Maroc et il dira : « Ça y est, j'ai commencé ! »"
       ],
       dialogue: [
         {
           speaker: "Karim",
-          formal: "Bienvenue Amine, je te présente Yassine, ton collègue.",
-          oral: "Allez, bienvenue Amine ! Ça c'est Yassine, ton collègue, vous allez bosser ensemble.",
-          darija: "Merhba Amine, kan9eddem lik Yassine, collègue dyalek.",
-          english: "Welcome Amine, this is Yassine, your colleague.",
+          formal: "Bienvenue Adam, je te présente Yassine, ton collègue.",
+          oral: "Allez, bienvenue Adam ! Ça c'est Yassine, ton collègue, vous allez bosser ensemble.",
+          darija: "Merhba Adam, kan9eddem lik Yassine, collègue dyalek.",
+          english: "Welcome Adam, this is Yassine, your colleague.",
           register: {
             darija: "Chef kayheder b zerba w b tu f cuisine, walakin nta jawbo b adab : oui chef. Barra lkhedma, vous ahsan.",
             english: "The chef speaks fast with tu in the kitchen, but you answer politely: oui chef. Outside work, vous is safer.",
@@ -2213,7 +2213,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Merci chef, je suis content de commencer aujourd'hui.",
           oral: "Merci chef, chuis content de commencer aujourd'hui, vraiment.",
           darija: "Choukran chef, ana ferhan nbda lyom.",
@@ -2237,7 +2237,7 @@ const emploiSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, et demain je commence à quelle heure ?",
           oral: "Ok, et demain je commence à quelle heure, moi ?",
           darija: "Safi, w ghadda f achmen sa3a kanbda ?",
@@ -2251,11 +2251,11 @@ const emploiSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Un client demande l'addition à Amine, le plongeur. Que fait-il ?",
+          promptFr: "Un client demande l'addition à Adam, le plongeur. Que fait-il ?",
           prompt: {
-            darija: "Client kaytleb l addition mn Amine plongeur. Ach ydir ?",
-            english: "A customer asks Amine the dishwasher for the bill. What does he do?",
-            francais: "Un client demande l'addition. Que fait Amine ?"
+            darija: "Client kaytleb l addition mn Adam plongeur. Ach ydir ?",
+            english: "A customer asks Adam the dishwasher for the bill. What does he do?",
+            francais: "Un client demande l'addition. Que fait Adam ?"
           },
           options: [
             {
@@ -2323,7 +2323,7 @@ const emploiSeason: Season = {
       ],
       roleplay: {
         npc: "Karim",
-        npcLine: "Alors Amine, c'est ton premier jour. Tu te sens comment ?",
+        npcLine: "Alors Adam, c'est ton premier jour. Tu te sens comment ?",
         prompt: {
           darija: "Goul l chef belli nta ferhan, fatigué chwiya, w ghadi tet3ellem b zerba.",
           english: "Tell the chef you're happy, a bit tired, and will learn fast.",
@@ -2364,7 +2364,7 @@ const emploiSeason: Season = {
       },
       questions: [
         {
-          q: "À quelle heure Amine arrive au restaurant ?",
+          q: "À quelle heure Adam arrive au restaurant ?",
           options: [
             "À huit heures et demie, en avance",
             "À midi, en retard",
@@ -2378,26 +2378,26 @@ const emploiSeason: Season = {
           q: "Qui est Yassine ?",
           options: [
             "Le client",
-            "Le collègue d'Amine",
+            "Le collègue d'Adam",
             "Le directeur de l'agence"
           ],
           answer: 1,
-          whyDarija: "Yassine howa collègue dyal Amine.",
-          whyEn: "Yassine is Amine's colleague."
+          whyDarija: "Yassine howa collègue dyal Adam.",
+          whyEn: "Yassine is Adam's colleague."
         },
         {
-          q: "Qu'est-ce qu'un client demande à Amine ?",
+          q: "Qu'est-ce qu'un client demande à Adam ?",
           options: [
             "L'addition",
             "Un café gratuit",
             "Son numéro de téléphone"
           ],
           answer: 0,
-          whyDarija: "Client tleb l addition, w Amine 3eyyet l Yassine.",
-          whyEn: "The customer asked for the bill; Amine called Yassine."
+          whyDarija: "Client tleb l addition, w Adam 3eyyet l Yassine.",
+          whyEn: "The customer asked for the bill; Adam called Yassine."
         },
         {
-          q: "Comment Amine rentre chez lui le soir ?",
+          q: "Comment Adam rentre chez lui le soir ?",
           options: [
             "Triste et fâché",
             "Fatigué mais fier",
@@ -2604,8 +2604,8 @@ const emploiSeason: Season = {
         }
       ],
       extension: {
-        line: "Dès sa première journée, Amine a su s'intégrer à l'équipe malgré la barrière de la langue.",
-        question: "Qu'est-ce qu'Amine a réussi le premier jour ?",
+        line: "Dès sa première journée, Adam a su s'intégrer à l'équipe malgré la barrière de la langue.",
+        question: "Qu'est-ce qu'Adam a réussi le premier jour ?",
         answerHint: {
           darija: "Njeh yndamej m3a équipe wakha lougha s3iba chwiya.",
           english: "He managed to fit into the team despite the language barrier.",
@@ -2625,10 +2625,10 @@ const restaurantSeason: Season = {
   emoji: "🍽️",
   color: "#B45309",
   characters: [
-    "Amine",
+    "Adam",
     "Karim (chef)",
     "Yassine (collègue)",
-    "Khaoula"
+    "Lina"
   ],
   chapters: [
     {
@@ -2640,15 +2640,15 @@ const restaurantSeason: Season = {
       titleEn: "Dishwasher: first service",
       emoji: "🧽",
       scene: {
-        darija: "Amine f la plonge : vaisselle, machine, gants. Yassine kay3awno.",
-        english: "Amine at the dish pit: dishes, machine, gloves. Yassine helps him.",
-        francais: "Amine est à la plonge : vaisselle, machine et gants."
+        darija: "Adam f la plonge : vaisselle, machine, gants. Yassine kay3awno.",
+        english: "Adam at the dish pit: dishes, machine, gloves. Yassine helps him.",
+        francais: "Adam est à la plonge : vaisselle, machine et gants."
       },
       paragraphs: [
-        "Mercredi, Amine commence vraiment à la plonge. Devant lui, il y a une montagne d'assiettes, de verres et de casseroles sales. Avant, au Maroc, il lavait la vaisselle à la main, lentement. Ici, la machine fait le travail en deux minutes.",
-        "Yassine lui montre les gants, le produit et les paniers. « Les verres ici, les assiettes là, et attention aux couteaux ! » Amine met ses gants, il trie la vaisselle et il lance la première machine. La vapeur chaude lui fait transpirer.",
-        "À midi, les assiettes sales arrivent sans arrêt. Amine court entre la machine et les étagères. Une fois, il a mis un verre fragile avec les casseroles, mais Yassine l'a vu à temps. « Doucement, champion, chaque chose à sa place ! »",
-        "À quinze heures, la plonge est propre et Amine enlève ses gants, fier. Karim passe et dit : « Bon travail. Demain, tu feras le service du soir aussi. » Amine sourit : la montagne de vaisselle ne lui fait plus peur."
+        "Mercredi, Adam commence vraiment à la plonge. Devant lui, il y a une montagne d'assiettes, de verres et de casseroles sales. Avant, au Maroc, il lavait la vaisselle à la main, lentement. Ici, la machine fait le travail en deux minutes.",
+        "Yassine lui montre les gants, le produit et les paniers. « Les verres ici, les assiettes là, et attention aux couteaux ! » Adam met ses gants, il trie la vaisselle et il lance la première machine. La vapeur chaude lui fait transpirer.",
+        "À midi, les assiettes sales arrivent sans arrêt. Adam court entre la machine et les étagères. Une fois, il a mis un verre fragile avec les casseroles, mais Yassine l'a vu à temps. « Doucement, champion, chaque chose à sa place ! »",
+        "À quinze heures, la plonge est propre et Adam enlève ses gants, fier. Karim passe et dit : « Bon travail. Demain, tu feras le service du soir aussi. » Adam sourit : la montagne de vaisselle ne lui fait plus peur."
       ],
       dialogue: [
         {
@@ -2664,7 +2664,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, et je mets les gants avant de commencer ?",
           oral: "Ok, et je mets les gants avant, c'est ça ?",
           darija: "Safi, w kanlbes les gants 9bel ma nbda ?",
@@ -2688,7 +2688,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "J'ai compris, je vais faire attention et aller doucement.",
           oral: "Compris, je vais faire gaffe et y aller doucement.",
           darija: "Fhemt, ghadi nred bali w nemchi b chwiya.",
@@ -2702,11 +2702,11 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Un couteau est caché sous les assiettes sales. Que fait Amine ?",
+          promptFr: "Un couteau est caché sous les assiettes sales. Que fait Adam ?",
           prompt: {
-            darija: "Mous mkhbbi teht tbasel lmoskhin. Ach ydir Amine ?",
-            english: "A knife is hidden under dirty plates. What does Amine do?",
-            francais: "Un couteau est sous les assiettes. Que fait Amine ?"
+            darija: "Mous mkhbbi teht tbasel lmoskhin. Ach ydir Adam ?",
+            english: "A knife is hidden under dirty plates. What does Adam do?",
+            francais: "Un couteau est sous les assiettes. Que fait Adam ?"
           },
           options: [
             {
@@ -2737,11 +2737,11 @@ const restaurantSeason: Season = {
           ]
         },
         {
-          promptFr: "La vaisselle arrive très vite à midi. Que fait Amine ?",
+          promptFr: "La vaisselle arrive très vite à midi. Que fait Adam ?",
           prompt: {
             darija: "La vaisselle katwssel b zerba f midi. Ach ydir ?",
             english: "Dishes arrive very fast at midday. What does he do?",
-            francais: "La vaisselle arrive vite. Que fait Amine ?"
+            francais: "La vaisselle arrive vite. Que fait Adam ?"
           },
           options: [
             {
@@ -2813,7 +2813,7 @@ const restaurantSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce qu'il y a devant Amine à la plonge ?",
+          q: "Qu'est-ce qu'il y a devant Adam à la plonge ?",
           options: [
             "Une montagne de vaisselle sale",
             "Un ordinateur",
@@ -2824,7 +2824,7 @@ const restaurantSeason: Season = {
           whyEn: "In front of him, a mountain of dirty dishes."
         },
         {
-          q: "Comment Amine lavait la vaisselle au Maroc ?",
+          q: "Comment Adam lavait la vaisselle au Maroc ?",
           options: [
             "À la main, lentement",
             "Avec une grande machine",
@@ -2835,7 +2835,7 @@ const restaurantSeason: Season = {
           whyEn: "He washed by hand, slowly."
         },
         {
-          q: "À quoi Amine doit faire attention ?",
+          q: "À quoi Adam doit faire attention ?",
           options: [
             "Aux couteaux",
             "À la musique",
@@ -3053,8 +3053,8 @@ const restaurantSeason: Season = {
         }
       ],
       extension: {
-        line: "Malgré la cadence soutenue du service, Amine a tenu son poste sans se plaindre.",
-        question: "Comment Amine a travaillé pendant le service ?",
+        line: "Malgré la cadence soutenue du service, Adam a tenu son poste sans se plaindre.",
+        question: "Comment Adam a travaillé pendant le service ?",
         answerHint: {
           darija: "Khdem b zerba w bla ma ytchekka.",
           english: "He worked fast without complaining.",
@@ -3076,18 +3076,18 @@ const restaurantSeason: Season = {
         francais: "Le chef Karim donne des ordres vite dans la cuisine."
       },
       paragraphs: [
-        "Jeudi, le service du midi est très chargé. Karim crie les commandes et tout le monde court dans la cuisine. Avant, Amine pensait que la cuisine était un endroit calme. Maintenant, il comprend : c'est comme un match de football, mais avec des casseroles.",
-        "« Amine, dépêche-toi, les assiettes ! » crie Karim. Amine apporte les assiettes propres en courant, mais doucement pour ne rien casser. « Oui chef ! » répond-il fort, pour que Karim sache qu'il a compris l'ordre.",
-        "Soudain, Yassine passe derrière lui avec une casserole brûlante : « Derrière ! Attention, c'est chaud ! » Amine se colle contre le mur et il laisse passer son collègue. Son cœur bat vite, mais il a évité l'accident de justesse.",
-        "À la fin du service, Karim tape sur l'épaule d'Amine : « Tu as bien écouté aujourd'hui. Demain, tu seras encore plus rapide. » Amine rit : ses oreilles ont travaillé autant que ses mains. Il notera les mots du chef dans son cahier ce soir."
+        "Jeudi, le service du midi est très chargé. Karim crie les commandes et tout le monde court dans la cuisine. Avant, Adam pensait que la cuisine était un endroit calme. Maintenant, il comprend : c'est comme un match de football, mais avec des casseroles.",
+        "« Adam, dépêche-toi, les assiettes ! » crie Karim. Adam apporte les assiettes propres en courant, mais doucement pour ne rien casser. « Oui chef ! » répond-il fort, pour que Karim sache qu'il a compris l'ordre.",
+        "Soudain, Yassine passe derrière lui avec une casserole brûlante : « Derrière ! Attention, c'est chaud ! » Adam se colle contre le mur et il laisse passer son collègue. Son cœur bat vite, mais il a évité l'accident de justesse.",
+        "À la fin du service, Karim tape sur l'épaule d'Adam : « Tu as bien écouté aujourd'hui. Demain, tu seras encore plus rapide. » Adam rit : ses oreilles ont travaillé autant que ses mains. Il notera les mots du chef dans son cahier ce soir."
       ],
       dialogue: [
         {
           speaker: "Karim",
-          formal: "Amine, dépêche-toi, j'ai besoin des assiettes tout de suite !",
-          oral: "Amine, dépêche-toi, les assiettes, vite vite !",
-          darija: "Amine, zerba, khassni tbasel daba !",
-          english: "Amine, hurry, I need the plates right now!",
+          formal: "Adam, dépêche-toi, j'ai besoin des assiettes tout de suite !",
+          oral: "Adam, dépêche-toi, les assiettes, vite vite !",
+          darija: "Adam, zerba, khassni tbasel daba !",
+          english: "Adam, hurry, I need the plates right now!",
           register: {
             darija: "Chef kayheder b zerba w b tu f cuisine, walakin nta jawbo b adab : oui chef. Barra lkhedma, vous ahsan.",
             english: "The chef speaks fast with tu in the kitchen, but you answer politely: oui chef. Outside work, vous is safer.",
@@ -3095,7 +3095,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui chef, j'arrive tout de suite avec les assiettes propres !",
           oral: "Oui chef, j'arrive, j'arrive avec les assiettes !",
           darija: "Ah chef, ana jay daba b tbasel n9iyin !",
@@ -3119,7 +3119,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je me mets contre le mur, passe devant !",
           oral: "Ok ok, je me colle au mur, passe passe !",
           darija: "Safi, ghadi nles9 f lhit, douz !",
@@ -3133,11 +3133,11 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Karim crie « Dépêche-toi ! » Que répond Amine ?",
+          promptFr: "Karim crie « Dépêche-toi ! » Que répond Adam ?",
           prompt: {
-            darija: "Karim kayghawwet zerba. Ach yjawb Amine ?",
-            english: "Karim shouts hurry up. What does Amine answer?",
-            francais: "Karim crie de se dépêcher. Que répond Amine ?"
+            darija: "Karim kayghawwet zerba. Ach yjawb Adam ?",
+            english: "Karim shouts hurry up. What does Adam answer?",
+            francais: "Karim crie de se dépêcher. Que répond Adam ?"
           },
           options: [
             {
@@ -3168,11 +3168,11 @@ const restaurantSeason: Season = {
           ]
         },
         {
-          promptFr: "Yassine crie « Derrière ! C'est chaud ! » Que fait Amine ?",
+          promptFr: "Yassine crie « Derrière ! C'est chaud ! » Que fait Adam ?",
           prompt: {
-            darija: "Yassine kayghawwet wraak skhoun. Ach ydir Amine ?",
-            english: "Yassine shouts behind, hot. What does Amine do?",
-            francais: "Yassine crie derrière, c'est chaud. Que fait Amine ?"
+            darija: "Yassine kayghawwet wraak skhoun. Ach ydir Adam ?",
+            english: "Yassine shouts behind, hot. What does Adam do?",
+            francais: "Yassine crie derrière, c'est chaud. Que fait Adam ?"
           },
           options: [
             {
@@ -3205,7 +3205,7 @@ const restaurantSeason: Season = {
       ],
       roleplay: {
         npc: "Karim",
-        npcLine: "Amine, les verres propres, vite ! Et attention, le sol est mouillé !",
+        npcLine: "Adam, les verres propres, vite ! Et attention, le sol est mouillé !",
         prompt: {
           darija: "Jawb chef : oui chef, j arrive, w ghadi nred bali. B zerba w adab.",
           english: "Answer the chef: oui chef, coming, and I'll be careful. Fast and polite.",
@@ -3254,7 +3254,7 @@ const restaurantSeason: Season = {
           whyEn: "The kitchen is like a football match with saucepans."
         },
         {
-          q: "Que répond Amine quand Karim donne un ordre ?",
+          q: "Que répond Adam quand Karim donne un ordre ?",
           options: [
             "Oui chef !",
             "Non, pas aujourd'hui",
@@ -3276,7 +3276,7 @@ const restaurantSeason: Season = {
           whyEn: "He passes with a burning-hot saucepan."
         },
         {
-          q: "Qu'est-ce qu'Amine fera ce soir ?",
+          q: "Qu'est-ce qu'Adam fera ce soir ?",
           options: [
             "Il notera les mots du chef dans son cahier",
             "Il quittera le travail",
@@ -3501,15 +3501,15 @@ const restaurantSeason: Season = {
       titleEn: "Helping in the kitchen",
       emoji: "🥕",
       scene: {
-        darija: "Karim kaytleb mn Amine y3awen f cuisine : yghsel lkhodra w ywejed.",
-        english: "Karim asks Amine to help in the kitchen: wash vegetables and prepare.",
-        francais: "Karim demande à Amine d'aider en cuisine."
+        darija: "Karim kaytleb mn Adam y3awen f cuisine : yghsel lkhodra w ywejed.",
+        english: "Karim asks Adam to help in the kitchen: wash vegetables and prepare.",
+        francais: "Karim demande à Adam d'aider en cuisine."
       },
       paragraphs: [
-        "Vendredi matin, Karim appelle Amine hors de la plonge. « Aujourd'hui, tu aides en cuisine. Tu laves les légumes et tu prépares les salades. » Amine est surpris et content : avant, il regardait la cuisine de loin, comme un spectateur.",
-        "Il lave les tomates, les carottes et la salade verte dans un grand bac d'eau froide. Yassine lui montre comment éplucher les carottes sans se couper. « Doucement, les doigts loin du couteau, comme ça. » Amine essaie, lentement mais sûrement.",
-        "Ensuite, Karim lui fait goûter la soupe du jour. « Alors, il manque quelque chose ? » Amine goûte, il réfléchit : « Un peu de sel, chef ? » Karim rit et il a ajouté le sel. « Bon palais, Amine ! Tu apprendras vite la cuisine française. »",
-        "Le soir, Amine rentre avec une petite boîte de soupe offerte par Karim. Il la mangera avec Khaoula et il lui racontera sa journée. Demain, il préparera les salades tout seul, comme un vrai commis de cuisine."
+        "Vendredi matin, Karim appelle Adam hors de la plonge. « Aujourd'hui, tu aides en cuisine. Tu laves les légumes et tu prépares les salades. » Adam est surpris et content : avant, il regardait la cuisine de loin, comme un spectateur.",
+        "Il lave les tomates, les carottes et la salade verte dans un grand bac d'eau froide. Yassine lui montre comment éplucher les carottes sans se couper. « Doucement, les doigts loin du couteau, comme ça. » Adam essaie, lentement mais sûrement.",
+        "Ensuite, Karim lui fait goûter la soupe du jour. « Alors, il manque quelque chose ? » Adam goûte, il réfléchit : « Un peu de sel, chef ? » Karim rit et il a ajouté le sel. « Bon palais, Adam ! Tu apprendras vite la cuisine française. »",
+        "Le soir, Adam rentre avec une petite boîte de soupe offerte par Karim. Il la mangera avec Lina et il lui racontera sa journée. Demain, il préparera les salades tout seul, comme un vrai commis de cuisine."
       ],
       dialogue: [
         {
@@ -3525,7 +3525,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Avec plaisir chef, je commence par les tomates ?",
           oral: "Avec plaisir chef, je commence par les tomates, c'est ça ?",
           darija: "B kol farah chef, nbda b maticha ?",
@@ -3549,7 +3549,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "D'accord, je vais doucement, je ne veux pas me couper.",
           oral: "Ok je vais doucement, j'ai pas envie de me couper moi.",
           darija: "Safi, ghadi nemchi b chwiya, ma bghit ntjreh.",
@@ -3563,11 +3563,11 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Karim fait goûter la soupe et demande son avis. Que dit Amine ?",
+          promptFr: "Karim fait goûter la soupe et demande son avis. Que dit Adam ?",
           prompt: {
             darija: "Karim kaydewwe9o chorba w kaytleb rayo. Ach ygoul ?",
             english: "Karim lets him taste the soup and asks his opinion. What does he say?",
-            francais: "Karim demande son avis sur la soupe. Que dit Amine ?"
+            francais: "Karim demande son avis sur la soupe. Que dit Adam ?"
           },
           options: [
             {
@@ -3598,10 +3598,10 @@ const restaurantSeason: Season = {
           ]
         },
         {
-          promptFr: "Amine épluche des carottes pour la première fois. Comment faire ?",
+          promptFr: "Adam épluche des carottes pour la première fois. Comment faire ?",
           prompt: {
-            darija: "Amine kay9echcher khizzou awel merra. Kifach ydir ?",
-            english: "Amine peels carrots for the first time. How?",
+            darija: "Adam kay9echcher khizzou awel merra. Kifach ydir ?",
+            english: "Adam peels carrots for the first time. How?",
             francais: "Il épluche pour la première fois. Comment faire ?"
           },
           options: [
@@ -3635,7 +3635,7 @@ const restaurantSeason: Season = {
       ],
       roleplay: {
         npc: "Karim",
-        npcLine: "Amine, prépare les salades pour ce midi, d'accord ?",
+        npcLine: "Adam, prépare les salades pour ce midi, d'accord ?",
         prompt: {
           darija: "Jawb chef w goul ach ghadi tdir : yghsel, y9ette3, ywejed les assiettes.",
           english: "Answer the chef and say what you'll do: wash, cut, prepare plates.",
@@ -3675,7 +3675,7 @@ const restaurantSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce que Karim demande à Amine vendredi ?",
+          q: "Qu'est-ce que Karim demande à Adam vendredi ?",
           options: [
             "Aider en cuisine et laver les légumes",
             "Faire le service en salle",
@@ -3686,7 +3686,7 @@ const restaurantSeason: Season = {
           whyEn: "He asked him to help in the kitchen and wash vegetables."
         },
         {
-          q: "Qu'est-ce qu'Amine lave ?",
+          q: "Qu'est-ce qu'Adam lave ?",
           options: [
             "Des tomates, des carottes et de la salade",
             "Des voitures",
@@ -3708,7 +3708,7 @@ const restaurantSeason: Season = {
           whyEn: "The soup needed a little salt."
         },
         {
-          q: "Que fera Amine demain ?",
+          q: "Que fera Adam demain ?",
           options: [
             "Il préparera les salades tout seul",
             "Il restera à la maison",
@@ -3916,7 +3916,7 @@ const restaurantSeason: Season = {
       ],
       extension: {
         line: "À force de persévérance, le jeune commis a fini par gagner la confiance du chef.",
-        question: "Comment Amine a gagné la confiance du chef ?",
+        question: "Comment Adam a gagné la confiance du chef ?",
         answerHint: {
           darija: "B ssber w lkhedma mzyana, chef wlla kayti9 fih.",
           english: "With patience and good work, the chef trusts him.",
@@ -3933,23 +3933,23 @@ const restaurantSeason: Season = {
       titleEn: "The Saturday rush",
       emoji: "🔥",
       scene: {
-        darija: "Sebt f lil, restaurant 3amer bezzaf. Amine, Yassine w Karim kaykhdmou b équipe.",
-        english: "Saturday night, restaurant packed. Amine, Yassine and Karim work as a team.",
+        darija: "Sebt f lil, restaurant 3amer bezzaf. Adam, Yassine w Karim kaykhdmou b équipe.",
+        english: "Saturday night, restaurant packed. Adam, Yassine and Karim work as a team.",
         francais: "Samedi soir, le restaurant est plein. Toute l'équipe travaille vite."
       },
       paragraphs: [
-        "Samedi soir, le restaurant est complet : toutes les tables sont prises et une file de clients attend dehors. Avant, Amine détestait le stress. Ce soir, il respire, il met ses gants et il se dit : « On va y arriver, en équipe. »",
-        "Le rush commence : les assiettes sales arrivent comme une rivière, Karim crie les commandes et Yassine court entre la cuisine et la salle. Amine lave, trie et range sans s'arrêter. Il n'y a plus d'assiettes propres pendant deux minutes, panique !",
-        "Yassine arrive avec un panier de verres et il rit : « Allez champion, on tient le coup ! » Amine rit aussi, même avec la sueur sur le front. Khaoula, venue dîner avec une amie, lui fait un petit signe de la main depuis sa table.",
-        "À vingt-trois heures, le calme revient enfin. Karim offre un thé à toute l'équipe et il dit : « Beau service, tout le monde. Demain, tu te reposeras, Amine ! » Amine rentre fatigué mais heureux : il a survécu au rush du samedi."
+        "Samedi soir, le restaurant est complet : toutes les tables sont prises et une file de clients attend dehors. Avant, Adam détestait le stress. Ce soir, il respire, il met ses gants et il se dit : « On va y arriver, en équipe. »",
+        "Le rush commence : les assiettes sales arrivent comme une rivière, Karim crie les commandes et Yassine court entre la cuisine et la salle. Adam lave, trie et range sans s'arrêter. Il n'y a plus d'assiettes propres pendant deux minutes, panique !",
+        "Yassine arrive avec un panier de verres et il rit : « Allez champion, on tient le coup ! » Adam rit aussi, même avec la sueur sur le front. Lina, venue dîner avec une amie, lui fait un petit signe de la main depuis sa table.",
+        "À vingt-trois heures, le calme revient enfin. Karim offre un thé à toute l'équipe et il dit : « Beau service, tout le monde. Demain, tu te reposeras, Adam ! » Adam rentre fatigué mais heureux : il a survécu au rush du samedi."
       ],
       dialogue: [
         {
           speaker: "Karim",
-          formal: "Amine, il me faut des assiettes propres, c'est le rush !",
-          oral: "Amine, les assiettes propres, vite, c'est le rush là !",
-          darija: "Amine, khassni tbasel n9iyin, hada rush !",
-          english: "Amine, I need clean plates, it's the rush!",
+          formal: "Adam, il me faut des assiettes propres, c'est le rush !",
+          oral: "Adam, les assiettes propres, vite, c'est le rush là !",
+          darija: "Adam, khassni tbasel n9iyin, hada rush !",
+          english: "Adam, I need clean plates, it's the rush!",
           register: {
             darija: "Chef kayheder b zerba w b tu f cuisine, walakin nta jawbo b adab : oui chef. Barra lkhedma, vous ahsan.",
             english: "The chef speaks fast with tu in the kitchen, but you answer politely: oui chef. Outside work, vous is safer.",
@@ -3957,7 +3957,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui chef, dans deux minutes, la machine finit !",
           oral: "Oui chef, deux minutes, la machine finit là !",
           darija: "Ah chef, jouj d9aye9, machine ghadi tsali !",
@@ -3981,7 +3981,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "On va y arriver, mais je suis en sueur de la tête aux pieds !",
           oral: "On va y arriver mais chuis en sueur de partout là !",
           darija: "Ghadi nweslou, walakin ana 3er9an mn rassi l rejliya !",
@@ -3995,11 +3995,11 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Il n'y a plus d'assiettes propres pendant le rush. Que fait Amine ?",
+          promptFr: "Il n'y a plus d'assiettes propres pendant le rush. Que fait Adam ?",
           prompt: {
             darija: "Ma b9awch tbasel n9iyin f west rush. Ach ydir ?",
-            english: "No clean plates during the rush. What does Amine do?",
-            francais: "Plus d'assiettes propres pendant le rush. Que fait Amine ?"
+            english: "No clean plates during the rush. What does Adam do?",
+            francais: "Plus d'assiettes propres pendant le rush. Que fait Adam ?"
           },
           options: [
             {
@@ -4030,10 +4030,10 @@ const restaurantSeason: Season = {
           ]
         },
         {
-          promptFr: "Amine est très fatigué pendant le service. Que fait-il ?",
+          promptFr: "Adam est très fatigué pendant le service. Que fait-il ?",
           prompt: {
-            darija: "Amine 3ayyan bezzaf f service. Ach ydir ?",
-            english: "Amine is very tired during service. What does he do?",
+            darija: "Adam 3ayyan bezzaf f service. Ach ydir ?",
+            english: "Adam is very tired during service. What does he do?",
             francais: "Il est très fatigué. Que fait-il ?"
           },
           options: [
@@ -4067,7 +4067,7 @@ const restaurantSeason: Season = {
       ],
       roleplay: {
         npc: "Yassine",
-        npcLine: "Ça va Amine ? Tu tiens le coup ?",
+        npcLine: "Ça va Adam ? Tu tiens le coup ?",
         prompt: {
           darija: "Jawb Yassine : 3ayyan walakin ghadi nkemmel, w tleb lma wla aide.",
           english: "Answer Yassine: tired but continuing, and ask for water or help.",
@@ -4132,26 +4132,26 @@ const restaurantSeason: Season = {
           whyEn: "No clean plates for two minutes."
         },
         {
-          q: "Qui fait un signe à Amine depuis une table ?",
+          q: "Qui fait un signe à Adam depuis une table ?",
           options: [
             "Nadia",
-            "Khaoula, venue dîner avec une amie",
+            "Lina, venue dîner avec une amie",
             "Sa mère"
           ],
           answer: 1,
-          whyDarija: "Khaoula jat t3echcha m3a sahbtha w darat lih signe.",
-          whyEn: "Khaoula came to dinner with a friend and waved."
+          whyDarija: "Lina jat t3echcha m3a sahbtha w darat lih signe.",
+          whyEn: "Lina came to dinner with a friend and waved."
         },
         {
           q: "Que dit Karim à la fin du service ?",
           options: [
-            "Beau service, demain repos pour Amine",
+            "Beau service, demain repos pour Adam",
             "Tu travailles demain aussi",
             "Le restaurant ferme"
           ],
           answer: 0,
-          whyDarija: "Gal beau service w ghadda repos l Amine.",
-          whyEn: "He said great service, tomorrow rest for Amine."
+          whyDarija: "Gal beau service w ghadda repos l Adam.",
+          whyEn: "He said great service, tomorrow rest for Adam."
         }
       ],
       keyPhrases: [
@@ -4368,19 +4368,19 @@ const restaurantSeason: Season = {
       titleEn: "The broken plate",
       emoji: "💥",
       scene: {
-        darija: "Amine kaykesser tbesil b lghallat. Kayt3ellem yt3edder w yb9a hadi.",
-        english: "Amine breaks a plate by mistake. He learns to apologise and stay calm.",
-        francais: "Amine casse une assiette. Il apprend à s'excuser calmement."
+        darija: "Adam kaykesser tbesil b lghallat. Kayt3ellem yt3edder w yb9a hadi.",
+        english: "Adam breaks a plate by mistake. He learns to apologise and stay calm.",
+        francais: "Adam casse une assiette. Il apprend à s'excuser calmement."
       },
       paragraphs: [
-        "Dimanche, pendant le service du midi, Amine porte une pile d'assiettes propres. Le sol est un peu mouillé près de la machine. Avant, il marchait vite partout sans regarder. Aujourd'hui, il fait attention, mais un accident peut toujours arriver.",
-        "Soudain, une assiette glisse de ses mains et elle tombe par terre : crac ! Des morceaux de porcelaine partout. Amine devient rouge. Les clients regardent, Yassine s'arrête, et le silence dure deux secondes qui semblent deux heures.",
-        "Amine respire et il dit calmement : « Pardon chef, c'est ma faute, je nettoie tout de suite. » Il prend le balai et la pelle, il ramasse les morceaux avec prudence et il met un panneau « sol mouillé » pour protéger les autres.",
-        "Karim arrive, regarde le sol propre et dit : « Ça arrive à tout le monde, Amine. L'important, c'est de réagir vite et bien. » Le soir, Yassine raconte qu'il a cassé trois verres son premier mois. Amine rit : il n'est pas le seul !"
+        "Dimanche, pendant le service du midi, Adam porte une pile d'assiettes propres. Le sol est un peu mouillé près de la machine. Avant, il marchait vite partout sans regarder. Aujourd'hui, il fait attention, mais un accident peut toujours arriver.",
+        "Soudain, une assiette glisse de ses mains et elle tombe par terre : crac ! Des morceaux de porcelaine partout. Adam devient rouge. Les clients regardent, Yassine s'arrête, et le silence dure deux secondes qui semblent deux heures.",
+        "Adam respire et il dit calmement : « Pardon chef, c'est ma faute, je nettoie tout de suite. » Il prend le balai et la pelle, il ramasse les morceaux avec prudence et il met un panneau « sol mouillé » pour protéger les autres.",
+        "Karim arrive, regarde le sol propre et dit : « Ça arrive à tout le monde, Adam. L'important, c'est de réagir vite et bien. » Le soir, Yassine raconte qu'il a cassé trois verres son premier mois. Adam rit : il n'est pas le seul !"
       ],
       dialogue: [
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Pardon chef, c'est ma faute, je nettoie tout de suite.",
           oral: "Pardon chef, c'est ma faute, je nettoie tout de suite, désolé hein.",
           darija: "Smeh liya chef, ghlati, ghadi nneddef daba.",
@@ -4416,7 +4416,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Oui, merci, et après je mettrai le panneau sol mouillé.",
           oral: "Oui merci, et après je mets le panneau sol mouillé, promis.",
           darija: "Ah choukran, w men be3d ghadi ndir panneau sol mouillé.",
@@ -4430,10 +4430,10 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Amine casse une assiette devant tout le monde. Que fait-il ?",
+          promptFr: "Adam casse une assiette devant tout le monde. Que fait-il ?",
           prompt: {
-            darija: "Amine kesser tbesil 9oddam kolchi. Ach ydir ?",
-            english: "Amine breaks a plate in front of everyone. What does he do?",
+            darija: "Adam kesser tbesil 9oddam kolchi. Ach ydir ?",
+            english: "Adam breaks a plate in front of everyone. What does he do?",
             francais: "Il casse une assiette. Que fait-il ?"
           },
           options: [
@@ -4502,7 +4502,7 @@ const restaurantSeason: Season = {
       ],
       roleplay: {
         npc: "Karim",
-        npcLine: "Qu'est-ce qui s'est passé, Amine ?",
+        npcLine: "Qu'est-ce qui s'est passé, Adam ?",
         prompt: {
           darija: "Fesser l chef b hodo2 : kessert tbesil, smeh liya, ghadi nneddef daba.",
           english: "Explain calmly to the chef: I broke a plate, sorry, I'll clean now.",
@@ -4544,7 +4544,7 @@ const restaurantSeason: Season = {
       },
       questions: [
         {
-          q: "Qu'est-ce qu'Amine casse dimanche ?",
+          q: "Qu'est-ce qu'Adam casse dimanche ?",
           options: [
             "Un verre",
             "Une assiette",
@@ -4555,7 +4555,7 @@ const restaurantSeason: Season = {
           whyEn: "He broke a plate; it fell: crack."
         },
         {
-          q: "Que dit Amine au chef ?",
+          q: "Que dit Adam au chef ?",
           options: [
             "Pardon chef, c'est ma faute, je nettoie",
             "Ce n'est pas moi",
@@ -4580,7 +4580,7 @@ const restaurantSeason: Season = {
           q: "Qu'est-ce que Yassine raconte le soir ?",
           options: [
             "Il a cassé trois verres son premier mois",
-            "Il déteste Amine",
+            "Il déteste Adam",
             "Il quitte le restaurant"
           ],
           answer: 0,
@@ -4787,8 +4787,8 @@ const restaurantSeason: Season = {
         line: "Plutôt que de chercher un coupable, le chef a salué la réactivité de son employé.",
         question: "Qu'est-ce que le chef a apprécié ?",
         answerHint: {
-          darija: "Chef 3jbo belli Amine t3edder w neddef b zerba.",
-          english: "The chef liked that Amine apologised and cleaned fast.",
+          darija: "Chef 3jbo belli Adam t3edder w neddef b zerba.",
+          english: "The chef liked that Adam apologised and cleaned fast.",
           francais: "Il a apprécié sa réaction rapide."
         }
       }
@@ -4802,15 +4802,15 @@ const restaurantSeason: Season = {
       titleEn: "Closing and schedule",
       emoji: "🌙",
       scene: {
-        darija: "Lil, Amine kayneddef w kaysewwel 3la planning w heures sup b adab.",
-        english: "Evening, Amine cleans and asks about the schedule and overtime politely.",
-        francais: "Le soir, Amine nettoie et demande le planning et les heures sup."
+        darija: "Lil, Adam kayneddef w kaysewwel 3la planning w heures sup b adab.",
+        english: "Evening, Adam cleans and asks about the schedule and overtime politely.",
+        francais: "Le soir, Adam nettoie et demande le planning et les heures sup."
       },
       paragraphs: [
-        "Lundi soir, après le dernier service, Amine aide Yassine à fermer le restaurant. Ils nettoient la cuisine, ils vident les poubelles et ils rangent les produits. Avant, Amine partait vite après le travail. Maintenant, il connaît le rituel de la fermeture.",
-        "Karim affiche le planning de la semaine prochaine sur le mur. Amine regarde ses horaires : mardi, jeudi, vendredi et samedi soir. « Chef, excusez-moi, samedi dernier j'ai fait deux heures supplémentaires. Elles seront sur ma paie ? » demande-t-il poliment.",
-        "Karim vérifie le cahier des heures et il sourit : « Oui Amine, tout est noté. Tu recevras ta paie à la fin du mois, avec les heures sup. » Amine est soulagé : poser une question polie, ce n'est pas un problème, c'est normal.",
-        "En fermant la porte, Yassine dit : « La semaine prochaine, on aura encore un gros samedi. » Amine rit et il répond : « On tiendra le coup, comme toujours. » Il rentrera chez lui, il appellera Khaoula et il dormira comme un bébé."
+        "Lundi soir, après le dernier service, Adam aide Yassine à fermer le restaurant. Ils nettoient la cuisine, ils vident les poubelles et ils rangent les produits. Avant, Adam partait vite après le travail. Maintenant, il connaît le rituel de la fermeture.",
+        "Karim affiche le planning de la semaine prochaine sur le mur. Adam regarde ses horaires : mardi, jeudi, vendredi et samedi soir. « Chef, excusez-moi, samedi dernier j'ai fait deux heures supplémentaires. Elles seront sur ma paie ? » demande-t-il poliment.",
+        "Karim vérifie le cahier des heures et il sourit : « Oui Adam, tout est noté. Tu recevras ta paie à la fin du mois, avec les heures sup. » Adam est soulagé : poser une question polie, ce n'est pas un problème, c'est normal.",
+        "En fermant la porte, Yassine dit : « La semaine prochaine, on aura encore un gros samedi. » Adam rit et il répond : « On tiendra le coup, comme toujours. » Il rentrera chez lui, il appellera Lina et il dormira comme un bébé."
       ],
       dialogue: [
         {
@@ -4826,7 +4826,7 @@ const restaurantSeason: Season = {
           }
         },
         {
-          speaker: "Amine",
+          speaker: "Adam",
           formal: "Excusez-moi chef, mes heures supplémentaires seront sur ma paie ?",
           oral: "Pardon chef, mes heures sup de samedi, elles seront sur ma paie ?",
           darija: "Smeh liya chef, heures sup dyali ghadi ykounou f paie ?",
@@ -4864,10 +4864,10 @@ const restaurantSeason: Season = {
       ],
       decisions: [
         {
-          promptFr: "Amine veut savoir pour ses heures supplémentaires. Que fait-il ?",
+          promptFr: "Adam veut savoir pour ses heures supplémentaires. Que fait-il ?",
           prompt: {
-            darija: "Amine bgha y3ref 3la heures sup. Ach ydir ?",
-            english: "Amine wants to know about overtime. What does he do?",
+            darija: "Adam bgha y3ref 3la heures sup. Ach ydir ?",
+            english: "Adam wants to know about overtime. What does he do?",
             francais: "Il veut savoir pour les heures sup. Que fait-il ?"
           },
           options: [
@@ -4936,7 +4936,7 @@ const restaurantSeason: Season = {
       ],
       roleplay: {
         npc: "Karim",
-        npcLine: "Tu as une question sur le planning, Amine ?",
+        npcLine: "Tu as une question sur le planning, Adam ?",
         prompt: {
           darija: "Souwel chef b adab 3la planning semaine jaya w heures sup w paie.",
           english: "Ask the chef politely about next week's schedule, overtime and pay.",
@@ -4988,7 +4988,7 @@ const restaurantSeason: Season = {
           whyEn: "They clean, empty bins and tidy."
         },
         {
-          q: "Quels jours Amine travaille la semaine prochaine ?",
+          q: "Quels jours Adam travaille la semaine prochaine ?",
           options: [
             "Mardi, jeudi, vendredi et samedi soir",
             "Seulement lundi",
@@ -4999,7 +4999,7 @@ const restaurantSeason: Season = {
           whyEn: "Schedule: Tuesday, Thursday, Friday and Saturday evening."
         },
         {
-          q: "Qu'est-ce qu'Amine demande au chef ?",
+          q: "Qu'est-ce qu'Adam demande au chef ?",
           options: [
             "Si ses heures sup seront sur sa paie",
             "Un nouveau téléphone",
@@ -5010,7 +5010,7 @@ const restaurantSeason: Season = {
           whyEn: "He asked if overtime will be on his pay."
         },
         {
-          q: "Quand Amine recevra sa paie ?",
+          q: "Quand Adam recevra sa paie ?",
           options: [
             "À la fin du mois",
             "Demain matin",
@@ -5217,8 +5217,8 @@ const restaurantSeason: Season = {
         }
       ],
       extension: {
-        line: "Fort de cette première semaine, Amine envisage désormais de se former aux métiers de la cuisine.",
-        question: "Qu'est-ce qu'Amine envisage pour la suite ?",
+        line: "Fort de cette première semaine, Adam envisage désormais de se former aux métiers de la cuisine.",
+        question: "Qu'est-ce qu'Adam envisage pour la suite ?",
         answerHint: {
           darija: "Kayfekker yet3ellem métiers dyal cuisine w yet9eddem.",
           english: "He's thinking of training in kitchen jobs and progressing.",

@@ -462,7 +462,7 @@ const PLAN_BLOCKS: Record<StudyGoal, { darija: string; en: string }[]> = {
     { darija: "Français oral: contractions + chunks", en: "Oral French: contractions + chunks" },
     { darija: "Interleaving mix session", en: "Interleaving mix session" },
     { darija: "Journal: nharek b français", en: "Journal: your day in French" },
-    { darija: "Histoire m3a Khaoula + key phrases", en: "Khaoula story + key phrases" },
+    { darija: "Histoire m3a Lina + key phrases", en: "Lina story + key phrases" },
     { darija: "Retrieval sprint + error hunt", en: "Retrieval sprint + error hunt" },
   ],
 };

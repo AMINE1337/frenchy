@@ -71,7 +71,7 @@ export const pronunciationLessons: PronunciationLesson[] = [
       { fr: "enfant, manger, dimanche", noteDarija: "en/an nasal: ma tgolch «en-fant» b n wadhha.", noteEn: "Nasal en/an: don't say “en-fant” with a clear n." },
       { fr: "bon, bonjour, maison", noteDarija: "on b chfayf mdewwrin.", noteEn: "On with rounded lips." },
       { fr: "Je mange du pain le dimanche.", noteDarija: "mange, pain, dimanche: tlatat nasales f jomla wa7da.", noteEn: "Mange, pain, dimanche: three nasals in one sentence." },
-      { fr: "Mon nom est Amine.", noteDarija: "mon w nom b on nasal.", noteEn: "Mon and nom with nasal on." },
+      { fr: "Mon nom est Adam.", noteDarija: "mon w nom b on nasal.", noteEn: "Mon and nom with nasal on." },
     ],
     pairs: [
       { a: "bon", b: "bonne", darija: "bon nasal bla n, bonne b n kattsma3.", english: "Bon is nasal with no n sound, bonne has an audible n." },
@@ -683,12 +683,12 @@ export const pronunciationLessons: PronunciationLesson[] = [
 export const readAloudSentences: ReadAloudSentence[] = [
   {
     id: "ra-01",
-    chunks: ["Bonjour", "je m'appelle Amine", "et j'habite à Paris"],
-    liaisonMarks: "Bonjour, je m'appelle Amine et j'habite à Paris.",
+    chunks: ["Bonjour", "je m'appelle Adam", "et j'habite à Paris"],
+    liaisonMarks: "Bonjour, je m'appelle Adam et j'habite à Paris.",
     silentNoteDarija: "E dyal appelle/habite skata; t dyal habite kattsma3 dima (enchaînement m3a à).",
     silentNoteEn: "The e in appelle/habite is silent; the t of habite is always heard (linking into à).",
-    darija: "Salam, smiti Amine w saken f Paris.",
-    english: "Hello, my name is Amine and I live in Paris.",
+    darija: "Salam, smiti Adam w saken f Paris.",
+    english: "Hello, my name is Adam and I live in Paris.",
   },
   {
     id: "ra-02",

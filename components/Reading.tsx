@@ -1596,7 +1596,7 @@ export function ReadingSection({
         {header}
         <Heading title={`🗣️ ${tx(lang, "9ra b sout 3ali", "Read aloud", "Lire à voix haute")}`} />
         <p className="font-semibold text-muted mt-1">
-          {tx(lang, "Textes mn hayatak: CV, RER, marché, banque, Khaoula. Nta kat9ra, l'app katwrik.", "Texts from your life: CV, RER, market, bank, Khaoula. You read, the app guides.", "Des textes de ta vie. Tu lis, l'app te guide.")}
+          {tx(lang, "Textes mn hayatak: CV, RER, marché, banque, Lina. Nta kat9ra, l'app katwrik.", "Texts from your life: CV, RER, market, bank, Lina. You read, the app guides.", "Des textes de ta vie. Tu lis, l'app te guide.")}
         </p>
         {levelBar(showAllLevels ? readingPassages.length : readingPassages.filter((_, i) => passageLevel(i) === lvl).length, readingPassages.length)}
         <div className="grid sm:grid-cols-2 gap-3 mt-5">
