@@ -1846,6 +1846,751 @@ export const grammarLessons: GrammarLesson[] = [
       },
     ],
   },
+  {
+    id: "superlatif",
+    titleFr: "Le superlatif",
+    titleDarija: "Superlatif: lakbar, ahsan, l'asghar... le plus, le meilleur",
+    titleEn: "Superlatives (the biggest, the best…)",
+    emoji: "🏆",
+    introDarija:
+      "Comparatif kay9aren joj, superlatif kaygol chkoun numero wahed f l groupe kamel: le plus grand (lakbar), la plus belle (ajmal wa7da), le meilleur (ahsan wahed).",
+    introEn:
+      "The comparative compares two, the superlative says who is number one in the whole group: le plus grand (the biggest), la plus belle (the prettiest), le meilleur (the best).",
+    blocks: [
+      {
+        heading: "Le / la / les plus + adjectif",
+        lines: [
+          "C'est le plus grand appartement de l'immeuble. — hada akbar appartement f l'immeuble / It's the biggest flat in the building",
+          "Elle est la plus rapide de l'équipe. — hiya asra3 wa7da f l'équipe / She is the fastest in the team",
+          "Ce sont les plus beaux jours de l'année. — hado ajmal ayam f l3am / These are the most beautiful days of the year",
+          "Le moins cher = larkhas: C'est le train le moins cher. — hada arkhas train / It's the cheapest train",
+          "⚠️ L'article kaytbeddel m3a l genre: le plus grand, la plus grande, les plus grands.",
+        ],
+      },
+      {
+        heading: "Meilleur, pire, moindre — formes spéciales",
+        lines: [
+          "bon → le meilleur (ahsan): C'est le meilleur café de Paris. — hada ahsan 9ahwa f Paris",
+          "mauvais → le pire (akhayb): C'est le pire jour de la semaine. — hada akhayb nhar f simana",
+          "bien → le mieux: C'est lui qui parle le mieux. — huwa li kayheder ahsan wahed",
+          "💡 Ma tgolch «le plus bon» ❌, gol «le meilleur».",
+        ],
+      },
+      {
+        heading: "De + groupe, w position",
+        lines: [
+          "Ba3d superlatif, «de» + l groupe: le plus grand de la classe / de Paris / du Maroc.",
+          "Adjectif 9bel nom: le plus beau jour. Adjectif ba3d nom: le jour le plus beau — joj s7a7.",
+          "C'est le restaurant le plus proche d'ici. — hada a9rab restaurant mn hna / It's the nearest restaurant from here",
+        ],
+      },
+    ],
+    table: {
+      caption: "Superlatif",
+      rows: [
+        ["le / la / les plus + adjectif", "le plus grand, la plus grande, les plus grands"],
+        ["le / la / les moins + adjectif", "le moins cher = larkhas"],
+        ["bon → le meilleur", "le meilleur café (machi «le plus bon»)"],
+        ["mauvais → le pire", "le pire jour"],
+        ["+ de + groupe", "le plus rapide de l'équipe"],
+      ],
+    },
+    questions: [
+      {
+        q: "C'est ___ grand immeuble de la ville.",
+        options: ["le plus", "plus que", "aussi"],
+        answer: 0,
+        whyDarija: "Superlatif: le plus + adjectif + de: le plus grand immeuble de la ville.",
+        whyEn: "Superlative: le plus + adjective + de: le plus grand immeuble de la ville.",
+      },
+      {
+        q: "Elle est ___ belle fille de la classe.",
+        options: ["le plus", "la plus", "les plus"],
+        answer: 1,
+        whyDarija: "Fille féminin, donc la plus belle.",
+        whyEn: "Fille is feminine, so la plus belle.",
+      },
+      {
+        q: "C'est le ___ restaurant du quartier. (bon)",
+        options: ["plus bon", "meilleur", "mieux"],
+        answer: 1,
+        whyDarija: "Bon kaywelli meilleur: le meilleur restaurant, machi «le plus bon».",
+        whyEn: "Bon becomes meilleur: le meilleur restaurant, never “le plus bon”.",
+      },
+      {
+        q: "C'est le train ___ cher, je le prends !",
+        options: ["le moins", "moins que", "aussi"],
+        answer: 0,
+        whyDarija: "Larkhas = le moins cher.",
+        whyEn: "The cheapest = le moins cher.",
+      },
+      {
+        q: "Il est le plus rapide ___ l'équipe.",
+        options: ["que", "de", "à"],
+        answer: 1,
+        whyDarija: "Ba3d superlatif kangoulo de + l groupe: de l'équipe. Que hiya dyal comparatif.",
+        whyEn: "After a superlative we say de + the group: de l'équipe. Que belongs to comparatives.",
+      },
+      {
+        q: "C'est ___ jour de ma vie ! (mauvais)",
+        options: ["le plus mauvais que", "le pire", "le mieux"],
+        answer: 1,
+        whyDarija: "Mauvais kaywelli le pire f superlatif.",
+        whyEn: "Mauvais becomes le pire in the superlative.",
+      },
+    ],
+  },
+  {
+    id: "pronoms-cod-coi",
+    titleFr: "Les pronoms le, la, les, lui, leur",
+    titleDarija: "Pronoms COD/COI: le, la, les, lui, leur — bach ma t3awedch lkelma",
+    titleEn: "Object pronouns le, la, les, lui, leur",
+    emoji: "🎯",
+    introDarija:
+      "«Tu connais Sara ? — Oui, je la connais.» Pronom kay3awwed l nom w kayji 9bel l verbe. Le/la/les l chi haja wla bnadem mubachir (COD), lui/leur l «à + bnadem» (COI).",
+    introEn:
+      "“Tu connais Sara ? — Oui, je la connais.” A pronoun replaces the noun and goes before the verb. Le/la/les for a direct thing or person (COD), lui/leur for “à + person” (COI).",
+    blocks: [
+      {
+        heading: "COD: le, la, les, l'",
+        lines: [
+          "Tu connais le directeur ? — Oui, je le connais. — wach kat3ref lmodir? Ah, kan3rfo",
+          "Tu aimes la musique ? — Oui, je l'aime beaucoup. — la + voyelle → l'",
+          "Où sont les clés ? — Je les ai dans ma poche. — fin sswart? 3ndi f jibi",
+          "⚠️ Pronom 9bel l verbe: je le vois (machi «je vois le» ❌).",
+        ],
+      },
+      {
+        heading: "COI: lui, leur (= à + personne)",
+        lines: [
+          "Je téléphone à Sara. → Je lui téléphone. — kan3ayet liha",
+          "Je parle à mes parents. → Je leur parle. — kanheder m3ahom (à + pluriel = leur)",
+          "Tu écris à ton frère ? — Oui, je lui écris souvent.",
+          "💡 Lui l masculin w féminin b joj: je lui parle = kanheder m3ah wla m3aha.",
+        ],
+      },
+      {
+        heading: "Au passé composé w m3a infinitif",
+        lines: [
+          "Tu as vu le film ? — Oui, je l'ai vu hier. — pronom 9bel l'auxiliaire avoir",
+          "Je vais lui téléphoner demain. — m3a infinitif, pronom 9bel l'infinitif",
+          "Elle veut les acheter. — bghat tchrihom",
+          "⚠️ Ma tkhaltch: je le connais (huwa) vs je lui parle (m3ah / à lui).",
+        ],
+      },
+    ],
+    table: {
+      caption: "Pronoms COD / COI",
+      rows: [
+        ["le (masc.) / la (fém.) / l' / les", "je le connais, je la connais, je les connais"],
+        ["lui (= à lui / à elle)", "je lui téléphone"],
+        ["leur (= à eux / à elles)", "je leur parle"],
+        ["position", "9bel l verbe: je le vois · je vais le voir · je l'ai vu"],
+      ],
+    },
+    questions: [
+      {
+        q: "Tu connais Sara ? — Oui, je ___ connais.",
+        options: ["le", "la", "lui"],
+        answer: 1,
+        whyDarija: "Sara féminin w COD (connaître quelqu'un), donc la: je la connais.",
+        whyEn: "Sara is feminine and a direct object (connaître quelqu'un), so la: je la connais.",
+      },
+      {
+        q: "Je téléphone à mon frère. → Je ___ téléphone.",
+        options: ["le", "lui", "les"],
+        answer: 1,
+        whyDarija: "Téléphoner à + personne = COI, donc lui: je lui téléphone.",
+        whyEn: "Téléphoner à + person = indirect object, so lui: je lui téléphone.",
+      },
+      {
+        q: "Où sont mes clés ? — Je ___ ai perdues !",
+        options: ["lui", "les", "leur"],
+        answer: 1,
+        whyDarija: "Les clés pluriel COD, donc les: je les ai perdues.",
+        whyEn: "Les clés is plural direct object, so les: je les ai perdues.",
+      },
+      {
+        q: "Je parle à mes parents tous les soirs. → Je ___ parle.",
+        options: ["les", "leur", "lui"],
+        answer: 1,
+        whyDarija: "À + pluriel (mes parents) = leur: je leur parle.",
+        whyEn: "À + plural (mes parents) = leur: je leur parle.",
+      },
+      {
+        q: "Tu as vu le film ? — Oui, je ___ ai vu hier.",
+        options: ["l'", "lui", "le vu"],
+        answer: 0,
+        whyDarija: "Le film COD, w 9bel voyelle (ai) le kaywelli l': je l'ai vu.",
+        whyEn: "Le film is a direct object, and before a vowel (ai) le becomes l': je l'ai vu.",
+      },
+      {
+        q: "Elle va acheter les pommes. → Elle va ___ acheter.",
+        options: ["leur", "les", "lui"],
+        answer: 1,
+        whyDarija: "Les pommes COD pluriel = les, w pronom 9bel l'infinitif acheter.",
+        whyEn: "Les pommes is a plural direct object = les, and the pronoun goes before the infinitive acheter.",
+      },
+    ],
+  },
+  {
+    id: "y-en",
+    titleFr: "Les pronoms y et en",
+    titleDarija: "Y w en: j'y vais, j'en veux — joj pronoms sghar w mohimmin",
+    titleEn: "The pronouns y and en",
+    emoji: "🧲",
+    introDarija:
+      "Y kay3awwed blasa wla «à + haja»: Tu vas à Paris ? — Oui, j'y vais. En kay3awwed «de + haja» wla quantité: Tu veux du café ? — Oui, j'en veux.",
+    introEn:
+      "Y replaces a place or “à + thing”: Tu vas à Paris ? — Oui, j'y vais. En replaces “de + thing” or a quantity: Tu veux du café ? — Oui, j'en veux.",
+    blocks: [
+      {
+        heading: "Y = à / dans / chez + lieu ou chose",
+        lines: [
+          "Tu vas à la gare ? — Oui, j'y vais maintenant. — ghadi l la gare? Ah, ghadi liha daba",
+          "Elle habite à Lyon. → Elle y habite depuis deux ans.",
+          "Tu penses à ton examen ? — Oui, j'y pense souvent. — y = à + chose tani",
+          "⚠️ Ma kangoulouch y l bnadem: je pense à Sara → je pense à elle (machi «j'y pense» l Sara).",
+        ],
+      },
+      {
+        heading: "En = de + chose / quantité",
+        lines: [
+          "Tu veux du pain ? — Oui, j'en veux, merci. — bghiti lkhoubz? Ah, bghito",
+          "Combien de frères as-tu ? — J'en ai deux. — chhal 3ndek d lkhot? 3ndi joj (en + nombre)",
+          "Elle revient de Paris. → Elle en revient demain. — en = de + lieu tani",
+          "Il y a des places ? — Oui, il y en a. — wach kayn blays? Ah, kayn",
+        ],
+      },
+      {
+        heading: "Position w phrases dyal kol nhar",
+        lines: [
+          "Pronom 9bel l verbe: j'y vais, j'en veux, je vais y aller, j'en ai acheté.",
+          "Allons-y ! — yallah nmchiw! / Let's go!",
+          "Je n'en peux plus. — ma b9itch 9ader / I can't take it anymore",
+          "💡 Soual b à → jawab b y. Soual b de / du / des / quantité → jawab b en.",
+        ],
+      },
+    ],
+    table: {
+      caption: "Y ou en ?",
+      rows: [
+        ["y = à / dans / chez + lieu, à + chose", "Tu vas à Paris ? — J'y vais."],
+        ["en = de + chose, du/de la/des, quantité", "Tu veux du café ? — J'en veux."],
+        ["en + nombre", "Combien ? — J'en ai deux."],
+        ["position", "9bel l verbe: j'y vais · j'en ai acheté"],
+      ],
+    },
+    questions: [
+      {
+        q: "Tu vas à la pharmacie ? — Oui, j'___ vais.",
+        options: ["en", "y", "le"],
+        answer: 1,
+        whyDarija: "À + lieu (la pharmacie) = y: j'y vais.",
+        whyEn: "À + place (la pharmacie) = y: j'y vais.",
+      },
+      {
+        q: "Tu veux du thé ? — Oui, j'___ veux bien.",
+        options: ["y", "en", "la"],
+        answer: 1,
+        whyDarija: "Du thé quantité = en: j'en veux bien.",
+        whyEn: "Du thé is a quantity = en: j'en veux bien.",
+      },
+      {
+        q: "Combien de sœurs as-tu ? — J'___ ai une.",
+        options: ["y", "en", "les"],
+        answer: 1,
+        whyDarija: "M3a nombre kangoulo en + nombre: j'en ai une.",
+        whyEn: "With a number we say en + number: j'en ai une.",
+      },
+      {
+        q: "Elle habite à Marseille. → Elle ___ habite.",
+        options: ["en", "y", "lui"],
+        answer: 1,
+        whyDarija: "À + ville = y: elle y habite.",
+        whyEn: "À + city = y: elle y habite.",
+      },
+      {
+        q: "Il revient du marché. → Il ___ revient.",
+        options: ["y", "en", "le"],
+        answer: 1,
+        whyDarija: "De + lieu (du marché) = en: il en revient.",
+        whyEn: "De + place (du marché) = en: il en revient.",
+      },
+      {
+        q: "Tu penses à ton travail ? — Oui, j'___ pense.",
+        options: ["en", "y", "lui"],
+        answer: 1,
+        whyDarija: "Penser à + chose = y: j'y pense.",
+        whyEn: "Penser à + thing = y: j'y pense.",
+      },
+    ],
+  },
+  {
+    id: "relatif",
+    titleFr: "Qui, que, où : les relatifs",
+    titleDarija: "Relatifs qui, que, où: l'homme qui parle, le livre que je lis",
+    titleEn: "Relative pronouns qui, que, où",
+    emoji: "🔗",
+    introDarija:
+      "Bach trabet joj phrases w twassaf bnadem wla haja: qui ba3d sujet (l'homme qui parle), que ba3d objet (le livre que je lis), où l blasa wla wa9t (la ville où j'habite).",
+    introEn:
+      "To link two sentences and describe a person or thing: qui after the subject (l'homme qui parle), que after the object (le livre que je lis), où for place or time (la ville où j'habite).",
+    blocks: [
+      {
+        heading: "Qui = sujet (huwa li kaydir l'action)",
+        lines: [
+          "L'homme qui parle est mon professeur. — rrajel li kayheder howa lostad dyali",
+          "La femme qui travaille ici est gentille. — lmra li katkhadem hna latifa",
+          "C'est un ami qui habite à Paris. — sahbi li saken f Paris",
+          "💡 Ba3d qui kayji verbe direct: qui parle, qui est, qui habite.",
+        ],
+      },
+      {
+        heading: "Que = objet (l haja li katw9e3 3liha l'action)",
+        lines: [
+          "Le livre que je lis est intéressant. — lktab li kan9ra mohim",
+          "La maison que tu vois est la mienne. — ddar li katchef hiya dyali",
+          "Les pommes que j'ai achetées sont bonnes. — tffah li chrit zwin",
+          "⚠️ Que + voyelle → qu': le film qu'elle regarde.",
+        ],
+      },
+      {
+        heading: "Où = lieu ou moment",
+        lines: [
+          "La ville où j'habite est petite. — lmdina fin saken sghira",
+          "Le café où on se rencontre est fermé. — l9ahwa fin kantla9aw msdoda",
+          "Le jour où je suis arrivé, il pleuvait. — nhar li wselt, kant chta",
+          "💡 Test: verbe ba3d? qui. Sujet + verbe ba3d? que. Blasa/wa9t? où.",
+        ],
+      },
+    ],
+    table: {
+      caption: "Qui, que, où",
+      rows: [
+        ["qui + verbe (sujet)", "l'homme qui parle"],
+        ["que + sujet + verbe (objet)", "le livre que je lis"],
+        ["où + sujet + verbe (lieu/temps)", "la ville où j'habite"],
+      ],
+    },
+    questions: [
+      {
+        q: "La femme ___ travaille ici est ma sœur.",
+        options: ["que", "qui", "où"],
+        answer: 1,
+        whyDarija: "La femme hiya sujet dyal travaille, donc qui + verbe.",
+        whyEn: "La femme is the subject of travaille, so qui + verb.",
+      },
+      {
+        q: "Le film ___ je regarde est français.",
+        options: ["qui", "que", "où"],
+        answer: 1,
+        whyDarija: "Le film objet (je regarde le film), donc que + je + verbe.",
+        whyEn: "Le film is the object (je regarde le film), so que + je + verb.",
+      },
+      {
+        q: "La ville ___ j'habite est près de la mer.",
+        options: ["qui", "que", "où"],
+        answer: 2,
+        whyDarija: "La ville blasa, donc où.",
+        whyEn: "La ville is a place, so où.",
+      },
+      {
+        q: "C'est l'ami ___ m'a aidé hier.",
+        options: ["que", "qui", "où"],
+        answer: 1,
+        whyDarija: "L'ami howa li 3awenni (sujet), donc qui.",
+        whyEn: "The friend is the one who helped me (subject), so qui.",
+      },
+      {
+        q: "Les clés ___ tu cherches sont sur la table.",
+        options: ["qui", "que", "où"],
+        answer: 1,
+        whyDarija: "Tu cherches les clés: les clés objet, donc que.",
+        whyEn: "Tu cherches les clés: les clés is the object, so que.",
+      },
+      {
+        q: "Le jour ___ je suis arrivé, il faisait beau.",
+        options: ["que", "qui", "où"],
+        answer: 2,
+        whyDarija: "Le jour wa9t, donc où tani kaykhdem l lwa9t.",
+        whyEn: "Le jour is a moment in time, so où works for time too.",
+      },
+    ],
+  },
+  {
+    id: "conditionnel-politesse",
+    titleFr: "Le conditionnel de politesse",
+    titleDarija: "Conditionnel dyal l'adab: je voudrais, j'aimerais, pourriez-vous",
+    titleEn: "The polite conditional (je voudrais…)",
+    emoji: "🎩",
+    introDarija:
+      "«Je veux» 9wiya chwiya. B conditionnel, demande dyalek katwelli b adab: je voudrais (bghit b adab), j'aimerais (nbghi), pourriez-vous…? (wach ymken lik...?). Hada howa sirr l français poli!",
+    introEn:
+      "“Je veux” is a bit strong. With the conditional your request becomes polite: je voudrais (I would like), j'aimerais (I'd love to), pourriez-vous…? (could you…?). This is the secret of polite French!",
+    blocks: [
+      {
+        heading: "Je voudrais / j'aimerais + nom ou infinitif",
+        lines: [
+          "Je voudrais un café, s'il vous plaît. — bghit 9ahwa, 3afak (b adab)",
+          "Je voudrais réserver une table pour deux. — bghit n7jez table l joj",
+          "J'aimerais visiter Paris un jour. — nbghi nzour Paris chi nhar",
+          "Nous voudrions l'addition, s'il vous plaît. — bghina l'addition, 3afak",
+        ],
+      },
+      {
+        heading: "Formation: futur + terminaisons de l'imparfait",
+        lines: [
+          "Radical dyal futur + -ais, -ais, -ait, -ions, -iez, -aient: je parlerais, tu parlerais, nous parlerions.",
+          "Vouloir → je voudrais · pouvoir → je pourrais · aimer → j'aimerais · être → je serais · avoir → j'aurais.",
+          "Pourriez-vous répéter, s'il vous plaît ? — wach ymken lik t3awed, 3afak?",
+          "Ce serait possible demain ? — wach ymken ghdda? (b adab kter mn «c'est possible ?»)",
+        ],
+      },
+      {
+        heading: "Si + imparfait, conditionnel (rêve / hypothèse)",
+        lines: [
+          "Si j'avais de l'argent, je voyagerais. — ila kan 3ndi lflouss, ghadi nsafar",
+          "Si tu venais, je serais content. — ila jiti, ghadi nkoun ferhan",
+          "⚠️ Ba3d si, ma kangoulouch conditionnel: si j'aurais ❌ → si j'avais ✔.",
+          "💡 L l'adab ghir hfed: je voudrais, j'aimerais, pourriez-vous, ce serait possible.",
+        ],
+      },
+    ],
+    table: {
+      caption: "Conditionnel de politesse",
+      rows: [
+        ["je voudrais / nous voudrions", "je voudrais un café"],
+        ["j'aimerais", "j'aimerais visiter Paris"],
+        ["pourriez-vous… ?", "pourriez-vous répéter ?"],
+        ["ce serait possible ?", "ce serait possible demain ?"],
+        ["si + imparfait → conditionnel", "si j'avais de l'argent, je voyagerais"],
+      ],
+    },
+    questions: [
+      {
+        q: "Au café, b adab: «___ un thé, s'il vous plaît.»",
+        options: ["Je veux", "Je voudrais", "Donne-moi"],
+        answer: 1,
+        whyDarija: "Je voudrais hiya l tari9a l polite. Je veux 9wiya, donne-moi impératif machi b adab.",
+        whyEn: "Je voudrais is the polite way. Je veux is strong, donne-moi is an impolite command.",
+      },
+      {
+        q: "___-vous m'aider, s'il vous plaît ?",
+        options: ["Pourriez", "Pouvoir", "Peux"],
+        answer: 0,
+        whyDarija: "Pourriez-vous hiya soual b adab b conditionnel dyal pouvoir.",
+        whyEn: "Pourriez-vous is the polite question with the conditional of pouvoir.",
+      },
+      {
+        q: "J'___ visiter le Maroc avec toi un jour.",
+        options: ["aimerais", "aime hier", "aimer"],
+        answer: 0,
+        whyDarija: "J'aimerais + infinitif: j'aimerais visiter.",
+        whyEn: "J'aimerais + infinitive: j'aimerais visiter.",
+      },
+      {
+        q: "Si j'avais le temps, je ___ avec toi.",
+        options: ["viendrais", "viendrai hier", "venir"],
+        answer: 0,
+        whyDarija: "Si + imparfait (j'avais) → conditionnel: je viendrais.",
+        whyEn: "Si + imparfait (j'avais) → conditional: je viendrais.",
+      },
+      {
+        q: "Choisis la phrase correcte :",
+        options: ["Si j'aurais de l'argent, je voyagerais.", "Si j'avais de l'argent, je voyagerais.", "Si j'ai de l'argent hier, je voyagerais."],
+        answer: 1,
+        whyDarija: "Ba3d si kangoulo imparfait (j'avais), machi conditionnel (j'aurais).",
+        whyEn: "After si we use the imparfait (j'avais), not the conditional (j'aurais).",
+      },
+      {
+        q: "Nous ___ l'addition, s'il vous plaît.",
+        options: ["voudrions", "vouloir", "veulent"],
+        answer: 0,
+        whyDarija: "Nous + voudrions: nous voudrions l'addition.",
+        whyEn: "Nous + voudrions: nous voudrions l'addition.",
+      },
+    ],
+  },
+  {
+    id: "passe-recent-progressif",
+    titleFr: "Venir de & être en train de",
+    titleDarija: "Passé récent w progressif: je viens de manger, je suis en train de travailler",
+    titleEn: "Just done & in the middle of (venir de / être en train de)",
+    emoji: "⏳",
+    introDarija:
+      "Joj structures sahlin w kaysta3mlou bzaf: venir de + infinitif = yallah salit daba (je viens de manger), être en train de + infinitif = ana f wast l'action daba (je suis en train de travailler).",
+    introEn:
+      "Two easy, very common structures: venir de + infinitive = I just finished (je viens de manger), être en train de + infinitive = I am in the middle of it right now (je suis en train de travailler).",
+    blocks: [
+      {
+        heading: "Venir de + infinitif = passé récent (yallah daba)",
+        lines: [
+          "Je viens de manger. — yallah klit daba / I have just eaten",
+          "Elle vient d'arriver. — yallah wslat daba / She has just arrived",
+          "Nous venons de finir le travail. — yallah salina lkhedma / We have just finished work",
+          "⚠️ Venir conjugé au présent + de + infinitif: je viens de, tu viens de, il vient de, nous venons de, vous venez de, ils viennent de.",
+        ],
+      },
+      {
+        heading: "Être en train de + infinitif = action en cours",
+        lines: [
+          "Je suis en train de travailler. — ana khddam daba, f wast lkhedma / I'm working right now",
+          "Tu es en train de manger ? — wach katakol daba? / Are you eating right now?",
+          "Ils sont en train de regarder un film. — huma kaytferjo f film daba",
+          "💡 Présent wa7do kaykfi souvent (je travaille), walakin en train de kay2akked «daba, f had lwa9t».",
+        ],
+      },
+      {
+        heading: "Au passé tani",
+        lines: [
+          "Je venais de partir quand tu as appelé. — yallah mchit melli 3ayetti liya",
+          "J'étais en train de dormir quand le téléphone a sonné. — kent na3s melli sonna téléphone",
+          "⚠️ Ma tkhallatch m3a futur proche: je vais manger = ghadi nakol (futur), je viens de manger = yallah klit (passé).",
+        ],
+      },
+    ],
+    table: {
+      caption: "Venir de / être en train de",
+      rows: [
+        ["venir de + infinitif", "je viens de manger = yallah klit"],
+        ["être en train de + infinitif", "je suis en train de manger = kanakol daba"],
+        ["aller + infinitif (futur proche)", "je vais manger = ghadi nakol"],
+      ],
+    },
+    questions: [
+      {
+        q: "Je ___ de finir mon travail, je suis libre maintenant.",
+        options: ["viens", "vais", "suis en train"],
+        answer: 0,
+        whyDarija: "Yallah salit = je viens de finir (passé récent).",
+        whyEn: "I just finished = je viens de finir (recent past).",
+      },
+      {
+        q: "Ne me dérange pas, je ___ de travailler.",
+        options: ["viens", "suis en train", "vais"],
+        answer: 1,
+        whyDarija: "Ana f wast lkhedma daba = je suis en train de travailler.",
+        whyEn: "I'm in the middle of working = je suis en train de travailler.",
+      },
+      {
+        q: "Elle vient d'arriver. Ça veut dire :",
+        options: ["Elle va arriver demain.", "Elle est arrivée il y a deux minutes.", "Elle arrive tous les jours."],
+        answer: 1,
+        whyDarija: "Venir de + infinitif = yallah w9e3 daba: wslat ghir daba.",
+        whyEn: "Venir de + infinitive = it just happened: she arrived a moment ago.",
+      },
+      {
+        q: "Nous ___ de manger, on n'a plus faim.",
+        options: ["venons", "sommes en train hier", "allons hier"],
+        answer: 0,
+        whyDarija: "Nous venons de manger: venir m3a nous = venons.",
+        whyEn: "Nous venons de manger: venir with nous = venons.",
+      },
+      {
+        q: "Ils sont en train de regarder la télé. =",
+        options: ["Ils ont regardé la télé hier.", "Ils regardent la télé maintenant.", "Ils vont regarder la télé demain."],
+        answer: 1,
+        whyDarija: "En train de = l'action w9a daba: kaytferjo daba.",
+        whyEn: "En train de = the action is happening now: they are watching now.",
+      },
+      {
+        q: "J'étais en train de dormir quand tu ___ .",
+        options: ["as appelé", "appeler demain", "appelles hier"],
+        answer: 0,
+        whyDarija: "Action twila f passé (j'étais en train de dormir) w action 9sira 9at3atha (tu as appelé).",
+        whyEn: "A long past action (j'étais en train de dormir) interrupted by a short one (tu as appelé).",
+      },
+    ],
+  },
+  {
+    id: "modaux-infinitif",
+    titleFr: "Devoir, pouvoir, vouloir + infinitif",
+    titleDarija: "Modaux + infinitif: je dois, je peux, je veux, il faut",
+    titleEn: "Modal verbs + infinitive (must, can, want, il faut)",
+    emoji: "🔑",
+    introDarija:
+      "Devoir (khasni), pouvoir (n9der), vouloir (bghit) + verbe akher bla conjugaison (infinitif): je dois partir, je peux aider, je veux apprendre. W «il faut» = khass / darouri.",
+    introEn:
+      "Devoir (must), pouvoir (can), vouloir (want) + another verb unchanged (infinitive): je dois partir, je peux aider, je veux apprendre. And “il faut” = it is necessary.",
+    blocks: [
+      {
+        heading: "Devoir, pouvoir, vouloir au présent",
+        lines: [
+          "devoir: je dois, tu dois, il doit, nous devons, vous devez, ils doivent — khassni / I must",
+          "pouvoir: je peux, tu peux, il peut, nous pouvons, vous pouvez, ils peuvent — n9der / I can",
+          "vouloir: je veux, tu veux, il veut, nous voulons, vous voulez, ils veulent — bghit / I want",
+          "Je dois travailler demain. — khassni nkhdem ghdda / I must work tomorrow",
+        ],
+      },
+      {
+        heading: "Modal + infinitif (verbe tani ma kaytbeddelch)",
+        lines: [
+          "Je peux t'aider ? — wach n9der n3awnek? / Can I help you?",
+          "Elle veut apprendre le français. — bghat tt3allem lfrancais / She wants to learn French",
+          "Nous devons partir à huit heures. — khassna nmchiw m3a tmanya",
+          "⚠️ Ma kangoulouch «je dois je pars» ❌: verbe tani dima infinitif: je dois partir.",
+        ],
+      },
+      {
+        heading: "Il faut = darouri (impersonnel)",
+        lines: [
+          "Il faut travailler pour réussir. — khass lkhedma bach tnja7 / You must work to succeed",
+          "Il faut un passeport pour voyager. — khass passeport bach tsafar",
+          "Il ne faut pas arriver en retard. — ma khassch twsal retard",
+          "💡 Il faut + infinitif (l kolchi) wla il faut + nom. L bnadem b dabt: je dois, tu dois...",
+        ],
+      },
+    ],
+    table: {
+      caption: "Modaux + infinitif",
+      rows: [
+        ["je dois / nous devons + infinitif", "je dois partir"],
+        ["je peux / nous pouvons + infinitif", "je peux aider"],
+        ["je veux / nous voulons + infinitif", "je veux apprendre"],
+        ["il faut + infinitif / nom", "il faut travailler · il faut un passeport"],
+      ],
+    },
+    questions: [
+      {
+        q: "Je ___ partir maintenant, il est tard.",
+        options: ["dois", "devoir", "doivent"],
+        answer: 0,
+        whyDarija: "Je + dois + infinitif partir: je dois partir.",
+        whyEn: "Je + dois + infinitive partir: je dois partir.",
+      },
+      {
+        q: "Tu ___ m'aider, s'il te plaît ?",
+        options: ["peux", "pouvoir", "peut"],
+        answer: 0,
+        whyDarija: "Tu + peux: tu peux m'aider ?",
+        whyEn: "Tu + peux: tu peux m'aider ?",
+      },
+      {
+        q: "Elle veut ___ le français.",
+        options: ["apprend", "apprendre", "apprenons"],
+        answer: 1,
+        whyDarija: "Ba3d vouloir, verbe tani infinitif: elle veut apprendre.",
+        whyEn: "After vouloir, the second verb is infinitive: elle veut apprendre.",
+      },
+      {
+        q: "___ un billet pour prendre le train.",
+        options: ["Il faut", "Je faut", "Nous faut"],
+        answer: 0,
+        whyDarija: "Il faut + nom: il faut un billet. Il faut ma kaytbeddelch.",
+        whyEn: "Il faut + noun: il faut un billet. Il faut never changes.",
+      },
+      {
+        q: "Nous ___ travailler demain matin.",
+        options: ["devons", "dois", "doit"],
+        answer: 0,
+        whyDarija: "Nous + devons: nous devons travailler.",
+        whyEn: "Nous + devons: nous devons travailler.",
+      },
+      {
+        q: "Il ne faut pas ___ en retard à l'entretien.",
+        options: ["arriver", "arrive", "arrivons"],
+        answer: 0,
+        whyDarija: "Il faut + infinitif, hta f négation: il ne faut pas arriver.",
+        whyEn: "Il faut + infinitive, also in the negative: il ne faut pas arriver.",
+      },
+    ],
+  },
+  {
+    id: "negation-complete",
+    titleFr: "La négation complète",
+    titleDarija: "Négation kamla: ne…plus, jamais, rien, personne, aucun",
+    titleEn: "Complete negation (no longer, never, nothing, nobody)",
+    emoji: "🚫",
+    introDarija:
+      "Négation machi ghir ne…pas: ne…plus (ma b9ach), ne…jamais (abadan), ne…rien (walo), ne…personne (hta wahed), ne…aucun (hta wahed/hta haja). W f oral, ne kayti7 bzaf: je sais pas!",
+    introEn:
+      "Negation is not only ne…pas: ne…plus (no longer), ne…jamais (never), ne…rien (nothing), ne…personne (nobody), ne…aucun (none/not any). And in speech, ne often drops: je sais pas!",
+    blocks: [
+      {
+        heading: "Ne…plus, ne…jamais",
+        lines: [
+          "Je ne fume plus. — ma b9itch kankmi / I don't smoke anymore",
+          "Il ne vient jamais le dimanche. — ma kayjich abadan nhar lhad / He never comes on Sunday",
+          "Elle n'a plus d'argent. — ma b9a 3ndha flouss / She has no money left",
+          "⚠️ Plus/jamais kayjiw ba3d l verbe conjugé, bhal pas: je ne sais plus.",
+        ],
+      },
+      {
+        heading: "Ne…rien, ne…personne, ne…aucun",
+        lines: [
+          "Je ne vois rien. — ma kanchef walo / I don't see anything",
+          "Il n'y a personne ici. — ma kayn hta wahed hna / There is nobody here",
+          "Je n'ai aucun problème. — ma 3ndi hta mochkil / I have no problem at all",
+          "Rien w personne y9edrou ykounou sujet: Rien n'est impossible. Personne ne sait. — walo ma mosta7il, hta wahed ma 3aref",
+        ],
+      },
+      {
+        heading: "Au passé composé w f oral",
+        lines: [
+          "Je n'ai rien mangé. — ma klit walo (rien bin auxiliaire w participe)",
+          "Je n'ai vu personne. — ma cheft hta wahed (personne ba3d participe!)",
+          "F oral: je sais pas, j'ai rien vu, y'a personne — ne kayti7, walakin lma3na kayba9a négatif.",
+          "💡 Article ba3d négation kaywelli de: je n'ai plus d'argent, je n'ai aucun ami.",
+        ],
+      },
+    ],
+    table: {
+      caption: "Négations",
+      rows: [
+        ["ne…pas", "je ne sais pas = ma 3reftch"],
+        ["ne…plus", "je ne fume plus = ma b9itch kankmi"],
+        ["ne…jamais", "il ne vient jamais = abadan"],
+        ["ne…rien", "je ne vois rien = walo"],
+        ["ne…personne", "il n'y a personne = hta wahed"],
+        ["ne…aucun(e)", "aucun problème = hta mochkil"],
+      ],
+    },
+    questions: [
+      {
+        q: "Je ne travaille ___ le week-end, j'ai arrêté.",
+        options: ["plus", "jamais de", "rien"],
+        answer: 0,
+        whyDarija: "Ma b9itch = ne…plus: je ne travaille plus le week-end.",
+        whyEn: "No longer = ne…plus: je ne travaille plus le week-end.",
+      },
+      {
+        q: "Il ne boit ___ de café, il déteste ça.",
+        options: ["plus hier", "jamais", "personne"],
+        answer: 1,
+        whyDarija: "Abadan = ne…jamais: il ne boit jamais de café.",
+        whyEn: "Never = ne…jamais: il ne boit jamais de café.",
+      },
+      {
+        q: "Tu vois quelque chose ? — Non, je ne vois ___.",
+        options: ["personne", "rien", "aucun"],
+        answer: 1,
+        whyDarija: "Walo (haja) = rien: je ne vois rien.",
+        whyEn: "Nothing (a thing) = rien: je ne vois rien.",
+      },
+      {
+        q: "Il n'y a ___ dans la salle, elle est vide.",
+        options: ["rien", "personne", "jamais"],
+        answer: 1,
+        whyDarija: "Hta wahed (bnadem) = personne: il n'y a personne.",
+        whyEn: "Nobody (a person) = personne: il n'y a personne.",
+      },
+      {
+        q: "Je n'ai ___ problème avec ce travail.",
+        options: ["aucun", "personne", "rien de"],
+        answer: 0,
+        whyDarija: "Hta mochkil = aucun + nom masculin: aucun problème.",
+        whyEn: "No problem at all = aucun + masculine noun: aucun problème.",
+      },
+      {
+        q: "Hier, je n'ai ___ mangé, j'étais malade.",
+        options: ["personne", "rien", "jamais de"],
+        answer: 1,
+        whyDarija: "F passé composé, rien kayji bin auxiliaire w participe: je n'ai rien mangé.",
+        whyEn: "In the passé composé, rien goes between auxiliary and participle: je n'ai rien mangé.",
+      },
+    ],
+  },
 ];
 
 export const verbTables: VerbTable[] = [

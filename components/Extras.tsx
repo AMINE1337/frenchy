@@ -129,67 +129,170 @@ export function McQuiz({
 
 /* ---------------- Français oral ---------------- */
 
-const ORAL_SECTIONS: { id: string; emoji: string; darija: string; english: string }[] = [
-  { id: "contractions", emoji: "🗜️", darija: "Contractions", english: "Contractions" },
-  { id: "reductions", emoji: "✂️", darija: "Réductions", english: "Reductions" },
-  { id: "argot", emoji: "😎", darija: "Argot poli", english: "Friendly slang" },
-  { id: "expressions", emoji: "💬", darija: "Expressions", english: "Expressions" },
-  { id: "connecteurs", emoji: "🔗", darija: "Connecteurs", english: "Connectors" },
-];
+const ORAL_SECTION_META: Record<string, { emoji: string; darija: string; english: string; francais: string }> = {
+  contractions: { emoji: "🗜️", darija: "Contractions", english: "Contractions", francais: "Mots courts" },
+  reductions: { emoji: "✂️", darija: "Réductions", english: "Reductions", francais: "Sons rapides" },
+  fillers: { emoji: "💭", darija: "Fillers (euh, ben…)", english: "Fillers", francais: "Petits mots pour réfléchir" },
+  reactions: { emoji: "😲", darija: "Réactions", english: "Reactions", francais: "Réactions" },
+  accord: { emoji: "🤝", darija: "Accord / désaccord", english: "Agree / disagree", francais: "D'accord ou pas" },
+  argot: { emoji: "😎", darija: "Argot poli", english: "Friendly slang", francais: "Argot gentil" },
+  verlan: { emoji: "🔄", darija: "Verlan (ghir fhem)", english: "Verlan (recognize)", francais: "Verlan (comprendre)" },
+  expressions: { emoji: "💬", darija: "Expressions", english: "Expressions", francais: "Expressions" },
+  connecteurs: { emoji: "🔗", darija: "Connecteurs", english: "Connectors", francais: "Connecteurs" },
+  quantite: { emoji: "⚖️", darija: "Quantité / intensité", english: "Quantity / intensity", francais: "Quantité" },
+  temps: { emoji: "⏰", darija: "Temps oral", english: "Time words", francais: "Le temps" },
+};
 
-export function OralSection({ lang, onFinish, onExit, onMistake }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void }) {
-  const [section, setSection] = useState("contractions");
+const CHUNK_GROUP_META: Record<string, { emoji: string; label: string }> = {
+  salutations: { emoji: "👋", label: "Salutations" },
+  presentation: { emoji: "🙋", label: "Se présenter" },
+  demander: { emoji: "🙏", label: "Demander poliment" },
+  accepter: { emoji: "✅", label: "Accepter" },
+  refuser: { emoji: "🚫", label: "Refuser / s'excuser" },
+  excuses: { emoji: "😔", label: "Excuses" },
+  clarifier: { emoji: "❓", label: "Clarifier" },
+  politesse: { emoji: "🎩", label: "Politesse" },
+  quotidien: { emoji: "🏠", label: "Quotidien" },
+  telephone: { emoji: "📞", label: "Téléphone" },
+  travail: { emoji: "💼", label: "Travail" },
+  entretien: { emoji: "🤝", label: "Entretien" },
+  banque: { emoji: "🏦", label: "Banque & papiers" },
+  logement: { emoji: "🔑", label: "Logement" },
+  transport: { emoji: "🚆", label: "Transport & chemin" },
+  courses: { emoji: "🛒", label: "Courses & marché" },
+  restaurant: { emoji: "🍽️", label: "Restaurant" },
+  sante: { emoji: "💊", label: "Santé & pharmacie" },
+  urgence: { emoji: "🚨", label: "Urgence & problème" },
+  "rendez-vous": { emoji: "📅", label: "Rendez-vous" },
+  remercier: { emoji: "🙏", label: "Remercier" },
+  amis: { emoji: "👯", label: "Amis & inviter" },
+  sentiments: { emoji: "❤️", label: "Sentiments" },
+  opinions: { emoji: "💡", label: "Opinions" },
+  raconter: { emoji: "📖", label: "Raconter hier/demain" },
+  association: { emoji: "🤲", label: "Association & aide" },
+};
+
+export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void }) {
+  const [tab, setTab] = useState<"entries" | "chunks">("entries");
+  const [section, setSection] = useState("all");
+  const [group, setGroup] = useState("all");
+  const [query, setQuery] = useState("");
   const [quizKey, setQuizKey] = useState<number | null>(null);
-  const entries = oralEntries.filter((e) => e.section === section);
+  const q = normalizeFr(query);
+  const sections = useMemo(() => Array.from(new Set(oralEntries.map((e) => e.section))), []);
+  const groups = useMemo(() => Array.from(new Set(chunks.map((c) => c.group))), []);
+  const dayPhrase = chunks[Math.abs(Math.floor(Date.now() / 86400000)) % chunks.length];
+  const entries = oralEntries.filter((e) =>
+    (section === "all" || e.section === section || (section === "favorites" && favoriteOral.includes(e.id))) &&
+    (q.length < 2 || normalizeFr(`${e.written} ${e.oral} ${e.darija} ${e.english} ${e.francais ?? ""} ${e.example ?? ""}`).includes(q)));
+  const shownChunks = chunks.filter((c) =>
+    (group === "all" || c.group === group || (group === "favorites" && favoritePhrases.includes(c.fr))) &&
+    (q.length < 2 || normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? ""}`).includes(q)));
   if (quizKey !== null) {
-    const questions = generateOralQuiz(10).map((q) => ({
-      prompt: q.promptKind === "oral" ? `🗣️ « ${q.prompt} »` : `✍️ « ${q.prompt} »`,
+    const questions = generateOralQuiz(12).map((qq) => ({
+      prompt: qq.promptKind === "oral" ? `🗣️ « ${qq.prompt} »` : `✍️ « ${qq.prompt} »`,
       sub: L(lang, "Chnou kat3ni / kifach katkteb?", "What does it mean / how is it written?", "Qu'est-ce que ça veut dire ? Comment on l'écrit ?"),
-      options: q.options,
-      answer: q.answer,
-      whyDarija: q.explanationDarija,
-      whyEn: q.explanationEn,
-      whyFr: `« ${q.prompt} » → « ${q.answer} ». À l'oral, on dit les mots plus vite et plus courts.`,
+      options: qq.options,
+      answer: qq.answer,
+      whyDarija: qq.explanationDarija,
+      whyEn: qq.explanationEn,
+      whyFr: `« ${qq.prompt} » → « ${qq.answer} ». À l'oral, on dit les mots plus vite et plus courts.`,
     }));
     return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
   }
+  const chip = (active: boolean) => `shrink-0 rounded-full px-3.5 py-2 font-extrabold text-sm min-h-[40px] ${active ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`;
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
-      <h2 className="text-3xl font-black mt-2">🗣️ Français oral</h2>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg min-h-[44px]">← {t(lang, "home")}</button>
+      <h2 className="text-3xl font-black mt-1 break-words">🗣️ Français oral</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {L(lang, "Lfrançais dyal zan9a: kifach katssme3 b sah, w imta tsta3melha.", "Street French: how it really sounds, and when to use it.", "Le français de tous les jours : comment on parle pour de vrai, et quand on peut le dire.")}
+        {L(lang, `${oralEntries.length} expressions dyal zan9a + ${chunks.length} jomal jahza: kifach katssme3 b sah, w imta tsta3melha.`, `${oralEntries.length} street-French entries + ${chunks.length} ready chunks: how it really sounds, and when to use it.`, `${oralEntries.length} expressions de tous les jours + ${chunks.length} phrases prêtes : comment on parle pour de vrai, et quand on peut le dire.`)}
       </p>
-      <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1">
-        {ORAL_SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setSection(s.id)}
-            className={`shrink-0 rounded-full px-4 py-2 font-extrabold ${section === s.id ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}
-          >
-            {s.emoji} {L(lang, s.darija, s.english)}
-          </button>
-        ))}
+      {dayPhrase && (
+        <div className="bg-bubble rounded-3xl shadow-card px-4 py-3 mt-4">
+          <div className="font-black text-sm text-ink/70">⭐ {L(lang, "Phrase dyal lyoum", "Phrase of the day", "La phrase du jour")}</div>
+          <div className="font-black text-xl break-words">« {dayPhrase.fr} »</div>
+          <div className="font-semibold text-ink/75 break-words">{L(lang, dayPhrase.darija, dayPhrase.english, dayPhrase.francais ?? chunkFr[dayPhrase.id] ?? dayPhrase.fr)}</div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2 mt-4" role="tablist" aria-label="Français oral">
+        <button type="button" onClick={() => setTab("entries")} className={`btn-chunky rounded-2xl py-3 font-black ${tab === "entries" ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}>🗣️ {L(lang, "Expressions", "Expressions", "Expressions")} ({oralEntries.length})</button>
+        <button type="button" onClick={() => setTab("chunks")} className={`btn-chunky rounded-2xl py-3 font-black ${tab === "chunks" ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}>🧱 {L(lang, "Jomal jahza", "Ready chunks", "Phrases prêtes")} ({chunks.length})</button>
       </div>
-      <div className="grid gap-2.5 mt-4">
-        {entries.map((e) => (
-          <div key={e.id} className="bg-paper rounded-3xl shadow-card px-4 py-3">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-semibold text-ink/65 line-through decoration-coral/60">{e.written}</span>
-              <span className="text-xl">→</span>
-              <span className="font-black text-xl">« {e.oral} »</span>
-              <span className={`ml-auto text-xs font-black rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-sun/30" : "bg-good"}`}>
-                {e.register === "amis" ? "👯 amis" : e.register === "attention" ? "⚠️ attention" : "✅ neutre"}
-              </span>
-            </div>
-            <div className="font-bold text-ink/80 mt-1 break-words">{L(lang, e.darija, e.english, oralFr[e.id]?.meaning ?? e.written)}</div>
-            <div className="font-semibold text-ink/65 text-sm break-words">{L(lang, e.noteDarija, e.noteEn, oralFr[e.id]?.note ?? e.noteEn)}</div>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={`🔎 ${L(lang, "9alleb: chuis, boulot, loyer…", "Search: chuis, boulot, loyer…", "Chercher un mot…")}`}
+        aria-label="Search oral French"
+        className="mt-3 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-4 py-3 text-base font-bold outline-none focus:border-sky2"
+      />
+      {tab === "entries" ? (
+        <>
+          <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" onClick={() => setSection("all")} className={chip(section === "all")}>🌍 {L(lang, "Kolchi", "All", "Tout")}</button>
+            <button type="button" onClick={() => setSection("favorites")} className={chip(section === "favorites")}>⭐ {L(lang, "Favorites", "Favorites", "Préférées")}</button>
+            {sections.map((id) => {
+              const meta = ORAL_SECTION_META[id] ?? { emoji: "🗣️", darija: id, english: id, francais: id };
+              const count = oralEntries.filter((e) => e.section === id).length;
+              return (
+                <button key={id} type="button" onClick={() => setSection(id)} className={chip(section === id)}>
+                  {meta.emoji} {L(lang, meta.darija, meta.english, meta.francais)} ({count})
+                </button>
+              );
+            })}
           </div>
-        ))}
-      </div>
+          <div className="grid gap-2.5 mt-3">
+            {entries.map((e) => (
+              <div key={e.id} className="bg-paper rounded-3xl shadow-card px-4 py-3">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-semibold text-ink/65 line-through decoration-coral/60 break-words">{e.written}</span>
+                  <span className="text-lg">→</span>
+                  <span className="font-black text-xl break-words">« {e.oral} »</span>
+                  <span className={`text-xs font-black rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-sun/30" : "bg-good"}`}>
+                    {e.register === "amis" ? "👯 amis" : e.register === "attention" ? "⚠️ attention" : "✅ neutre"}
+                  </span>
+                  <button type="button" aria-label="Favorite" onClick={() => onToggleOral?.(e.id)} className={`ml-auto text-2xl min-w-[40px] min-h-[40px] ${favoriteOral.includes(e.id) ? "" : "opacity-30 grayscale"}`}>⭐</button>
+                </div>
+                <div className="font-bold text-ink/80 mt-0.5 break-words">{L(lang, e.darija, e.english, e.francais ?? oralFr[e.id]?.meaning ?? e.written)}</div>
+                {e.example && <div className="font-semibold text-ink/75 italic break-words">« {e.example} »</div>}
+                <div className="font-semibold text-ink/65 text-sm break-words">{L(lang, e.noteDarija, e.noteEn, oralFr[e.id]?.note ?? e.francais ?? e.noteEn)}</div>
+              </div>
+            ))}
+            {entries.length === 0 && <p className="font-bold text-ink/65 text-center py-8">🦊 {L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}</p>}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" onClick={() => setGroup("all")} className={chip(group === "all")}>🌍 {L(lang, "Kolchi", "All", "Tout")}</button>
+            <button type="button" onClick={() => setGroup("favorites")} className={chip(group === "favorites")}>⭐ {L(lang, "Favorites", "Favorites", "Préférées")}</button>
+            {groups.map((id) => {
+              const meta = CHUNK_GROUP_META[id] ?? { emoji: "🧱", label: id };
+              const count = chunks.filter((c) => c.group === id).length;
+              return (
+                <button key={id} type="button" onClick={() => setGroup(id)} className={chip(group === id)}>
+                  {meta.emoji} {meta.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid gap-2.5 mt-3">
+            {shownChunks.map((c) => (
+              <div key={c.id} className="bg-paper rounded-3xl shadow-card px-4 py-3 flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="font-black text-lg break-words">🇫🇷 {c.fr}</div>
+                  <div className="font-semibold text-ink/75 break-words">{L(lang, c.darija, c.english, c.francais ?? chunkFr[c.id] ?? c.fr)}</div>
+                  {(c.whenDarija || c.whenEn) && <div className="font-semibold text-ink/65 text-sm break-words">🕐 {L(lang, c.whenDarija ?? "", c.whenEn ?? "", c.francais ?? c.whenEn ?? "")}</div>}
+                </div>
+                <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase?.(c.fr)} className={`text-2xl min-w-[40px] min-h-[40px] shrink-0 ${favoritePhrases.includes(c.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
+              </div>
+            ))}
+            {shownChunks.length === 0 && <p className="font-bold text-ink/65 text-center py-8">🦊 {L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}</p>}
+          </div>
+        </>
+      )}
       <ChunkyButton className="mt-6 w-full" color="#FF8C42" onClick={() => setQuizKey(Date.now())}>
-        ❓ {L(lang, "Quiz oral — 10 as2ila", "Oral quiz — 10 questions", "Quiz oral — 10 questions")}
+        ❓ {L(lang, "Quiz oral — 12 as2ila", "Oral quiz — 12 questions", "Quiz oral — 12 questions")}
       </ChunkyButton>
     </div>
   );
@@ -324,7 +427,7 @@ export function Phrasebook({
   const [group, setGroup] = useState("all");
   const q = normalizeFr(query);
   const all = useMemo(() => {
-    const fromChunks = chunks.map((c) => ({ fr: c.fr, darija: c.darija, english: c.english, francais: chunkFr[c.id] ?? c.fr, group: c.group }));
+    const fromChunks = chunks.map((c) => ({ fr: c.fr, darija: c.darija, english: c.english, francais: c.francais ?? chunkFr[c.id] ?? c.fr, group: c.group }));
     const fromDialogues = dialogues.flatMap((d) => d.keyPhrases.map((k) => ({ ...k, francais: dialogueKeyPhraseFr[k.fr] ?? k.fr, group: "dialogues" })));
     const seen = new Set<string>();
     return [...fromChunks, ...fromDialogues].filter((p) => {
@@ -361,7 +464,7 @@ export function Phrasebook({
             onClick={() => setGroup(g)}
             className={`shrink-0 rounded-full px-4 py-2 font-extrabold capitalize ${group === g ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}
           >
-            {g === "all" ? "🌍 Tout" : g === "favorites" ? "⭐ Favorites" : g}
+            {g === "all" ? "🌍 Tout" : g === "favorites" ? "⭐ Favorites" : `${CHUNK_GROUP_META[g]?.emoji ?? "🧱"} ${CHUNK_GROUP_META[g]?.label ?? g}`}
           </button>
         ))}
       </div>

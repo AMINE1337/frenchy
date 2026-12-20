@@ -42,26 +42,46 @@ Live on Vercel: https://frenchy.vercel.app
   météo, loisirs, animaux, verbes, mots utiles…). Every word has its
   article (le/la/les), Darija and English meanings, and a natural example
   sentence. Star favorites ⭐ and see your weak words in Progress.
-- **💬 Conversations** — 18 interactive dialogues (au café, boulangerie,
+- **💬 Conversations** — 22 interactive dialogues (au café, boulangerie,
   médecin, gare, appel téléphonique, entretien d'embauche, coiffeur,
-  location d'appartement, urgence…) with branching choices and free-write
-  turns where you type your own sentence. A searchable **phrasebook**
-  collects 56 ready-made chunks + dialogue key phrases.
+  location d'appartement, urgence, pharmacie, banque/virement bloqué,
+  association d'aide alimentaire Linkee/COP1, perte de papiers…) with
+  branching choices and free-write turns where you type your own sentence.
+  A searchable **phrasebook** collects 195 ready-made chunks + dialogue
+  key phrases.
 - **📖 Histoires** — 12 stories from Amine's Paris life (recherche
   d'emploi, appel du recruteur, entretien, au travail, banque,
   associations Linkee/COP1, transports, logement, courses, amis,
   problèmes du quotidien, aventure avec Khaoula), tap-a-word glossary,
   comprehension questions and key phrases.
-- **📐 Grammar & conjugation** — 20 mini-lessons (présent, passé composé,
+- **📐 Grammar & conjugation** — 28 mini-lessons (présent, passé composé,
   avoir ou être, futur simple, imparfait, verbes irréguliers, articles,
-  partitif, possessifs, réfléchis, impératif, comparatif…) plus tables
+  partitif, possessifs, réfléchis, impératif, comparatif, superlatif,
+  pronoms COD/COI, y/en, relatif qui/que/où, conditionnel de politesse,
+  passé récent, modaux + infinitif, négation complète…) plus tables
   for **37 most-used verbs × 4 tenses** and a conjugation drill game.
-- **🗣️ Français oral** — contractions (chuis, t'as, chais pas), réductions,
-  friendly slang, expressions, connectors and ready-made chunks, with a
-  register warning (amis vs formel) and a quiz.
-- **👄 Prononciation (written)** — nasal vowels, silent letters, liaisons,
-  ou/u, eu, oi, ill, gn, French r — mouth tips, minimal pairs, quizzes and
-  chunk-by-chunk read-aloud practice. No fake voices.
+- **🔤 Verb Master — les verbes en 3 temps** — **131 essential verbs**
+  learned by pattern families (-ER, -ER changements, -IR finir/partir,
+  -RE, irréguliers, réfléchis, maison d'être) with memory tricks and
+  Hier / Aujourd'hui / Demain trio sentences (passé composé / présent /
+  futur simple). Modes: learn by family, Flash 3 temps (SRS), transform
+  sentences, conversation prompts, 60-second speed challenge, weak verbs.
+  Mastery tracked per verb.
+- **🎨 Adjective Master** — **162 adjectives** with masc/fem/plural forms,
+  placement (avant/après), opposites, 15 agreement rules (beau/bel,
+  -eux→-euse, invariables…), comparatif/superlatif. Modes: accord
+  flashcards, agreement quiz, placement game, opposite match, describe,
+  comparatif drill. Mastery tracked per adjective.
+- **🗣️ Français oral complet** — **309 entries** (contractions 46,
+  fillers 28, réactions 33, accord 23, argot 53, verlan 14, expressions
+  44, connecteurs 27, quantité 20, temps 21) + **195 chunks** in 21
+  real-life situations (téléphone, entretien, banque, logement, RER,
+  association…), each with written→oral form, register warning
+  (amis/neutre/attention), example, search, filters, favorites and quiz.
+- **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
+  letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
+  enchaînement, intonation des questions — mouth tips, minimal pairs,
+  quizzes and chunk-by-chunk read-aloud practice. No fake voices.
 - **🧠 Méthodes** — technique des trois temps (40 sentence triples),
   text shadowing, daily immersion missions.
 - **🧪 Labo des méthodes / مختبر الطرق** — 16 learning-science theories
@@ -102,11 +122,13 @@ npm run lint    # eslint
 
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS.
 Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
-`grammar.ts`, `verbs.ts`, `oral.ts`, `pronunciation.ts`, `methods.ts`,
-`lab.ts`), game logic in `lib/` (`evaluate.ts`, `storage.ts`, `lab.ts`),
-UI in `components/` (`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`,
-`Grammar.tsx`, `Extras.tsx`, `Lab.tsx`). Tests: 51 vitest cases
-(`tests/evaluate.test.ts`, `tests/lab.test.ts`).
+`grammar.ts`, `verbs.ts`, `verb-master.ts`, `adjectives.ts`, `oral.ts`,
+`pronunciation.ts`, `methods.ts`, `lab.ts`), game logic in `lib/`
+(`evaluate.ts`, `storage.ts`, `lab.ts`, `search.ts`), UI in `components/`
+(`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`,
+`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`). Tests: 69 vitest cases
+(`tests/evaluate.test.ts`, `tests/lab.test.ts`, `tests/francais.test.ts`,
+`tests/masters.test.ts`).
 PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
 
 ## Roadmap

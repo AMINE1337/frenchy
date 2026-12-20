@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allWords, categories } from "../data/content";
 import { definitionsFr } from "../data/definitions-fr";
 import {
-  chunkFr,
   grammarFr,
-  oralFr,
   pronunciationFr,
   storyGlossaryFr,
   theoryFr,
@@ -71,22 +69,22 @@ describe("i18n completeness", () => {
 
 describe("français facile explanations coverage", () => {
   it("grammar, pronunciation, theories, oral, chunks all covered", () => {
-    expect(grammarLessons).toHaveLength(20);
+    expect(grammarLessons).toHaveLength(28);
     for (const l of grammarLessons) expect(grammarFr[l.id], l.id).toBeTruthy();
-    expect(pronunciationLessons).toHaveLength(8);
+    expect(pronunciationLessons).toHaveLength(10);
     for (const l of pronunciationLessons) expect(pronunciationFr[l.id], l.id).toBeTruthy();
     expect(theories).toHaveLength(16);
     for (const t of theories) {
       expect(theoryFr[t.id]?.idea, t.id).toBeTruthy();
       expect(theoryFr[t.id]?.how, t.id).toBeTruthy();
     }
-    expect(oralEntries).toHaveLength(69);
+    expect(oralEntries.length).toBeGreaterThanOrEqual(280);
     for (const e of oralEntries) {
-      expect(oralFr[e.id]?.meaning, e.id).toBeTruthy();
-      expect(oralFr[e.id]?.note, e.id).toBeTruthy();
+      expect(e.francais, e.id).toBeTruthy();
+      expect(e.example, e.id).toBeTruthy();
     }
-    expect(chunks).toHaveLength(56);
-    for (const c of chunks) expect(chunkFr[c.id], c.id).toBeTruthy();
+    expect(chunks.length).toBeGreaterThanOrEqual(180);
+    for (const c of chunks) expect(c.francais, c.id).toBeTruthy();
   });
 
   it("story glossary covered", () => {

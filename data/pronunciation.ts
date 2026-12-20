@@ -552,6 +552,132 @@ export const pronunciationLessons: PronunciationLesson[] = [
       },
     ],
   },
+  {
+    id: "e-caduc-enchainement",
+    titleFr: "Le e muet & l'enchaînement",
+    titleDarija: "E muet kayti7 w l'enchaînement: je te le dis → j'te l'dis",
+    titleEn: "Silent e & linking (enchaînement)",
+    emoji: "🌊",
+    introDarija:
+      "F français oral, e sghir (e caduc) kayti7 bzaf: je te le dis kaywelli j'te l'dis, je ne sais pas → chais pas. W l'enchaînement: consonante dyal akhir kelma katlassa9 m3a voyelle dyal kelma jaya: il habite‿à Paris, elle est‿ici. Hada howa sirr ssout lfransawi lha9i9i!",
+    introEn:
+      "In spoken French, the little e (e caduc) often drops: je te le dis becomes j'te l'dis, je ne sais pas → chais pas. And enchaînement: a final consonant links into the next vowel: il habite‿à Paris, elle est‿ici. This is the secret of real French sound!",
+    tipsDarija: [
+      "E caduc kayti7 bin joj consonantes wla f akhir kelma: p'tit (petit), sam'di (samedi), j'vais (je vais). Ma tkhafch ila ti7, hadchi 3adi f oral.",
+      "Ma y9derch yti7 ila ghadi ykhal9 groupe s3ib: «je te le dis» → j'te l'dis s7i7, walakin khalli e wahed 3la l'a9al bach ma ytsaddch lfom.",
+      "Enchaînement consonantique: consonante li kattsma3 dima (bhal t dyal habite, l dyal elle) katmchi l kelma jaya ila bdat b voyelle: elle‿est, il‿a, avec‿elle.",
+      "⚠️ Far9 bin liaison w enchaînement: liaison consonante skata katfi9 (les‿amis, s→z), enchaînement consonante deja kattsma3 w ghir katlassa9 (elle‿est).",
+    ],
+    tipsEn: [
+      "The e caduc drops between consonants or at the end of a word: p'tit (petit), sam'di (samedi), j'vais (je vais). Don't worry when it drops, it's normal in speech.",
+      "It can't drop if that creates an impossible cluster: “je te le dis” → j'te l'dis works, but keep at least one e so your mouth doesn't get stuck.",
+      "Enchaînement: a consonant that is always heard (like the t of habite, the l of elle) moves into the next word if it starts with a vowel: elle‿est, il‿a, avec‿elle.",
+      "⚠️ Liaison vs enchaînement: in a liaison a silent consonant wakes up (les‿amis, s→z); in enchaînement the consonant is already heard and just links across (elle‿est).",
+    ],
+    examples: [
+      { fr: "je te le dis → j'te l'dis", noteDarija: "Joj e tay7in, lma3na kayba9a howa howa.", noteEn: "Two e's drop, the meaning stays the same." },
+      { fr: "je ne sais pas → chais pas", noteDarija: "Ne kayti7 w je + sais kaywelliw «chais». Oral ha9i9i!", noteEn: "Ne drops and je + sais becomes “chais”. Real spoken French!" },
+      { fr: "elle‿est ici, il‿habite‿à Paris", noteDarija: "Enchaînement: l w t kaylass9ou m3a voyelle jaya.", noteEn: "Enchaînement: l and t link into the next vowel." },
+      { fr: "un p'tit café, sam'di matin", noteDarija: "E dyal petit w samedi tay7a f oral.", noteEn: "The e of petit and samedi drops in speech." },
+    ],
+    pairs: [
+      { a: "je vais (ktaba / written)", b: "j'vais (oral / spoken)", darija: "E dyal je tay7a qbel consonante v.", english: "The e of je drops before the consonant v." },
+      { a: "les‿amis (liaison)", b: "elle‿est (enchaînement)", darija: "Liaison: s skata katfi9 bhal z. Enchaînement: l deja kattsma3.", english: "Liaison: silent s wakes up as z. Enchaînement: l is already heard." },
+    ],
+    questions: [
+      {
+        q: "«Je te le dis» f oral kaywelli... / In speech, “je te le dis” becomes…",
+        options: ["j'te l'dis", "je-te-le-dis b kol e", "te je dis le"],
+        answer: 0,
+        whyDarija: "E caduc kayti7: j'te l'dis. Hadchi 3adi f oral.",
+        whyEn: "The e caduc drops: j'te l'dis. This is normal in speech.",
+      },
+      {
+        q: "«Chais pas» kat3ni... / “Chais pas” means…",
+        options: ["je ne sais pas", "je sais tout", "tu sais pas"],
+        answer: 0,
+        whyDarija: "Je ne sais pas → chais pas: ne ti7 w je+sais twellaw chais.",
+        whyEn: "Je ne sais pas → chais pas: ne drops and je+sais becomes chais.",
+      },
+      {
+        q: "F «elle‿est», chnou w9e3 ? / In “elle‿est”, what happens?",
+        options: ["Liaison: consonante skata fa9et / a silent consonant wakes up", "Enchaînement: l katlassa9 m3a voyelle / l links into the next vowel", "E caduc tzad / an e is added"],
+        answer: 1,
+        whyDarija: "L dyal elle deja kattsma3, ghir katlassa9 m3a est: enchaînement.",
+        whyEn: "The l of elle is already heard, it just links into est: enchaînement.",
+      },
+      {
+        q: "Anahi phrase fiha liaison, machi enchaînement ? / Which has a liaison, not enchaînement?",
+        options: ["les‿amis", "elle‿est", "avec‿elle"],
+        answer: 0,
+        whyDarija: "Les‿amis: s skata katfi9 bhal z, hadi liaison. Lakhrin enchaînement.",
+        whyEn: "Les‿amis: silent s wakes up as z, that's a liaison. The others are enchaînement.",
+      },
+    ],
+  },
+  {
+    id: "intonation-questions",
+    titleFr: "L'intonation : questions & exclamations",
+    titleDarija: "Intonation: ssout kaytla3 ↗ f soual w kaynzel ↘ f jawab",
+    titleEn: "Intonation: questions & exclamations",
+    emoji: "🎵",
+    introDarija:
+      "F lfrancais, ssout dyalek kaygol wach phrase soual wla jawab: ssout kaytla3 f lakher ↗ = soual (Tu viens ? ↗), kaynzel ↘ = jawab wla affirmation (Je viens. ↘). B intonation wa7dha t9der tdir soual bla ma tbeddel lkelmat!",
+    introEn:
+      "In French, your voice says whether a sentence is a question or a statement: voice rises at the end ↗ = question (Tu viens ? ↗), voice falls ↘ = statement (Je viens. ↘). With intonation alone you can ask a question without changing the words!",
+    tipsDarija: [
+      "Soual b intonation: phrase 3adiya + ssout kaytla3 f lakher: Tu viens ? ↗ / C'est combien ? ↗ / Il est là ? ↗ — tari9a l'akthar f oral.",
+      "Est-ce que: ssout kaytla3 chwiya wla kayba9a mosta9im: Est-ce que tu viens ? ↗ — soual wadeh w sahal l A1.",
+      "Inversion (viens-tu ?) rasmiya w ktabiya kter: ssout kaynzel f lakher ↘ bhal affirmation, hit soual bayn b lkelmat.",
+      "Exclamation: ssout kaytla3 w kaynzel b 9ouwa: C'est super ! ↗↘ / Quelle belle journée ! — l'émotion f ssout, machi ghir lkelmat.",
+    ],
+    tipsEn: [
+      "Intonation question: normal sentence + voice rises at the end: Tu viens ? ↗ / C'est combien ? ↗ / Il est là ? ↗ — the most common way in speech.",
+      "Est-ce que: voice rises a little or stays level: Est-ce que tu viens ? ↗ — a clear, easy question for A1.",
+      "Inversion (viens-tu ?) is more formal and written: voice falls at the end ↘ like a statement, because the words already show it's a question.",
+      "Exclamation: voice rises then falls with energy: C'est super ! ↗↘ / Quelle belle journée ! — the emotion is in the voice, not just the words.",
+    ],
+    examples: [
+      { fr: "Tu viens demain ? ↗", noteDarija: "Soual b intonation: ssout kaytla3 f lakher.", noteEn: "Intonation question: voice rises at the end." },
+      { fr: "Je viens demain. ↘", noteDarija: "Affirmation: ssout kaynzel f lakher.", noteEn: "Statement: voice falls at the end." },
+      { fr: "Est-ce que tu parles français ? ↗", noteDarija: "Est-ce que + intonation montante khfifa.", noteEn: "Est-ce que + a light rising intonation." },
+      { fr: "C'est magnifique ! ↗↘", noteDarija: "Exclamation: ssout kaytla3 w kaynzel b 9ouwa.", noteEn: "Exclamation: voice rises and falls with energy." },
+    ],
+    pairs: [
+      { a: "Il est là. ↘ (jawab / statement)", b: "Il est là ? ↗ (soual / question)", darija: "Nafs lkelmat, ghir ssout kaybeddel lma3na.", english: "Same words, only the voice changes the meaning." },
+      { a: "Tu viens ? ↗ (oral, sahal)", b: "Viens-tu ? ↘ (rasmi, ktabi)", darija: "Intonation l oral kol nhar, inversion l ktaba rasmiya.", english: "Intonation for everyday speech, inversion for formal writing." },
+    ],
+    questions: [
+      {
+        q: "«Tu viens ?» soual b intonation: ssout f lakher... / In “Tu viens ?”, the voice at the end…",
+        options: ["kaytla3 ↗ / rises ↗", "kaynzel ↘ / falls ↘", "kayba9a skhat / stays silent"],
+        answer: 0,
+        whyDarija: "Soual b intonation: ssout kaytla3 f lakher ↗.",
+        whyEn: "Intonation question: the voice rises at the end ↗.",
+      },
+      {
+        q: "«Je viens demain.» affirmation: ssout... / In a statement, the voice…",
+        options: ["kaytla3 ↗ / rises ↗", "kaynzel ↘ / falls ↘", "kaytbaddel l kelma / changes the word"],
+        answer: 1,
+        whyDarija: "Affirmation: ssout kaynzel f lakher ↘.",
+        whyEn: "Statement: the voice falls at the end ↘.",
+      },
+      {
+        q: "Anahi tari9a dyal soual rasmiya w ktabiya kter ? / Which question form is more formal and written?",
+        options: ["Tu viens ? ↗", "Est-ce que tu viens ?", "Viens-tu ?"],
+        answer: 2,
+        whyDarija: "Inversion (viens-tu ?) rasmiya. Intonation w est-ce que l oral.",
+        whyEn: "Inversion (viens-tu ?) is formal. Intonation and est-ce que are for speech.",
+      },
+      {
+        q: "«C'est super !» exclamation: ssout... / In an exclamation, the voice…",
+        options: ["kaytla3 w kaynzel b 9ouwa ↗↘ / rises and falls with energy ↗↘", "kaynzel b chwiya ghir / only falls slowly", "ma kaytsma3ch / is not heard"],
+        answer: 0,
+        whyDarija: "Exclamation fiha émotion: ssout kaytla3 w kaynzel b 9ouwa ↗↘.",
+        whyEn: "Exclamations carry emotion: the voice rises and falls with energy ↗↘.",
+      },
+    ],
+  },
 ];
 
 export const readAloudSentences: ReadAloudSentence[] = [
@@ -680,5 +806,23 @@ export const readAloudSentences: ReadAloudSentence[] = [
     silentNoteEn: "Fait and froid have silent final letters; mais‿il is an optional liaison (s → z); soleil ends in y sound.",
     darija: "Lbard, walakin kayn chams.",
     english: "It's cold, but it's sunny.",
+  },
+  {
+    id: "ra-15",
+    chunks: ["Je te le dis", "demain matin", "sans problème"],
+    liaisonMarks: "J'te l'dis demain matin, sans problème.",
+    silentNoteDarija: "E caduc dyal je/te/le tay7in f oral: j'te l'dis; ain dyal demain/matin nasal; s dyal sans skata qbel consonante.",
+    silentNoteEn: "The e caduc of je/te/le drops in speech: j'te l'dis; demain/matin have nasal ain; sans has silent s before a consonant.",
+    darija: "Ghadi ngoulha lik ghdda f ssbah, bla mochkil.",
+    english: "I'll tell you tomorrow morning, no problem.",
+  },
+  {
+    id: "ra-16",
+    chunks: ["Tu viens avec nous", "ce week-end"],
+    liaisonMarks: "Tu viens‿avec nous ce week-end ? ↗",
+    silentNoteDarija: "Viens‿avec liaison s → z; soual b intonation montante ↗ f lakher; d dyal week-end kattsma3.",
+    silentNoteEn: "Viens‿avec liaison s → z; question with rising intonation ↗ at the end; the d of week-end is heard.",
+    darija: "Wach ghadi tji m3ana had week-end ?",
+    english: "Are you coming with us this weekend?",
   },
 ];

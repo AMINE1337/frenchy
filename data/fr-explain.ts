@@ -44,6 +44,22 @@ export const grammarFr: Record<string, string> = {
     "C'est pour demander ou dire de faire quelque chose : écoute, viens ici, allons-y, écoutez. Il n'y a pas de je, tu ou vous devant le verbe. Il y a seulement trois formes : tu, nous et vous.",
   comparatif:
     "Pour comparer deux choses, dis plus... que, moins... que, ou aussi... que : Paris est plus grand que ma ville. Meilleur est pour une chose : ce café est meilleur. Mieux est pour une action : il parle mieux.",
+  superlatif:
+    "Le comparatif compare deux choses. Le superlatif dit qui est numéro un dans tout le groupe : le plus grand, la plus belle, le moins cher. Pour bon, dis le meilleur, pas « le plus bon ». Après, mets de et le groupe : le plus rapide de l'équipe.",
+  "pronoms-cod-coi":
+    "Un pronom remplace un nom et va avant le verbe : tu connais Sara ? Oui, je la connais. Le, la et les remplacent une chose ou une personne directe. Lui et leur remplacent « à + personne » : je téléphone à Sara, je lui téléphone ; je parle à mes parents, je leur parle.",
+  "y-en":
+    "Y remplace un lieu avec à, dans ou chez : tu vas à Paris ? Oui, j'y vais. En remplace de, du, des ou une quantité : tu veux du café ? Oui, j'en veux. Avec un nombre, dis aussi en : combien de frères ? J'en ai deux.",
+  relatif:
+    "Qui, que et où lient deux phrases. Qui est le sujet, et le verbe vient après : l'homme qui parle. Que est l'objet : le livre que je lis. Où est pour un lieu ou un moment : la ville où j'habite, le jour où je suis arrivé.",
+  "conditionnel-politesse":
+    "Je veux est un peu fort. Pour demander poliment, dis je voudrais : je voudrais un café, s'il vous plaît. J'aimerais visiter Paris. Pourriez-vous répéter ? C'est la forme polie. Avec si et l'imparfait, tu dis un rêve : si j'avais de l'argent, je voyagerais.",
+  "passe-recent-progressif":
+    "Venir de + verbe veut dire : c'est fini maintenant, il y a deux minutes. Je viens de manger, elle vient d'arriver. Être en train de + verbe veut dire : je le fais maintenant, je suis au milieu. Je suis en train de travailler, ne me dérange pas.",
+  "modaux-infinitif":
+    "Devoir, pouvoir et vouloir vont avec un deuxième verbe sans changement : je dois partir, je peux aider, je veux apprendre. Il faut veut dire : c'est nécessaire, pour tout le monde. Il faut travailler, il faut un passeport.",
+  "negation-complete":
+    "Il n'y a pas seulement ne... pas. Ne... plus veut dire : avant oui, maintenant non. Ne... jamais veut dire : pas un jour. Ne... rien veut dire : pas une chose. Ne... personne veut dire : pas un homme, pas une femme. Ne... aucun veut dire : pas un seul. Quand tu parles, souvent tu dis seulement pas, plus, jamais : je sais pas, je fume plus.",
 };
 
 export const pronunciationFr: Record<string, string> = {
@@ -63,6 +79,10 @@ export const pronunciationFr: Record<string, string> = {
     "Oi se dit toujours « wa » : moi, toi, trois, boire. Ill se dit souvent « y » : fille, famille, travail. Ce sont deux règles faciles, et tu les vois très souvent.",
   "gn-r":
     "Gn est un seul son : la langue touche le haut de la bouche, et n et y sont ensemble : montagne, gagner, Espagne. Le r français vient de derrière la gorge, avec un petit air, et la langue bouge peu. Ton r normal est compris, mais le r de la gorge est plus français.",
+  "e-caduc-enchainement":
+    "Quand tu parles, le petit e tombe souvent : je te le dis devient « j'te l'dis », je ne sais pas devient « chais pas ». C'est normal, ce n'est pas une faute. Et quand un mot finit par une consonne que tu entends, elle colle au mot après : elle est, il habite à Paris. La liaison, c'est différent : une lettre silencieuse parle, comme les amis.",
+  "intonation-questions":
+    "Ta voix dit si c'est une question ou une réponse. Pour une question, la voix monte à la fin : tu viens ? ↗. Pour une réponse, la voix descend : je viens demain. ↘. Avec est-ce que, la question est claire et facile. Viens-tu ? est plus officiel, pour écrire. Pour une exclamation, la voix monte et descend avec force : c'est super !",
 };
 
 export const theoryFr: Record<string, { idea: string; how: string }> = {

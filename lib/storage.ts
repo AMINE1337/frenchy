@@ -81,6 +81,10 @@ export interface ProgressState {
   calibration: Calibration | null;
   studyPlan: { minutes: number; goal: string; createdDay: string } | null;
   focusSessions: number;
+  /* --- verb / adjective master fields (all optional in old saves) --- */
+  verbProgress: Record<string, WordProgress>;
+  adjectiveProgress: Record<string, WordProgress>;
+  favoriteOral: string[]; // oral entry ids
 }
 
 export const emptyProgress: ProgressState = {
@@ -125,6 +129,9 @@ export const emptyProgress: ProgressState = {
   calibration: null,
   studyPlan: null,
   focusSessions: 0,
+  verbProgress: {},
+  adjectiveProgress: {},
+  favoriteOral: [],
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -137,7 +144,8 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.favoritePhrases)) merged.favoritePhrases = [];
   if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
   if (!Array.isArray(merged.diary)) merged.diary = [];
-  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory"] as const) {
+  if (!Array.isArray(merged.favoriteOral)) merged.favoriteOral = [];
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
@@ -482,6 +490,10 @@ achievements.push(
   { id: "stories-12", emoji: "👑", darija: "12 histoires kamlin", english: "All 12 stories", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 12 },
   { id: "fav-10", emoji: "⭐", darija: "10 kalemat favorites", english: "10 favorite words", test: (s) => (s.favorites ?? []).length >= 10 },
   { id: "words-600", emoji: "🚀", darija: "600 kelma tchafet", english: "600 words seen", test: (s) => wordsSeenCount(s) >= 600 },
+  { id: "verbs-25", emoji: "🔤", darija: "25 verbes t7afdou (3 temps)", english: "25 verbs mastered (3 tenses)", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
+  { id: "verbs-100", emoji: "👑", darija: "100 verbes kamlin", english: "All 100 verbs", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 100 },
+  { id: "adj-25", emoji: "🎨", darija: "25 adjectifs t7afdou", english: "25 adjectives mastered", test: (s) => Object.values(s.adjectiveProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
+  { id: "oral-fav-10", emoji: "🗣️", darija: "10 expressions orales favorites", english: "10 favorite spoken expressions", test: (s) => (s.favoriteOral ?? []).length >= 10 },
 );
 
 export function unlockedAchievements(state: ProgressState): Achievement[] {
@@ -600,4 +612,58 @@ export function withSprintBest(state: ProgressState, score: number): ProgressSta
 
 export function withFocusDone(state: ProgressState): ProgressState {
   return { ...state, focusSessions: (state.focusSessions ?? 0) + 1, sessionsDone: state.sessionsDone + 1 };
+}
+
+/* ---------- verb / adjective master (same SRS as words) ---------- */
+
+function withItemResult(
+  record: Record<string, WordProgress>,
+  id: string,
+  correct: boolean,
+  now: number,
+): Record<string, WordProgress> {
+  const prev: WordProgress = record[id] ?? { box: 1, seen: 0, correct: 0, wrong: 0, lastSeen: 0 };
+  const newBox = correct ? Math.min(5, prev.box + 1) : 1;
+  return {
+    ...record,
+    [id]: {
+      box: newBox,
+      seen: prev.seen + 1,
+      correct: prev.correct + (correct ? 1 : 0),
+      wrong: prev.wrong + (correct ? 0 : 1),
+      lastSeen: now,
+      dueAt: now + srsIntervalMs(newBox, correct, prev.box),
+    },
+  };
+}
+
+export function withVerbResult(state: ProgressState, verbId: string, correct: boolean, now: number = Date.now()): ProgressState {
+  return {
+    ...state,
+    verbProgress: withItemResult(state.verbProgress ?? {}, verbId, correct, now),
+    totalAnswered: state.totalAnswered + 1,
+    totalCorrect: state.totalCorrect + (correct ? 1 : 0),
+  };
+}
+
+export function withAdjectiveResult(state: ProgressState, adjectiveId: string, correct: boolean, now: number = Date.now()): ProgressState {
+  return {
+    ...state,
+    adjectiveProgress: withItemResult(state.adjectiveProgress ?? {}, adjectiveId, correct, now),
+    totalAnswered: state.totalAnswered + 1,
+    totalCorrect: state.totalCorrect + (correct ? 1 : 0),
+  };
+}
+
+export function masteredCount(record: Record<string, WordProgress> | undefined): number {
+  return Object.values(record ?? {}).filter((v) => v.box >= 4).length;
+}
+
+export function dueItemCount(record: Record<string, WordProgress> | undefined, now: number = Date.now()): number {
+  return Object.values(record ?? {}).filter((v) => v.seen > 0 && typeof v.dueAt === "number" && v.dueAt <= now).length;
+}
+
+export function toggleFavoriteOral(state: ProgressState, oralId: string): ProgressState {
+  const list = state.favoriteOral ?? [];
+  return { ...state, favoriteOral: list.includes(oralId) ? list.filter((id) => id !== oralId) : [...list, oralId] };
 }

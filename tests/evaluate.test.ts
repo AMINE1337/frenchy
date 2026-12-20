@@ -126,14 +126,14 @@ describe("dialogues data", () => {
 });
 
 describe("grammar data", () => {
-  it("has 20 lessons each with 3-5 questions and valid answer index", () => {
+  it("has 28 lessons each with 3-6 questions and valid answer index", () => {
     expect(grammarLessons.length).toBeGreaterThanOrEqual(20);
     for (const id of ["passe-compose", "avoir-ou-etre", "futur-simple", "imparfait", "possessifs", "partitif-quantites", "verbes-reflechis", "imperatif", "comparatif"]) {
       expect(grammarLessons.some((l) => l.id === id), id).toBe(true);
     }
     for (const l of grammarLessons) {
       expect(l.questions.length, l.id).toBeGreaterThanOrEqual(3);
-      expect(l.questions.length, l.id).toBeLessThanOrEqual(5);
+      expect(l.questions.length, l.id).toBeLessThanOrEqual(6);
       expect(l.blocks.length, l.id).toBeGreaterThanOrEqual(2);
       for (const q of l.questions) {
         expect(q.answer, l.id).toBeGreaterThanOrEqual(0);

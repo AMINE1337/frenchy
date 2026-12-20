@@ -72,6 +72,11 @@ export function GrammarList({
         <button type="button" onClick={() => onExtra("pronunciation")} className="btn-chunky rounded-3xl bg-sky2 text-white font-black py-4">👄<br />Prononciation</button>
       </div>
 
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4 px-2 break-words">🔤<br />{L(lang, "Verbes f 3 azmina (100+)", "Verbs in 3 tenses (100+)", "Verbes en 3 temps (100+)")}</button>
+        <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl bg-[#7C5CBF] text-white font-black py-4 px-2 break-words">🎨<br />{L(lang, "Adjectifs (100+)", "Adjectives (100+)", "Adjectifs (100+)")}</button>
+      </div>
+
       <h3 className="font-black text-2xl mt-8">🔤 {L(lang, `Les verbes li kaytsta3mlou bzaf (${verbConjugations.length}) — 4 azmina`, `Most-used verbs (${verbConjugations.length}) — 4 tenses`, `Les verbes les plus utilisés (${verbConjugations.length}) — 4 temps`)}</h3>
       <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
         {TENSES.map((tn) => (

@@ -9,6 +9,8 @@ import { grammarLessons } from "../data/grammar";
 import { stories } from "../data/stories";
 import { theories } from "../data/lab";
 import { chunks, oralEntries } from "../data/oral";
+import { masterVerbs } from "../data/verb-master";
+import { adjectives } from "../data/adjectives";
 import { chunkFr, oralFr } from "../data/fr-explain";
 import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { normalizeFr } from "./evaluate";
@@ -19,7 +21,7 @@ export type SearchTarget =
   | { kind: "dialogue"; id: string }
   | { kind: "lesson"; id: string }
   | { kind: "story"; id: string }
-  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" };
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" };
 
 export interface SearchResult {
   id: string;
@@ -106,19 +108,37 @@ function buildIndex(lang: HelpLang): Entry[] {
   for (const e of oralEntries) {
     entries.push({
       id: `oral-${e.id}`, emoji: "🗣️", title: e.oral,
-      subtitle: sub(e.darija, e.english, oralFr[e.id]?.meaning ?? e.written),
+      subtitle: sub(e.darija, e.english, e.francais ?? oralFr[e.id]?.meaning ?? e.written),
       group: sub("Français oral", "Spoken French", "Français oral"),
       target: { kind: "extra", name: "oral" },
-      haystack: normalizeFr(`${e.oral} ${e.written} ${e.darija} ${e.english} ${oralFr[e.id]?.meaning ?? ""}`),
+      haystack: normalizeFr(`${e.oral} ${e.written} ${e.darija} ${e.english} ${e.francais ?? oralFr[e.id]?.meaning ?? ""}`),
     });
   }
   for (const c of chunks) {
     entries.push({
       id: `chunk-${c.id}`, emoji: "🧱", title: c.fr,
-      subtitle: sub(c.darija, c.english, chunkFr[c.id] ?? c.fr),
+      subtitle: sub(c.darija, c.english, c.francais ?? chunkFr[c.id] ?? c.fr),
       group: sub("Phrases", "Phrases", "Phrases"),
       target: { kind: "extra", name: "phrasebook" },
-      haystack: normalizeFr(`${c.fr} ${c.darija} ${c.english} ${chunkFr[c.id] ?? ""}`),
+      haystack: normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? chunkFr[c.id] ?? ""}`),
+    });
+  }
+  for (const v of masterVerbs) {
+    entries.push({
+      id: `verb-${v.id}`, emoji: "🔤", title: v.infinitive,
+      subtitle: sub(v.darija, v.english, v.francais),
+      group: sub("Verbes 3 temps", "Verbs in 3 tenses", "Verbes en 3 temps"),
+      target: { kind: "extra", name: "verbs" },
+      haystack: normalizeFr(`${v.infinitive} ${v.darija} ${v.english} ${v.francais} ${v.participle}`),
+    });
+  }
+  for (const a of adjectives) {
+    entries.push({
+      id: `adj-${a.id}`, emoji: a.emoji, title: `${a.masc} / ${a.fem}`,
+      subtitle: sub(a.darija, a.english, a.francais),
+      group: sub("Adjectifs", "Adjectives", "Adjectifs"),
+      target: { kind: "extra", name: "adjectives" },
+      haystack: normalizeFr(`${a.masc} ${a.fem} ${a.mascPlural} ${a.femPlural} ${a.darija} ${a.english} ${a.francais}`),
     });
   }
   return entries;

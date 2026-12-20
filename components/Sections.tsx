@@ -208,6 +208,19 @@ export function HomeTab({
         </div>
       </button>
 
+      <div className="grid grid-cols-2 gap-3 mt-3">
+        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#FF595E" }}>
+          <div className="text-3xl">🔤</div>
+          <div className="font-black text-lg leading-tight mt-1">{L(lang, "Les verbes f 3 azmina", "Verbs in 3 tenses", "Les verbes en 3 temps")}</div>
+          <div className="font-bold text-white/85 text-sm">{L(lang, "100+ verbes: hier, aujourd'hui, demain — b familles sahlin", "100+ verbs: yesterday, today, tomorrow — easy families", "100+ verbes : hier, aujourd'hui, demain — par familles simples")}</div>
+        </button>
+        <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#7C5CBF" }}>
+          <div className="text-3xl">🎨</div>
+          <div className="font-black text-lg leading-tight mt-1">{L(lang, "Les adjectifs", "Adjectives", "Les adjectifs")}</div>
+          <div className="font-bold text-white/85 text-sm">{L(lang, "100+ adjectifs: accord, place, comparatif", "100+ adjectives: agreement, place, comparatives", "100+ adjectifs : accord, place, comparatif")}</div>
+        </button>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 mt-5">
         <button
           type="button"

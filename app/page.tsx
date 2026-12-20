@@ -30,6 +30,9 @@ import {
   withWordResult,
   withWordSeen,
   withXp,
+  withVerbResult,
+  withAdjectiveResult,
+  toggleFavoriteOral,
   type ProgressState,
 } from "../lib/storage";
 import { generateQuiz, sample, shuffle } from "../lib/evaluate";
@@ -55,6 +58,8 @@ const PlacementTest = dynamic(() => import("../components/Extras").then((m) => m
 const DelfMock = dynamic(() => import("../components/Extras").then((m) => m.DelfMock), { loading });
 const ConjugationDrill = dynamic(() => import("../components/Extras").then((m) => m.ConjugationDrill), { loading });
 const MethodsLab = dynamic(() => import("../components/Lab").then((m) => m.MethodsLab), { loading });
+const VerbMaster = dynamic(() => import("../components/VerbMaster").then((m) => m.VerbMaster), { loading });
+const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").then((m) => m.AdjectiveMaster), { loading });
 
 type View =
   | { name: "home" }
@@ -70,7 +75,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives"; key: number }
   | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
@@ -203,7 +208,7 @@ export default function Page() {
       ? "categories"
       : view.name === "dialogue"
         ? "dialogues"
-        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation"
+        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives"
           ? "grammar"
           : view.name === "stories" || view.name === "story" || view.name === "phrasebook"
             ? "dialogues"
@@ -671,6 +676,10 @@ function MainView({
         <OralSection
           key={view.key}
           lang={lang}
+          favoriteOral={state.favoriteOral ?? []}
+          onToggleOral={(id) => update((st) => toggleFavoriteOral(st, id))}
+          favoritePhrases={state.favoritePhrases}
+          onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
           onExit={() => setView({ name: "home" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "oral")}
           onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" }); }}
@@ -768,6 +777,31 @@ function MainView({
           lang={lang}
           onExit={() => setView({ name: "home" })}
           onFinish={({ pct, xp }) => { recordSkillPct("lecture", pct, 5); recordSkillPct("ecriture", pct, 5); finishWith((s) => withActivity(s, "delf-a1", pct), xp, { name: "home" }); }}
+        />
+      );
+    case "verbs":
+      return (
+        <VerbMaster
+          key={view.key}
+          lang={lang}
+          progress={state.verbProgress ?? {}}
+          mistakes={state.mistakes}
+          onVerbResult={(verbId, correct) => update((st) => withVerbResult(st, verbId, correct))}
+          onExit={() => setView({ name: "grammar" })}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
+          onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "verb-master", pct), xp, { name: "verbs", key: Date.now() }); }}
+        />
+      );
+    case "adjectives":
+      return (
+        <AdjectiveMaster
+          key={view.key}
+          lang={lang}
+          progress={state.adjectiveProgress ?? {}}
+          onAdjectiveResult={(id, correct) => update((st) => withAdjectiveResult(st, id, correct))}
+          onExit={() => setView({ name: "grammar" })}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
+          onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "adjective-master", pct), xp, { name: "adjectives", key: Date.now() }); }}
         />
       );
     case "lab":

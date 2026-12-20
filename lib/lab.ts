@@ -109,11 +109,11 @@ function makeQuestion(
     case "oral": {
       const entry = oralEntries[Math.floor(rng() * oralEntries.length)];
       const others = shuffle(oralEntries.filter((e) => e.id !== entry.id), rng).slice(0, 3);
-      const meaning = helpLang === "darija" ? entry.darija : helpLang === "francais" ? (oralFr[entry.id]?.meaning ?? entry.written) : entry.english;
+      const meaning = helpLang === "darija" ? entry.darija : helpLang === "francais" ? (entry.francais ?? oralFr[entry.id]?.meaning ?? entry.written) : entry.english;
       return {
         id: `or-${entry.id}`, type, skill: "oral",
         prompt: `« ${entry.oral} »`, sub: helpLang === "darija" ? "Chnou kat3ni f l'oral?" : helpLang === "francais" ? "Qu'est-ce que ça veut dire quand on parle ?" : "What does it mean in spoken French?",
-        options: shuffle([meaning, ...others.map((e) => (helpLang === "darija" ? e.darija : helpLang === "francais" ? (oralFr[e.id]?.meaning ?? e.written) : e.english))], rng),
+        options: shuffle([meaning, ...others.map((e) => (helpLang === "darija" ? e.darija : helpLang === "francais" ? (e.francais ?? oralFr[e.id]?.meaning ?? e.written) : e.english))], rng),
         answer: meaning,
         whyDarija: `${entry.oral} = ${entry.written} — ${entry.darija}`,
         whyEn: `${entry.oral} = ${entry.written} — ${entry.english}`,
@@ -132,14 +132,14 @@ function makeQuestion(
     case "chunk": {
       const chunk = chunks[Math.floor(rng() * chunks.length)];
       const others = shuffle(chunks.filter((c) => c.id !== chunk.id), rng).slice(0, 3);
-      const meaning = helpLang === "darija" ? chunk.darija : helpLang === "francais" ? (chunkFr[chunk.id] ?? chunk.fr) : chunk.english;
+      const meaning = helpLang === "darija" ? chunk.darija : helpLang === "francais" ? (chunk.francais ?? chunkFr[chunk.id] ?? chunk.fr) : chunk.english;
       return {
         id: `ch-${chunk.id}`, type, skill: "conversation",
         prompt: `« ${chunk.fr} »`, sub: helpLang === "darija" ? "Chnou kat3ni had phrase?" : helpLang === "francais" ? "Quand est-ce qu'on dit cette phrase ?" : "What does this phrase mean?",
-        options: shuffle([meaning, ...others.map((c) => (helpLang === "darija" ? c.darija : helpLang === "francais" ? (chunkFr[c.id] ?? c.fr) : c.english))], rng),
+        options: shuffle([meaning, ...others.map((c) => (helpLang === "darija" ? c.darija : helpLang === "francais" ? (c.francais ?? chunkFr[c.id] ?? c.fr) : c.english))], rng),
         answer: meaning,
         whyDarija: `${chunk.fr} = ${chunk.darija}`, whyEn: `${chunk.fr} = ${chunk.english}`,
-        whyFr: chunkFr[chunk.id] ?? chunk.fr,
+        whyFr: chunk.francais ?? chunkFr[chunk.id] ?? chunk.fr,
       };
     }
   }
