@@ -374,13 +374,13 @@ describe("stories", () => {
 });
 
 describe("methods", () => {
-  it("three tenses, missions, placement, DELF, shadowing data valid", () => {
+  it("four tenses, missions, placement, DELF, shadowing data valid", () => {
     expect(threeTenses.length).toBeGreaterThanOrEqual(30);
     for (const item of threeTenses) {
-      expect(new Set([item.present, item.passeCompose, item.futurSimple]).size, item.id).toBe(3);
+      expect(new Set([item.imparfait, item.present, item.passeCompose, item.futurSimple]).size, item.id).toBe(4);
     }
     expect(missions.length).toBeGreaterThanOrEqual(14);
-    expect(placementQuestions.length).toBe(15);
+    expect(placementQuestions.length).toBe(22);
     for (const q of placementQuestions) expect(q.answer).toBeLessThan(q.options.length);
     expect(delfMock.readingQuestions.length).toBe(5);
     expect(delfMock.modelAnswer.trim().length).toBeGreaterThan(50);

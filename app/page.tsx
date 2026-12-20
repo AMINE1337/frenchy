@@ -1019,10 +1019,11 @@ function MainView({
           key={view.key}
           lang={lang}
           onExit={() => setView({ name: "home" })}
-          onFinish={({ correct }) => {
-            const unlock = correct <= 5 ? 1 : correct <= 9 ? 6 : correct <= 12 ? 12 : 18;
+          onFinish={({ correct, total }) => {
+            const pct = total ? correct / total : 0;
+            const unlock = pct < 0.35 ? 1 : pct < 0.6 ? 6 : pct < 0.8 ? 12 : 18;
             finishWith(
-              (s) => ({ ...withLevel(s, placementLevel(correct, 15)), placementDone: true, unlockedUpTo: Math.max(s.unlockedUpTo ?? 1, unlock), sessionsDone: s.sessionsDone + 1 }),
+              (s) => ({ ...withLevel(s, placementLevel(correct, total)), placementDone: true, unlockedUpTo: Math.max(s.unlockedUpTo ?? 1, unlock), sessionsDone: s.sessionsDone + 1 }),
               correct * 5 + 10,
               { name: "home" },
             );

@@ -5,8 +5,9 @@ import type { Dialogue, HelpLang } from "../lib/types";
 import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueHintFr, dialogueIntroFr, dialogueKeyPhraseFr, dialogueTurnFr, dialogueWhyFr } from "../data/dialogue-fr";
-import { Btn, Card, Confetti, Empty, Field, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Stars } from "./ui";
+import { Btn, Card, Confetti, Field, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Stars } from "./ui";
 import { dialogueLevel, sortByLevel, type LearnerLevel } from "../lib/level";
+import { LevelEmpty } from "./LevelPicker";
 import { starsForScore } from "../lib/storage";
 
 export function DialogueList({
@@ -36,7 +37,7 @@ export function DialogueList({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
         </Btn>
       </div>
-      {visible.length === 0 && <Empty title={L(lang, `Walo dialogues ${level} daba — chouf kol niveaux.`, `No ${level} dialogues yet — show all levels.`, `Pas encore de dialogues ${level} — tous les niveaux.`)} />}
+      {visible.length === 0 && <LevelEmpty lang={lang} level={level} items={dialogues} levelOf={dialogueLevel} what="dialogues" onShowAll={() => setShowAll(true)} />}
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         {visible.map((d) => {
           const p = progress[d.id];

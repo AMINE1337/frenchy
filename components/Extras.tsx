@@ -279,7 +279,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
                 <div className="font-semibold text-muted text-sm break-words">{L(lang, e.noteDarija, e.noteEn, oralFr[e.id]?.note ?? e.francais ?? e.noteEn)}</div>
               </Row>
             ))}
-            {entries.length === 0 && <Empty title={`L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}`} />}
+            {entries.length === 0 && <Empty title={L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")} />}
           </div>
         </>
       ) : (
@@ -310,7 +310,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
                 <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase?.(c.fr)} className={`text-2xl min-w-[40px] min-h-[40px] shrink-0 ${favoritePhrases.includes(c.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
               </Row>
             ))}
-            {shownChunks.length === 0 && <Empty title={`L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}`} />}
+            {shownChunks.length === 0 && <Empty title={L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")} />}
           </div>
         </>
       )}
@@ -516,7 +516,7 @@ export function Phrasebook({
             </button>
           </Row>
         ))}
-        {shown.length === 0 && <Empty title={`L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}`} />}
+        {shown.length === 0 && <Empty title={L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")} />}
       </div>
     </div>
   );
@@ -726,7 +726,7 @@ export function StoryPlayer({
   );
 }
 
-/* ---------------- Methods: trois temps, shadowing, missions ---------------- */
+/* ---------------- Methods: quatre temps, shadowing, missions ---------------- */
 
 export function MethodsSection({
   lang,
@@ -753,30 +753,31 @@ export function MethodsSection({
     if (gameKey === null) return [];
     return shuffle(threeTenses).slice(0, 10).map((item) => {
       const forms = [
+        { label: "imparfait (avant, souvent)", text: item.imparfait },
+        { label: "passé composé (hier, fini)", text: item.passeCompose },
         { label: "présent", text: item.present },
-        { label: "passé composé", text: item.passeCompose },
         { label: "futur simple", text: item.futurSimple },
       ];
-      const from = Math.floor(Math.random() * 3);
-      let to = Math.floor(Math.random() * 3);
-      if (to === from) to = (to + 1) % 3;
+      const from = Math.floor(Math.random() * 4);
+      let to = Math.floor(Math.random() * 4);
+      if (to === from) to = (to + 1) % 4;
       const answer = forms[to].text;
       const wrong = forms.filter((_, i) => i !== to).map((f) => f.text);
       const other = shuffle(threeTenses.filter((x) => x.id !== item.id))[0];
       return {
         prompt: `⏰ ${forms[from].label} → ${forms[to].label}`,
         sub: `« ${forms[from].text} »`,
-        options: shuffle([answer, ...wrong, to === 0 ? other.present : to === 1 ? other.passeCompose : other.futurSimple]),
+        options: shuffle([answer, ...wrong.slice(0, 2), [other.imparfait, other.passeCompose, other.present, other.futurSimple][to]]),
         answer,
-        whyDarija: `${item.darija} — présent: ${item.present} · passé: ${item.passeCompose} · futur: ${item.futurSimple}`,
-        whyEn: `${item.english} — present: ${item.present} · past: ${item.passeCompose} · future: ${item.futurSimple}`,
-        whyFr: `Présent : ${item.present} · Passé : ${item.passeCompose} · Futur : ${item.futurSimple}`,
+        whyDarija: `${item.darija} — imparfait: ${item.imparfait} · passé: ${item.passeCompose} · présent: ${item.present} · futur: ${item.futurSimple}`,
+        whyEn: `${item.english} — imparfait: ${item.imparfait} · past: ${item.passeCompose} · present: ${item.present} · future: ${item.futurSimple}`,
+        whyFr: `Imparfait : ${item.imparfait} · Passé : ${item.passeCompose} · Présent : ${item.present} · Futur : ${item.futurSimple}`,
       };
     });
   }, [gameKey]);
 
   if (gameKey !== null) {
-    return <McQuiz key={gameKey} questions={troisQuestions} lang={lang} emoji="⏰" onFinish={(r) => onFinish("trois-temps", r)} onExit={() => setGameKey(null)} />;
+    return <McQuiz key={gameKey} questions={troisQuestions} lang={lang} emoji="⏰" onFinish={(r) => onFinish("quatre-temps", r)} onExit={() => setGameKey(null)} />;
   }
 
   const shadow = shadowingSentences[shadowIdx % shadowingSentences.length];
@@ -784,17 +785,18 @@ export function MethodsSection({
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
       <Heading title="🧠 Méthodes" />
-      <Tabs items={[{ value: "trois", label: "⏰ Trois temps" }, { value: "shadow", label: "🗣️ Shadowing" }, { value: "missions", label: "🎯 Missions" }]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Tabs items={[{ value: "trois", label: "⏰ Quatre temps" }, { value: "shadow", label: "🗣️ Shadowing" }, { value: "missions", label: "🎯 Missions" }]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
 
       {tab === "trois" && (
         <div className="mt-4">
-          <Mascot lang={lang} line={L(lang, "Nafs ljomla f 3 azmina: présent, passé composé, futur simple!", "The same sentence in 3 tenses: present, passé composé, futur simple!")} />
+          <Mascot lang={lang} line={L(lang, "Nafs ljomla f 4 azmina: imparfait (kent kan…), passé composé (sala), présent, futur!", "The same sentence in 4 tenses: imparfait (used to), passé composé (finished), present, future!", "La même phrase en 4 temps : imparfait, passé composé, présent, futur !")} />
           <div className="grid gap-2 mt-5">
             {threeTenses.slice(0, 3).map((item) => (
               <Row key={item.id} className="bg-surface rounded-2xl px-4 py-3 font-semibold">
+                <div>🟣 {item.imparfait}</div>
+                <div>🟠 {item.passeCompose}</div>
                 <div>🟢 {item.present}</div>
-                <div>🔵 {item.passeCompose}</div>
-                <div>🟠 {item.futurSimple}</div>
+                <div>🔵 {item.futurSimple}</div>
                 <div className="text-muted text-sm mt-1">{L(lang, item.darija, item.english)}</div>
               </Row>
             ))}
@@ -895,14 +897,18 @@ export function PlacementTest({
   const [done, setDone] = useState(false);
   const q = placementQuestions[idx];
   if (done) {
+    const total = placementQuestions.length;
+    const pct = total ? correct / total : 0;
     const suggestion =
-      correct <= 5
-        ? L(lang, "Bda mn lawal: Salutations → Se présenter. Tri9 maftou7 lik!", "Start from the beginning: Greetings → Introducing yourself. The path is open!")
-        : correct <= 9
-          ? L(lang, "Niveau mzyan! Fta7na lik tri9 hta catégorie 7. Kammel mn Famille w Nourriture.", "Good level! We unlocked the path up to unit 7. Continue from Family & Food.")
-          : correct <= 12
-            ? L(lang, "Qrib l A1 kamel! Fta7na lik hta catégorie 13. Rakkez 3la passé composé w mohadatat.", "Almost full A1! Unlocked up to unit 13. Focus on passé composé and conversations.")
-            : L(lang, "A1 9rib kamel! Fta7na lik tri9 kamel. Daba histoires, oral w DELF mock!", "Nearly complete A1! The whole path is unlocked. Now stories, oral French and the DELF mock!");
+      pct < 0.35
+        ? L(lang, "Niveau A1: bda mn lawal — Salutations → Se présenter.", "Level A1: start from the beginning — Greetings → Introducing yourself.", "Niveau A1 : commence par les salutations.")
+        : pct < 0.6
+          ? L(lang, "Niveau A1 9rib kamel / A2 badi: rakkez 3la passé composé, imparfait w mohadatat.", "Strong A1 / starting A2: focus on passé composé, imparfait and conversations.", "A1 solide / début A2 : passé composé, imparfait, conversations.")
+          : pct < 0.8
+            ? L(lang, "Niveau A2: histoires, oral w grammaire A2. B1 challenge maftou7 lik.", "Level A2: stories, oral French and A2 grammar. The B1 challenge is open.", "Niveau A2 : histoires, oral, grammaire A2. Challenge B1 ouvert.")
+            : pct < 0.92
+              ? L(lang, "Niveau B1 (challenge/extension): conditionnel, opinions, discussions.", "Level B1 (challenge/extension): conditionnel, opinions, discussions.", "Niveau B1 (challenge/extension) : conditionnel, opinions.")
+              : L(lang, "Niveau B2 (challenge/extension): subjonctif, nuance, argumentation.", "Level B2 (challenge/extension): subjonctif, nuance, argumentation.", "Niveau B2 (challenge/extension) : subjonctif, nuance.");
     return (
       <SessionResult
         lang={lang}
@@ -910,7 +916,7 @@ export function PlacementTest({
         title={L(lang, "Natijat test niveau", "Placement result", "Ton niveau")}
         lines={[`${correct}/${placementQuestions.length}`, suggestion]}
         xp={correct * 5 + 10}
-        celebrate={correct >= 10}
+        celebrate={correct >= 13}
         onDone={() => onFinish({ correct, total: placementQuestions.length })}
       />
     );

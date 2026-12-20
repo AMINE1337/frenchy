@@ -38,7 +38,7 @@ import { Btn, Field, Panel, PanelTitle, Row, Segmented } from "./ui";
 
 const TOPIC_META: Record<NotificationTopic, { emoji: string; darija: string; english: string; francais: string }> = {
   conversations: { emoji: "💬", darija: "Mohadatat", english: "Conversations", francais: "Conversations" },
-  verbes: { emoji: "🏃", darija: "Af3al (3 temps)", english: "Verbs (3 tenses)", francais: "Verbes (3 temps)" },
+  verbes: { emoji: "🏃", darija: "Af3al (4 temps)", english: "Verbs (4 tenses)", francais: "Verbes (4 temps)" },
   adjectifs: { emoji: "🎨", darija: "Sifat", english: "Adjectives", francais: "Adjectifs" },
   oral: { emoji: "🗣️", darija: "Français oral", english: "Spoken French", francais: "Français oral" },
   lecture: { emoji: "📖", darija: "9raya", english: "Reading", francais: "Lecture" },

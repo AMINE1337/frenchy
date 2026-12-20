@@ -10,6 +10,7 @@ export interface Story {
   glossary: { word: string; darija: string; english: string }[];
   questions: { q: string; options: string[]; answer: number; whyDarija: string; whyEn: string }[];
   keyPhrases: { fr: string; darija: string; english: string }[];
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 export const stories: Story[] = [

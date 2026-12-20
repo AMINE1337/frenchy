@@ -8,6 +8,7 @@ import { oralEntries, chunks, type OralEntry, type Chunk } from "../data/oral";
 import { allChapters } from "../data/seasons";
 import type { Chapter } from "../data/seasons-types";
 import { readingUnits, readingPassages } from "../data/reading";
+import { stories, type Story } from "../data/stories";
 
 export type { LearnerLevel };
 export const LEVELS: LearnerLevel[] = ["A1", "A2", "B1", "B2"];
@@ -75,19 +76,19 @@ export interface LevelDifficulty {
   tenses: string[];
 }
 export const LEVEL_DIFFICULTY: Record<LearnerLevel, LevelDifficulty> = {
-  A1: { reviewCap: 12, newPerSession: 6, xpMultiplier: 1, speakingExpressions: 2, speakingMinWords: 3, gloss: "full",
+  A1: { reviewCap: 12, newPerSession: 6, xpMultiplier: 1, speakingExpressions: 8, speakingMinWords: 3, gloss: "full",
     oralSections: ["contractions", "fillers", "reactions", "accord", "temps"], gameSeconds: 60, bossHp: 8, bossQuestions: 8,
     hangmanLives: 8, wordMinLen: 3, wordMaxLen: 7, readingMarks: "all", reviewStyle: "recognition",
-    tenses: ["present", "passeCompose", "futurSimple"] },
-  A2: { reviewCap: 16, newPerSession: 8, xpMultiplier: 1.2, speakingExpressions: 3, speakingMinWords: 6, gloss: "medium",
+    tenses: ["present", "passeCompose", "futurSimple", "imparfait"] },
+  A2: { reviewCap: 16, newPerSession: 8, xpMultiplier: 1.2, speakingExpressions: 9, speakingMinWords: 6, gloss: "medium",
     oralSections: ["contractions", "fillers", "reactions", "accord", "temps", "expressions", "connecteurs", "quantite"],
     gameSeconds: 50, bossHp: 10, bossQuestions: 10, hangmanLives: 7, wordMinLen: 4, wordMaxLen: 9,
     readingMarks: "most", reviewStyle: "mixed", tenses: ["present", "passeCompose", "futurSimple", "imparfait"] },
-  B1: { reviewCap: 20, newPerSession: 10, xpMultiplier: 1.5, speakingExpressions: 3, speakingMinWords: 10, gloss: "light",
+  B1: { reviewCap: 20, newPerSession: 10, xpMultiplier: 1.5, speakingExpressions: 10, speakingMinWords: 10, gloss: "light",
     oralSections: ["contractions", "fillers", "reactions", "accord", "temps", "expressions", "connecteurs", "quantite", "argot", "verlan"],
     gameSeconds: 45, bossHp: 12, bossQuestions: 12, hangmanLives: 6, wordMinLen: 5, wordMaxLen: 12,
     readingMarks: "few", reviewStyle: "production", tenses: ["present", "passeCompose", "futurSimple", "imparfait", "conditionnel"] },
-  B2: { reviewCap: 24, newPerSession: 12, xpMultiplier: 2, speakingExpressions: 4, speakingMinWords: 14, gloss: "minimal",
+  B2: { reviewCap: 24, newPerSession: 12, xpMultiplier: 2, speakingExpressions: 10, speakingMinWords: 14, gloss: "minimal",
     oralSections: ["contractions", "fillers", "reactions", "accord", "temps", "expressions", "connecteurs", "quantite", "argot", "verlan"],
     gameSeconds: 40, bossHp: 15, bossQuestions: 15, hangmanLives: 5, wordMinLen: 6, wordMaxLen: 16,
     readingMarks: "none", reviewStyle: "production+", tenses: ["present", "passeCompose", "futurSimple", "imparfait", "conditionnel", "subjonctif"] },
@@ -113,18 +114,35 @@ export function withLevel(state: ProgressState, level: LearnerLevel): ProgressSt
   };
 }
 
-/* ---------- tagging existing content ---------- */
-const HARD_CATEGORIES = new Set(["urgence", "technologie", "professions", "quantites"]);
-/** Existing 852 are A1 core; longer/abstract tail = A2, hardest few = B1. Pack words carry their own level. */
+/* ---------- authored level tagging (no length heuristics) ---------- */
+/**
+ * Core 852 words are authored in frequency order inside each category.
+ * Band = curated category rule: [share A1, share A2] of the category list;
+ * the tail of hard categories is B1. Pack words carry their own level.
+ */
+const CORE_CATEGORY_BANDS: Record<string, [number, number]> = {
+  salutations: [1, 1], presentation: [1, 1], routine: [0.85, 1], nombres: [0.9, 1],
+  calendrier: [0.85, 1], famille: [0.9, 1], emotions: [0.6, 0.9], nourriture: [0.85, 1],
+  restaurant: [0.8, 1], maison: [0.8, 1], technologie: [0.5, 0.8], ville: [0.75, 1],
+  urgence: [0.45, 0.75], transport: [0.75, 1], shopping: [0.75, 1], quantites: [0.6, 0.9],
+  vetements: [0.85, 1], corps: [0.7, 0.97], travail: [0.55, 0.85], professions: [0.6, 0.85],
+  meteo: [0.8, 1], loisirs: [0.75, 1], animaux: [0.85, 1], verbes: [0.7, 0.97],
+  "mots-utiles": [0.65, 0.9],
+};
+const coreWordLevels = new Map<string, LearnerLevel>();
+{
+  const byCat = new Map<string, Word[]>();
+  for (const w of allWords) if (!w.level) byCat.set(w.categoryId, [...(byCat.get(w.categoryId) ?? []), w]);
+  for (const [cat, words] of byCat) {
+    const [a1Share, a2Share] = CORE_CATEGORY_BANDS[cat] ?? [0.8, 1];
+    words.forEach((w, i) => {
+      const r = words.length <= 1 ? 0 : i / words.length;
+      coreWordLevels.set(w.id, r < a1Share ? "A1" : r < a2Share ? "A2" : "B1");
+    });
+  }
+}
 export function wordLevel(w: Word): LearnerLevel {
-  if (w.level) return w.level;
-  const clean = w.fr.replace(/^(le|la|les|l'|un|une|des)\s+/i, "");
-  const words = clean.split(/\s+/).length;
-  const score = clean.replace(/[^a-zàâäéèêëîïôöùûüç]/gi, "").length + (words - 1) * 4 +
-    (HARD_CATEGORIES.has(w.categoryId) ? 3 : 0);
-  if (score >= 17) return "B1";
-  if (score >= 12) return "A2";
-  return "A1";
+  return w.level ?? coreWordLevels.get(w.id) ?? "A1";
 }
 
 const GRAMMAR_A2 = new Set(["imparfait", "verbes-irreguliers", "possessifs", "partitif-quantites", "verbes-reflechis",
@@ -135,16 +153,22 @@ export function grammarLevel(lesson: GrammarLesson): LearnerLevel {
   return GRAMMAR_A2.has(lesson.id) ? "A2" : "A1";
 }
 
-const DIALOGUE_B2 = new Set(["banque-virement", "entretien-approfondi"]);
-const DIALOGUE_B1 = new Set(["perte-papiers", "location-appartement", "urgence-probleme", "demande-polie"]);
+/** Authored band for every dialogue — se-presenter is A1, louer-appartement B1. */
+export const DIALOGUE_LEVELS: Record<string, LearnerLevel> = {
+  "se-presenter": "A1", "au-cafe": "A1", "boulangerie": "A1", "restaurant": "A1",
+  "chemin": "A1", "hotel": "A1", "medecin": "A2", "vetements": "A1", "gare": "A1",
+  "telephone": "A2", "meteo-weekend": "A1", "entretien": "A2", "appel-entreprise": "A2",
+  "entretien-approfondi": "B2", "demande-polie": "B1", "coiffeur": "A2",
+  "louer-appartement": "B1", "urgence-probleme": "B1", "pharmacie": "A2",
+  "banque-virement": "B2", "association-aide": "A2", "perte-papiers": "B1",
+};
 export function dialogueLevel(d: Dialogue): LearnerLevel {
-  if (DIALOGUE_B2.has(d.id)) return "B2";
-  if (DIALOGUE_B1.has(d.id)) return "B1";
-  const hard = d.turns.filter((t) => t.kind === "freewrite" || t.kind === "branch").length;
-  return hard >= 2 || d.turns.length >= 12 ? "A2" : "A1";
+  return d.level ?? DIALOGUE_LEVELS[d.id] ?? "A2";
 }
 
+/** Authored oral bands by section + register (argot/verlan = B1/B2 challenge). */
 export function oralLevel(e: OralEntry): LearnerLevel {
+  if (e.level) return e.level;
   if (e.section === "verlan") return "B1";
   if (e.section === "argot") return e.register === "attention" ? "B2" : "B1";
   if (e.section === "expressions" || e.section === "connecteurs") return e.register === "attention" ? "B1" : "A2";
@@ -152,26 +176,59 @@ export function oralLevel(e: OralEntry): LearnerLevel {
   if (e.register === "amis") return "A2";
   return "A1";
 }
+const CHUNK_GROUP_LEVELS: Record<string, LearnerLevel> = {
+  salutations: "A1", presentation: "A1", demander: "A1", telephone: "A2", travail: "A2",
+  entretien: "A2", banque: "A2", logement: "A2", transport: "A1", courses: "A1",
+  restaurant: "A1", sante: "A2", urgence: "A2", "rendez-vous": "A2", refuser: "A2",
+  remercier: "A1", amis: "A2", sentiments: "A2", opinions: "B1", raconter: "B1",
+  association: "A2",
+};
 export function chunkLevel(c: Chunk): LearnerLevel {
-  const n = c.fr.split(/\s+/).length;
-  if ((c.group === "opinions" || c.group === "raconter") && n >= 9) return "B2";
-  if (c.group === "opinions" || c.group === "raconter") return "B1";
-  const hardGroups = new Set(["entretien", "banque", "logement", "association"]);
-  if (hardGroups.has(c.group)) return n >= 12 ? "B1" : "A2";
-  return n >= 8 ? "A2" : "A1";
+  if (c.level) return c.level;
+  // authored: long opinion/storytelling chunks are B2 challenge
+  if ((c.group === "opinions" || c.group === "raconter") && c.fr.split(/\s+/).length >= 9) return "B2";
+  return CHUNK_GROUP_LEVELS[c.group] ?? "A2";
 }
 
-/** Seasons are A1–A2 core; later chapters + extension = B1/B2 challenge. */
+/** Authored chapter progression per season: ch1-2 A1, ch3-6 A2 core.
+ *  The extension line is the B1 (ch1-4) / B2 (ch5-6) challenge layer —
+ *  counted separately, never as B1/B2 chapters. */
+export const CHAPTER_LEVELS: LearnerLevel[] = ["A1", "A1", "A2", "A2", "A2", "A2"];
 export function chapterLevel(ch: Chapter): LearnerLevel {
-  return ch.n <= 2 ? "A1" : "A2";
+  return ch.level ?? CHAPTER_LEVELS[Math.min(5, Math.max(0, ch.n - 1))];
 }
 export function chapterChallengeLevel(ch: Chapter): LearnerLevel {
   return ch.n >= 5 ? "B2" : "B1";
+}
+/** Authored Saison 1 story bands. */
+export const STORY_LEVELS: Record<string, LearnerLevel> = {
+  "recherche-emploi": "A1", "appel-recruteur": "A2", "entretien-embauche": "A2",
+  "au-travail": "A2", "a-la-banque": "A2", "les-associations": "A1",
+  "les-transports": "A1", "le-logement": "A2", "les-courses": "A1",
+  "les-amis-paris": "A1", "problemes-quotidien": "A2", "aventure-lina": "A2",
+};
+export function storyLevel(st: Story): LearnerLevel {
+  return st.level ?? STORY_LEVELS[st.id] ?? "A2";
 }
 export const readingUnitLevel = (index: number): LearnerLevel =>
   index < 6 ? "A1" : index < 10 ? "A2" : "B1";
 export const passageLevel = (index: number): LearnerLevel =>
   index < 5 ? "A1" : index < 9 ? "A2" : index < 11 ? "B1" : "B2";
+
+/** B1/B2 are challenge/extension layers over an A1-A2 core — say so. */
+export const LEVEL_KIND: Record<LearnerLevel, { darija: string; en: string; fr: string }> = {
+  A1: { darija: "Cours kamel", en: "Full course", fr: "Cours complet" },
+  A2: { darija: "Cours kamel", en: "Full course", fr: "Cours complet" },
+  B1: { darija: "Challenge / extension — machi cours kamel", en: "Challenge / extension — not a full course", fr: "Challenge / extension — pas un cours complet" },
+  B2: { darija: "Challenge / extension — machi cours kamel", en: "Challenge / extension — not a full course", fr: "Challenge / extension — pas un cours complet" },
+};
+/** Nearest level that actually has items, for honest empty states. */
+export function nearestLevelWith<T>(items: T[], levelOf: (x: T) => LearnerLevel, current: LearnerLevel): LearnerLevel | null {
+  if (items.some((x) => levelOf(x) === current)) return current;
+  const sorted = [...LEVELS].sort((a, b) =>
+    Math.abs(levelIndex(a) - levelIndex(current)) - Math.abs(levelIndex(b) - levelIndex(current)));
+  return sorted.find((l) => items.some((x) => levelOf(x) === l)) ?? null;
+}
 
 /** Sort so current-level items first, then easier, then harder. Stable. */
 export function sortByLevel<T>(items: T[], levelOf: (x: T) => LearnerLevel, current: LearnerLevel): T[] {
@@ -194,7 +251,7 @@ export function filterExactLevel<T>(items: T[], levelOf: (x: T) => LearnerLevel,
 
 /** Today's focus per level — home banner copy that changes on switch. */
 export const LEVEL_FOCUS: Record<LearnerLevel, { darija: string; en: string; fr: string; grammar: string }> = {
-  A1: { darija: "Survie: présenter rasek, tchri, tsawwel 3la tri9", en: "Survival: introduce yourself, shop, ask directions", fr: "Survie : te présenter, acheter, demander ton chemin", grammar: "présent · avoir/être · articles" },
+  A1: { darija: "Survie: présenter rasek, tchri, tsawwel 3la tri9", en: "Survival: introduce yourself, shop, ask directions", fr: "Survie : te présenter, acheter, demander ton chemin", grammar: "présent · passé composé · futur · imparfait (reconnaître)" },
   A2: { darija: "Raconter lpassé w lkhedma: PC vs imparfait, planning", en: "Tell the past & work life: passé composé vs imparfait, schedules", fr: "Raconter le passé et le travail : passé composé / imparfait", grammar: "passé composé · imparfait · futur simple" },
   B1: { darija: "Autonomie: fassar tajribtek, conditionnel, il faut que + subjonctif", en: "Autonomy: explain experience, conditionnel, il faut que + subjonctif", fr: "Autonomie : expliquer, conditionnel, il faut que + subjonctif", grammar: "conditionnel · subjonctif · discours rapporté" },
   B2: { darija: "Nuance pro: argumenter, négocier, connecteurs, registres", en: "Pro nuance: argue, negotiate, connectors, registers", fr: "Nuance pro : argumenter, négocier, connecteurs, registres", grammar: "concordance · connecteurs · nominalisation" },
@@ -205,15 +262,16 @@ export function levelSummary(level: LearnerLevel): string {
 }
 
 /* ---------- counts + real mastery per level ---------- */
-export interface LevelCounts { words: number; grammar: number; dialogues: number; oral: number; chapters: number }
+export interface LevelCounts { words: number; grammar: number; dialogues: number; oral: number; chapters: number; stories: number; challenge: number }
 export function levelCounts(): Record<LearnerLevel, LevelCounts> {
-  const out = Object.fromEntries(LEVELS.map((l) => [l, { words: 0, grammar: 0, dialogues: 0, oral: 0, chapters: 0 }])) as Record<LearnerLevel, LevelCounts>;
+  const out = Object.fromEntries(LEVELS.map((l) => [l, { words: 0, grammar: 0, dialogues: 0, oral: 0, chapters: 0, stories: 0, challenge: 0 }])) as Record<LearnerLevel, LevelCounts>;
   for (const w of allWords) out[wordLevel(w)].words++;
   for (const g of grammarLessons) out[grammarLevel(g)].grammar++;
   for (const d of dialogues) out[dialogueLevel(d)].dialogues++;
   for (const o of oralEntries) out[oralLevel(o)].oral++;
   for (const c of chunks) out[chunkLevel(c)].oral++;
-  for (const ch of allChapters) out[chapterLevel(ch)].chapters++;
+  for (const ch of allChapters) { out[chapterLevel(ch)].chapters++; out[chapterChallengeLevel(ch)].challenge++; }
+  for (const st of stories) out[storyLevel(st)].stories++;
   return out;
 }
 
@@ -248,7 +306,7 @@ export function recommendedLevel(state: ProgressState): LearnerLevel {
 }
 export function placementLevel(correct: number, total: number): LearnerLevel {
   const pct = total ? correct / total : 0;
-  return pct >= 0.93 ? "B1" : pct >= 0.8 ? "A2" : "A1";
+  return pct >= 0.92 ? "B2" : pct >= 0.8 ? "B1" : pct >= 0.6 ? "A2" : "A1";
 }
 
 export { readingUnits, readingPassages };

@@ -363,7 +363,7 @@ export const diaryPrompts: DiaryPrompt[] = [
   { id: "meteo", emoji: "🌦️", fr: "Quel temps fait-il aujourd'hui ? Qu'est-ce que tu portes ?", darija: "Kifach ljaw lyawm? chnou labs?", en: "What's the weather today? What are you wearing?", tense: "present" },
   { id: "enfance", emoji: "🧒", fr: "Quand tu étais petit, qu'est-ce que tu faisais ?", darija: "Melli knti sghir, chnou knti katdir? Sta3mel imparfait.", en: "When you were little, what did you do? Use imparfait.", tense: "passe" },
   { id: "semaine-prochaine", emoji: "📅", fr: "Quels sont tes plans pour la semaine prochaine ?", darija: "Chnou plans dyalek l simana jaya?", en: "What are your plans for next week?", tense: "futur" },
-  { id: "trois-temps", emoji: "🕐", fr: "Hier, aujourd'hui, demain : trois phrases, trois temps.", darija: "Lbare7, lyawm, ghadda: 3 phrases, 3 temps.", en: "Yesterday, today, tomorrow: three sentences, three tenses.", tense: "mixte" },
+  { id: "quatre-temps", emoji: "🕐", fr: "Avant, hier, aujourd'hui, demain : quatre phrases, quatre temps.", darija: "Avant, lbare7, lyawm, ghadda: 4 phrases, 4 temps.", en: "Before, yesterday, today, tomorrow: four sentences, four tenses.", tense: "mixte" },
 ];
 
 /* ---------------- Pareto 80/20 ---------------- */

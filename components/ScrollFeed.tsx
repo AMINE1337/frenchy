@@ -1393,7 +1393,7 @@ function CardBody({
               <div className="grid gap-2.5 [@media(max-height:640px)]:gap-1.5">
                 {trio.map((row, i) => (
                   <div key={row.tense} className="flex items-start gap-2.5">
-                    <span className="text-2xl shrink-0 [@media(max-height:640px)]:text-lg" aria-hidden>{["🟠", "🟢", "🔵"][i]}</span>
+                    <span className="text-2xl shrink-0 [@media(max-height:640px)]:text-lg" aria-hidden>{["🟣", "🟠", "🟢", "🔵"][i]}</span>
                     <span className="font-semibold text-lg sm:text-xl break-words [@media(max-height:640px)]:text-base">{row.sentence}</span>
                   </div>
                 ))}

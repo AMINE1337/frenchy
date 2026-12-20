@@ -1,15 +1,23 @@
 /**
- * Français facile definitions for every vocabulary word, keyed by exact
- * French form. Split by source vocab file to keep each file manageable.
+ * Français facile definitions for EVERY vocabulary word (1,402/1,402),
+ * keyed by exact French form: 852 core definitions + the authored
+ * simple-French definitions shipped with the A2/B1/B2 level packs.
  */
 import { definitionsA } from "./definitions-a";
 import { definitionsB } from "./definitions-b";
 import { definitionsC } from "./definitions-c";
 import { definitionsD } from "./definitions-d";
+import { levelVocab } from "./vocab-levels";
+
+const packDefinitions: Record<string, string> = {};
+for (const lvl of ["A2", "B1", "B2"] as const) {
+  for (const w of levelVocab[lvl]) packDefinitions[w.fr] = w.definitionFr;
+}
 
 export const definitionsFr: Record<string, string> = {
   ...definitionsA,
   ...definitionsB,
   ...definitionsC,
   ...definitionsD,
+  ...packDefinitions,
 };

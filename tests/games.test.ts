@@ -163,7 +163,7 @@ describe("vrai ou faux", () => {
         expect(s.correct).toBe(adjectiveById[s.adjectiveId!].example);
       } else {
         const verb = verbById[s.verbId!];
-        const allForms = (["present", "passeCompose", "futurSimple"] as const).flatMap((t) => conjugate(verb, t));
+        const allForms = (["present", "passeCompose", "futurSimple", "imparfait"] as const).flatMap((t) => conjugate(verb, t));
         expect(allForms).toContain(s.correct);
       }
     }
@@ -252,7 +252,7 @@ describe("boss battle", () => {
         expect(q.explanation.trim().length).toBeGreaterThan(0);
         if (q.kind === "verb") {
           const verb = verbById[q.verbId!];
-          const allForms = (["present", "passeCompose", "futurSimple"] as const).flatMap((t) => conjugate(verb, t));
+          const allForms = (["present", "passeCompose", "futurSimple", "imparfait"] as const).flatMap((t) => conjugate(verb, t));
           expect(allForms).toContain(q.answer);
         }
         if (q.kind === "adjective") {

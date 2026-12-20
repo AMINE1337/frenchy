@@ -111,7 +111,8 @@ describe("level switching + difficulty", () => {
     expect(d[0].reviewCap).toBeLessThan(d[3].reviewCap);
     expect(d[0].gameSeconds).toBeGreaterThan(d[3].gameSeconds);
     expect(d[0].bossHp).toBeLessThan(d[3].bossHp);
-    expect(d[0].tenses).toHaveLength(3);
+    expect(d[0].tenses).toHaveLength(4);
+    expect(d[0].tenses).toContain("imparfait");
     expect(d[1].tenses).toContain("imparfait");
     expect(d[2].tenses).toContain("conditionnel");
     expect(d[3].tenses).toContain("subjonctif");
@@ -122,7 +123,7 @@ describe("level switching + difficulty", () => {
     expect(bossParams("A1").questions).toBe(8);
     expect(bossParams("B2").questions).toBe(15);
     expect(gameTenses({ level: "B2" })).toContain("subjonctif");
-    expect(gameTenses({ level: "A1" })).not.toContain("imparfait");
+    expect(gameTenses({ level: "A1" })).toContain("imparfait");
   });
 
   it("boss scales with level", () => {
@@ -159,8 +160,9 @@ describe("level switching + difficulty", () => {
     expect(m.map((x) => x.level)).toEqual(LEVELS);
     expect(m.every((x) => x.pct === 0)).toBe(true);
     expect(recommendedLevel(emptyProgress)).toBe("A1");
-    expect(placementLevel(3, 15)).toBe("A1");
-    expect(placementLevel(13, 15)).toBe("A2");
-    expect(placementLevel(15, 15)).toBe("B1");
+    expect(placementLevel(3, 22)).toBe("A1");
+    expect(placementLevel(14, 22)).toBe("A2");
+    expect(placementLevel(19, 22)).toBe("B1");
+    expect(placementLevel(22, 22)).toBe("B2");
   });
 });

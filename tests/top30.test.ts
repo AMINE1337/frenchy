@@ -27,14 +27,14 @@ describe("Top 30 most-used verbs", () => {
     expect(top30Verbs[2].infinitive).toBe("aller");
   });
 
-  it("every top-30 verb conjugates je/tu/on in passé/présent/futur + trio sentences", () => {
+  it("every top-30 verb conjugates je/tu/on in imparfait/passé/présent/futur + trio sentences", () => {
     for (const verb of top30Verbs) {
       for (const tense of ["passeCompose", "present", "futurSimple"] as const) {
         const forms = conjugate(verb, tense);
         for (const idx of [0, 1, 2]) expect(forms[idx].length, `${verb.id} ${tense} ${idx}`).toBeGreaterThan(0);
       }
       const trio = trioSentences(verb, 0);
-      expect(trio.map((t) => t.marker)).toEqual(["Hier", "Aujourd'hui", "Demain"]);
+      expect(trio.map((t) => t.marker)).toEqual(["Avant, chaque jour", "Hier", "Aujourd'hui", "Demain"]);
       for (const row of trio) expect(row.sentence.endsWith(".")).toBe(true);
     }
     // spot checks conversation forms

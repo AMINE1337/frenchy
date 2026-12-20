@@ -1,4 +1,7 @@
 import type { ProgressState, SrsEntry, SrsKind } from "./storage";
+import { dayKey, withMistake } from "./storage";
+import { speakingScripts, type ScriptLine, type SpeakingScript } from "../data/speaking-scripts";
+import { checkRecall, fillSlots, normalizeFr, shuffleDeterministic } from "./speaking";
 import { allWords, wordById } from "../data/content";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
@@ -33,13 +36,20 @@ export interface EnrollItem { id: string; kind: SrsKind; front: string; back: st
 
 export function enroll(state: ProgressState, items: EnrollItem[], now = Date.now()): ProgressState {
   const srs = { ...state.srs };
-  let added = 0;
+  const addedIds: string[] = [];
   for (const it of items) {
     if (!it.front?.trim() || srs[it.id]) continue;
     srs[it.id] = { ...it, box: 0, dueAt: now + DAY_MS, lapses: 0, reviews: 0, enrolledAt: now };
-    added += 1;
+    addedIds.push(it.id);
   }
-  return added ? { ...state, srs } : state;
+  if (!addedIds.length) return state;
+  // Same-day recall: remember what was first learned today.
+  const today = dayKey(new Date(now));
+  const prev = state.todayLearned?.day === today ? state.todayLearned : { day: today, ids: [], recalledIds: [] };
+  return {
+    ...state, srs,
+    todayLearned: { day: today, ids: [...new Set([...prev.ids, ...addedIds])].slice(0, 200), recalledIds: prev.recalledIds },
+  };
 }
 
 /** Migrate existing per-section progress into the unified queue (no loss). */
@@ -142,8 +152,13 @@ export function reviewQuestion(e: SrsEntry, pool: SrsEntry[], rng: () => number 
         : `${contextVariant(e, e.reviews)} Complète : « ___ » (${e.back})`;
       return { ...base, prompt: sentence, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
     }
-    case "tense":
-      return { ...base, prompt: `🏃 « ${e.front} » — hier / aujourd'hui / demain : choisis la bonne forme au passé composé (je …)`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+    case "tense": {
+      // PC (finished) vs imparfait (background/habit) contrast, rotating by history
+      const contrast = (e.reviews || 0) % 2 === 0;
+      return contrast
+        ? { ...base, prompt: `🟣 Avant, chaque jour, je ___ (${e.front}) — imparfait = habitude/background, machi action salat`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) }
+        : { ...base, prompt: `🟠 Hier, une fois, je ___ (${e.front}) — passé composé = action salat`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+    }
     case "formal-oral": {
       const oral = oralEntries.find((o) => o.id === e.id.replace("oral:", ""));
       return { ...base, prompt: `🗣️ Formel : « ${oral?.written ?? e.front} » — kifach katgal b l'oral?`, answer: oral?.oral ?? e.back, choices: mkChoices(oral?.oral ?? e.back, (p) => p.back) };
@@ -221,4 +236,161 @@ export function seedPool(state: ProgressState): SrsEntry[] {
     id: `word:${w.id}`, kind: "word" as const, front: w.fr, back: w.english, example: w.exampleFr,
     box: 0, dueAt: Date.now(), lapses: 0, reviews: 0, enrolledAt: Date.now(),
   }));
+}
+
+/* ---------- daily speaking block (Ana scripts, with teeth) ---------- */
+export interface SpeakingItem {
+  id: string; // phrase:script:<script>:<line>
+  script: SpeakingScript;
+  line: ScriptLine;
+  formal: string;
+  oral: string;
+}
+const PATH_SITUATIONS: Record<string, string[]> = {
+  emploi: ["appel", "entretien"], restaurant: ["entretien", "travail"],
+  hotel: ["entretien", "travail"], retail: ["entretien", "travail"],
+  logistique: ["entretien", "travail"], etudiant: ["entretien", "vie"],
+  quotidien: ["vie", "appel"],
+};
+function daySeed(day: string): number {
+  let h = 7;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+/** ~8-10 lines/day, weighted by level distance, path/métier, weakness, SRS due/lapses. Deterministic per day. */
+export function speakingDailySet(state: ProgressState, day: string, count?: number): SpeakingItem[] {
+  const lvl = currentLevel(state);
+  const n = count ?? difficultyFor(lvl).speakingExpressions;
+  const profile = state.scriptProfile ?? { prenom: "", metier: "", ville: "", experience: "", telephone: "" };
+  const slots = {
+    prenom: profile.prenom || undefined, metier: profile.metier || undefined,
+    ville: profile.ville || undefined, experience: profile.experience || undefined,
+    telephone: profile.telephone || undefined,
+  };
+  const situations = PATH_SITUATIONS[state.profile?.path ?? "emploi"] ?? ["appel", "entretien"];
+  const now = Date.now();
+  const scored = speakingScripts.flatMap((script) => {
+    const prog = state.speakingProgress?.[script.id];
+    const weak = prog ? (prog.done ? -6 : Math.max(0, 60 - prog.best) / 3) : 4;
+    const dailyAcc = prog?.dailyAnswered ? (prog.dailyCorrect ?? 0) / prog.dailyAnswered : 1;
+    const scriptScore =
+      -Math.abs(["A1", "A2", "B1", "B2"].indexOf(script.level) - ["A1", "A2", "B1", "B2"].indexOf(lvl)) * 5 +
+      (situations.includes(script.situation) ? 6 : 0) +
+      (script.metier && profile.metier && normalizeFr(script.metier) === normalizeFr(profile.metier) ? 8 : 0) +
+      weak + (dailyAcc < 0.6 ? 8 : 0);
+    return script.lines.map((line, i) => {
+      const id = `phrase:script:${script.id}:${line.id}`;
+      const srs = state.srs?.[id];
+      const srsScore = srs ? (srs.dueAt <= now ? 7 : 0) + Math.min(6, srs.lapses * 2) : 2;
+      const mistakeScore = (state.mistakes ?? []).some((m) => m.correct === fillSlots(line.fr, slots)) ? 5 : 0;
+      return { script, line, i, score: scriptScore + srsScore + mistakeScore };
+    });
+  });
+  // deterministic daily shuffle breaks ties differently each day
+  const shuffled = shuffleDeterministic(scored, daySeed(day));
+  const picked: SpeakingItem[] = [];
+  const perScript = new Map<string, number>();
+  for (const c of [...shuffled].sort((a, b) => b.score - a.score)) {
+    if (picked.length >= n) break;
+    if ((perScript.get(c.script.id) ?? 0) >= 4) continue; // variety across scripts
+    perScript.set(c.script.id, (perScript.get(c.script.id) ?? 0) + 1);
+    picked.push({
+      id: `phrase:script:${c.script.id}:${c.line.id}`, script: c.script, line: c.line,
+      formal: state.myScriptLines?.[`${c.script.id}:${c.line.id}`]?.trim() || fillSlots(c.line.fr, slots),
+      oral: fillSlots(c.line.oral, slots),
+    });
+  }
+  return picked;
+}
+
+export interface SpeakingAnalysis {
+  ok: boolean; score: number; missing: string[];
+  errors: ("missing-keywords" | "tense" | "register" | "empty")[];
+  notes: string[];
+}
+const TENSE_MARKERS: Record<string, RegExp> = {
+  passeCompose: /\b(ai|as|a|avons|avez|ont|suis|es|est|sommes|etes|sont)\b.*\b\w+(e|i|u|ert|is)\b/,
+  futurSimple: /\b(irai|iras|ira|irons|irez|iront|serai|seras|sera|aurai|auras|aura|ferai|feras|fera|voudrai|pourrai|devrai|viendrai|\w+(rai|ras|ra|rons|rez|ront)|vais|vas|va|allons|allez|vont)\b/,
+  imparfait: /\b(avais|avait|avions|aviez|avaient|etais|etait|etions|etiez|etaient|\w+(ais|ait|ions|iez|aient))\b/,
+  conditionnel: /\b(voudrais|voudrait|pourrais|pourrait|serais|serait|aurais|aurait|\w+(rais|rait|rions|riez|raient))\b/,
+};
+/** Error patterns beyond keyword score: missing keywords, tense, register. */
+export function analyzeSpeaking(item: SpeakingItem, typed: string): SpeakingAnalysis {
+  const recall = checkRecall(item.line, typed);
+  const norm = ` ${normalizeFr(typed)} `;
+  const errors: SpeakingAnalysis["errors"] = [];
+  const notes = [...recall.notes];
+  if (!typed.trim()) errors.push("empty");
+  if (recall.missing.length) errors.push("missing-keywords");
+  const marker = TENSE_MARKERS[item.line.tense];
+  if (typed.trim() && marker && !marker.test(normalizeFr(typed))) {
+    errors.push("tense");
+    notes.push(`Temps: had ljoumla b ${item.line.tense} — chouf modèle. / Tense: this line uses ${item.line.tense}.`);
+  }
+  const formalExpected = /\b(vous|votre|vos)\b/i.test(item.formal) || /\b(vous|votre)\b/i.test(item.line.npc ?? "");
+  if (formalExpected && /\b(tu|te|ton|ta|tes|chuis|chais|t'as|t'es)\b/.test(norm)) {
+    errors.push("register");
+    notes.push("Registre: hna khassek VOUS (formel), machi tu. / Register: use VOUS here, not tu.");
+  }
+  return { ok: recall.ok && !errors.includes("register"), score: recall.score, missing: recall.missing, errors, notes };
+}
+
+/** Grade one daily speaking line: SRS + mistake notebook + script mastery. */
+export function gradeSpeakingLine(
+  state: ProgressState, item: SpeakingItem, analysis: SpeakingAnalysis, typed: string, now = Date.now(),
+): ProgressState {
+  let next = enroll(state, [{
+    id: item.id, kind: "phrase", front: item.formal, back: item.line.en,
+    source: `🗣️ ${item.script.titleFr}`,
+  }], now);
+  const entry = next.srs[item.id] ?? migratedSrs(next, now)[item.id];
+  if (entry) {
+    next = { ...next, srs: { ...next.srs, [item.id]: gradeEntry(entry, analysis.ok ? "good" : "again", now) } };
+  }
+  const prev = next.speakingProgress?.[item.script.id] ?? { best: 0, done: false, modes: [] };
+  const dailyAnswered = (prev.dailyAnswered ?? 0) + 1;
+  const dailyCorrect = (prev.dailyCorrect ?? 0) + (analysis.ok ? 1 : 0);
+  const pct = Math.round((dailyCorrect / dailyAnswered) * 100);
+  next = {
+    ...next,
+    speakingProgress: {
+      ...next.speakingProgress,
+      [item.script.id]: {
+        ...prev, dailyAnswered, dailyCorrect,
+        best: Math.max(prev.best, dailyAnswered >= 5 ? pct : prev.best),
+        done: prev.done || (dailyAnswered >= 5 && pct >= 80),
+      },
+    },
+  };
+  if (!analysis.ok) {
+    next = withMistake(next, {
+      prompt: item.line.npc ?? item.script.titleFr, yourAnswer: typed || "—",
+      correct: item.formal, skill: "conversation",
+    }, now);
+  }
+  return next;
+}
+
+/* ---------- same-day recall (meet today -> recall today) ---------- */
+/** Items first learned today, not yet recalled, capped for a ~3-min round. */
+export function sameDayRecallQueue(state: ProgressState, day: string, cap = 8): SrsEntry[] {
+  const tl = state.todayLearned;
+  if (!tl || tl.day !== day) return [];
+  const done = new Set(tl.recalledIds);
+  const all = migratedSrs(state);
+  return tl.ids.filter((id) => !done.has(id)).map((id) => all[id]).filter(Boolean).slice(0, cap);
+}
+/** Recall result adjusts first interval: good -> tomorrow+, fail -> again soon. */
+export function gradeSameDayRecall(
+  state: ProgressState, entry: SrsEntry, correct: boolean, day: string, now = Date.now(),
+): ProgressState {
+  const graded = correct
+    ? { ...entry, box: Math.max(entry.box, 1), dueAt: now + DAY_MS, reviews: (entry.reviews || 0) + 1, lastReviewedAt: now, lastGrade: "good" as const }
+    : gradeEntry(entry, "again", now);
+  const tl = state.todayLearned?.day === day ? state.todayLearned : { day, ids: [], recalledIds: [] };
+  return {
+    ...state,
+    srs: { ...state.srs, [entry.id]: graded },
+    todayLearned: { ...tl, recalledIds: [...new Set([...tl.recalledIds, entry.id])] },
+  };
 }

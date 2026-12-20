@@ -2,7 +2,7 @@ import type { Tense } from "../lib/types";
 import { PERSONS } from "./verbs";
 
 /**
- * Verb Master — "Les verbes en 3 temps".
+ * Verb Master — "Les verbes en 4 temps".
  *
  * 130+ essential verbs stored compactly; a generator derives the full
  * conjugation (présent / passé composé / futur simple / imparfait) from
@@ -500,7 +500,7 @@ export const EXTENDED_TENSE_LABELS: Record<ExtendedTense, { fr: string; darija: 
   present: { fr: "Présent", darija: "Daba", english: "Present", level: "A1" },
   passeCompose: { fr: "Passé composé", darija: "Hier, tsala", english: "Past (finished)", level: "A1" },
   futurSimple: { fr: "Futur simple", darija: "Demain", english: "Future", level: "A1" },
-  imparfait: { fr: "Imparfait", darija: "Expérience / habitude", english: "Past habits", level: "A2" },
+  imparfait: { fr: "Imparfait", darija: "Kent kan… / habitude", english: "Past habits/background", level: "A1→A2" },
   conditionnel: { fr: "Conditionnel", darija: "Ila… / b politesse (je voudrais)", english: "Conditional (would)", level: "B1" },
   subjonctif: { fr: "Subjonctif", darija: "Il faut que… / bghit que…", english: "Subjunctive (il faut que…)", level: "B2" },
 };
@@ -532,7 +532,7 @@ function subjonctifForms(verb: MasterVerb): VerbForms {
   return [`${stem}e`, `${stem}es`, `${stem}e`, `${nousStem}ions`, `${nousStem}iez`, `${stem}ent`];
 }
 
-/** Conjugate in any of the 6 tenses (A1 trio + imparfait + conditionnel B1 + subjonctif B2). */
+/** Conjugate in any of the 6 tenses (4 core + conditionnel B1 + subjonctif B2). */
 export function conjugateExtended(verb: MasterVerb, tense: ExtendedTense): VerbForms {
   if (tense !== "conditionnel" && tense !== "subjonctif") return conjugate(verb, tense);
   let forms: VerbForms;
@@ -588,16 +588,18 @@ export function sentenceFor(verb: MasterVerb, tense: Tense, personIndex = 0): st
 
 export interface TrioSentence {
   tense: Tense;
-  marker: string; // Hier / Aujourd'hui / Demain
+  marker: string; // Avant / Hier / Aujourd'hui / Demain
   sentence: string; // full sentence with marker and final period
 }
 
 /**
- * The 3-tense trio for one person (default je; pass 1 for tu, 3 for nous):
- * Hier, j'ai mangé une pizza. / Aujourd'hui, je mange une pizza. / Demain, je mangerai une pizza.
+ * The 4 core tenses for one person (default je; pass 1 for tu, 3 for nous):
+ * Avant, chaque jour, je mangeais… / Hier, j'ai mangé… / Aujourd'hui, je mange… / Demain, je mangerai…
+ * Imparfait = background/habit in the past; passé composé = finished action.
  */
 export function trioSentences(verb: MasterVerb, personIndex = 0): TrioSentence[] {
   const rows: { tense: Tense; marker: string }[] = [
+    { tense: "imparfait", marker: "Avant, chaque jour" },
     { tense: "passeCompose", marker: "Hier" },
     { tense: "present", marker: "Aujourd'hui" },
     { tense: "futurSimple", marker: "Demain" },
@@ -619,6 +621,7 @@ export interface FamilyPatternRow {
   present: string;
   passeCompose: string;
   futurSimple: string;
+  imparfait: string;
 }
 
 export interface VerbFamily {
@@ -633,7 +636,7 @@ export interface VerbFamily {
   trickDarija: string;
   trickEnglish: string;
   trickFrancais: string;
-  /** 3-tense table of the example verb (je/tu/il/nous/vous/ils). */
+  /** 4-tense table of the example verb (je/tu/il/nous/vous/ils). */
   pattern: FamilyPatternRow[];
 }
 
@@ -758,6 +761,7 @@ export const verbFamilies: VerbFamily[] = RAW_FAMILIES.map((family) => {
       present: present[i],
       passeCompose: passeCompose[i],
       futurSimple: futurSimple[i],
+      imparfait: conjugate(example, "imparfait")[i],
     })),
   };
 });

@@ -219,8 +219,8 @@ function verbItem(state: ProgressState, lang: HelpLang, rng: Rng, now: number): 
     pool = pool.map((p) => ({ ...p, weight: p.weight + (todayIds.has(p.value.id) ? 5 : 0) }));
   }
   const verb = pickWeighted(pool, rng) ?? masterVerbs[0];
-  const tense = (["passeCompose", "present", "futurSimple"] as const)[Math.floor(rng() * 3)];
-  const marker = tense === "passeCompose" ? "Hier" : tense === "present" ? "Aujourd'hui" : "Demain";
+  const tense = (["imparfait", "passeCompose", "present", "futurSimple"] as const)[Math.floor(rng() * 4)];
+  const marker = tense === "imparfait" ? "Avant, chaque jour" : tense === "passeCompose" ? "Hier" : tense === "present" ? "Aujourd'hui" : "Demain";
   const answer = withSubject(0, conjugate(verb, tense)[0]);
   const meaning = pick(lang, verb.darija, verb.english, verb.francais);
   return {
@@ -229,9 +229,9 @@ function verbItem(state: ProgressState, lang: HelpLang, rng: Rng, now: number): 
     title: `🏃 ${marker}, je ___ ${verb.complement} (${verb.infinitive})`.replace(/\s+/g, " ").trim(),
     body: pick(
       lang,
-      `${verb.infinitive} = ${meaning}. 9iss bach tchouf ljawb w t3allem 3 temps!`,
-      `${verb.infinitive} = ${meaning}. Tap to see the answer and learn all 3 tenses!`,
-      `${verb.infinitive} = ${meaning}. Touche pour voir la réponse et les 3 temps !`,
+      `${verb.infinitive} = ${meaning}. 9iss bach tchouf ljawb w t3allem 4 temps!`,
+      `${verb.infinitive} = ${meaning}. Tap to see the answer and learn all 4 tenses!`,
+      `${verb.infinitive} = ${meaning}. Touche pour voir la réponse et les 4 temps !`,
     ),
     url: buildDeepLink("verbs"),
     answer,

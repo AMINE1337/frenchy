@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { currentStreak, dayKey, xpEarnedToday } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import {
-  contextVariant, dueCount as guidedDueCount, dueEntries, forecast, forgotten,
-  gradeEntry, levelProgress as guidedLevels, masteredCounts, migratedSrs,
-  recommendNext, reviewQuestion, seedPool, type Grade,
+  analyzeSpeaking, dueCount as guidedDueCount, dueEntries, forecast, forgotten,
+  gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels,
+  masteredCounts, migratedSrs, recommendNext, reviewQuestion, sameDayRecallQueue,
+  seedPool, speakingDailySet, type Grade, type SpeakingAnalysis, type SpeakingItem,
 } from "../lib/guided";
 import { Btn, Card, CountPill, Empty, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { LevelBadge } from "./LevelPicker";
@@ -42,9 +43,9 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
     <div>
       {/* moment: the mascot keeps its greeting */}
       <Mascot lang={lang} line={L(lang,
-        "Salam Adam! Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
-        "Hi Adam! Don't wonder what to study today — I'll guide you. 👇",
-        "Salut ! Ne cherche pas quoi étudier — je te guide. 👇")} />
+        "Salam! 👋 Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
+        "Hi! 👋 Don't wonder what to study today — I'll guide you. 👇",
+        "Salut ! 👋 Ne cherche pas quoi étudier — je te guide. 👇")} />
       <div className="flex items-center gap-2 mt-4 flex-wrap">
         {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big onOpenCurriculum={() => onOpen("curriculum")} />}
         <Meta className="flex-1 min-w-[180px] truncate">
@@ -75,7 +76,7 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
             : L(lang, "Bda session dyal lyoum", "Start Today's Session", "Commencer la session du jour")}
         </Btn>
         <Meta className="truncate mt-2 text-center">
-          🔁 Review ({diff.reviewCap}) → ▶️ Continue → 🗣️ Speaking ({diff.speakingExpressions}) · ~15 min · ⭐×{diff.xpMultiplier}
+          🔁 Review ({diff.reviewCap}) → ▶️ Continue → 🗣️ Speaking ({diff.speakingExpressions} lignes) → 🔁 Recall lyoum · ~18 min · ⭐×{diff.xpMultiplier}
         </Meta>
       </Panel>
 
@@ -109,9 +110,9 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
             onClick={() => onOpen("ana")}
             leading={<span className="text-2xl">🗣️</span>}
             title={L(lang, "Speaking — Ana li kandwi 🗣️", "Speaking — I am the one speaking 🗣️", "Pratique orale — C'est moi qui parle 🗣️")}
-            meta={L(lang, "Expressions dyal lyoum f conversation · 3–5 min · kteb w 9ra b soutek (bla audio)",
-              "Today's expressions in conversation · 3–5 min · type + read aloud (no audio)",
-              "Les expressions du jour en conversation · 3–5 min · écris et lis à voix haute (sans audio)")}
+            meta={L(lang, `${diff.speakingExpressions} lignes mn scripts dyalek · ~6–8 min · chunks → khabbi → dwi b soutek → kteb (bla audio)`,
+              `${diff.speakingExpressions} lines from your scripts · ~6–8 min · chunks → hide → speak aloud → type (no audio)`,
+              `${diff.speakingExpressions} lignes de tes scripts · ~6–8 min · groupes → cache → parle → écris (sans audio)`)}
             trailing={<span aria-hidden className="text-muted">›</span>}
           />
           <Row
@@ -229,62 +230,223 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
   );
 }
 
-/* ---------------- Speaking practice (typed + read aloud, no audio) ---------------- */
+/* ---------------- Speaking practice: Ana scripts, with teeth ---------------- */
+type SpeakStage = "chunks" | "speak" | "answer" | "result" | "summary";
 export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
   lang: HelpLang; state: ProgressState;
   update: (fn: (s: ProgressState) => ProgressState) => void;
-  onDone: () => void; onExit: () => void;
+  onDone: (r?: { correct: number; total: number }) => void; onExit: () => void;
 }) {
-  const items = useMemo(() => {
-    const due = dueEntries(state).filter((e) => e.kind === "phrase" || e.kind === "oral" || e.kind === "verb");
-    return (due.length ? due : seedPool(state)).slice(0, difficultyFor(currentLevel(state)).speakingExpressions);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const today = dayKey(new Date());
+  const [queue, setQueue] = useState<(SpeakingItem & { retry?: boolean })[]>(
+    () => speakingDailySet(state, today));
   const [idx, setIdx] = useState(0);
+  const [stage, setStage] = useState<SpeakStage>("chunks");
+  const [revealed, setRevealed] = useState(0);
+  const [seconds, setSeconds] = useState(10);
+  const [mode, setMode] = useState<"typed" | "self">("typed");
   const [text, setText] = useState("");
-  const [revealed, setRevealed] = useState(false);
-  const entry = items[idx];
-  if (!entry) return null;
-  const keywords = entry.front.toLowerCase().replace(/[.,!?«»]/g, "").split(/\s+/).filter((w) => w.length > 2);
-  const used = keywords.filter((k) => text.toLowerCase().includes(k)).length;
-  const minWords = difficultyFor(currentLevel(state)).speakingMinWords;
-  const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const ok = used >= Math.max(1, Math.ceil(keywords.length / 2)) && wordCount >= Math.min(minWords, keywords.length + 2);
+  const [analysis, setAnalysis] = useState<SpeakingAnalysis | null>(null);
+  const [results, setResults] = useState<{ item: SpeakingItem; ok: boolean; errors: string[] }[]>([]);
+  const item = queue[idx];
+
+  useEffect(() => {
+    if (stage !== "speak" || seconds <= 0) return;
+    const t = setTimeout(() => setSeconds((v) => v - 1), 1000);
+    return () => clearTimeout(t);
+  }, [stage, seconds]);
+
+  if (!item && stage !== "summary") return null;
+  const mainTotal = queue.filter((q) => !q.retry).length;
+  const failed = results.filter((r) => !r.ok && !queue.find((q) => q.id === r.item.id && q.retry));
+
+  const next = () => {
+    setText(""); setAnalysis(null); setRevealed(0); setSeconds(10); setStage("chunks");
+    if (idx + 1 >= queue.length) setStage("summary"); else setIdx(idx + 1);
+  };
+  const grade = (a: SpeakingAnalysis, typed: string) => {
+    setAnalysis(a); setStage("result");
+    setResults((r) => [...r, { item, ok: a.ok, errors: a.errors }]);
+    update((s) => gradeSpeakingLine(s, item, a, typed));
+  };
+
+  if (stage === "summary") {
+    const correct = results.filter((r) => r.ok).length;
+    return (
+      <div>
+        <Heading title="🗣️ Speaking — résumé" />
+        <Panel className="mt-4 text-center">
+          <Figure className="justify-center">{correct}/{results.length}</Figure>
+          <Meta className="justify-center mt-1">{L(lang,
+            "Lignes s7a7. Li ghlatti fihom dkhlou SRS + notebook, w ghadi yrj3ou.",
+            "Lines correct. Mistakes joined SRS + your notebook and will return.",
+            "Lignes correctes. Les erreurs sont dans la SRS + ton carnet.")}</Meta>
+          {failed.length > 0 && (
+            <div className="text-left mt-4">
+              <p className="font-semibold">🔁 {L(lang, "3awed daba", "Retry now", "À refaire maintenant")} :</p>
+              {failed.map((r) => (
+                <p key={r.item.id} className="mt-1 break-words">• « {r.item.formal} »
+                  <span className="text-ink2"> ({r.errors.join(", ") || "recall"})</span></p>
+              ))}
+              <Btn variant="primary" className="w-full mt-3" onClick={() => {
+                setQueue((q) => [...q, ...failed.map((r) => ({ ...r.item, retry: true }))]);
+                setIdx(queue.length); setStage("chunks"); setRevealed(0);
+              }}>🔁 {L(lang, `3awed ${failed.length} lignes`, `Retry ${failed.length} lines`, `Refaire ${failed.length} lignes`)}</Btn>
+            </div>
+          )}
+          <Btn variant={failed.length ? "secondary" : "primary"} className="w-full mt-3"
+            onClick={() => onDone({ correct, total: results.length })}>
+            ✓ {L(lang, "Sali speaking", "Finish speaking", "Terminer")}</Btn>
+        </Panel>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
         <Heading className="flex-1" title="🗣️ Speaking" />
-        <CountPill>{idx + 1}/{items.length}</CountPill>
+        <CountPill>{Math.min(idx + 1, queue.length)}/{queue.length}{item.retry ? " 🔁" : ""}</CountPill>
+      </div>
+      <div className="mt-3"><Progress value={idx / Math.max(1, mainTotal)} /></div>
+      <p className="text-ink2 mt-2">{item.script.emoji} {L(lang, item.script.titleDarija, item.script.titleEn, item.script.titleFr)} · {item.script.level}</p>
+      <Panel className="mt-3">
+        {item.line.npc && <p className="font-semibold text-lg break-words">🎧 « {item.line.npc} »</p>}
+        <Meta className="mt-1">{L(lang, item.line.darija, item.line.en, item.line.frFacile)}</Meta>
+
+        {stage === "chunks" && (
+          <div className="mt-4">
+            <p className="font-semibold">{L(lang, "1️⃣ 9ra b chunks, b soutek:", "1️⃣ Read in chunks, aloud:", "1️⃣ Lis par groupes, à voix haute :")}</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {item.line.chunks.map((c, i) => (
+                <span key={i} className={`rounded-[var(--r)] border px-3 py-2 font-semibold ${i < revealed ? "border-line bg-surface2" : "border-line text-muted"}`}>
+                  {i < revealed ? c : "•••"}
+                </span>
+              ))}
+            </div>
+            {revealed < item.line.chunks.length ? (
+              <Btn variant="primary" className="w-full mt-4" onClick={() => setRevealed(revealed + 1)}>
+                👁️ {L(lang, "Bayyen chunk jay", "Reveal next chunk", "Montrer le groupe suivant")} ({revealed}/{item.line.chunks.length})</Btn>
+            ) : (
+              <Btn variant="primary" className="w-full mt-4" onClick={() => { setStage("speak"); setSeconds(10); }}>
+                🙈 {L(lang, "Khabbi w dwi mn rassek", "Hide it — say it from memory", "Cache et dis-le de mémoire")}</Btn>
+            )}
+          </div>
+        )}
+
+        {stage === "speak" && (
+          <div className="mt-4 text-center">
+            <p className="font-semibold text-lg">2️⃣ 🎤 {L(lang, "Golha b soutek daba!", "Say it aloud now!", "Dis-la à voix haute !")}</p>
+            <Figure className="justify-center mt-2">{seconds}s</Figure>
+            <Meta className="justify-center">{L(lang, "Bla micro, bla audio — nta howa sout.", "No mic, no audio — you are the voice.", "Sans micro, sans audio — c'est toi la voix.")}</Meta>
+            <Btn variant="primary" className="w-full mt-4" onClick={() => setStage("answer")}>
+              ✓ {L(lang, "Golt-ha — kteb wla grade rassek", "Said it — type or self-grade", "Dit ! Écris ou auto-évalue")}</Btn>
+          </div>
+        )}
+
+        {stage === "answer" && (
+          <div className="mt-4">
+            <div className="flex gap-2">
+              <Btn variant={mode === "typed" ? "primary" : "secondary"} className="flex-1" onClick={() => setMode("typed")}>⌨️ {L(lang, "Kteb mn rassek", "Type from memory", "Écris de mémoire")}</Btn>
+              <Btn variant={mode === "self" ? "primary" : "secondary"} className="flex-1" onClick={() => setMode("self")}>🪞 {L(lang, "Grade rassi", "Self-grade", "Auto-évaluation")}</Btn>
+            </div>
+            {mode === "typed" ? (
+              <>
+                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus
+                  placeholder={L(lang, "Kteb jawabek b français…", "Type your answer in French…", "Écris ta réponse…")}
+                  className="mt-3 w-full rounded-[var(--r)] border border-line bg-surface2 px-4 py-3 outline-none focus:border-ink" />
+                <Btn variant="primary" className="w-full mt-3" onClick={() => grade(analyzeSpeaking(item, text), text)}>
+                  {L(lang, "Checki", "Check", "Vérifier")}</Btn>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <Btn variant="secondary" className="min-h-[56px]" onClick={() => grade(
+                  { ok: true, score: 1, missing: [], errors: [], notes: ["Self-grade: golt-ha s7i7a."] }, "(spoken)")}>
+                  ✅ {L(lang, "Golt-ha s7i7a", "I said it right", "Je l'ai bien dite")}</Btn>
+                <Btn variant="danger" className="min-h-[56px]" onClick={() => grade(
+                  { ok: false, score: 0, missing: item.line.keywords, errors: ["missing-keywords"], notes: ["Self-grade: ba9i ma 7afedhach."] }, "(spoken)")}>
+                  🔁 {L(lang, "Ba9i s3iba", "Still hard", "Encore difficile")}</Btn>
+              </div>
+            )}
+          </div>
+        )}
+
+        {stage === "result" && analysis && (
+          <div className="mt-4">
+            <p className="font-semibold text-lg">{analysis.ok ? "✅ Bravo!" : "💡 " + L(lang, "9rib — chouf modèle w 3awedha b soutek.", "Close — see the model and say it again.", "Presque — regarde le modèle et redis-la.")}</p>
+            {analysis.notes.map((n, i) => <p key={i} className="text-ink2 mt-1 break-words">{n}</p>)}
+            <p className="mt-3 break-words">🎩 {L(lang, "Formel", "Formal", "Formel")} : « <span className="font-semibold">{item.formal}</span> »</p>
+            <p className="mt-1 break-words">🗣️ Oral : « <span className="font-semibold">{item.oral}</span> »</p>
+            <Btn variant="primary" className="w-full mt-4" onClick={next}>
+              {idx + 1 >= queue.length ? "✓ " + L(lang, "Résumé", "Summary", "Résumé") : "→ " + L(lang, "Ligne jaya", "Next line", "Ligne suivante")}</Btn>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+/* ---------------- Same-day recall: learned today, recalled today ---------------- */
+export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
+  lang: HelpLang; state: ProgressState; today: string;
+  update: (fn: (s: ProgressState) => ProgressState) => void;
+  onDone: (r: { correct: number; total: number }) => void; onExit: () => void;
+}) {
+  const queue = useMemo(
+    () => sameDayRecallQueue(state, today).filter((e) => !e.id.startsWith("phrase:script:")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  const pool = useMemo(() => seedPool(state), [state]);
+  const [idx, setIdx] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [stats, setStats] = useState({ correct: 0, total: 0 });
+  const entry = queue[idx];
+  const question = useMemo(
+    () => (entry ? reviewQuestion(entry, pool, () => 0.42, currentLevel(state)) : null),
+    [entry, pool, state]);
+  if (!entry || !question) {
+    return (
+      <Empty icon="🔁🎉" title={L(lang, "Recall dyal lyoum salat!", "Today's recall is done!", "Rappel du jour terminé !")}
+        action={<Btn variant="primary" onClick={() => onDone(stats)}>✓ {L(lang, "Kammel", "Continue", "Continuer")}</Btn>} />
+    );
+  }
+  const answer = (choice: string) => {
+    if (picked !== null) return;
+    setPicked(choice);
+    const correct = choice === question.answer;
+    setStats((st) => ({ correct: st.correct + (correct ? 1 : 0), total: st.total + 1 }));
+    update((s) => gradeSameDayRecall(s, entry, correct, today));
+  };
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
+        <Heading className="flex-1" title="🔁 Recall dyal lyoum" />
+        <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <p className="text-ink2 mt-2">{L(lang,
-        "Bla audio: kteb jawabek, men be3d 9rah b soutek 3 marrat. Nta howa sout.",
-        "No audio: type your reply, then read it aloud 3 times. You are the voice.",
-        "Sans audio : écris ta réponse, puis lis-la à voix haute 3 fois. C'est toi la voix.")}</p>
+        "Dakchi li t3allemti lyoum, raje3ou daba (~3 min) 9bel SRS dyal ghedda.",
+        "What you learned today, recall it now (~3 min) before tomorrow's SRS.",
+        "Ce que tu as appris aujourd'hui, rappelle-le maintenant (~3 min).")}</p>
       <Panel className="mt-3">
-        <p className="font-semibold text-lg break-words">{contextVariant(entry, idx)}</p>
-        <p className="mt-2">{L(lang, "Sta3mel", "Use", "Utilise")} : « <span className="font-semibold">{entry.front}</span> » ({entry.back}) · {L(lang, `jawb b ${difficultyFor(currentLevel(state)).speakingMinWords}+ kalemat`, `answer in ${difficultyFor(currentLevel(state)).speakingMinWords}+ words`, `réponds en ${difficultyFor(currentLevel(state)).speakingMinWords}+ mots`)}</p>
-        {entry.source && <Meta className="truncate mt-1">📚 {entry.source}</Meta>}
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3}
-          placeholder={L(lang, "Kteb b français…", "Type in French…", "Écris en français…")}
-          className="mt-3 w-full rounded-[var(--r)] border border-line bg-surface2 px-4 py-3 outline-none focus:border-ink" />
-        {!revealed ? (
-          <Btn variant="primary" className="w-full mt-3" onClick={() => setRevealed(true)}>
-            {L(lang, "Checki w chouf modèle", "Check & see model", "Vérifier et voir le modèle")}
-          </Btn>
-        ) : (
-          <div className="mt-3">
-            <p className="font-semibold">{ok ? "✅ " + L(lang, "Mzyan! Sta3melti l'expression.", "Good! You used the expression.", "Bien ! Tu as utilisé l'expression.")
-              : "💡 " + L(lang, "Jarreb tzid l'expression kamla.", "Try including the full expression.", "Essaie d'inclure l'expression complète.")}</p>
-            <p className="mt-2 break-words">🗣️ « {entry.example ?? entry.front} »</p>
-            <p className="text-ink2">{L(lang, "Daba 9raha b soutek 3 marrat, b chunks:", "Now read it aloud 3 times, in chunks:", "Maintenant lis-la à voix haute 3 fois, par groupes :")}</p>
-            <p className="font-semibold text-lg mt-1 break-words">{(entry.example ?? entry.front).split(" ").join(" · ")}</p>
-            <Btn variant="primary" className="w-full mt-4" onClick={() => {
-              update((s) => ({ ...s, srs: { ...migratedSrs(s), [entry.id]: gradeEntry(entry, ok ? "good" : "hard") } }));
-              setText(""); setRevealed(false);
-              if (idx + 1 >= items.length) onDone(); else setIdx(idx + 1);
-            }}>{idx + 1 >= items.length ? "✓ " + L(lang, "Sali", "Finish", "Terminer") : "→ " + L(lang, "Jay", "Next", "Suivant")}</Btn>
-          </div>
+        <Pill>{question.type}</Pill>
+        <p className="font-semibold text-xl mt-3 break-words">{question.prompt}</p>
+        {question.hint && <p className="text-ink2 mt-2 break-words">{question.hint}</p>}
+        <div className="grid gap-2 mt-4">
+          {question.choices.map((c) => (
+            <button key={c} type="button" disabled={picked !== null} onClick={() => answer(c)}
+              className={`pressable text-left rounded-[var(--r)] border px-4 py-3.5 font-medium min-h-[52px] break-words ${
+                picked === null ? "border-line bg-surface2"
+                : c === question.answer ? "border-line bg-good"
+                : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>{c}</button>
+          ))}
+        </div>
+        {picked !== null && (
+          <Btn variant="primary" className="w-full mt-4" onClick={() => {
+            setPicked(null);
+            if (idx + 1 >= queue.length) onDone(stats); else setIdx(idx + 1);
+          }}>{idx + 1 >= queue.length ? "✓ " + L(lang, "Sali", "Finish", "Terminer") : "→ " + L(lang, "Jay", "Next", "Suivant")}</Btn>
         )}
       </Panel>
     </div>
@@ -304,8 +466,8 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     update((s) => ({ ...s, guidedSession: { ...session, ...extra, phase } }));
   const rec = recommendNext(state);
   const last = state.lastActivity && !state.lastActivity.done ? state.lastActivity : null;
-  const phases = ["review", "continue", "speaking"] as const;
-  const phaseIdx = session.phase === "done" ? 3 : phases.indexOf(session.phase);
+  const phases = ["review", "continue", "speaking", "recall"] as const;
+  const phaseIdx = session.phase === "done" ? 4 : phases.indexOf(session.phase);
 
   const header = (
     <div>
@@ -316,7 +478,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
       <div className="flex gap-2 mt-3 flex-wrap">
         {phases.map((p, i) => (
           <Pill key={p} tone={i < phaseIdx ? "ok" : i === phaseIdx ? "accent" : "neutral"}>
-            {i < phaseIdx ? "✓" : i + 1} {p === "review" ? "🔁 Review" : p === "continue" ? "▶️ Continue" : "🗣️ Speaking"}
+            {i < phaseIdx ? "✓" : i + 1} {p === "review" ? "🔁 Review" : p === "continue" ? "▶️ Continue" : p === "speaking" ? "🗣️ Speaking" : "🔁 Recall"}
           </Pill>
         ))}
       </div>
@@ -349,7 +511,18 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
   if (session.phase === "speaking") {
     return (<div>{header}
       <div className="mt-4"><SpeakingPractice lang={lang} state={state} update={update} onExit={onExit}
-        onDone={() => setPhase("done", { xp: session.xp + Math.round(15 * difficultyFor(currentLevel(state)).xpMultiplier) })} /></div>
+        onDone={(r) => setPhase("recall", {
+          xp: session.xp + Math.round(15 * difficultyFor(currentLevel(state)).xpMultiplier),
+          speakingCorrect: r?.correct ?? 0, speakingTotal: r?.total ?? 0,
+        })} /></div>
+    </div>);
+  }
+  if (session.phase === "recall") {
+    return (<div>{header}
+      <div className="mt-4"><SameDayRecall lang={lang} state={state} today={today} update={update} onExit={onExit}
+        onDone={(r) => setPhase("done", { recallCorrect: r.correct, recallTotal: r.total })} /></div>
+      <Btn variant="link" className="w-full mt-3" onClick={() => setPhase("done")}>
+        {L(lang, "Skip recall →", "Skip recall →", "Passer le rappel →")}</Btn>
     </div>);
   }
   const tomorrow = forecast(state)[1] ?? 0;
@@ -357,12 +530,13 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     <div>{header}
       <Panel className="text-center mt-4">
         <div className="text-7xl anim-float">🦊🎉</div>
-        <h3 className="font-semibold text-xl mt-3">{L(lang, "Session salat! Bravo Adam!", "Session complete! Bravo!", "Session terminée ! Bravo !")}</h3>
+        <h3 className="font-semibold text-xl mt-3">{L(lang, "Session salat! Bravo! 🎉", "Session complete! Bravo! 🎉", "Session terminée ! Bravo ! 🎉")}</h3>
         <div className="grid grid-cols-3 gap-2 mt-4">
           <Card><Figure>{session.correct}</Figure><Meta className="truncate">{L(lang, "t3allemti", "learned", "appris")}</Meta></Card>
           <Card><Figure>{session.reviewed}</Figure><Meta className="truncate">reviewed</Meta></Card>
           <Card><Figure>{session.forgotten}</Figure><Meta className="truncate">{L(lang, "nsiti (ghadi yrje3ou)", "forgotten (they'll return)", "oubliés (ils reviendront)")}</Meta></Card>
         </div>
+        {(session.speakingTotal ?? 0) > 0 && <p className="mt-3">🗣️ Speaking : {session.speakingCorrect}/{session.speakingTotal}{(session.recallTotal ?? 0) > 0 ? ` · 🔁 Recall : ${session.recallCorrect}/${session.recallTotal}` : ""}</p>}
         <p className="mt-3">⭐ +{session.xp} XP · 🔁 {L(lang, `Ghedda: ${tomorrow} review`, `Tomorrow: ${tomorrow} reviews`, `Demain : ${tomorrow} révisions`)}</p>
         <Btn variant="primary" className="w-full mt-4" onClick={onExit}>🏠 {L(lang, "Rje3 l Accueil", "Back home", "Retour à l'accueil")}</Btn>
       </Panel>

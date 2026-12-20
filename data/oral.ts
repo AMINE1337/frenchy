@@ -40,6 +40,8 @@ export interface OralEntry {
   noteEn: string;
   /** Natural sentence using the oral form. */
   example: string;
+  /** authored CEFR band (lib/level section/register table) */
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 export interface Chunk {
@@ -54,6 +56,7 @@ export interface Chunk {
   whenDarija: string;
   /** When to use it, in English. */
   whenEn: string;
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 /** Section metadata for consumers (tabs/labels), in display order. */

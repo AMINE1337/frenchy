@@ -47,7 +47,7 @@ describe("français oral complete", () => {
   });
 });
 
-describe("verb master — 3 tenses", () => {
+describe("verb master — 4 tenses", () => {
   it("has ≥100 verbs with meanings and trio sentences", () => {
     expect(masterVerbs.length).toBeGreaterThanOrEqual(100);
     expect(new Set(masterVerbs.map((v) => v.id)).size).toBe(masterVerbs.length);
@@ -56,7 +56,7 @@ describe("verb master — 3 tenses", () => {
     for (const v of masterVerbs) {
       for (const f of [v.infinitive, v.participle, v.darija, v.english, v.francais]) expect(f?.trim(), v.id).toBeTruthy();
       const trio = trioSentences(v);
-      expect(trio, v.id).toHaveLength(3);
+      expect(trio, v.id).toHaveLength(4);
       for (const t of trio) expect(t.sentence.length, v.id).toBeGreaterThan(5);
     }
   });

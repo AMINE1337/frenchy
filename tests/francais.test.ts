@@ -32,9 +32,14 @@ describe("français facile definitions", () => {
       expect(w.definitionFr, w.fr).toBeTruthy();
       expect(w.definitionFr.trim().length, w.fr).toBeGreaterThan(8);
       expect(normalizeFr(w.definitionFr), w.fr).not.toBe(normalizeFr(w.fr));
-      if (!w.level) expect(definitionsFr[w.fr]).toBe(w.definitionFr);
+      expect(definitionsFr[w.fr], w.fr).toBe(w.definitionFr);
     }
-    expect(Object.keys(definitionsFr).length).toBe(852);
+    // 852 core + 550 A2/B1/B2 pack definitions, keyed by French form
+    expect(Object.keys(definitionsFr).length).toBeGreaterThanOrEqual(1400);
+    for (const lvl of ["A2", "B1", "B2"] as const) {
+      const pack = allWords.filter((w) => w.level === lvl);
+      expect(pack.every((w) => definitionsFr[w.fr]?.trim().length > 8), lvl).toBe(true);
+    }
   });
 
   it("meaningOf returns the simple-French definition in francais mode", () => {

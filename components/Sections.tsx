@@ -35,7 +35,7 @@ import { PATHS } from "../data/seasons-types";
 import { nextChapter, seasonProgress } from "../lib/seasons-logic";
 import { Btn, Card, CountPill, Empty, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Stars } from "./ui";
 import { GuidedProgress } from "./Guided";
-import { LevelBadge } from "./LevelPicker";
+import { LevelBadge, LevelEmpty } from "./LevelPicker";
 import { LEVEL_META, currentLevel, sortByLevel, wordLevel, type LearnerLevel } from "../lib/level";
 import { lessonCounts } from "../lib/lessons";
 import { categoryLessons } from "../data/lessons-expand";
@@ -483,7 +483,7 @@ export function HomeTab({
         <Card onClick={() => onExtra("verbs")} className="min-w-0"
           icon={<span className="text-3xl leading-none">🔤</span>}
           title={L(lang, "Verbes", "Verbs", "Verbes")}
-          meta={<>{masterVerbs.length} · 3 temps</>} />
+          meta={<>{masterVerbs.length} · 4 temps</>} />
         <Card onClick={() => onExtra("adjectives")} className="min-w-0"
           icon={<span className="text-3xl leading-none">🎨</span>}
           title={L(lang, "Adjectifs", "Adjectives", "Adjectifs")}
@@ -770,7 +770,7 @@ export function CategoryDetail({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
         </Btn>
       </div>
-      {visibleWords.length === 0 && <Empty icon="🦊" title={L(lang, `Walo kalemat ${level} f had catégorie — chouf kolchi.`, `No ${level} words in this category — show all levels.`, `Pas de mots ${level} ici — tous les niveaux.`)} />}
+      {visibleWords.length === 0 && <LevelEmpty lang={lang} level={level} items={category.words} levelOf={wordLevel} what="kalemat" onShowAll={() => setShowAll(true)} />}
       <Panel bodyClassName="divide-y divide-line">
         {visibleWords.map((w) => {
           const wp = state.words[w.id];

@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { GrammarLesson, HelpLang, VerbTable } from "../lib/types";
 import { difficultyFor, grammarLevel, sortByLevel, type LearnerLevel } from "../lib/level";
+import { LevelEmpty } from "./LevelPicker";
 import { conjugateExtended, masterVerbs, EXTENDED_TENSE_LABELS, type ExtendedTense } from "../data/verb-master";
 import { verbConjugations } from "../data/verbs";
 import { pick as L, t } from "../lib/i18n";
 import { grammarFr } from "../data/fr-explain";
 import { definitionsFr } from "../data/definitions-fr";
-import { Btn, Card, Confetti, Empty, FeedbackBanner, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
+import { Btn, Card, Confetti, FeedbackBanner, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { starsForScore } from "../lib/storage";
 import { grammarCategories } from "../data/lessons-expand";
 
@@ -56,7 +57,7 @@ export function GrammarList({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
         </Btn>
       </div>
-      {visible.length === 0 && <Empty title={L(lang, `Walo grammaire ${level} daba — chouf kol niveaux.`, `No ${level} grammar yet — show all levels.`, `Pas encore de grammaire ${level} — tous les niveaux.`)} />}
+      {visible.length === 0 && <LevelEmpty lang={lang} level={level} items={lessons} levelOf={grammarLevel} what="grammaire" onShowAll={() => setShowAll(true)} />}
       <div className="grid gap-3 mt-4">
         {groups.map((g) => {
           const open = openCat === g.id || groups.length <= 2;
@@ -107,7 +108,7 @@ export function GrammarList({
       </div>
 
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <Card onClick={() => onExtra("verbs")} className="text-center font-semibold py-4 px-2 break-words">⭐<br />Top 30 verbes — 3 temps<br /><span className="text-sm font-semibold text-muted">{L(lang, "5 f nhar × 6 iyam + kol les verbes (131)", "5 a day × 6 days + all 131 verbs", "5 par jour × 6 jours + les 131 verbes")}</span></Card>
+        <Card onClick={() => onExtra("verbs")} className="text-center font-semibold py-4 px-2 break-words">⭐<br />Top 30 verbes — 4 temps<br /><span className="text-sm font-semibold text-muted">{L(lang, "5 f nhar × 6 iyam + kol les verbes (131)", "5 a day × 6 days + all 131 verbs", "5 par jour × 6 jours + les 131 verbes")}</span></Card>
         <Card onClick={() => onExtra("adjectives")} className="text-center font-semibold py-4 px-2 break-words">🎨<br />{L(lang, "Adjectifs (100+)", "Adjectives (100+)", "Adjectifs (100+)")}</Card>
       </div>
 

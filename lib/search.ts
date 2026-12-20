@@ -169,7 +169,7 @@ function buildIndex(lang: HelpLang): Entry[] {
     entries.push({
       id: `verb-${v.id}`, emoji: "🔤", title: v.infinitive,
       subtitle: sub(v.darija, v.english, v.francais),
-      group: sub("Verbes 3 temps", "Verbs in 3 tenses", "Verbes en 3 temps"),
+      group: sub("Verbes 4 temps", "Verbs in 4 tenses", "Verbes en 4 temps"),
       target: { kind: "extra", name: "verbs" },
       haystack: normalizeFr(`${v.infinitive} ${v.darija} ${v.english} ${v.francais} ${v.participle}`),
     });

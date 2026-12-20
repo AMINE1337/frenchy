@@ -13,7 +13,7 @@ A fun, game-like French **A1** learning app for Moroccans: well-organized
 categories, a full everyday vocabulary, and interactive conversations you
 can actually speak with. Help languages: **Darija b l7orof (Arabizi)** and
 **English**, and **🇫🇷 Français facile** — French explained using simple
-French (A1 definitions for all 852 words, simple explanations for grammar,
+French (simple-French definitions for all 1,402 words, simple explanations for grammar,
 oral French, pronunciation, dialogues, stories and the Methods Lab).
 
 **No audio by design.** There is no AI speaker and no microphone: since we
@@ -25,12 +25,20 @@ writing, vocabulary and conversation patterns instead of fake voices.
 - **🗣️ Ana li kandwi (I am the one speaking)** — first-person scripts
   YOU speak and memorize, not stories about you: recruiter/agency call,
   full job interview (+ plongeur, housekeeping, retail, logistics,
-  student/dev variants), at work, daily life (15 scripts, 8–14 of your
-  answers each, formal + oral variants, Darija/EN/français facile,
+  student/dev variants), at work, daily life (15 scripts, 151 lines (10–11 answers each), formal + oral variants, Darija/EN/français facile,
   personalization slots for your name/job/city/experience/phone, editable
   my-version). Modes: read aloud chunk by chunk, cloze, reorder, write
   from memory, roleplay, flashcards → unified SRS. Emergency phrases
   pinned on top. Entry: Histoires top card, every chapter, home Speaking.
+- **🗣️ Guided speaking + same-day recall** — daily session ends with an
+  8–10 line Ana-script block (chunks → hide → speak-aloud timer → typed
+  recall or self-grade, error patterns for missing keywords / tense /
+  register, immediate retry of failed lines, SRS + mistake notebook),
+  then a ~3-min recall of everything first learned today before tomorrow's
+  SRS. Levels are honest: A1/A2 full course (654/364 words), B1/B2
+  challenge/extension only (234/150 words, 5+5 grammar, 4+2 dialogues,
+  24+12 chapter extensions, 0 B1/B2 chapters); placement (22 questions)
+  can reach B2.
 - **📚 T3allem lesson paths** — every vocab category has a 4-lesson path
   (Découvrir → Phrases utiles → Mini-dialogue → Test; 25 × 4 = 100
   lessons + 125 authored phrases); grammar is 62 lessons grouped in
@@ -157,18 +165,18 @@ Live on Vercel: https://frenchy.vercel.app
   pronoms COD/COI, y/en, relatif qui/que/où, conditionnel de politesse,
   passé récent, modaux + infinitif, négation complète…) plus tables
   for **37 most-used verbs × 4 tenses** and a conjugation drill game.
-- **⭐ Top 30 verbes — 3 temps** — the 30 most-used verbs (être, avoir,
+- **⭐ Top 30 verbes — 4 temps** — the 30 most-used verbs (être, avoir,
   aller, faire, pouvoir… approximate everyday-frequency order) unmissable
   on Home and the default Verb Master tab: one-screen je/tu/on ×
-  passé/présent/futur trio table per verb, **5 verbs a day × 6 days** plan
+  imparfait/passé/présent/futur table per verb (Avant / Hier / Aujourd'hui / Demain), **5 verbs a day × 6 days** plan
   with daily set, Flash Top 30 (SRS due/weak first), read-aloud chant
-  (Hier / Aujourd'hui / Demain), Top-30 speed round, mastery ring X/30 and
+  (Avant / Hier / Aujourd'hui / Demain), Top-30 speed round, mastery ring X/30 and
   a printable one-page sheet.
-- **🔤 Verb Master — les verbes en 3 temps** — **131 essential verbs**
+- **🔤 Verb Master — les verbes en 4 temps** — **131 essential verbs**
   learned by pattern families (-ER, -ER changements, -IR finir/partir,
   -RE, irréguliers, réfléchis, maison d'être) with memory tricks and
-  Hier / Aujourd'hui / Demain trio sentences (passé composé / présent /
-  futur simple). Modes: learn by family, Flash 3 temps (SRS), transform
+  Avant / Hier / Aujourd'hui / Demain sentences (imparfait = background/habit,
+  passé composé = finished, présent, futur simple). Modes: learn by family, Flash 4 temps (SRS), transform
   sentences, conversation prompts, 60-second speed challenge, weak verbs.
   Mastery tracked per verb.
 - **🎨 Adjective Master** — **162 adjectives** with masc/fem/plural forms,
@@ -224,7 +232,7 @@ Live on Vercel: https://frenchy.vercel.app
   minimal pairs. Starred tricky words feed an SRS review queue and
   mistakes go to the mistake notebook. Still no audio by design: the learner
   reads aloud himself; the app guides visually.
-- **🧠 Méthodes** — technique des trois temps (40 sentence triples),
+- **🧠 Méthodes** — technique des quatre temps (40 sentences × imparfait/passé/présent/futur),
   text shadowing, daily immersion missions.
 - **🧪 Labo des méthodes / مختبر الطرق** — 16 learning-science theories
   (spacing effect, retrieval practice, interleaving, dual coding, keyword
@@ -268,7 +276,7 @@ Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
 `pronunciation.ts`, `methods.ts`, `lab.ts`, `reading.ts`), game logic in `lib/`
 (`evaluate.ts`, `storage.ts`, `lab.ts`, `search.ts`, `decoder.ts`, `feed.ts`, `notifications.ts`), UI in `components/`
 (`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`,
-`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`, `Reading.tsx`, `UniversalDecoder.tsx`, `ScrollFeed.tsx`, `Notifications.tsx`). Tests: 113 vitest cases
+`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`, `Reading.tsx`, `UniversalDecoder.tsx`, `ScrollFeed.tsx`, `Notifications.tsx`). Tests: 317 vitest cases
 (`tests/evaluate.test.ts`, `tests/lab.test.ts`, `tests/francais.test.ts`,
 `tests/masters.test.ts`, `tests/reading.test.ts`, `tests/decoder.test.ts`,
 `tests/top30.test.ts`, `tests/feed-notifications.test.ts`).

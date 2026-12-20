@@ -65,8 +65,12 @@ export interface LastActivity {
   view: string; id?: string; title: string; step?: string; at: number; done?: boolean;
 }
 export interface GuidedSessionState {
-  day: string; phase: "review" | "continue" | "speaking" | "done";
+  day: string; phase: "review" | "continue" | "speaking" | "recall" | "done";
   reviewed: number; correct: number; forgotten: number; xp: number; startedAt: number;
+  /** speaking block results (optional in old saves) */
+  speakingCorrect?: number; speakingTotal?: number;
+  /** same-day recall results (optional in old saves) */
+  recallCorrect?: number; recallTotal?: number;
 }
 
 export interface ProgressState {
@@ -152,6 +156,8 @@ export interface ProgressState {
   lastActivity: LastActivity | null;
   guidedSession: GuidedSessionState | null;
   learnedLog: { day: string; label: string; at: number }[];
+  /** SRS ids first enrolled/learned today, for same-day recall (optional in old saves) */
+  todayLearned: { day: string; ids: string[]; recalledIds: string[] };
   /* --- level curriculum map (optional in old saves) --- */
   /** unitId ("a1-1"…"b2-8") -> exit-check result; done = ≥4/5 */
   unitProgress: Record<string, UnitProgress>;
@@ -163,6 +169,9 @@ export interface ProgressState {
     /** Ana kandwi Scroll cards answered / correct (script mastery feed). */
     scrollAnswered?: number;
     scrollCorrect?: number;
+    /** guided daily speaking block answered / correct */
+    dailyAnswered?: number;
+    dailyCorrect?: number;
   }>;
   scriptProfile: { prenom: string; metier: string; ville: string; experience: string; telephone: string };
   myScriptLines: Record<string, string>; // scriptId:lineId -> my edited version
@@ -308,6 +317,7 @@ export const emptyProgress: ProgressState = {
   lastActivity: null,
   guidedSession: null,
   learnedLog: [],
+  todayLearned: { day: "", ids: [], recalledIds: [] },
   unitProgress: {},
   speakingProgress: {},
   scriptProfile: { prenom: "", metier: "", ville: "", experience: "", telephone: "" },
@@ -435,6 +445,15 @@ export function mergeProgress(parsed: unknown): ProgressState {
       typeof merged.guidedSession.day !== "string") merged.guidedSession = null;
   if (!Array.isArray(merged.learnedLog)) merged.learnedLog = [];
   merged.learnedLog = merged.learnedLog.filter((e) => e && typeof e.label === "string" && typeof e.day === "string").slice(-200);
+  const tl = (merged.todayLearned ?? {}) as Partial<ProgressState["todayLearned"]>;
+  merged.todayLearned = {
+    day: typeof tl.day === "string" ? tl.day : "",
+    ids: Array.isArray(tl.ids) ? [...new Set(tl.ids.filter((x): x is string => typeof x === "string"))].slice(0, 200) : [],
+    recalledIds: Array.isArray(tl.recalledIds) ? [...new Set(tl.recalledIds.filter((x): x is string => typeof x === "string"))].slice(0, 200) : [],
+  };
+  if (merged.guidedSession && !["review", "continue", "speaking", "recall", "done"].includes(merged.guidedSession.phase)) {
+    merged.guidedSession = { ...merged.guidedSession, phase: "review" };
+  }
   merged.unitProgress = mergeUnitProgress(merged.unitProgress);
   // ana li kandwi + category lessons: junk-safe
   for (const k of ["speakingProgress", "myScriptLines", "categoryLessons"] as const) {
@@ -446,7 +465,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
     Object.entries(merged.speakingProgress)
       .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
       .map(([id, v]) => {
-        const r = v as { best?: unknown; done?: unknown; modes?: unknown; scrollAnswered?: unknown; scrollCorrect?: unknown };
+        const r = v as { best?: unknown; done?: unknown; modes?: unknown; scrollAnswered?: unknown; scrollCorrect?: unknown; dailyAnswered?: unknown; dailyCorrect?: unknown };
         const scrollAnswered = typeof r.scrollAnswered === "number" && Number.isFinite(r.scrollAnswered)
           ? Math.max(0, Math.floor(r.scrollAnswered)) : 0;
         const scrollCorrect = typeof r.scrollCorrect === "number" && Number.isFinite(r.scrollCorrect)
@@ -457,6 +476,8 @@ export function mergeProgress(parsed: unknown): ProgressState {
           modes: Array.isArray(r.modes) ? r.modes.filter((m): m is string => typeof m === "string").slice(0, 12) : [],
           scrollAnswered,
           scrollCorrect,
+          dailyAnswered: typeof r.dailyAnswered === "number" && Number.isFinite(r.dailyAnswered) ? Math.max(0, Math.floor(r.dailyAnswered)) : 0,
+          dailyCorrect: typeof r.dailyCorrect === "number" && Number.isFinite(r.dailyCorrect) ? Math.max(0, Math.floor(r.dailyCorrect)) : 0,
         }];
       }),
   );
@@ -976,7 +997,7 @@ achievements.push(
   { id: "stories-12", emoji: "👑", darija: "12 histoires kamlin", english: "All 12 stories", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 12 },
   { id: "fav-10", emoji: "⭐", darija: "10 kalemat favorites", english: "10 favorite words", test: (s) => (s.favorites ?? []).length >= 10 },
   { id: "words-600", emoji: "🚀", darija: "600 kelma tchafet", english: "600 words seen", test: (s) => wordsSeenCount(s) >= 600 },
-  { id: "verbs-25", emoji: "🔤", darija: "25 verbes t7afdou (3 temps)", english: "25 verbs mastered (3 tenses)", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
+  { id: "verbs-25", emoji: "🔤", darija: "25 verbes t7afdou (4 temps)", english: "25 verbs mastered (4 tenses)", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
   { id: "verbs-100", emoji: "👑", darija: "100 verbes kamlin", english: "All 100 verbs", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 100 },
   { id: "adj-25", emoji: "🎨", darija: "25 adjectifs t7afdou", english: "25 adjectives mastered", test: (s) => Object.values(s.adjectiveProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
   { id: "oral-fav-10", emoji: "🗣️", darija: "10 expressions orales favorites", english: "10 favorite spoken expressions", test: (s) => (s.favoriteOral ?? []).length >= 10 },

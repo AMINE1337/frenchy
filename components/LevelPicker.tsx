@@ -5,10 +5,10 @@ import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import { Modal } from "./Modal";
-import { Btn, Heading, Meta, Pill, Progress, Row } from "./ui";
+import { Btn, Empty, Heading, Meta, Pill, Progress, Row } from "./ui";
 import {
-  LEVELS, LEVEL_META, currentLevel, levelCounts, levelMastery, recommendedLevel,
-  type LearnerLevel,
+  LEVELS, LEVEL_KIND, LEVEL_META, currentLevel, levelCounts, levelMastery,
+  nearestLevelWith, recommendedLevel, type LearnerLevel,
 } from "../lib/level";
 
 /** Prominent level badge (header/home/progress). Tap → all levels sheet. */
@@ -89,6 +89,7 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
                   <span className="font-medium text-base flex-1 min-w-0 truncate">
                     {L(lang, m.titleDarija, m.titleEn, m.titleFr)}
                   </span>
+                  {(l === "B1" || l === "B2") && <Pill tone="warning">⚡ challenge</Pill>}
                   {active && <Pill tone="ok">✓ {L(lang, "daba", "now", "actuel")}</Pill>}
                   {!active && l === recommended && (
                     <Pill tone="warning">⭐ {L(lang, "mnasab lik", "recommended", "recommandé")}</Pill>
@@ -101,8 +102,9 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
                   <span className="flex-1"><Progress value={pct / 100} /></span>
                   <span className="font-medium text-sm shrink-0 tabular-nums">{pct}%</span>
                 </span>
-                <span className="block t-meta truncate mt-2">
-                  📚 {c.words} {L(lang, "kalemat", "words", "mots")} · 📐 {c.grammar} · 💬 {c.dialogues} · 🗣️ {c.oral} · 🎬 {c.chapters}
+                <span className="block t-meta mt-2 break-words">
+                  {L(lang, LEVEL_KIND[l].darija, LEVEL_KIND[l].en, LEVEL_KIND[l].fr)} · 📚 {c.words} {L(lang, "kalemat", "words", "mots")} · 📐 {c.grammar} · 💬 {c.dialogues} · 🗣️ {c.oral} · 🎬 {c.chapters} {L(lang, "chapitres", "chapters", "chapitres")} · 📖 {c.stories}
+                  {c.challenge > 0 ? ` · ⚡ ${c.challenge} extensions` : ""}
                 </span>
               </Row>
             );
@@ -110,10 +112,33 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
         </div>
         <Meta className="mt-4">
           {L(lang,
-            "B1/B2 packs merkezine 3la hyat w khedma lha9i9iya — machi cours DELF kamel.",
-            "B1/B2 are focused real-life/work packs — not a full DELF course.",
-            "B1/B2 : des packs ciblés vie réelle et travail — pas un cours DELF complet.")}
+            "B saraha: A1/A2 homa l cours l kamel. B1/B2 = challenge/extension (kalemat, grammaire, oral, extensions dyal chapitres) — machi cours DELF kamel, w chapitres B1/B2 ma kayninch.",
+            "Honestly: A1/A2 are the full course. B1/B2 = challenge/extension (words, grammar, oral, chapter extensions) — not a full DELF course, and there are no B1/B2 chapters.",
+            "Honnêtement : A1/A2 sont le cours complet. B1/B2 = challenge/extension — pas un cours DELF complet, sans chapitres B1/B2.")}
         </Meta>
     </Modal>
+  );
+}
+
+
+/** Honest exact-level empty state: explains + suggests nearest level with content. */
+export function LevelEmpty<T>({ lang, level, items, levelOf, what, onShowAll }: {
+  lang: HelpLang; level: LearnerLevel; items: T[];
+  levelOf: (x: T) => LearnerLevel; what: string; onShowAll?: () => void;
+}) {
+  const nearest = nearestLevelWith(items, levelOf, level);
+  return (
+    <Empty
+      icon="🦊"
+      title={L(lang,
+        `Walo ${what} ${level} daba${level === "B1" || level === "B2" ? " — B1/B2 ghir challenge/extension" : ""}. ${nearest && nearest !== level ? `A9rab niveau fih contenu: ${nearest}.` : "Chouf kol niveaux."}`,
+        `No ${level} ${what} yet${level === "B1" || level === "B2" ? " — B1/B2 are challenge/extension only" : ""}. ${nearest && nearest !== level ? `Nearest level with content: ${nearest}.` : "Show all levels."}`,
+        `Pas encore de ${what} ${level}${level === "B1" || level === "B2" ? " — B1/B2 : challenge/extension" : ""}. ${nearest && nearest !== level ? `Niveau le plus proche avec du contenu : ${nearest}.` : "Tous les niveaux."}`)}
+      action={onShowAll ? (
+        <Btn variant="secondary" onClick={onShowAll}>
+          {L(lang, "Chouf kol niveaux", "Show all levels", "Tous les niveaux")}
+        </Btn>
+      ) : undefined}
+    />
   );
 }

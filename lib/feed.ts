@@ -688,7 +688,7 @@ export function generateFeed(
 /** Human label for a card kind, trilingual. */
 export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
   const labels: Record<FeedCardKind, [string, string, string]> = {
-    verb: ["🏃 Verbe · 3 temps", "🏃 Verb · 3 tenses", "🏃 Verbe · 3 temps"],
+    verb: ["🏃 Verbe · 4 temps", "🏃 Verb · 4 tenses", "🏃 Verbe · 4 temps"],
     adjective: ["🎨 Adjectif", "🎨 Adjective", "🎨 Adjectif"],
     conversation: ["💬 Mohadata", "💬 Conversation", "💬 Conversation"],
     oral: ["🗣️ Français oral", "🗣️ Spoken French", "🗣️ Français oral"],

@@ -105,6 +105,8 @@ export interface Chapter {
   expressions: { text: string; darija: string; english: string; defFr: string }[];
   /** B1/B2 extension line + challenge question (extension, not a full B2 course) */
   extension: { line: string; question: string; answerHint: TriText };
+  /** authored core band; extension is the B1/B2 challenge layer */
+  level?: LearnerLevel;
 }
 
 export interface Season {

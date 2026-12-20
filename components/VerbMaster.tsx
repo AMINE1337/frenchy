@@ -121,6 +121,7 @@ function weakVerbIds(
         normalizeFr(conjugate(verb, "present")[0]),
         normalizeFr(conjugate(verb, "passeCompose")[0]),
         normalizeFr(conjugate(verb, "futurSimple")[0]),
+        normalizeFr(conjugate(verb, "imparfait")[0]),
       ].filter((n) => n.length >= 3);
       if (haystacks.some((h) => needles.some((n) => h.includes(n)))) ids.add(verb.id);
     }
@@ -186,12 +187,13 @@ function BackBar({ title, onBack, lang }: { title: string; onBack: () => void; l
 function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb; personIndex: number; lang: HelpLang; big?: boolean }) {
   const trio = trioSentences(verb, personIndex);
   const markers: Record<string, string> = {
+    "Avant, chaque jour": L(lang, "Avant (kent kan…)", "Before (I used to…)", "Avant, chaque jour"),
     Hier: L(lang, "Hier (lbar7)", "Hier (yesterday)", "Hier"),
     "Aujourd'hui": L(lang, "Aujourd'hui (lyoum)", "Aujourd'hui (today)", "Aujourd'hui"),
     Demain: L(lang, "Demain (ghadda)", "Demain (tomorrow)", "Demain"),
   };
   // Moment/state colors only: hier / aujourd'hui / demain tense trio.
-  const colors = ["#C75B12", "#178A4C", "#4361EE"];
+  const colors = ["#6A28C9", "#C75B12", "#178A4C", "#4361EE"];
   return (
     <div className="space-y-2">
       {trio.map((row, i) => (
@@ -311,7 +313,7 @@ function VerbDetail({
       </div>
 
       <h3 className="text-lg font-semibold mt-6 mb-2">
-        🕐 {L(lang, "Lbar7 / Lyoum / Ghadda (je)", "Yesterday / Today / Tomorrow (je)", "Hier / Aujourd'hui / Demain (je)")}
+        🕐 {L(lang, "Avant / Lbar7 / Lyoum / Ghadda (je)", "Before / Yesterday / Today / Tomorrow (je)", "Avant / Avant / Hier / Aujourd'hui / Demain (je)")}
       </h3>
       <TrioCards verb={verb} personIndex={0} lang={lang} big />
 
@@ -390,6 +392,7 @@ function FamilyDetail({
                   <th className="px-3 py-2">{tenseLabel(lang, "present")}</th>
                   <th className="px-3 py-2">{tenseLabel(lang, "passeCompose")}</th>
                   <th className="px-3 py-2">{tenseLabel(lang, "futurSimple")}</th>
+                  <th className="px-3 py-2">{tenseLabel(lang, "imparfait")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -399,6 +402,7 @@ function FamilyDetail({
                     <td className="px-3 py-2 break-words">{row.present}</td>
                     <td className="px-3 py-2 break-words">{row.passeCompose}</td>
                     <td className="px-3 py-2 break-words">{row.futurSimple}</td>
+                    <td className="px-3 py-2 break-words">{row.imparfait}</td>
                   </tr>
                 ))}
               </tbody>
@@ -554,13 +558,14 @@ function FlashSession({
           <p className="font-semibold break-words">
             🧠 {L(
               lang,
-              "Fakkar f 3 jomal b « je »: Hier… / Aujourd'hui… / Demain…",
-              "Recall the 3 'je' sentences: Hier… / Aujourd'hui… / Demain…",
-              "Rappelle-toi les 3 phrases avec « je » : Hier… / Aujourd'hui… / Demain…",
+              "Fakkar f 4 jomal b « je »: Avant… / Hier… / Aujourd'hui… / Demain…",
+              "Recall the 4 'je' sentences: Avant… / Hier… / Aujourd'hui… / Demain…",
+              "Rappelle-toi les 4 phrases avec « je » : Avant… / Hier… / Aujourd'hui… / Demain…",
             )}
           </p>
           <ul className="mt-3 space-y-1.5 font-bold text-muted">
-            <li>🟠 Hier, je …</li>
+            <li>🟣 Avant, chaque jour, je … (imparfait)</li>
+            <li>🟠 Hier, je … (passé composé, sala)</li>
             <li>🟢 Aujourd&apos;hui, je …</li>
             <li>🔵 Demain, je …</li>
           </ul>
@@ -590,7 +595,7 @@ function FlashSession({
 
 interface TransformItem {
   verb: MasterVerb;
-  target: "passeCompose" | "futurSimple";
+  target: "passeCompose" | "futurSimple" | "imparfait";
 }
 
 function TransformSession({
@@ -609,10 +614,11 @@ function TransformSession({
   onAgain: () => void;
 }) {
   const items = useMemo<TransformItem[]>(() => {
-    const verbs = sample(masterVerbs, 10);
+    const verbs = sample(masterVerbs, 12);
     const targets = shuffle([
-      ...Array(5).fill("passeCompose"),
-      ...Array(5).fill("futurSimple"),
+      ...Array(4).fill("passeCompose"),
+      ...Array(4).fill("imparfait"),
+      ...Array(4).fill("futurSimple"),
     ]) as TransformItem["target"][];
     return verbs.map((verb, i) => ({ verb, target: targets[i] }));
   }, []);
@@ -647,7 +653,7 @@ function TransformSession({
   }
   if (!item) return null;
   const { verb, target } = item;
-  const marker = target === "passeCompose" ? "Hier" : "Demain";
+  const marker = target === "passeCompose" ? "Hier" : target === "imparfait" ? "Avant, chaque jour" : "Demain";
   const presentSentence = `Aujourd'hui, ${sentenceFor(verb, "present", 0)}.`;
   const model = `${marker}, ${sentenceFor(verb, target, 0)}.`;
 
@@ -689,7 +695,7 @@ function TransformSession({
       <div className="mt-3 bg-surface border border-line rounded-2xl p-4 sm:p-5">
         <p className="text-lg sm:text-2xl font-semibold break-words">🟢 {presentSentence}</p>
         <p className="mt-3 font-semibold break-words">
-          {target === "passeCompose" ? "🟠" : "🔵"} {marker}, je … ?{" "}
+          {target === "passeCompose" ? "🟠" : target === "imparfait" ? "🟣" : "🔵"} {marker}, je … ?{" "}
           <span className="text-muted font-bold">
             ({tenseLabel(lang, target)})
           </span>
@@ -713,7 +719,7 @@ function TransformSession({
               else check();
             }
           }}
-          placeholder={target === "passeCompose" ? "j'ai … / je suis …" : "je …ai"}
+          placeholder={target === "passeCompose" ? "j'ai … / je suis …" : target === "imparfait" ? "je …ais (kent kan…)" : "je …ai"}
           autoCapitalize="none"
           autoCorrect="off"
           disabled={!!feedback}
@@ -925,11 +931,11 @@ function ConversationSession({
 
 interface SpeedItem {
   verb: MasterVerb;
-  tense: "present" | "passeCompose" | "futurSimple";
+  tense: "present" | "passeCompose" | "futurSimple" | "imparfait";
 }
 
 function randomSpeedItem(exclude?: SpeedItem, pool: MasterVerb[] = masterVerbs): SpeedItem {
-  const tenses: SpeedItem["tense"][] = ["present", "passeCompose", "futurSimple"];
+  const tenses: SpeedItem["tense"][] = ["present", "passeCompose", "futurSimple", "imparfait"];
   let item: SpeedItem;
   do {
     item = {
@@ -1113,12 +1119,13 @@ function SpeedSession({
 /* ---------------- Top 30 most-used verbs ---------------- */
 
 const TOP30_TENSES: { tense: ExtendedTense; emoji: string; label: string }[] = [
+  { tense: "imparfait", emoji: "🟣", label: "Avant" },
   { tense: "passeCompose", emoji: "🟠", label: "Hier" },
   { tense: "present", emoji: "🟢", label: "Aujourd'hui" },
   { tense: "futurSimple", emoji: "🔵", label: "Demain" },
 ];
 
-/** One-screen trio table: je / tu / on × passé / présent / futur. */
+/** One-screen 4-tense table: je / tu / on × imparfait / passé / présent / futur. */
 function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
   const persons: { label: string; idx: number; subject: string }[] = [
     { label: "je", idx: 0, subject: "je" },
@@ -1259,7 +1266,7 @@ function ChantSession({
   };
   return (
     <div className="anim-slide-up">
-      <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Hier / Aujourd'hui / Demain", "Read aloud: Hier / Aujourd'hui / Demain", "Lis à voix haute : Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
+      <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Avant / Hier / Aujourd'hui / Demain", "Read aloud: Avant / Hier / Aujourd'hui / Demain", "Lis à voix haute : Avant / Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
       <div className="flex items-center gap-3 mb-4">
         <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
         <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
@@ -1268,7 +1275,7 @@ function ChantSession({
         <div className="font-black text-3xl sm:text-4xl break-words">{verb.infinitive}</div>
         <p className="font-semibold text-muted break-words">{meaning(verb, lang)}</p>
         <p className="mt-3 font-bold text-ink2 break-words">
-          🔊 {L(lang, "9ra l 3 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 3 sentences out loud, with rhythm: HIER… AUJOURD'HUI… DEMAIN…", "Lis les 3 phrases à voix haute, avec le rythme : HIER… AUJOURD'HUI… DEMAIN…")}
+          🔊 {L(lang, "9ra l 4 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 3 sentences out loud, with rhythm: HIER… AUJOURD'HUI… DEMAIN…", "Lis les 4 phrases à voix haute, avec le rythme : HIER… AUJOURD'HUI… DEMAIN…")}
         </p>
         <div className="mt-3">
           <TrioCards verb={verb} personIndex={0} lang={lang} big />
@@ -1405,9 +1412,9 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             </p>
             <Btn variant="primary"
               className="mt-6 w-full"
-              onClick={() => startFlash(buildSmartQueue(progress), `🃏 Flash 3 temps`, "smart")}
+              onClick={() => startFlash(buildSmartQueue(progress), `🃏 Flash 4 temps`, "smart")}
             >
-              🃏 Flash 3 temps
+              🃏 Flash 4 temps
             </Btn>
             <Btn variant="secondary" className="mt-3 w-full" onClick={backToHub}>
               ← {L(lang, "Rje3", "Back", "Retour")}
@@ -1520,9 +1527,9 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
   const modes: { emoji: string; title: string; desc: string; action: () => void }[] = [
     {
       emoji: "🃏",
-      title: "Flash 3 temps",
+      title: "Flash 4 temps",
       desc: L(lang, "12 verbes: due w da3fin lwel", "12 verbs: due & weak first", "12 verbes : à réviser d'abord"),
-      action: () => startFlash(buildSmartQueue(progress), "🃏 Flash 3 temps", "smart"),
+      action: () => startFlash(buildSmartQueue(progress), "🃏 Flash 4 temps", "smart"),
     },
     {
       emoji: "🔄",
@@ -1576,13 +1583,13 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           ✕
         </button>
         <div className="min-w-0">
-          <Heading title="🕐 Les verbes en 3 temps" />
+          <Heading title="🕐 Les verbes en 4 temps" />
           <p className="font-semibold text-muted break-words">
             {L(
               lang,
-              "Hier / Aujourd'hui / Demain — t3allem les verbes b 3 jomal!",
-              "Hier / Aujourd'hui / Demain — learn verbs as 3 sentences!",
-              "Hier / Aujourd'hui / Demain — apprends les verbes en 3 phrases !",
+              "Avant / Hier / Aujourd'hui / Demain — t3allem les verbes b 4 jomal!",
+              "Avant / Hier / Aujourd'hui / Demain — learn verbs as 3 sentences!",
+              "Avant / Hier / Aujourd'hui / Demain — apprends les verbes en 4 phrases !",
             )}
           </p>
         </div>
@@ -1594,7 +1601,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         value={tab}
         onChange={(v) => setTab(v as "top30" | "all")}
         options={[
-          { value: "top30", label: "⭐ Top 30 — 3 temps" },
+          { value: "top30", label: "⭐ Top 30 — 4 temps" },
           { value: "all", label: <>📚 {L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
         ]}
       />
@@ -1610,9 +1617,9 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                 </h3>
                 <p className="font-semibold text-muted break-words mt-1">
                   {L(lang,
-                    "Hado homa les verbes dyal l7ayat lyawmiya. 7fedhom b 3 jomal: Hier / Aujourd'hui / Demain, w ghadi t9der tdwi.",
-                    "These are the verbs of daily life. Learn each as 3 sentences — Hier / Aujourd'hui / Demain — and you can talk.",
-                    "Ce sont les verbes de la vie de tous les jours. Apprends-les en 3 phrases : Hier / Aujourd'hui / Demain.")}
+                    "Hado homa les verbes dyal l7ayat lyawmiya. 7fedhom b 4 jomal: Avant / Hier / Aujourd'hui / Demain, w ghadi t9der tdwi.",
+                    "These are the verbs of daily life. Learn each as 3 sentences — Avant / Hier / Aujourd'hui / Demain — and you can talk.",
+                    "Ce sont les verbes de la vie de tous les jours. Apprends-les en 4 phrases : Avant / Hier / Aujourd'hui / Demain.")}
                 </p>
                 {top30Due > 0 && (
                   <Pill tone="error" className="mt-2">
@@ -1682,7 +1689,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
               <span className="text-2xl sm:text-3xl block" aria-hidden>⚡</span>
               <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">60s · je + 3 temps</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">60s · je + 4 temps</span>
             </button>
             <button type="button" onClick={() => window.print()} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line">
               <span className="text-2xl sm:text-3xl block" aria-hidden>🖨️</span>

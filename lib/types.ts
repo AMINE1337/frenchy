@@ -18,7 +18,7 @@ export interface Word {
   exampleEn: string;
   /** simple-French definition (français facile) */
   definitionFr: string;
-  /** CEFR band for level packs; absent = tagged by heuristic in lib/level */
+  /** CEFR band for level packs; core words use authored category rules in lib/level */
   level?: "A1" | "A2" | "B1" | "B2";
 }
 
@@ -85,6 +85,8 @@ export interface Dialogue {
   introEn: string;
   turns: DialogueTurn[];
   keyPhrases: { fr: string; darija: string; english: string }[];
+  /** authored CEFR band (lib/level DIALOGUE_LEVELS is source of truth) */
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 export interface GrammarQuestion {
