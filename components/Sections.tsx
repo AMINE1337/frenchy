@@ -27,8 +27,6 @@ import {
 } from "../lib/storage";
 import { missions } from "../data/methods";
 import { masterVerbs, top30DaySet, TOP30_VERB_IDS } from "../data/verb-master";
-import { grammarLessons } from "../data/grammar";
-import { stories } from "../data/stories";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueIntroFr } from "../data/dialogue-fr";
@@ -39,6 +37,10 @@ import { Btn, Card, CountPill, Empty, Figure, Heading, Mascot, Meta, Panel, Pane
 import { GuidedProgress } from "./Guided";
 import { LevelBadge } from "./LevelPicker";
 import { LEVEL_META, currentLevel, sortByLevel, wordLevel, type LearnerLevel } from "../lib/level";
+import { lessonCounts } from "../lib/lessons";
+import { categoryLessons } from "../data/lessons-expand";
+/** count only — full scripts lazy-load with the Speaking section */
+const SPEAKING_SCRIPTS = 15;
 
 export function categorySeen(state: ProgressState, cat: Category): number {
   return cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
@@ -398,31 +400,37 @@ export function HomeTab({
         <LearnCard
           emoji="🗂️"
           title={t(lang, "categories")}
-          subtitle={`${categories.length} · ${totalCategoryWords} ${t(lang, "words")}`}
+          subtitle={`${categories.length} catégories · ${lessonCounts().vocabLessons} ${L(lang, "doros", "lessons", "leçons")} · ${totalCategoryWords} ${t(lang, "words")}`}
           onClick={() => onExtra("categories")}
+        />
+        <LearnCard
+          emoji="🗣️"
+          title={L(lang, "Ana li kandwi", "I am the one speaking", "C'est moi qui parle")}
+          subtitle={`${SPEAKING_SCRIPTS} scripts · 📞 appel · 🤝 entretien`}
+          onClick={() => onExtra("ana")}
         />
         <LearnCard
           emoji="📐"
           title={t(lang, "grammar")}
-          subtitle={`${grammarLessons.length} ${L(lang, "leçons · passé composé…", "lessons · passé composé…", "leçons · passé composé…")}`}
+          subtitle={`${lessonCounts().grammar} ${L(lang, "doros · 7+ catégories", "lessons · 7+ categories", "leçons · 7+ catégories")}`}
           onClick={() => onExtra("grammar")}
         />
         <LearnCard
           emoji="🗣️"
           title={L(lang, "Français oral", "Spoken French", "Français oral")}
-          subtitle={L(lang, "Chuis, chais pas, argot…", "Chuis, chais pas, slang…", "Chuis, chais pas, argot…")}
+          subtitle={`${lessonCounts().oralLessons} ${L(lang, "doros · chuis, chais pas, argot…", "lessons · chuis, chais pas, slang…", "leçons · chuis, chais pas, argot…")}`}
           onClick={() => onExtra("oral")}
         />
         <LearnCard
           emoji="📖"
           title={L(lang, "Lecture · 9raya", "Reading", "Lecture")}
-          subtitle={`${L(lang, "Carte des sons · mots pièges", "Sound map · tricky words", "Carte des sons · mots pièges")} · ${readingUnitsDone}/12`}
+          subtitle={`12 ${L(lang, "unités · carte des sons", "units · sound map", "unités · carte des sons")} · ${readingUnitsDone}/12`}
           onClick={() => onExtra("reading")}
         />
         <LearnCard
           emoji="📚"
           title={L(lang, "Histoires", "Stories", "Histoires")}
-          subtitle={`36 ${L(lang, "chapitres · 6 saisons + Saison 1", "chapters · 6 seasons + Season 1", "chapitres · 6 saisons + Saison 1")} (${stories.length})`}
+          subtitle={`48 ${L(lang, "chapitres w histoires", "chapters & stories", "chapitres et histoires")} · 🗣️ ${SPEAKING_SCRIPTS} scripts`}
           onClick={() => onExtra("stories")}
         />
         <LearnCard
@@ -440,7 +448,7 @@ export function HomeTab({
         <LearnCard
           emoji="🎙️"
           title={L(lang, "Prononciation", "Pronunciation", "Prononciation")}
-          subtitle={L(lang, "Sons: ou · u · eu · nasales", "Sounds: ou · u · eu · nasals", "Sons : ou · u · eu · nasales")}
+          subtitle={`10 ${L(lang, "doros · ou · u · eu · nasales", "lessons · ou · u · eu · nasals", "leçons · ou · u · eu · nasales")}`}
           onClick={() => onExtra("pronunciation")}
         />
       </div>
@@ -631,7 +639,6 @@ export function CategoriesTab({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pb-4">
           {visibleCategories.map((cat) => {
             const seen = categorySeen(state, cat);
-            const bandCount = cat.words.filter((w) => wordLevel(w) === level).length;
             const stars = state.units[cat.id]?.stars ?? 0;
             return (
               <Card key={cat.id} onClick={() => onCategory(cat)} className="min-h-[148px] min-w-0"
@@ -642,7 +649,7 @@ export function CategoriesTab({
                 <div className="mt-3">
                   <Progress value={seen / cat.words.length} />
                   <Meta className="truncate mt-1.5">
-                    {seen}/{cat.words.length} {t(lang, "words")} · {level}: {bandCount}{stars > 0 ? <> · <Stars n={stars} size="text-xs" /></> : null}
+                    {seen}/{cat.words.length} {t(lang, "words")} · 📚 {categoryLessons(cat.id).filter((l) => state.categoryLessons?.[l.id]?.done).length}/4 {L(lang, "doros", "lessons", "leçons")}{stars > 0 ? <> · <Stars n={stars} size="text-xs" /></> : null}
                   </Meta>
                 </div>
               </Card>
@@ -667,6 +674,7 @@ export function CategoryDetail({
   onDialogue,
   onBack,
   onToggleFavorite,
+  onLesson,
 }: {
   category: Category;
   dialogue?: Dialogue;
@@ -678,6 +686,7 @@ export function CategoryDetail({
   onDialogue: (d: Dialogue) => void;
   onBack: () => void;
   onToggleFavorite: (wordId: string) => void;
+  onLesson?: (step: 1 | 2 | 3 | 4) => void;
 }) {
   const [openWord, setOpenWord] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -708,6 +717,30 @@ export function CategoryDetail({
         </div>
         <div className="mt-2"><Progress value={seen / category.words.length} /></div>
       </Panel>
+
+      {onLesson && (
+        <Panel className="mt-4" title={<>📚 {L(lang, "Tri9 dyal doros", "Lesson path", "Parcours de leçons")}</>}
+          count={`${categoryLessons(category.id).filter((l) => state.categoryLessons?.[l.id]?.done).length}/4`}>
+          <div className="divide-y divide-line">
+            {categoryLessons(category.id).map((l) => {
+              const prog = state.categoryLessons?.[l.id];
+              return (
+                <Row
+                  key={l.id}
+                  onClick={() => onLesson(l.step)}
+                  leading={<span className="text-2xl">{["🔎", "💬", "🎭", "🎯"][l.step - 1]}</span>}
+                  title={<>{l.step}. {L(lang, l.titleDarija, l.titleEn, l.titleFr)}</>}
+                  meta={L(lang,
+                    ["Kalemat jdad b flashcards", "Phrases tsta3melhom b sah", "Golhom b soutek f situation", "Test sghir bach t2akked"][l.step - 1],
+                    ["New words with flashcards", "Phrases you will really use", "Say them aloud in a situation", "Quick test to check"][l.step - 1],
+                    ["Nouveaux mots en cartes", "Des phrases à utiliser pour de vrai", "Dis-les à voix haute en situation", "Petit test pour vérifier"][l.step - 1])}
+                  trailing={prog?.done ? <Pill tone="ok">✓ {prog.best}%</Pill> : <span aria-hidden className="text-muted">›</span>}
+                />
+              );
+            })}
+          </div>
+        </Panel>
+      )}
 
       <div className="grid grid-cols-3 gap-2.5 mt-4">
         <Btn variant="primary" onClick={onLearn} className="px-2 py-4 flex-col gap-1">

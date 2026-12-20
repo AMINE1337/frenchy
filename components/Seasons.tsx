@@ -112,6 +112,7 @@ export function SeasonsHub({
   onOpenOldStory,
   onProfile,
   onExit,
+  onOpenAna,
 }: {
   lang: HelpLang;
   state: ProgressState;
@@ -119,6 +120,7 @@ export function SeasonsHub({
   onOpenOldStory: (storyId: string) => void;
   onProfile: (p: LearnerProfile | null) => void;
   onExit: () => void;
+  onOpenAna?: () => void;
 }) {
   const [showPicker, setShowPicker] = useState(!state.profile);
   const [openSeason, setOpenSeason] = useState<string | null>(null);
@@ -140,6 +142,20 @@ export function SeasonsHub({
           "Connected seasons: CV → call → interview → first day → problem → solution. Decide, reply in French, learn the French of the street and the workplace — not academic French.",
           "Des saisons connectées : CV → appel → entretien → premier jour → problème → solution. Décide, réponds en français, apprends le français de la rue et du travail — pas le français académique.")}
       </p>
+
+      {onOpenAna && (
+        <Card
+          onClick={onOpenAna}
+          className="mt-4"
+          icon={<span className="text-4xl">🗣️</span>}
+          title={L(lang, "Ana li kandwi — jawabatek nta", "I am the one speaking — your answers", "C'est moi qui parle — tes réponses")}
+          meta={L(lang,
+            "Appel recruteur, entretien, khedma: scripts b soutek nta bach t7afdhom w t39al 3lihom.",
+            "Recruiter call, interview, work: scripts in YOUR voice to memorize.",
+            "Appel recruteur, entretien, travail : des scripts avec TA voix, à mémoriser.")}
+          pill={<Pill tone="accent">📞 🤝</Pill>}
+        />
+      )}
 
       {showPicker ? (
         <div className="mt-4">
@@ -345,6 +361,7 @@ export function ChapterPlayer({
   onVocabResult,
   onMistake,
   onOpenView,
+  onOpenScript,
   onFinish,
   onExit,
 }: {
@@ -356,6 +373,7 @@ export function ChapterPlayer({
   onVocabResult: (key: string, correct: boolean) => void;
   onMistake: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
   onOpenView: (name: string) => void;
+  onOpenScript?: (scriptId: string) => void;
   onFinish: Finish;
   onExit: () => void;
 }) {
@@ -458,6 +476,22 @@ export function ChapterPlayer({
         <div className="flex-1"><Progress value={phaseIdx / (PHASES.length - 1)} /></div>
         <span className="font-semibold text-muted text-sm">{phaseIdx + 1}/{PHASES.length}</span>
       </div>
+      {onOpenScript && (
+        <Card
+          onClick={() => onOpenScript(
+            season.path === "emploi" ? (ch.n <= 2 ? "appel-recruteur" : "entretien-general")
+            : season.path === "restaurant" ? "entretien-plongeur"
+            : season.path === "hotel" ? "entretien-housekeeping"
+            : season.path === "retail" ? "entretien-retail"
+            : season.path === "logistique" ? "entretien-logistique"
+            : "entretien-etudiant-dev",
+          )}
+          className="mt-3"
+          icon={<span className="text-3xl">🗣️</span>}
+          title={L(lang, "Ana li kandwi — t7afad jawabatek", "I speak — memorize your answers", "C'est moi qui parle — mémorise tes réponses")}
+          meta={L(lang, "Script b soutek nta: appel, entretien, khedma.", "A script in your voice: call, interview, work.", "Un script avec ta voix : appel, entretien, travail.")}
+        />
+      )}
     </div>
   );
 

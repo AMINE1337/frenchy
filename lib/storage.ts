@@ -145,6 +145,11 @@ export interface ProgressState {
   /* --- level curriculum map (optional in old saves) --- */
   /** unitId ("a1-1"…"b2-8") -> exit-check result; done = ≥4/5 */
   unitProgress: Record<string, UnitProgress>;
+  /* --- ana li kandwi + category lessons (optional in old saves) --- */
+  speakingProgress: Record<string, { best: number; done: boolean; modes: string[] }>;
+  scriptProfile: { prenom: string; metier: string; ville: string; experience: string; telephone: string };
+  myScriptLines: Record<string, string>; // scriptId:lineId -> my edited version
+  categoryLessons: Record<string, { done: boolean; best: number }>; // lessonId -> result
 }
 
 export interface UnitProgress {
@@ -264,6 +269,10 @@ export const emptyProgress: ProgressState = {
   guidedSession: null,
   learnedLog: [],
   unitProgress: {},
+  speakingProgress: {},
+  scriptProfile: { prenom: "", metier: "", ville: "", experience: "", telephone: "" },
+  myScriptLines: {},
+  categoryLessons: {},
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -346,6 +355,23 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.learnedLog)) merged.learnedLog = [];
   merged.learnedLog = merged.learnedLog.filter((e) => e && typeof e.label === "string" && typeof e.day === "string").slice(-200);
   merged.unitProgress = mergeUnitProgress(merged.unitProgress);
+  // ana li kandwi + category lessons: junk-safe
+  for (const k of ["speakingProgress", "myScriptLines", "categoryLessons"] as const) {
+    if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
+      (merged as unknown as Record<string, unknown>)[k] = {};
+    }
+  }
+  merged.myScriptLines = Object.fromEntries(
+    Object.entries(merged.myScriptLines).filter(([, v]) => typeof v === "string"),
+  );
+  const sp = (merged.scriptProfile ?? {}) as Partial<ProgressState["scriptProfile"]>;
+  merged.scriptProfile = {
+    prenom: typeof sp.prenom === "string" ? sp.prenom.slice(0, 40) : "",
+    metier: typeof sp.metier === "string" ? sp.metier.slice(0, 60) : "",
+    ville: typeof sp.ville === "string" ? sp.ville.slice(0, 40) : "",
+    experience: typeof sp.experience === "string" ? sp.experience.slice(0, 80) : "",
+    telephone: typeof sp.telephone === "string" ? sp.telephone.slice(0, 30) : "",
+  };
   return merged;
 }
 
@@ -1190,5 +1216,42 @@ export function withGameResult(
     gamesPlayed: (state.gamesPlayed ?? 0) + 1,
     bossWins: (state.bossWins ?? 0) + (opts.bossWin ? 1 : 0),
     dailyGameDay: opts.dailyDay ?? state.dailyGameDay ?? null,
+  };
+}
+
+
+/** Record an "Ana li kandwi" script practice result (mode completed, pct 0-100). */
+export function withSpeakingResult(
+  state: ProgressState,
+  scriptId: string,
+  mode: string,
+  pct: number,
+): ProgressState {
+  const prev = state.speakingProgress?.[scriptId] ?? { best: 0, done: false, modes: [] };
+  const modes = prev.modes.includes(mode) ? prev.modes : [...prev.modes, mode];
+  const best = Math.max(prev.best, Math.round(pct));
+  return {
+    ...state,
+    speakingProgress: {
+      ...state.speakingProgress,
+      [scriptId]: { best, done: prev.done || best >= 80, modes },
+    },
+  };
+}
+
+/** Record a vocab-category lesson step result (pct 0-100, done at >=60). */
+export function withCategoryLesson(
+  state: ProgressState,
+  lessonId: string,
+  pct: number,
+): ProgressState {
+  const prev = state.categoryLessons?.[lessonId] ?? { done: false, best: 0 };
+  const best = Math.max(prev.best, Math.round(pct));
+  return {
+    ...state,
+    categoryLessons: {
+      ...state.categoryLessons,
+      [lessonId]: { done: prev.done || best >= 60, best },
+    },
   };
 }

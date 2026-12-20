@@ -22,6 +22,21 @@ writing, vocabulary and conversation patterns instead of fake voices.
 
 ## Also inside
 
+- **🗣️ Ana li kandwi (I am the one speaking)** — first-person scripts
+  YOU speak and memorize, not stories about you: recruiter/agency call,
+  full job interview (+ plongeur, housekeeping, retail, logistics,
+  student/dev variants), at work, daily life (15 scripts, 8–14 of your
+  answers each, formal + oral variants, Darija/EN/français facile,
+  personalization slots for your name/job/city/experience/phone, editable
+  my-version). Modes: read aloud chunk by chunk, cloze, reorder, write
+  from memory, roleplay, flashcards → unified SRS. Emergency phrases
+  pinned on top. Entry: Histoires top card, every chapter, home Speaking.
+- **📚 T3allem lesson paths** — every vocab category has a 4-lesson path
+  (Découvrir → Phrases utiles → Mini-dialogue → Test; 25 × 4 = 100
+  lessons + 125 authored phrases); grammar is 62 lessons grouped in
+  8 categories; oral has 10 section lessons. Lesson counts + progress
+  shown on Explore/category cards.
+
 - **🔎 Global search** — accent-tolerant search over words, phrases,
   lessons, dialogues, stories and theories, from the header.
 - **📱 Mobile-first responsive** — compact header with 3-way help-language

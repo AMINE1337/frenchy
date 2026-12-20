@@ -106,9 +106,9 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
             />
           )}
           <Row
-            onClick={() => onOpen("speaking")}
+            onClick={() => onOpen("ana")}
             leading={<span className="text-2xl">🗣️</span>}
-            title={L(lang, "Speaking Practice", "Speaking Practice", "Pratique orale")}
+            title={L(lang, "Speaking — Ana li kandwi 🗣️", "Speaking — I am the one speaking 🗣️", "Pratique orale — C'est moi qui parle 🗣️")}
             meta={L(lang, "Expressions dyal lyoum f conversation · 3–5 min · kteb w 9ra b soutek (bla audio)",
               "Today's expressions in conversation · 3–5 min · type + read aloud (no audio)",
               "Les expressions du jour en conversation · 3–5 min · écris et lis à voix haute (sans audio)")}

@@ -9,6 +9,7 @@ import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { Btn, Card, Confetti, Empty, Field, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars, Tabs } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import { chunks, generateOralQuiz, oralEntries } from "../data/oral";
+import { oralLessons } from "../data/lessons-expand";
 import { pronunciationLessons, readAloudSentences } from "../data/pronunciation";
 import { stories, type Story } from "../data/stories";
 import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses } from "../data/methods";
@@ -224,6 +225,19 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
           <div className="font-semibold text-muted break-words">{L(lang, dayPhrase.darija, dayPhrase.english, dayPhrase.francais ?? chunkFr[dayPhrase.id] ?? dayPhrase.fr)}</div>
         </div>
       )}
+      <Panel className="mt-4" title={<>📚 {L(lang, "Doros dyal oral", "Oral lessons", "Leçons d'oral")}</>} count={oralLessons.length}>
+        <div className="divide-y divide-line">
+          {oralLessons.map((l) => (
+            <Row
+              key={l.id}
+              onClick={() => { setTab("entries"); setSection(l.sectionId); }}
+              title={<>{L(lang, l.titleDarija, l.titleEn, l.titleFr)}</>}
+              meta={L(lang, l.goalDarija, l.goalEn, l.goalEn)}
+              trailing={<span aria-hidden className="text-muted">›</span>}
+            />
+          ))}
+        </div>
+      </Panel>
       <Tabs items={[{ value: "entries", label: `🗣️ ${L(lang, "Expressions", "Expressions", "Expressions")} (${oralEntries.length})` }, { value: "chunks", label: `🧱 ${L(lang, "Jomal jahza", "Ready chunks", "Phrases prêtes")} (${chunks.length})` }]} value={tab} onChange={(v) => setTab(v as "entries" | "chunks")} />
       <input
         value={query}

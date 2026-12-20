@@ -10,6 +10,7 @@ import { grammarFr } from "../data/fr-explain";
 import { definitionsFr } from "../data/definitions-fr";
 import { Btn, Card, Confetti, Empty, FeedbackBanner, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { starsForScore } from "../lib/storage";
+import { grammarCategories } from "../data/lessons-expand";
 
 const PRONOUNS = ["je", "tu", "il / elle", "nous", "vous", "ils / elles"];
 
@@ -40,6 +41,11 @@ export function GrammarList({
   const ordered = sortByLevel(lessons, grammarLevel, level);
   const band = ordered.filter((l) => grammarLevel(l) === level);
   const visible = showAll ? ordered : band;
+  const [openCat, setOpenCat] = useState<string | null>(null);
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const groups = grammarCategories
+    .map((g) => ({ ...g, items: g.lessonIds.map((id) => byId.get(id)).filter((l): l is GrammarLesson => !!l && (showAll || grammarLevel(l) === level)) }))
+    .filter((g) => g.items.length > 0);
   return (
     <div>
       <Heading title={`📐 ${t(lang, "grammar")}`} subtitle={L(lang, "Dourous sghar w sahlin, b amtila w tamarin sghar.", "Short, friendly lessons with examples and quick practice.", "Des leçons courtes et simples, avec des exemples et des petits exercices.")} />
@@ -51,24 +57,45 @@ export function GrammarList({
         </Btn>
       </div>
       {visible.length === 0 && <Empty title={L(lang, `Walo grammaire ${level} daba — chouf kol niveaux.`, `No ${level} grammar yet — show all levels.`, `Pas encore de grammaire ${level} — tous les niveaux.`)} />}
-      <div className="grid sm:grid-cols-2 gap-3 mt-4">
-        {visible.map((l, i) => {
-          const p = progress[l.id];
+      <div className="grid gap-3 mt-4">
+        {groups.map((g) => {
+          const open = openCat === g.id || groups.length <= 2;
+          const doneCount = g.items.filter((l) => progress[l.id]?.done).length;
           return (
-            <Card key={l.id} onClick={() => onOpen(l)} className="text-left">
-              <div className="flex items-start justify-between">
-                <span className="text-4xl">{l.emoji}</span>
-                {p?.done ? (
-                  <Stars n={starsForScore(p.best)} size="text-base" />
-                ) : (
-                  <span className="font-semibold text-muted">#{i + 1}</span>
-                )}
-              </div>
-              <div className="font-semibold text-lg mt-2">{l.titleFr}{" "}
-                <Pill>{grammarLevel(l)}</Pill>
-              </div>
-              <Meta>{L(lang, l.titleDarija, l.titleEn, grammarFr[l.id] ?? l.titleEn)}</Meta>
-            </Card>
+            <Panel key={g.id} className="overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenCat(open ? null : g.id)}
+                className="w-full text-left flex items-center gap-3 min-w-0"
+              >
+                <span className="text-3xl shrink-0" aria-hidden>{g.emoji}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold text-lg leading-tight break-words">
+                    {L(lang, g.titleDarija, g.titleEn, g.titleFr)}
+                  </span>
+                  <Meta>{g.items.length} {L(lang, "doros", "lessons", "leçons")} · ✓ {doneCount}</Meta>
+                </span>
+                <span className="text-2xl shrink-0" aria-hidden>{open ? "▾" : "▶️"}</span>
+              </button>
+              {open && (
+                <div className="divide-y divide-line mt-2">
+                  {g.items.map((l) => {
+                    const p = progress[l.id];
+                    return (
+                      <Row
+                        key={l.id}
+                        onClick={() => onOpen(l)}
+                        leading={<span className="text-2xl">{l.emoji}</span>}
+                        title={<>{l.titleFr} <Pill>{grammarLevel(l)}</Pill></>}
+                        meta={L(lang, l.titleDarija, l.titleEn, grammarFr[l.id] ?? l.titleEn)}
+                        trailing={p?.done ? <Stars n={starsForScore(p.best)} size="text-base" /> : <span aria-hidden className="text-muted">›</span>}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </Panel>
           );
         })}
       </div>

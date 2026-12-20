@@ -58,6 +58,8 @@ import { pick } from "../lib/i18n";
 import { Btn, CountPill, Empty, Heading, Row, Segmented, Sheet, SkeletonCards } from "../components/ui";
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
+import { allGrammarLessons } from "../lib/lessons";
+import { withCategoryLesson } from "../lib/storage";
 import { LevelBadge } from "../components/LevelPicker";
 import { Modal } from "../components/Modal";
 import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
@@ -88,6 +90,9 @@ const NotificationSettingsCard = dynamic(
   { loading },
 );
 const CurriculumMap = dynamic(() => import("../components/Curriculum").then((m) => m.CurriculumMap), { loading });
+const SpeakingHub = dynamic(() => import("../components/Speaking").then((m) => m.SpeakingHub), { loading });
+const ScriptPlayer = dynamic(() => import("../components/Speaking").then((m) => m.ScriptPlayer), { loading });
+const CategoryLessonPlayer = dynamic(() => import("../components/Lessons").then((m) => m.CategoryLessonPlayer), { loading });
 const NotificationScheduler = dynamic(
   () => import("../components/Notifications").then((m) => m.NotificationScheduler),
   { ssr: false },
@@ -111,7 +116,9 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum"; key: number };
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana"; key: number }
+  | { name: "script"; id: string; key: number }
+  | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "explore" | "dialogues" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
@@ -271,6 +278,7 @@ export default function Page() {
     else if (name === "story" && id) setView({ name: "story", id, key: Date.now() });
     else if (name === "dialogue" && id) setView({ name: "dialogue", id, key: Date.now(), back: { name: "home" } });
     else if (name === "category" && id) setView({ name: "category", id });
+    else if (name === "script" && id) setView({ name: "script", id, key: Date.now() });
     else goExtra(name);
     window.scrollTo({ top: 0 });
   };
@@ -284,7 +292,7 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
-      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek",
+      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek", ana: "🗣️ Ana li kandwi", script: "🗣️ Ana li kandwi",
     };
     const title = titles[view.name];
     if (title) {
@@ -300,14 +308,14 @@ export default function Page() {
       : view.name === "progress"
         ? "progress"
         : view.name === "dialogues" || view.name === "dialogue" || view.name === "stories" ||
-            view.name === "story" || view.name === "chapter" || view.name === "phrasebook"
+            view.name === "story" || view.name === "chapter" || view.name === "phrasebook" || view.name === "ana" || view.name === "script"
           ? "dialogues"
           : view.name === "categories" || view.name === "category" || view.name === "learn" ||
               view.name === "quiz" || view.name === "match" || view.name === "grammar" ||
               view.name === "lesson" || view.name === "drill" || view.name === "oral" ||
               view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" ||
               view.name === "reading" || view.name === "decoder" || view.name === "lab" ||
-              view.name === "methods" || view.name === "games" || view.name === "placement" || view.name === "curriculum" ||
+              view.name === "methods" || view.name === "games" || view.name === "placement" || view.name === "curriculum" || view.name === "catlesson" ||
               view.name === "delf"
             ? "explore"
             : "home"; // home, daily, review
@@ -471,9 +479,10 @@ export default function Page() {
                           const tg = r.target;
                           if (tg.kind === "category") setView({ name: "category", id: tg.id });
                           else if (tg.kind === "dialogue") { const d = dialogues.find((x) => x.id === tg.id); if (d) openDialogue(d, { name: "home" }); }
-                          else if (tg.kind === "lesson") { const l = grammarLessons.find((x) => x.id === tg.id); if (l) openLesson(l); }
+                          else if (tg.kind === "lesson") { const l = allGrammarLessons().find((x) => x.id === tg.id); if (l) openLesson(l); }
                           else if (tg.kind === "story") setView({ name: "story", id: tg.id, key: Date.now() });
                           else if (tg.kind === "chapter") setView({ name: "chapter", id: tg.id, key: Date.now() });
+                          else if (tg.kind === "script") setView({ name: "script", id: tg.id, key: Date.now() });
                           else setView({ name: tg.name, key: Date.now() } as View);
                           window.scrollTo({ top: 0 });
                         }}
@@ -646,7 +655,7 @@ function MainView({
     case "grammar":
       return (
         <GrammarList
-          lessons={grammarLessons}
+          lessons={allGrammarLessons()}
           verbTables={verbTables}
           lang={lang}
           level={currentLevel(state)}
@@ -695,6 +704,29 @@ function MainView({
           onDialogue={(d) => openDialogue(d, { name: "category", id: cat.id })}
           onBack={() => setView({ name: "categories" })}
           onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
+          onLesson={(step) => setView({ name: "catlesson", id: cat.id, step, key: Date.now() })}
+        />
+      );
+    }
+    case "catlesson": {
+      const cat = categoryById.get(view.id)!;
+      const dialogue = dialogues.find((d) => d.categoryId === cat.id);
+      return (
+        <CategoryLessonPlayer
+          key={view.key}
+          category={cat}
+          step={view.step}
+          dialogue={dialogue}
+          lang={lang}
+          onWord={(wordId, correct) => update((st) => {
+            const w = wordById.get(wordId);
+            return w ? withWordResult(st, w.id, correct) : st;
+          })}
+          onExit={() => setView({ name: "category", id: cat.id })}
+          onFinish={(pct) => {
+            recordSkillPct("vocabulaire", pct, 8);
+            update((st) => withStreakTouch(withXp(withCategoryLesson(st, `${cat.id}-l${view.step}`, pct), Math.max(5, Math.round(pct / 4)), today), today));
+          }}
         />
       );
     }
@@ -822,7 +854,7 @@ function MainView({
       );
     }
     case "lesson": {
-      const lesson = grammarLessons.find((l) => l.id === view.id)!;
+      const lesson = allGrammarLessons().find((l) => l.id === view.id) ?? grammarLessons[0];
       return (
         <GrammarPlayer
           key={view.key}
@@ -877,6 +909,29 @@ function MainView({
           onOpenOldStory={(storyId) => setView({ name: "story", id: storyId, key: Date.now() })}
           onProfile={(profile) => update((st) => withProfile(st, profile))}
           onExit={() => setView({ name: "home" })}
+          onOpenAna={() => setView({ name: "ana", key: Date.now() })}
+        />
+      );
+    case "ana":
+      return (
+        <SpeakingHub
+          key={view.key}
+          lang={lang}
+          state={state}
+          update={update}
+          onOpenScript={(id) => setView({ name: "script", id, key: Date.now() })}
+          onExit={() => setView({ name: "stories", key: Date.now() })}
+        />
+      );
+    case "script":
+      return (
+        <ScriptPlayer
+          key={view.key}
+          scriptId={view.id}
+          lang={lang}
+          state={state}
+          update={update}
+          onExit={() => setView({ name: "ana", key: Date.now() })}
         />
       );
     case "chapter":
@@ -891,6 +946,7 @@ function MainView({
           onVocabResult={(key, correct) => update((st) => withSeasonVocabResult(st, key, correct))}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "conversation")}
           onOpenView={(name) => goExtra(name)}
+          onOpenScript={(id) => setView({ name: "script", id, key: Date.now() })}
           onExit={() => setView({ name: "stories", key: Date.now() })}
           onFinish={({ pct, xp }) => {
             recordSkillPct("lecture", pct, 6);

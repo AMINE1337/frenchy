@@ -5,7 +5,8 @@
  */
 import { allWords, categories } from "../data/content";
 import { dialogues } from "../data/dialogues";
-import { grammarLessons } from "../data/grammar";
+import { allGrammarLessons } from "./lessons";
+import { speakingScripts } from "../data/speaking-scripts";
 import { stories } from "../data/stories";
 import { seasons } from "../data/seasons";
 import { theories } from "../data/lab";
@@ -25,6 +26,7 @@ export type SearchTarget =
   | { kind: "lesson"; id: string }
   | { kind: "story"; id: string }
   | { kind: "chapter"; id: string }
+  | { kind: "script"; id: string }
   | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" };
 
 export interface SearchResult {
@@ -82,13 +84,22 @@ function buildIndex(lang: HelpLang): Entry[] {
       });
     }
   }
-  for (const l of grammarLessons) {
+  for (const l of allGrammarLessons()) {
     entries.push({
       id: `gr-${l.id}`, emoji: l.emoji, title: l.titleFr,
       subtitle: sub(l.titleDarija, l.titleEn, "Grammaire"),
       group: sub("Grammaire", "Grammar", "Grammaire"),
       target: { kind: "lesson", id: l.id },
       haystack: normalizeFr(`${l.titleFr} ${l.titleDarija} ${l.titleEn}`),
+    });
+  }
+  for (const sc of speakingScripts) {
+    entries.push({
+      id: `script-${sc.id}`, emoji: sc.emoji, title: sc.titleFr,
+      subtitle: sub(sc.titleDarija, sc.titleEn, sc.titleFr),
+      group: sub("Ana li kandwi", "I am the one speaking", "C'est moi qui parle"),
+      target: { kind: "script", id: sc.id },
+      haystack: normalizeFr(`${sc.titleFr} ${sc.titleDarija} ${sc.titleEn} ${sc.lines.map((l) => l.fr).join(" ")}`),
     });
   }
   for (const s of stories) {
