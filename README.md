@@ -51,7 +51,7 @@ writing, vocabulary and conversation patterns instead of fake voices.
   Darija forms vary by region — authored, not native-reviewed.
 - **📱 Scroll — t3allem w nta kat scrolli** — TikTok/Reels-style full-screen
   vertical snap-scroll feed (home card), one card per screen, swipe / arrow
-  keys / tap-next, filters (Kolchi, 🎬 Histoire, 🗣️ Ana kandwi, Verbes,
+  keys / tap-next, filters (Kolchi, 📖 Histoires, 🗣️ Ana kandwi, Verbes,
   Adjectifs, Conversations, Oral, Lecture, Kalemat), daily goal ring
   (20 cards), session summary every 20 cards, infinite reshuffle without
   immediate repeats, window-rendered and lazy-loaded. Interleaved card
@@ -67,15 +67,20 @@ writing, vocabulary and conversation patterns instead of fake voices.
   liked/saved/favorite/weak/SRS-due items resurface. Seen +1 XP,
   correct +5 XP, results update the existing SRS, mistakes go to the
   notebook.
-  **🎬 Story Mode** (`?go=scroll&mode=story`, 🎬 Histoire chip, Histoires
-  entry card): a chapter/story plays as a sequential 16–18-card episode
-  generated from the existing 36 chapters + 12 stories — title/hook
-  (choose season/chapter) → narration chunks (tap-a-word gloss, tense
-  highlights) → dialogue (formal↔oral toggle) → decision → consequence
-  → Ana kandwi answer → comprehension question → key phrases →
-  cliffhanger/end (stars, XP, next episode, review phrases into SRS).
-  Default = your profile path's next unfinished chapter; progress
-  resumes at the exact card; completion syncs Seasons progress.
+  **📖 Histoires — fun story reading** (`?go=scroll&mode=story`,
+  📖 Histoires chip, Histoires entry card): stories to READ without
+  getting bored — an infinite swipe stream generated from the existing
+  36 chapters + 12 stories. Each scene is only 2–3 big sentences
+  (A1 shorter), formats rotate (narration, 💬 chat bubbles, 📞 call,
+  ✉️ message, 📍 sign, 🤔 light decision → consequence, 🔑 key phrase,
+  😱 cliffhanger), tap any word for Darija/EN/FR-facile gloss, subtle
+  tense colors, formal↔oral toggle on dialogue. Swipe is NEVER gated:
+  choices are optional and only branch the next scene. A story ends →
+  small stars toast → the next story auto-starts (profile path first,
+  then other seasons, then Saison 1; no repeat until all 48 loop with
+  variations). Resume at the exact scene; weak SRS phrases resurface
+  as echo scenes; phrase scenes save to SRS; header shows scenes/stories
+  read today + streak; completion syncs Seasons/story progress.
 - **🔔 Notifications bach t7fad** — settings in Taqaddom (Progress): topics
   (conversations, verbes, adjectifs, oral, lecture), 1/2/3 per day,
   morning/afternoon/evening presets + custom times, quiet hours, test

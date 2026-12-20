@@ -126,8 +126,14 @@ export interface ProgressState {
   scrollTotal: number; // cards seen, all time
   scrollLiked: string[]; // feed card ids (double-tap ❤️)
   scrollSaved: string[]; // feed card ids (⭐ save)
-  /** Story Mode resume pointer: exact episode card + gated answers. */
+  /** Fun story reading resume pointer: exact scene in the infinite stream. */
   scrollEpisode: ScrollEpisodeProgress | null;
+  /** Reading counters for 📖 Histoires (optional in old saves). */
+  storyReadDay: string | null;
+  storyScenesToday: number;
+  storyStoriesToday: number;
+  storyScenesTotal: number;
+  storyStoriesTotal: number;
   /** Ana kandwi cards: typed recall instead of answer choices. */
   scrollAnaTyped: boolean;
   notificationSettings: NotificationSettings;
@@ -165,10 +171,13 @@ export interface ProgressState {
 
 export interface ScrollEpisodeProgress {
   episodeId: string;
+  /** scene index inside the current story (legacy name kept for old saves) */
   cardIndex: number;
-  /** decision card key -> chosen option index */
+  /** how many times the 48-story pool has looped (0 = first pass) */
+  cycle?: number;
+  /** decision scene key -> chosen option index (optional, never blocks) */
   decisions: Record<string, number>;
-  /** gated answer key -> correct? (decision / ana / question) */
+  /** legacy gated answers from the old episode UX; kept for migration */
   answers: Record<string, boolean>;
   answered: number;
   correct: number;
@@ -280,6 +289,11 @@ export const emptyProgress: ProgressState = {
   scrollLiked: [],
   scrollSaved: [],
   scrollEpisode: null,
+  storyReadDay: null,
+  storyScenesToday: 0,
+  storyStoriesToday: 0,
+  storyScenesTotal: 0,
+  storyStoriesTotal: 0,
   scrollAnaTyped: false,
   notificationSettings: { ...defaultNotificationSettings, topics: { ...defaultNotificationSettings.topics }, times: [...defaultNotificationSettings.times], sentKeys: [] },
   notificationLog: [],
@@ -350,6 +364,11 @@ export function mergeProgress(parsed: unknown): ProgressState {
   merged.scrollLiked = merged.scrollLiked.filter((x) => typeof x === "string").slice(0, 300);
   merged.scrollSaved = merged.scrollSaved.filter((x) => typeof x === "string").slice(0, 300);
   merged.scrollEpisode = mergeScrollEpisode(merged.scrollEpisode);
+  if (typeof merged.storyReadDay !== "string") merged.storyReadDay = null;
+  for (const k of ["storyScenesToday", "storyStoriesToday", "storyScenesTotal", "storyStoriesTotal"] as const) {
+    if (typeof merged[k] !== "number" || !Number.isFinite(merged[k]) || merged[k] < 0) merged[k] = 0;
+    else merged[k] = Math.floor(merged[k]);
+  }
   merged.scrollAnaTyped = merged.scrollAnaTyped === true;
   merged.notificationSettings = mergeNotificationSettings(merged.notificationSettings);
   if (!Array.isArray(merged.notificationLog)) merged.notificationLog = [];
@@ -421,7 +440,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
   return merged;
 }
 
-/** Validate/repair Story Mode resume state from any (old/junk) save. */
+/** Validate/repair story-reading resume state from any (old/junk) save. */
 export function mergeScrollEpisode(raw: unknown): ScrollEpisodeProgress | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Partial<ScrollEpisodeProgress>;
@@ -430,13 +449,13 @@ export function mergeScrollEpisode(raw: unknown): ScrollEpisodeProgress | null {
     typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
   const decisions: Record<string, number> = {};
   if (r.decisions && typeof r.decisions === "object" && !Array.isArray(r.decisions)) {
-    for (const [k, v] of Object.entries(r.decisions).slice(0, 12)) {
+    for (const [k, v] of Object.entries(r.decisions).slice(-96)) {
       if (typeof v === "number" && Number.isFinite(v)) decisions[k] = Math.min(5, Math.max(0, Math.floor(v)));
     }
   }
   const answers: Record<string, boolean> = {};
   if (r.answers && typeof r.answers === "object" && !Array.isArray(r.answers)) {
-    for (const [k, v] of Object.entries(r.answers).slice(0, 12)) {
+    for (const [k, v] of Object.entries(r.answers).slice(-96)) {
       if (typeof v === "boolean") answers[k] = v;
     }
   }
@@ -444,7 +463,8 @@ export function mergeScrollEpisode(raw: unknown): ScrollEpisodeProgress | null {
   const correct = Math.min(answered, Math.max(cleanCount(r.correct), Object.values(answers).filter(Boolean).length));
   return {
     episodeId: r.episodeId.slice(0, 120),
-    cardIndex: cleanCount(r.cardIndex, 30),
+    cardIndex: cleanCount(r.cardIndex, 60),
+    cycle: cleanCount((r as { cycle?: unknown }).cycle, 999),
     decisions,
     answers,
     answered,
@@ -1244,12 +1264,44 @@ export function toggleScrollSaved(state: ProgressState, cardId: string): Progres
   return { ...state, scrollSaved: list.includes(cardId) ? list.filter((id) => id !== cardId) : [cardId, ...list].slice(0, 300) };
 }
 
-/** Persist Story Mode progress (exact card resume); junk-safe via merge. */
+/** Persist story-reading progress (exact scene resume); junk-safe via merge. */
 export function withScrollEpisode(
   state: ProgressState,
   progress: ScrollEpisodeProgress | null,
 ): ProgressState {
   return { ...state, scrollEpisode: mergeScrollEpisode(progress) };
+}
+
+/** Reading counters shown in the 📖 Histoires header. */
+export function storyReadingToday(
+  state: ProgressState,
+  today: string,
+): { scenes: number; stories: number } {
+  return state.storyReadDay === today
+    ? { scenes: state.storyScenesToday ?? 0, stories: state.storyStoriesToday ?? 0 }
+    : { scenes: 0, stories: 0 };
+}
+
+export function withStorySceneRead(state: ProgressState, today: string): ProgressState {
+  const sameDay = state.storyReadDay === today;
+  return {
+    ...state,
+    storyReadDay: today,
+    storyScenesToday: (sameDay ? state.storyScenesToday ?? 0 : 0) + 1,
+    storyStoriesToday: sameDay ? state.storyStoriesToday ?? 0 : 0,
+    storyScenesTotal: (state.storyScenesTotal ?? 0) + 1,
+  };
+}
+
+export function withStoryFinished(state: ProgressState, today: string): ProgressState {
+  const sameDay = state.storyReadDay === today;
+  return {
+    ...state,
+    storyReadDay: today,
+    storyScenesToday: sameDay ? state.storyScenesToday ?? 0 : 0,
+    storyStoriesToday: (sameDay ? state.storyStoriesToday ?? 0 : 0) + 1,
+    storyStoriesTotal: (state.storyStoriesTotal ?? 0) + 1,
+  };
 }
 
 export function withScrollAnaTyped(state: ProgressState, typed: boolean): ProgressState {

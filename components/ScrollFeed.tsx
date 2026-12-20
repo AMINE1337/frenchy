@@ -33,26 +33,31 @@ import {
 } from "../lib/feed";
 import { pick as L } from "../lib/i18n";
 import { lookupWord } from "../lib/lookup";
-import { checkRoleplay } from "../lib/seasons-logic";
 import { checkRecall, scriptById } from "../lib/speaking";
 import {
   applyAnaResult,
-  buildEpisode,
+  buildStoryStream,
   completeEpisode,
   defaultEpisodeId,
-  episodeGateKeys,
-  episodeScore,
+  enrollStoryPhrase,
+  nextInStoryStream,
+  storyPhraseSaved,
+  storyReadingScore,
   type EpisodeFeedCard,
+  type StoryPhrase,
 } from "../lib/scroll-story";
 import {
   SCROLL_DAILY_GOAL,
+  currentStreak,
   scrollSeenToday,
+  storyReadingToday,
   toggleScrollLiked,
   toggleScrollSaved,
   withScrollAnaTyped,
   withScrollEpisode,
   withScrollCorrect,
   withScrollSeen,
+  withStorySceneRead,
   type ProgressState,
   type Skill,
 } from "../lib/storage";
@@ -61,11 +66,12 @@ import { Btn, Confetti, Figure } from "./ui";
 import { Modal } from "./Modal";
 
 /**
- * 📱 Scroll — TikTok/Reels-style vertical learning feed.
- * One full-screen card per snap, generated from existing data (verbs in
- * 3 tenses, adjectives, conversations, oral, words, reading, stories,
- * micro-quizzes). Answers update the real SRS/progress; mistakes go to
- * the notebook. No audio: Amine reads aloud himself.
+ * 📱 Scroll — vertical learning feed, one full-screen card per snap.
+ * Kolchi mixes verbs/adjectives/conversations/oral/words/reading/Ana
+ * kandwi/micro-quizzes. 📖 Histoires is fun story READING: an infinite
+ * swipe stream of bite-size story scenes (2–3 big sentences, rotating
+ * formats), swipe never gated, next story auto-starts. Answers update
+ * the real SRS/progress. No audio: Amine reads aloud himself.
  *
  * Layout contract (the fixes for "scroll ma khdamch mzyan"):
  * - The snap container owns the ONLY vertical scroll. Card content never
@@ -95,6 +101,18 @@ interface CardLocalState {
   typed?: string;
   checkedScore?: number | null;
   glossWord?: string | null;
+}
+
+/** Old gated-episode saves keyed decisions "decision-0"; scope them. */
+function migrateDecisionKeys(
+  decisions: Record<string, number>,
+  episodeId: string,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(decisions)) {
+    out[key.includes(":decision-") ? key : `${episodeId}:${key}`] = value;
+  }
+  return out;
 }
 
 export function ScrollFeed({
@@ -128,8 +146,8 @@ export function ScrollFeed({
   initialFilter?: FeedFilter;
   initialEpisodeId?: string;
 }) {
-  // Story Mode entry (Histoires card / deep link) resumes the saved
-  // episode at its exact card; a plain Scroll entry starts at Kolchi.
+  // 📖 Histoires entry (hub card / deep link) resumes the saved story at
+  // its exact scene inside the infinite stream; plain Scroll = Kolchi.
   const [initial] = useState(() => {
     if (initialFilter !== "story") {
       return {
@@ -142,16 +160,21 @@ export function ScrollFeed({
       };
     }
     const episodeId = initialEpisodeId ?? defaultEpisodeId(state);
-    const cards = buildEpisode(state, episodeId);
     const saved = state.scrollEpisode?.episodeId === episodeId && !state.scrollEpisode.completedAt
       ? state.scrollEpisode
       : null;
+    const cards = buildStoryStream(state, {
+      startEpisodeId: episodeId,
+      cycle: saved?.cycle ?? state.scrollEpisode?.cycle ?? 0,
+      storyCount: 3,
+    });
+    const firstStoryScenes = cards.filter((c) => c.kind === "episode" && c.episodeId === episodeId).length;
     return {
       filter: "story" as FeedFilter,
       cards,
-      activeIndex: saved ? clampFeedIndex(saved.cardIndex, cards.length) : 0,
+      activeIndex: saved ? clampFeedIndex(saved.cardIndex, Math.max(1, firstStoryScenes)) : 0,
       episodeId,
-      decisions: saved?.decisions ?? {},
+      decisions: migrateDecisionKeys(saved?.decisions ?? {}, episodeId),
       answers: saved?.answers ?? {},
     };
   });
@@ -162,12 +185,11 @@ export function ScrollFeed({
   const [epoch, setEpoch] = useState(0);
   const [cards, setCards] = useState<FeedCard[]>(initial.cards);
   const [activeIndex, setActiveIndex] = useState(initial.activeIndex);
-  const [episodeId, setEpisodeId] = useState<string | null>(initial.episodeId);
+  const [, setEpisodeId] = useState<string | null>(initial.episodeId);
   const [episodeDecisions, setEpisodeDecisions] = useState<Record<string, number>>(initial.decisions);
   const [episodeAnswers, setEpisodeAnswers] = useState<Record<string, boolean>>(initial.answers);
-  const [episodeSummary, setEpisodeSummary] = useState<{
-    stars: number; pct: number; correct: number; gates: number;
-    reviewCount: number; nextEpisodeId: string; nextTitle: string; first: boolean;
+  const [storyToast, setStoryToast] = useState<{
+    stars: number; title: string; reviewCount: number; xp: number;
   } | null>(null);
   const [sessionSeen, setSessionSeen] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
@@ -188,12 +210,12 @@ export function ScrollFeed({
   epochRef.current = epoch;
   const summaryAtRef = useRef(summaryAt);
   summaryAtRef.current = summaryAt;
-  const gatedRef = useRef(false);
   const seenRef = useRef<Set<string>>(
     new Set(Array.from({ length: initial.activeIndex }, (_, i) => `0:${i}`)),
   );
   const pendingScrollRef = useRef<number | null>(initial.activeIndex > 0 ? initial.activeIndex : null);
   const completedEpisodesRef = useRef<Set<string>>(new Set());
+  const storyToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardStateRef = useRef<Map<string, CardLocalState>>(new Map());
   const summaryShownFor = useRef(0);
   const appendingRef = useRef(false);
@@ -223,7 +245,11 @@ export function ScrollFeed({
       if (!count) return;
       seenRef.current.add(key);
       setSessionSeen((n) => n + 1);
-      update((s) => withScrollSeen(s, today));
+      const seenCard = cardsRef.current[index];
+      update((s) => {
+        const next = withScrollSeen(s, today);
+        return seenCard?.kind === "episode" ? withStorySceneRead(next, today) : next;
+      });
       earn(1);
     },
     [earn, today, update],
@@ -245,43 +271,11 @@ export function ScrollFeed({
   );
 
 
-  /* ---------------- Story Mode / Ana wiring ---------------- */
+  /* ---------------- 📖 Story reading wiring (never gated) ---------------- */
 
   const activeEpisodeCard: EpisodeFeedCard | null =
     filter === "story" && activeCard?.kind === "episode" ? activeCard : null;
-  const gateKey =
-    activeEpisodeCard &&
-    (activeEpisodeCard.step.type === "decision" ||
-      activeEpisodeCard.step.type === "ana" ||
-      activeEpisodeCard.step.type === "question")
-      ? activeEpisodeCard.step.key
-      : null;
-  const gateResolved =
-    gateKey !== null &&
-    (gateKey in episodeAnswers || gateKey in episodeDecisions);
-  const gated = gateKey !== null && !gateResolved;
-  gatedRef.current = gated;
-
-  const recordEpisodeAnswer = useCallback(
-    (key: string, correct: boolean, opts: { skipped?: boolean; session?: boolean } = {}) => {
-      setEpisodeAnswers((prev) => (key in prev ? prev : { ...prev, [key]: correct }));
-      if (!opts.skipped && opts.session !== false) handleAnswer(correct);
-    },
-    [handleAnswer],
-  );
-
-  const skipGate = useCallback(() => {
-    if (!gateKey) return;
-    markSeen(activeRef.current, true);
-    recordEpisodeAnswer(gateKey, false, { skipped: true });
-    requestAnimationFrame(() => {
-      const container = containerRef.current;
-      if (!container) return;
-      const target = clampFeedIndex(activeRef.current + 1, cardsRef.current.length);
-      const section = container.children[target] as HTMLElement | undefined;
-      container.scrollTo({ top: section ? section.offsetTop : target * container.clientHeight, behavior: "smooth" });
-    });
-  }, [gateKey, markSeen, recordEpisodeAnswer]);
+  const readingToday = storyReadingToday(state, today);
 
   const loadEpisode = useCallback(
     (nextEpisodeId: string, resume: boolean) => {
@@ -290,16 +284,26 @@ export function ScrollFeed({
         !stateRef.current.scrollEpisode.completedAt
         ? stateRef.current.scrollEpisode
         : null;
-      const nextCards = buildEpisode(stateRef.current, nextEpisodeId);
-      const resumeIndex = saved ? clampFeedIndex(saved.cardIndex, nextCards.length) : 0;
+      const cycle = saved?.cycle ?? stateRef.current.scrollEpisode?.cycle ?? 0;
+      const nextCards = buildStoryStream(stateRef.current, {
+        startEpisodeId: nextEpisodeId,
+        cycle,
+        storyCount: 3,
+      });
+      const firstStoryScenes = nextCards.filter(
+        (c) => c.kind === "episode" && c.episodeId === nextEpisodeId,
+      ).length;
+      const resumeIndex = saved
+        ? clampFeedIndex(saved.cardIndex, Math.max(1, firstStoryScenes))
+        : 0;
       setFilter("story");
       setEpisodeId(nextEpisodeId);
-      setEpisodeDecisions(saved?.decisions ?? {});
+      setEpisodeDecisions(migrateDecisionKeys(saved?.decisions ?? {}, nextEpisodeId));
       setEpisodeAnswers(saved?.answers ?? {});
-      setEpisodeSummary(null);
+      setStoryToast(null);
       setSummaryAt(null);
       cardStateRef.current = new Map();
-      completedEpisodesRef.current.delete(nextEpisodeId);
+      seenRef.current = new Set(Array.from({ length: resumeIndex }, (_, i) => `${epochRef.current + 1}:${i}`));
       pendingScrollRef.current = resumeIndex;
       setEpoch((e) => e + 1);
       setCards(nextCards);
@@ -308,6 +312,7 @@ export function ScrollFeed({
         update((st) => withScrollEpisode(st, {
           episodeId: nextEpisodeId,
           cardIndex: 0,
+          cycle,
           decisions: {},
           answers: {},
           answered: 0,
@@ -319,84 +324,90 @@ export function ScrollFeed({
     [update],
   );
 
-  // Persist exact episode card + gated answers so exit/resume is exact.
+  // Persist the exact scene (story + scene index + cycle + choices) so
+  // exit/resume lands precisely, wherever he stopped reading.
   useEffect(() => {
-    if (filter !== "story" || !episodeId) return;
-    const answered = Object.keys(episodeAnswers).length;
-    const correct = Object.values(episodeAnswers).filter(Boolean).length;
+    if (filter !== "story" || !activeEpisodeCard) return;
     const prev = stateRef.current.scrollEpisode;
-    const completedAt = prev?.episodeId === episodeId ? prev.completedAt : undefined;
+    const completedAt = prev?.episodeId === activeEpisodeCard.episodeId
+      ? prev.completedAt
+      : undefined;
     const progress = {
-      episodeId,
-      cardIndex: activeIndex,
+      episodeId: activeEpisodeCard.episodeId,
+      cardIndex: activeEpisodeCard.index,
+      cycle: activeEpisodeCard.cycle,
       decisions: episodeDecisions,
       answers: episodeAnswers,
-      answered,
-      correct,
+      answered: Object.keys(episodeDecisions).length,
+      correct: 0,
       updatedAt: Date.now(),
       ...(completedAt ? { completedAt } : {}),
     };
     const same = prev &&
       prev.episodeId === progress.episodeId &&
       prev.cardIndex === progress.cardIndex &&
-      prev.answered === progress.answered &&
-      prev.correct === progress.correct &&
-      JSON.stringify(prev.decisions) === JSON.stringify(progress.decisions) &&
-      JSON.stringify(prev.answers) === JSON.stringify(progress.answers);
-    if (!same) update((st) => withScrollEpisode(st, progress));
-  }, [filter, episodeId, activeIndex, episodeDecisions, episodeAnswers, update]);
-
-  // Episode completion: end card settled -> sync Seasons progress, enrol
-  // review phrases, bonus XP once, episode summary sheet.
-  useEffect(() => {
-    if (!activeEpisodeCard || activeEpisodeCard.step.type !== "end" || !episodeId) return;
-    if (completedEpisodesRef.current.has(episodeId)) return;
-    const endStep = activeEpisodeCard.step;
-    // Record completion immediately on arrival (gates forced traversal);
-    // only the summary sheet waits a beat, so a fast Next tap cannot
-    // outrun the Seasons/SRS sync.
-    if (!completedEpisodesRef.current.has(episodeId)) {
-      completedEpisodesRef.current.add(episodeId);
-      const gates = episodeGateKeys(cardsRef.current.filter(
-        (c): c is EpisodeFeedCard => c.kind === "episode",
-      )).length;
-      const progress = {
-        episodeId,
-        cardIndex: activeRef.current,
-        decisions: episodeDecisions,
-        answers: episodeAnswers,
-        answered: Object.keys(episodeAnswers).length,
-        correct: Object.values(episodeAnswers).filter(Boolean).length,
-        updatedAt: Date.now(),
-      };
-      const score = episodeScore(progress, gates);
-      const result = completeEpisode(stateRef.current, episodeId, score.pct);
-      update(() => result.state);
-      if (result.firstCompletion) earn(20);
-      const summary = {
-        stars: score.stars,
-        pct: score.pct,
-        correct: score.correct,
-        gates,
-        reviewCount: result.reviewCount,
-        nextEpisodeId: endStep.nextEpisodeId,
-        nextTitle: endStep.nextTitle,
-        first: result.firstCompletion,
-      };
-      const timer = setTimeout(() => setEpisodeSummary(summary), 700);
-      return () => clearTimeout(timer);
+      (prev.cycle ?? 0) === progress.cycle &&
+      JSON.stringify(prev.decisions) === JSON.stringify(progress.decisions);
+    if (!same) {
+      setEpisodeId(activeEpisodeCard.episodeId);
+      update((st) => withScrollEpisode(st, progress));
     }
+  }, [filter, activeEpisodeCard, episodeDecisions, episodeAnswers, update]);
+
+  // Story finished: cliffhanger scene settled -> sync Seasons/story
+  // progress, enrol review phrases, bonus XP, and a SMALL toast. No
+  // summary wall: the next story is already queued right after.
+  useEffect(() => {
+    if (!activeEpisodeCard || activeEpisodeCard.step.type !== "cliffhanger") return;
+    const key = `${activeEpisodeCard.episodeId}:c${activeEpisodeCard.cycle}`;
+    if (completedEpisodesRef.current.has(key)) return;
+    completedEpisodesRef.current.add(key);
+    const storyCards = cardsRef.current.filter(
+      (c): c is EpisodeFeedCard =>
+        c.kind === "episode" &&
+        c.episodeId === activeEpisodeCard.episodeId &&
+        c.cycle === activeEpisodeCard.cycle,
+    );
+    const score = storyReadingScore(episodeDecisions, storyCards);
+    const result = completeEpisode(stateRef.current, activeEpisodeCard.episodeId, score.pct);
+    update(() => result.state);
+    const xp = result.firstCompletion ? 20 : 5;
+    earn(xp);
+    setStoryToast({
+      stars: score.stars,
+      title: activeEpisodeCard.titleFr,
+      reviewCount: result.reviewCount,
+      xp,
+    });
+    if (storyToastTimer.current) clearTimeout(storyToastTimer.current);
+    storyToastTimer.current = setTimeout(() => setStoryToast(null), 3200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeEpisodeCard?.id, episodeId]);
+  }, [activeEpisodeCard?.id]);
 
   // Infinite scroll: keep ~10 cards ahead. The batch is computed outside
   // the state updater (updaters may run twice) and excludes everything
   // recently seen or still queued, so appends never repeat a card.
   useEffect(() => {
-    if (filter === "story") return; // finite sequential episode, no append
     if (appendingRef.current || activeIndex < cards.length - 10) return;
     appendingRef.current = true;
     const prev = cardsRef.current;
+    if (filter === "story") {
+      // Infinite story stream: append the next stories after the last
+      // queued one (pool loops with cycle+1 variations, never repeats
+      // until all 48 stories have flowed past).
+      const last = [...prev].reverse().find(
+        (c): c is EpisodeFeedCard => c.kind === "episode",
+      );
+      if (!last) { appendingRef.current = false; return; }
+      const next = nextInStoryStream(stateRef.current, last.episodeId);
+      const batch = buildStoryStream(stateRef.current, {
+        startEpisodeId: next.episodeId,
+        cycle: last.cycle + (next.wrapped ? 1 : 0),
+        storyCount: 2,
+      });
+      setCards([...prev, ...batch]);
+      return;
+    }
     const batch = generateFeed(stateRef.current, filter, {
       count: BATCH,
       excludeIds: reshuffleExcludeIds(prev, activeRef.current),
@@ -423,7 +434,7 @@ export function ScrollFeed({
   useEffect(() => {
     if (summaryAt !== null) return;
     if (filter === "story") {
-      // Episode end card + episode summary replace the 20-card summary.
+      // Reading flow is never interrupted by the 20-card summary.
       const milestone = summaryDue(sessionSeen, summaryShownFor.current);
       if (milestone !== null) summaryShownFor.current = milestone;
       return;
@@ -458,7 +469,7 @@ export function ScrollFeed({
         else onExit();
       } else if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
-        if (!gatedRef.current) scrollToIndex(activeRef.current + 1);
+        scrollToIndex(activeRef.current + 1);
       } else if (e.key === "ArrowUp" || e.key === "PageUp") {
         e.preventDefault();
         scrollToIndex(activeRef.current - 1);
@@ -566,7 +577,7 @@ export function ScrollFeed({
       {/* snap feed — the only vertical scroller */}
       <div
         ref={containerRef}
-        className={`h-full snap-y snap-mandatory no-scrollbar overscroll-contain ${gated ? "overflow-y-hidden" : "overflow-y-auto"}`}
+        className="h-full snap-y snap-mandatory no-scrollbar overscroll-contain overflow-y-auto"
       >
         {cards.map((card, index) => {
           const mounted = Math.abs(index - activeIndex) <= 2;
@@ -617,22 +628,16 @@ export function ScrollFeed({
                     }));
                   }}
                   episodeDecisions={episodeDecisions}
-                  episodeAnswers={episodeAnswers}
-                  episodeSessionXp={sessionXp}
-                  onEpisodeDecision={(key, pick, good) => {
-                    if (key in episodeAnswers) return;
-                    setEpisodeDecisions((prev) => (key in prev ? prev : { ...prev, [key]: pick }));
-                    recordEpisodeAnswer(key, good);
-                    onSkill("conversation", good);
-                  }}
-                  onEpisodeAnswer={(key, correct, skill, prompt, yourAnswer, model) => {
-                    if (key in episodeAnswers) return;
-                    recordEpisodeAnswer(key, correct);
-                    onSkill(skill, correct);
-                    if (!correct) onMistake(prompt, yourAnswer, model, skill);
+                  onEpisodeDecision={(key, pick) => {
+                    // Light, optional choice: it only branches the next
+                    // scene. Swipe was never blocked waiting for it.
+                    setEpisodeDecisions((prev) => ({ ...prev, [key]: pick }));
+                    onSkill("lecture", true);
                   }}
                   onSelectEpisode={(id) => loadEpisode(id, false)}
-                  onSkipGate={skipGate}
+                  onSaveStoryPhrase={(phrase, source) =>
+                    update((st) => enrollStoryPhrase(st, phrase, source))}
+                  storyPhraseSaved={(phrase) => storyPhraseSaved(stateRef.current, phrase)}
                   onExitFeed={onExit}
                 />
               ) : (
@@ -690,9 +695,17 @@ export function ScrollFeed({
         <div className="flex items-center gap-2 mt-1 font-semibold text-sm">
           <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1">🎚️ {currentLevel(state)}</span>
           {activeEpisodeCard ? (
-            <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 truncate">
-              🎬 {activeEpisodeCard.index + 1}/{activeEpisodeCard.total} · {activeEpisodeCard.characterEmoji} {activeEpisodeCard.character}
-            </span>
+            <>
+              <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 truncate">
+                📖 {activeEpisodeCard.index + 1}/{activeEpisodeCard.total} · {activeEpisodeCard.characterEmoji} {activeEpisodeCard.character}
+              </span>
+              <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 shrink-0">
+                {readingToday.scenes} {L(lang, "scènes", "scenes", "scènes")} · {readingToday.stories} {L(lang, "histoires", "stories", "histoires")} {L(lang, "lyoum", "today", "aujourd'hui")}
+              </span>
+              {currentStreak(state, today) > 0 && (
+                <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 shrink-0">🔥 {currentStreak(state, today)}</span>
+              )}
+            </>
           ) : (
             <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1">📱 {sessionSeen} {L(lang, "cartes", "cards", "cartes")}</span>
           )}
@@ -709,7 +722,7 @@ export function ScrollFeed({
           aria-valuenow={activeEpisodeCard ? activeEpisodeCard.index + 1 : Math.min(seenToday, SCROLL_DAILY_GOAL)}
           aria-valuemax={activeEpisodeCard ? activeEpisodeCard.total : SCROLL_DAILY_GOAL}
           aria-label={activeEpisodeCard
-            ? L(lang, "Taqaddom l'épisode", "Episode progress", "Progression de l'épisode")
+            ? L(lang, "Taqaddom l'histoire", "Story progress", "Progression de l'histoire")
             : L(lang, "Hadaf lyoum", "Today's goal", "Objectif du jour")}
         >
           <div
@@ -775,78 +788,30 @@ export function ScrollFeed({
           </button>
           <button
             type="button"
-            onClick={() => (gated ? skipGate() : scrollToIndex(activeRef.current + 1))}
-            aria-label={gated
-              ? L(lang, "Douz had lcarte", "Skip this card", "Passer cette carte")
-              : L(lang, "Carte li moraha", "Next card", "Carte suivante")}
+            onClick={() => scrollToIndex(activeRef.current + 1)}
+            aria-label={L(lang, "Scène li moraha", "Next scene", "Scène suivante")}
             className="pointer-events-auto touch-manipulation ml-auto shrink-0 bg-white text-[#1E2A32] rounded-full px-5 py-3 min-h-[48px] font-semibold"
           >
-            {gated
-              ? `⏭️ ${L(lang, "Douz", "Skip", "Passer")}`
-              : `↓ ${L(lang, "Li moraha", "Next", "Suivante")}`}
+            {`↓ ${L(lang, "Li moraha", "Next", "Suivante")}`}
           </button>
         </div>
       </div>
 
 
-      {episodeSummary !== null && (
-        <Modal
-          label={L(lang, "Épisode sala", "Episode finished", "Épisode terminé")}
-          onClose={() => setEpisodeSummary(null)}
-          closeLabel={L(lang, "Sedd", "Close", "Fermer")}
-          maxWidthClass="max-w-sm"
-          panelClassName="text-center"
-          title={
-            <h2 className="font-semibold text-2xl">
-              🎬 {L(lang, "Épisode sala!", "Episode finished!", "Épisode terminé !")}
-            </h2>
-          }
+      {storyToast !== null && (
+        <div
+          role="status"
+          className="absolute left-1/2 -translate-x-1/2 z-30 pointer-events-none anim-pop"
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 6.5rem)" }}
         >
-          <div className="text-5xl" aria-hidden>
-            {"⭐".repeat(episodeSummary.stars)}{"☆".repeat(3 - episodeSummary.stars)}
-          </div>
-          <div className="grid grid-cols-3 gap-2 mt-4">
-            <div className="bg-surface2 rounded-2xl py-3">
-              <Figure>{episodeSummary.correct}/{episodeSummary.gates}</Figure>
-              <div className="font-bold text-muted text-xs">🎯 {L(lang, "jawabat", "answers", "réponses")}</div>
-            </div>
-            <div className="bg-surface2 rounded-2xl py-3">
-              <Figure>{episodeSummary.pct}%</Figure>
-              <div className="font-bold text-muted text-xs">🏆 Score</div>
-            </div>
-            <div className="bg-surface2 rounded-2xl py-3">
-              <Figure>+{sessionXp}</Figure>
-              <div className="font-bold text-muted text-xs">⭐ XP</div>
-            </div>
-          </div>
-          <p className="font-semibold text-muted mt-3">
-            🔁 {episodeSummary.reviewCount} {L(lang,
-              "phrases w kalemat dkhlou l révision (SRS) — ghadi yrj3ou lik f Review.",
-              "phrases and words joined your SRS review — they will come back in Review.",
-              "phrases et mots sont dans ta révision SRS — ils reviendront dans Review.")}
-          </p>
-          <Btn
-            variant="primary"
-            onClick={() => loadEpisode(episodeSummary.nextEpisodeId, false)}
-            className="touch-manipulation w-full mt-4 min-h-[52px]"
-          >
-            ▶️ {L(lang, "Épisode jay", "Next episode", "Épisode suivant")} : {episodeSummary.nextTitle}
-          </Btn>
-          <Btn
-            variant="secondary"
-            onClick={() => setEpisodeSummary(null)}
-            className="touch-manipulation w-full mt-2 min-h-[48px]"
-          >
-            {L(lang, "B9a hna", "Stay here", "Rester ici")}
-          </Btn>
-          <Btn
-            variant="secondary"
-            onClick={onExit}
-            className="touch-manipulation w-full mt-2 min-h-[48px]"
-          >
-            {L(lang, "Safi daba — ghadi nkemmel men be3d", "Done for now — resume later", "C'est fini — je continuerai plus tard")}
-          </Btn>
-        </Modal>
+          <span className="inline-block bg-black/70 backdrop-blur rounded-full px-4 py-2.5 font-semibold text-center shadow-float">
+            {"⭐".repeat(storyToast.stars)}{"☆".repeat(3 - storyToast.stars)}{" "}
+            {L(lang, "Histoire salat!", "Story finished!", "Histoire terminée !")} +{storyToast.xp} XP · 🔁 {storyToast.reviewCount} SRS
+            <span className="block text-sm text-white/85">
+              {L(lang, "Swipe — l'histoire jaya deja hna 👇", "Swipe — the next story is already here 👇", "Swipe — la prochaine histoire est déjà là 👇")}
+            </span>
+          </span>
+        </div>
       )}
       {/* Session summary: portaled Modal (z-[70], above the z-40 feed
           root and its stacking context), Esc/backdrop/✕ dismiss and
@@ -905,12 +870,10 @@ interface CardCallbacks {
   onAnaTypedChange: (typed: boolean) => void;
   onAnaResult: (card: AnaFeedCard, correct: boolean, yourAnswer: string) => void;
   episodeDecisions: Record<string, number>;
-  episodeAnswers: Record<string, boolean>;
-  episodeSessionXp: number;
-  onEpisodeDecision: (key: string, pick: number, good: boolean) => void;
-  onEpisodeAnswer: (key: string, correct: boolean, skill: Skill, prompt: string, yourAnswer: string, model: string) => void;
+  onEpisodeDecision: (key: string, pick: number) => void;
   onSelectEpisode: (episodeId: string) => void;
-  onSkipGate: () => void;
+  onSaveStoryPhrase: (phrase: StoryPhrase, source: string) => void;
+  storyPhraseSaved: (phrase: StoryPhrase) => boolean;
   onExitFeed: () => void;
   onVerbResult: (verbId: string, correct: boolean) => void;
   onAdjectiveResult: (adjectiveId: string, correct: boolean) => void;
@@ -1188,16 +1151,10 @@ function CardBody({
   const [person, setPerson] = useState<0 | 1 | 3>(savedState?.person ?? 0);
   const [picked, setPicked] = useState<string | null>(() => {
     if (savedState?.picked) return savedState.picked;
-    // Resume: a gated episode card already answered/skipped stays resolved.
-    if (card.kind === "episode") {
-      const step = card.step;
-      if (step.type === "decision" && step.key in cb.episodeDecisions) {
-        return step.options[cb.episodeDecisions[step.key]]?.text ?? "__resolved__";
-      }
-      if ((step.type === "ana" || step.type === "question") && step.key in cb.episodeAnswers) {
-        const answerText = step.type === "ana" ? step.answer : step.options[step.answer];
-        return cb.episodeAnswers[step.key] ? answerText : "__resolved__";
-      }
+    // Resume: a story choice made earlier stays chosen.
+    if (card.kind === "episode" && card.step.type === "decision") {
+      const pick = cb.episodeDecisions[card.step.key];
+      if (pick !== undefined) return card.step.options[pick]?.text ?? null;
     }
     return null;
   });
@@ -1224,20 +1181,6 @@ function CardBody({
     if (flipSignal > 0) reveal();
   }, [flipSignal, reveal]);
 
-  // A gate skipped from the action bar resolves in the parent; mirror it
-  // locally so scrolling back cannot answer (and grade) it a second time.
-  useEffect(() => {
-    if (picked !== null || card.kind !== "episode") return;
-    const step = card.step;
-    if (
-      (step.type === "decision" || step.type === "ana" || step.type === "question") &&
-      step.key in cb.episodeAnswers
-    ) {
-      setPicked("__resolved__");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cb.episodeAnswers]);
-
   const answerChoice = (option: string, answer: string, onResult: (correct: boolean) => void) => {
     if (picked !== null) return;
     onInteract();
@@ -1261,17 +1204,7 @@ function CardBody({
   );
 
 
-  /* ---- shared Ana / episode helpers (plain render functions) ---- */
-
-  const skipButton = (label?: string) => (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onInteract(); cb.onSkipGate(); }}
-      className="btn-chunky touch-manipulation w-full rounded-2xl py-3.5 min-h-[52px] font-semibold bg-white/20 text-white backdrop-blur"
-    >
-      ⏭️ {label ?? L(lang, "Douz — ghadi nrje3 liha", "Skip — I'll come back", "Passer — j'y reviendrai")}
-    </button>
-  );
+  /* ---- shared Ana / story-scene helpers (plain render functions) ---- */
 
   const registerToggle = () => (
     <div className="flex gap-2 mt-3" role="group" aria-label="Register">
@@ -1351,7 +1284,7 @@ function CardBody({
   };
 
   /**
-   * Ana answer UI shared by Kolchi Ana cards and episode Ana cards:
+   * Ana answer UI for Kolchi Ana cards:
    * choices (model + wrong register/tense) or typed recall, then the
    * model formal + oral reveal. Grading is the caller's job, once.
    */
@@ -1898,17 +1831,36 @@ function CardBody({
     }
     case "episode": {
       const step = card.step;
+      const formatLabel: Record<string, [string, string, string]> = {
+        title: ["📖 Histoire jdida", "📖 New story", "📖 Nouvelle histoire"],
+        narration: ["📖 Scène", "📖 Scene", "📖 Scène"],
+        chat: ["💬 Chat", "💬 Chat", "💬 Chat"],
+        call: ["📞 Appel", "📞 Phone call", "📞 Appel"],
+        email: ["✉️ Message", "✉️ Message", "✉️ Message"],
+        sign: ["📍 Panneau", "📍 Sign", "📍 Panneau"],
+        decision: ["🤔 Khtar (wla swipe)", "🤔 Choose (or swipe)", "🤔 Choisis (ou swipe)"],
+        consequence: ["🦊 Chnou w9e3", "🦊 What happens", "🦊 La conséquence"],
+        phrase: ["🔑 Phrase mohimma", "🔑 Key phrase", "🔑 Phrase clé"],
+        cliffhanger: ["😱 La suite…", "😱 To be continued…", "😱 La suite…"],
+      };
+      const [flDarija, flEn, flFr] = formatLabel[card.format] ?? formatLabel.narration;
       const header = (
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-4xl" aria-hidden>{card.characterEmoji}</span>
           <div className="min-w-0">
             <div className="font-semibold text-white/90 text-sm break-words">
-              🎬 {card.titleFr} · {card.index + 1}/{card.total}
+              📖 {card.titleFr} · {card.index + 1}/{card.total}
             </div>
-            <div className="font-bold break-words">{card.character}</div>
+            <div className="font-bold break-words">
+              {card.character}
+              <span className="ml-2 bg-black/30 backdrop-blur rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                {L(lang, flDarija, flEn, flFr)}
+              </span>
+            </div>
           </div>
         </div>
       );
+      const bigText = "font-semibold leading-snug break-words text-[clamp(1.55rem,6.8vw,2.4rem)] [@media(max-height:640px)]:text-2xl";
       switch (step.type) {
         case "title": {
           const activeGroup = step.optionGroups.find((g) => g.id === groupId)
@@ -1921,17 +1873,17 @@ function CardBody({
                 <h2 className={H_BIG}>{card.titleFr}</h2>
                 <p className="font-bold text-white/90 mt-1 break-words">{step.chapterLabel}</p>
                 <FeedPanel>
-                  <p className="font-semibold text-xl leading-relaxed break-words">
+                  <p className="font-semibold text-2xl leading-relaxed break-words">
                     {L(lang, step.hook.darija, step.hook.english, step.hook.francais)}
                   </p>
                   <p className="font-semibold text-white/85 mt-2 break-words">
                     👥 {step.characters.join(" · ")}
                   </p>
-                  <p className="font-semibold mt-3">
-                    ▶️ {L(lang,
-                      "Swipe lfo9 bach tbda l'épisode. Les décisions w jawabatek ghadi ybdelou chnou ghadi yw9e3.",
-                      "Swipe up to start the episode. Your decisions and answers change what happens.",
-                      "Swipe vers le haut pour commencer. Tes décisions et réponses changent la suite.")}
+                  <p className="font-semibold text-xl mt-4 anim-bounce-soft">
+                    👆 {L(lang,
+                      "Swipe lfo9 w 9ra l'histoire, scène b scène…",
+                      "Swipe up and read the story, scene by scene…",
+                      "Swipe vers le haut et lis l'histoire, scène par scène…")}
                   </p>
                   {step.extension && (
                     <div className="mt-3 bg-black/30 rounded-2xl px-4 py-3 font-semibold">
@@ -1939,104 +1891,151 @@ function CardBody({
                       <div className="mt-1">{step.extension.question}</div>
                     </div>
                   )}
-                  <div className="mt-4">
-                    <div className="font-semibold text-sm text-white/85">
-                      {L(lang, "Bdel saison / chapitre:", "Change season / chapter:", "Changer de saison / chapitre :")}
+                  <button
+                    type="button"
+                    aria-expanded={revealed}
+                    onClick={(e) => { e.stopPropagation(); setRevealed(!revealed); onInteract(); }}
+                    className="touch-manipulation mt-4 rounded-full bg-white/20 text-white px-4 py-2 min-h-[44px] font-semibold text-sm"
+                  >
+                    🔀 {L(lang, "Bdel histoire", "Change story", "Changer d'histoire")} {revealed ? "▴" : "▾"}
+                  </button>
+                  {revealed && (
+                    <div className="mt-2 anim-pop">
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain touch-pan-x py-2" role="group" aria-label="Season">
+                        {step.optionGroups.map((group) => (
+                          <button
+                            key={group.id}
+                            type="button"
+                            aria-pressed={activeGroup?.id === group.id}
+                            onClick={(e) => { e.stopPropagation(); setGroupId(group.id); }}
+                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${activeGroup?.id === group.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
+                          >
+                            {group.emoji} {group.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain touch-pan-x py-1" role="group" aria-label="Story">
+                        {activeGroup?.episodes.map((episode) => (
+                          <button
+                            key={episode.id}
+                            type="button"
+                            aria-pressed={episode.current}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!episode.current) cb.onSelectEpisode(episode.id);
+                            }}
+                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${episode.current ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
+                          >
+                            {episode.done ? "✓ " : ""}{episode.emoji} {episode.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain touch-pan-x py-2" role="group" aria-label="Season">
-                      {step.optionGroups.map((group) => (
-                        <button
-                          key={group.id}
-                          type="button"
-                          aria-pressed={activeGroup?.id === group.id}
-                          onClick={(e) => { e.stopPropagation(); setGroupId(group.id); }}
-                          className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${activeGroup?.id === group.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
-                        >
-                          {group.emoji} {group.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain touch-pan-x py-1" role="group" aria-label="Chapter">
-                      {activeGroup?.episodes.map((episode) => (
-                        <button
-                          key={episode.id}
-                          type="button"
-                          aria-pressed={episode.current}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!episode.current) cb.onSelectEpisode(episode.id);
-                          }}
-                          className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${episode.current ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
-                        >
-                          {episode.done ? "✓ " : ""}{episode.emoji} {episode.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  )}
                 </FeedPanel>
               </div>
             ),
             know: null,
           };
         }
-        case "narration":
+        case "narration": {
+          const body = (
+            <div className="grid gap-3">
+              {step.sentences.map((sentence, i) => (
+                <div key={i}>{tapText(sentence, step.tenseNotes, bigText)}</div>
+              ))}
+            </div>
+          );
           return {
             main: (
               <div>
                 {header}
-                <FeedPanel>
-                  <div className="grid gap-2">
-                    {step.chunks.map((chunk, i) => (
-                      <div key={i}>{tapText(chunk, step.tenseNotes)}</div>
+                {step.format === "sign" ? (
+                  <div className="mt-3 bg-white text-[#1E2A32] rounded-3xl border-8 border-black/70 px-5 py-5 shadow-float">
+                    <div className="font-semibold text-sm tracking-wide opacity-70">📍 {L(lang, "PANNEAU", "SIGN", "PANNEAU")}</div>
+                    <div className="mt-2">{body}</div>
+                  </div>
+                ) : step.format === "email" ? (
+                  <div className="mt-3 bg-white text-[#1E2A32] rounded-3xl px-5 py-5 shadow-float">
+                    <div className="font-semibold text-sm opacity-70 border-b border-black/10 pb-2">
+                      ✉️ {L(lang, "Message jdid", "New message", "Nouveau message")} · {card.titleFr}
+                    </div>
+                    <div className="mt-3">{body}</div>
+                  </div>
+                ) : (
+                  <FeedPanel>{body}</FeedPanel>
+                )}
+                {card.glossDensity === "full" && (
+                  <p className="font-semibold text-white/85 text-sm mt-3">
+                    👆 {L(lang,
+                      "9iss ay kelma bach tchouf tarjama. Les couleurs = les temps.",
+                      "Tap any word for its translation. Colors = the tenses.",
+                      "Touche un mot pour l'explication. Les couleurs = les temps.")}
+                  </p>
+                )}
+                {card.glossDensity === "full" && step.tenseNotes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {[...new Map(step.tenseNotes.map((n) => [n.tense, n])).values()].map((note) => (
+                      <span
+                        key={note.tense}
+                        className="font-semibold text-xs rounded-full px-2 py-1 text-white"
+                        style={{ backgroundColor: TENSE_META[note.tense].color }}
+                      >
+                        {TENSE_META[note.tense].emoji} {TENSE_META[note.tense].fr}
+                      </span>
                     ))}
                   </div>
-                  <p className="font-semibold text-white/80 text-sm mt-3">
-                    👆 {L(lang,
-                      "9iss ay kelma bach tchouf tarjama. Les couleurs = les 4 temps.",
-                      "Tap any word for its translation. Colors = the 4 tenses.",
-                      "Touche un mot pour l'explication. Les couleurs = les 4 temps.")}
-                  </p>
-                  {step.tenseNotes.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {[...new Map(step.tenseNotes.map((n) => [n.tense, n])).values()].map((note) => (
-                        <span
-                          key={note.tense}
-                          className="font-semibold text-xs rounded-full px-2 py-1 text-white"
-                          style={{ backgroundColor: TENSE_META[note.tense].color }}
-                        >
-                          {TENSE_META[note.tense].emoji} {TENSE_META[note.tense].fr}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {glossPanel(card.source === "chapter" ? card.sourceId : undefined, step.glossary)}
-                </FeedPanel>
+                )}
+                {glossPanel(card.source === "chapter" ? card.sourceId : undefined, step.glossary)}
               </div>
             ),
             know: null,
           };
-        case "dialogue":
+        }
+        case "dialogue": {
+          const bubble = (
+            <div className="bg-white text-[#1E2A32] rounded-3xl rounded-bl-md px-4 py-3 min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-muted">{step.speaker}</span>
+              {tapText(oral ? step.oral : step.formal, step.tenseNotes, bigText)}
+            </div>
+          );
           return {
             main: (
               <div>
                 {header}
                 <FeedPanel>
-                  <div className="flex items-start gap-2.5">
-                    <span className="text-4xl shrink-0" aria-hidden>{card.characterEmoji}</span>
-                    <div className="bg-white text-[#1E2A32] rounded-3xl rounded-bl-md px-4 py-3 min-w-0 flex-1">
-                      <span className="block text-xs font-semibold text-muted">{step.speaker}</span>
-                      {tapText(
-                        oral ? step.oral : step.formal,
-                        step.tenseNotes,
-                        "font-bold text-xl leading-relaxed break-words [@media(max-height:640px)]:text-lg",
-                      )}
+                  {step.format === "call" ? (
+                    <div className="bg-black/40 rounded-3xl px-4 py-4 text-center">
+                      <div className="text-5xl" aria-hidden>{card.characterEmoji}</div>
+                      <div className="font-semibold text-lg mt-1 break-words">{step.speaker}</div>
+                      <div className="font-semibold text-white/75 text-sm">
+                        📞 {L(lang, "Appel en cours…", "Call in progress…", "Appel en cours…")}
+                      </div>
+                      <div className="flex items-start gap-2.5 mt-4 text-left">
+                        <span className="text-3xl shrink-0" aria-hidden>💬</span>
+                        {bubble}
+                      </div>
                     </div>
-                  </div>
+                  ) : step.format === "email" ? (
+                    <div className="bg-white text-[#1E2A32] rounded-3xl px-4 py-4">
+                      <div className="font-semibold text-sm opacity-70 border-b border-black/10 pb-2">
+                        ✉️ {L(lang, "De", "From", "De")} : {step.speaker}
+                      </div>
+                      <div className="mt-3">
+                        {tapText(oral ? step.oral : step.formal, step.tenseNotes, bigText)}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-4xl shrink-0" aria-hidden>{card.characterEmoji}</span>
+                      {bubble}
+                    </div>
+                  )}
                   {registerToggle()}
                   <p className="font-semibold text-white/90 mt-3 break-words">
                     {L(lang, step.darija, step.english, step.formal)}
                   </p>
-                  <p className="font-semibold text-white/80 text-sm mt-1 break-words">
+                  <p className={`font-semibold text-white/80 text-sm mt-1 break-words ${SECONDARY}`}>
                     🎭 {L(lang, step.register.darija, step.register.english, step.register.francais)}
                   </p>
                   {glossPanel(card.source === "chapter" ? card.sourceId : undefined)}
@@ -2045,17 +2044,17 @@ function CardBody({
             ),
             know: null,
           };
-        case "decision": {
-          const resolved = picked !== null;
+        }
+        case "decision":
           return {
             main: (
               <div>
                 {header}
                 <h2 className={H_MED}>
-                  🤔 {L(lang, "Khtar chnou ghadi tdir", "Choose what you do", "Choisis ce que tu fais")}
+                  🤔 {L(lang, "Chno ghadi ydir Amine?", "What does Amine do?", "Que fait Amine ?")}
                 </h2>
                 <FeedPanel>
-                  <p className="font-semibold text-2xl break-words">{step.promptFr}</p>
+                  {tapText(step.promptFr, [], "font-semibold text-2xl leading-relaxed break-words")}
                   <p className="font-semibold text-white/85 mt-1 break-words">
                     {L(lang, step.prompt.darija, step.prompt.english, step.prompt.francais)}
                   </p>
@@ -2066,40 +2065,35 @@ function CardBody({
                         <button
                           key={option.text}
                           type="button"
-                          disabled={resolved}
+                          aria-pressed={isPicked}
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (resolved) return;
                             onInteract();
                             setPicked(option.text);
-                            cb.onEpisodeDecision(step.key, i, option.good);
+                            cb.onEpisodeDecision(step.key, i);
                           }}
                           className={`btn-chunky touch-manipulation rounded-2xl px-4 py-3 min-h-[52px] font-semibold text-left break-words ${
-                            !resolved
-                              ? "bg-white text-[#1E2A32]"
-                              : isPicked
-                                ? option.good ? "bg-leaf text-white" : "bg-coral text-white"
-                                : "bg-white/40 text-white"
+                            isPicked
+                              ? option.funny ? "bg-sun text-[#1E2A32]" : "bg-leaf text-white"
+                              : "bg-white text-[#1E2A32]"
                           }`}
                         >
-                          {resolved && isPicked ? (option.good ? "✓ " : "🦊 ") : ""}{option.text}
+                          {isPicked ? "👉 " : ""}{option.text}
                         </button>
                       );
                     })}
                   </div>
-                  {resolved && (
-                    <p className="font-bold mt-3 anim-pop">
-                      {picked === "__resolved__"
-                        ? `⏭️ ${L(lang, "Douzti had décision.", "You skipped this decision.", "Tu as passé cette décision.")}`
-                        : `👇 ${L(lang, "Swipe bach tchouf chnou w9e3…", "Swipe to see what happens…", "Swipe pour voir la conséquence…")}`}
-                    </p>
-                  )}
+                  <p className="font-semibold mt-3">
+                    {picked !== null
+                      ? `👇 ${L(lang, "Swipe bach tchouf chnou w9e3…", "Swipe to see what happens…", "Swipe pour voir la conséquence…")}`
+                      : `👆 ${L(lang, "Khtar… wla swipe ghir, l'histoire katkamal.", "Choose… or just swipe, the story continues.", "Choisis… ou swipe simplement, l'histoire continue.")}`}
+                  </p>
+                  {glossPanel(card.source === "chapter" ? card.sourceId : undefined)}
                 </FeedPanel>
               </div>
             ),
-            know: resolved ? null : skipButton(),
+            know: null,
           };
-        }
         case "consequence": {
           const pick = cb.episodeDecisions[step.decisionKey];
           const chosen = pick !== undefined ? step.outcomes[pick] : undefined;
@@ -2110,13 +2104,12 @@ function CardBody({
               <div>
                 {header}
                 <h2 className={H_MED}>
-                  {chosen ? (chosen.good ? "✅" : "🦊") : "⏭️"}{" "}
+                  {chosen?.funny ? "😂" : chosen ? "✅" : "🦊"}{" "}
                   {L(lang, "Chnou w9e3", "What happens", "La conséquence")}
                 </h2>
                 <FeedPanel>
-                  <p className="font-semibold text-white/85 break-words">{step.promptFr}</p>
                   {chosen && (
-                    <p className="font-bold text-xl mt-2 break-words">« {chosen.text} »</p>
+                    <p className="font-bold text-xl break-words">« {chosen.text} »</p>
                   )}
                   <p className="font-semibold text-2xl leading-relaxed mt-3 break-words">
                     {L(lang, shown.outcome.darija, shown.outcome.english, shown.outcome.francais)}
@@ -2124,17 +2117,17 @@ function CardBody({
                   {!chosen && (
                     <p className="font-semibold text-white/85 mt-3 break-words">
                       {L(lang,
-                        `Ma khtarti walou — a7sen choix kan: « ${best.text} »`,
-                        `You skipped it — the best choice was: "${best.text}"`,
-                        `Tu l'as passée — le meilleur choix était : « ${best.text} »`)}
+                        `Ma khtarti walou — Amine khtar bou7do: « ${best.text} »`,
+                        `You just kept reading — Amine chose himself: "${best.text}"`,
+                        `Tu as juste continué à lire — Amine a choisi tout seul : « ${best.text} »`)}
                     </p>
                   )}
-                  {chosen && !chosen.good && (
+                  {chosen && !chosen.good && !chosen.funny && (
                     <p className="font-semibold text-white/85 mt-3 break-words">
                       💡 {L(lang,
-                        `A7sen choix: « ${best.text} » — ${best.outcome.darija}`,
-                        `Best choice: "${best.text}" — ${best.outcome.english}`,
-                        `Meilleur choix : « ${best.text} » — ${best.outcome.francais}`)}
+                        `A7sen choix kan: « ${best.text} »`,
+                        `The best choice was: "${best.text}"`,
+                        `Le meilleur choix était : « ${best.text} »`)}
                     </p>
                   )}
                 </FeedPanel>
@@ -2143,167 +2136,75 @@ function CardBody({
             know: null,
           };
         }
-        case "ana":
+        case "phrase": {
+          const savedPhrase = known === true || cb.storyPhraseSaved(step.phrase);
           return {
             main: (
               <div>
                 {header}
                 <h2 className={H_MED}>
-                  🗣️ {L(lang, "Ana kandwi — jawb nta!", "I speak — you answer!", "C'est moi qui parle — à toi !")}
+                  {step.echo ? "🔁" : "🔑"}{" "}
+                  {step.echo
+                    ? L(lang, "Phrase rj3at lik!", "This phrase came back!", "Cette phrase revient !")
+                    : L(lang, "Phrase mohimma", "Key phrase", "Phrase clé")}{" "}
+                  {step.part}/{step.totalParts}
                 </h2>
                 <FeedPanel>
-                  <div className="flex items-start gap-2.5">
-                    <span className="text-3xl shrink-0" aria-hidden>{card.characterEmoji}</span>
-                    <div className="bg-white text-[#1E2A32] rounded-3xl rounded-bl-md px-4 py-3 font-bold break-words min-w-0">
-                      <span className="block text-xs font-semibold text-muted">{step.npc}</span>
-                      « {step.npcLine} »
-                    </div>
-                  </div>
-                  <p className="font-semibold text-lg mt-3 break-words">
-                    {L(lang, step.prompt.darija, step.prompt.english, step.prompt.francais)}
-                  </p>
-                  {anaAnswerUI({
-                    options: step.options,
-                    answer: step.answer,
-                    modelFormal: step.modelFormal,
-                    modelOral: step.modelOral,
-                    revealExtra: (
-                      <div className="mt-2 font-semibold text-white/90">
-                        {L(lang, step.correction.darija, step.correction.english, step.correction.francais)}
-                      </div>
-                    ),
-                    checkTyped: (text) => {
-                      const result = checkRoleplay(text, {
-                        npc: step.npc,
-                        npcLine: step.npcLine,
-                        prompt: step.prompt,
-                        keywordGroups: step.keywordGroups,
-                        tenseMarkers: step.tenseMarkers,
-                        polite: step.polite,
-                        modelFormal: step.modelFormal,
-                        modelOral: step.modelOral,
-                        correction: step.correction,
-                      });
-                      return { correct: result.score >= 70, score: result.score };
-                    },
-                    onGrade: (correct, yourAnswer) =>
-                      cb.onEpisodeAnswer(step.key, correct, "conversation", step.npcLine, yourAnswer, step.modelFormal),
-                  })}
-                </FeedPanel>
-              </div>
-            ),
-            know: picked !== null ? null : skipButton(),
-          };
-        case "question":
-          return {
-            main: (
-              <div>
-                {header}
-                <h2 className={H_MED}>🎯 {L(lang, "Fhemti l'histoire?", "Did you follow the story?", "Tu as suivi l'histoire ?")}</h2>
-                <FeedPanel>
-                  <p className="font-semibold text-2xl break-words">{step.q}</p>
-                  <ChoiceOptions
-                    options={step.options}
-                    answer={step.options[step.answer]}
-                    picked={picked}
-                    onPick={(option) => {
-                      if (picked !== null) return;
-                      onInteract();
-                      setPicked(option);
-                      cb.onEpisodeAnswer(
-                        step.key,
-                        option === step.options[step.answer],
-                        "lecture",
-                        step.q,
-                        option,
-                        step.options[step.answer],
-                      );
-                    }}
-                  />
-                  {picked !== null && (
-                    <p className="font-bold mt-3 anim-pop break-words">
-                      {picked === step.options[step.answer] ? "🎉 " : "🦊 "}
-                      {L(lang, step.whyDarija, step.whyEn, step.whyEn)}
-                    </p>
+                  {tapText(step.phrase.fr, [], bigText)}
+                  {step.phrase.oral && (
+                    <p className="font-semibold text-xl mt-2 break-words">🗣️ {step.phrase.oral}</p>
                   )}
-                </FeedPanel>
-              </div>
-            ),
-            know: picked !== null ? null : skipButton(),
-          };
-        case "keyPhrases":
-          return {
-            main: (
-              <div>
-                {header}
-                <h2 className={H_MED}>
-                  🔑 {L(lang, "Phrases mohimmin", "Key phrases", "Phrases clés")} {step.part}/{step.totalParts}
-                </h2>
-                <FeedPanel>
-                  <div className="grid gap-3">
-                    {step.phrases.map((phrase) => (
-                      <div key={phrase.fr} className="bg-black/30 rounded-2xl px-4 py-3">
-                        <div className="font-semibold text-xl break-words">🎩 {phrase.fr}</div>
-                        {phrase.oral && <div className="font-semibold break-words">🗣️ {phrase.oral}</div>}
-                        <div className="font-semibold text-white/85 break-words">
-                          {L(lang, phrase.darija, phrase.english, phrase.fr)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="font-semibold mt-3">
-                    🗣️ {L(lang,
-                      "9rahom b soutek daba — ghadi ydokhlou l révision SRS f la fin dyal l'épisode.",
-                      "Read them aloud now — they join your SRS review at the end of the episode.",
-                      "Lis-les à voix haute — elles entrent dans ta révision SRS à la fin de l'épisode.")}
+                  <p className="font-semibold text-white/90 mt-3 break-words">
+                    🇲🇦 {step.phrase.darija}
                   </p>
+                  <p className="font-semibold text-white/90 break-words">
+                    🇬🇧 {step.phrase.english}
+                  </p>
+                  <p className={`font-semibold mt-3 ${SECONDARY}`}>
+                    🗣️ {L(lang, "9raha b soutek, bhal f l'histoire.", "Read it aloud, like in the story.", "Lis-la à voix haute, comme dans l'histoire.")}
+                  </p>
+                  {glossPanel(card.source === "chapter" ? card.sourceId : undefined)}
                 </FeedPanel>
               </div>
             ),
-            know: knowButtons((k) => {
-              cb.onSkill("conversation", k);
-              cb.onAnswer(k);
-            }),
+            know: (
+              <button
+                type="button"
+                disabled={savedPhrase}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInteract();
+                  setKnown(true);
+                  cb.onSaveStoryPhrase(step.phrase, card.titleFr);
+                }}
+                className={`btn-chunky touch-manipulation w-full rounded-2xl py-3.5 min-h-[52px] font-semibold ${
+                  savedPhrase ? "bg-leaf text-white" : "bg-white text-[#1E2A32]"
+                }`}
+              >
+                {savedPhrase
+                  ? `✓ ${L(lang, "Tsajlat f révision SRS", "Saved to SRS review", "Dans ta révision SRS")}`
+                  : `⭐ ${L(lang, "Sauver had lphrase (SRS)", "Save this phrase (SRS)", "Sauver cette phrase (SRS)")}`}
+              </button>
+            ),
           };
-        case "end": {
-          const answers = cb.episodeAnswers;
-          const correct = Object.values(answers).filter(Boolean).length;
-          const gates = 4;
-          const pct = Math.round((correct / gates) * 100);
-          const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
+        }
+        case "cliffhanger":
           return {
             main: (
               <div>
-                <div className="text-7xl [@media(max-height:640px)]:text-5xl" aria-hidden>🎬</div>
+                <div className="text-7xl [@media(max-height:640px)]:text-5xl anim-bounce-soft" aria-hidden>😱</div>
                 <h2 className={H_BIG}>
-                  {L(lang, "Épisode sala!", "Episode finished!", "Épisode terminé !")}
+                  {L(lang, "W daba…?", "And now…?", "Et maintenant… ?")}
                 </h2>
-                <div className="text-5xl mt-2" aria-label={`${stars}/3`}>
-                  {"⭐".repeat(stars)}{"☆".repeat(3 - stars)}
-                </div>
                 <FeedPanel>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-black/30 rounded-2xl py-3">
-                      <div className="font-black text-2xl">{correct}/{gates}</div>
-                      <div className="font-bold text-white/80 text-xs">🎯 {L(lang, "jawabat", "answers", "réponses")}</div>
-                    </div>
-                    <div className="bg-black/30 rounded-2xl py-3">
-                      <div className="font-black text-2xl">{pct}%</div>
-                      <div className="font-bold text-white/80 text-xs">🏆 Score</div>
-                    </div>
-                    <div className="bg-black/30 rounded-2xl py-3">
-                      <div className="font-black text-2xl">+{cb.episodeSessionXp}</div>
-                      <div className="font-bold text-white/80 text-xs">⭐ XP</div>
-                    </div>
-                  </div>
-                  <p className="font-semibold text-xl leading-relaxed mt-4 break-words">
-                    🍿 {L(lang, step.cliffhanger.darija, step.cliffhanger.english, step.cliffhanger.francais)}
+                  <p className="font-semibold text-2xl leading-relaxed break-words">
+                    {L(lang, step.cliffhanger.darija, step.cliffhanger.english, step.cliffhanger.francais)}
                   </p>
-                  <p className="font-semibold text-white/85 mt-2 break-words">
+                  <p className="font-semibold text-white/85 mt-3 break-words">
                     🔁 {step.reviewCount} {L(lang,
-                      "phrases w kalemat ghadi ydokhlou l révision SRS.",
-                      "phrases and words join your SRS review.",
-                      "phrases et mots entrent dans ta révision SRS.")}
+                      "phrases w kalemat dkhlou l révision SRS.",
+                      "phrases and words joined your SRS review.",
+                      "phrases et mots sont dans ta révision SRS.")}
                   </p>
                   {step.extension && (
                     <div className="mt-3 bg-black/30 rounded-2xl px-4 py-3 font-semibold">
@@ -2314,36 +2215,17 @@ function CardBody({
                       </div>
                     </div>
                   )}
-                  <div className="grid gap-2 mt-4">
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); cb.onSelectEpisode(step.nextEpisodeId); }}
-                      className="btn-chunky touch-manipulation w-full rounded-2xl py-4 min-h-[56px] font-semibold bg-white text-[#1E2A32] text-lg"
-                    >
-                      ▶️ {L(lang, "Épisode jay", "Next episode", "Épisode suivant")} : {step.nextTitle}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); cb.onSelectEpisode(card.episodeId); }}
-                      className="btn-chunky touch-manipulation w-full rounded-2xl py-3.5 min-h-[52px] font-semibold bg-white/20 text-white"
-                    >
-                      ↺ {L(lang, "3awed had l'épisode", "Replay this episode", "Refaire cet épisode")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); cb.onExitFeed(); }}
-                      className="btn-chunky touch-manipulation w-full rounded-2xl py-3.5 min-h-[52px] font-semibold bg-white/20 text-white"
-                    >
-                      {L(lang, "Safi daba", "Done for now", "C'est fini pour le moment")}
-                    </button>
-                  </div>
+                  <p className="font-semibold text-xl mt-4 anim-bounce-soft">
+                    👆 {L(lang,
+                      `Swipe — « ${step.nextTitle} » katbda daba!`,
+                      `Swipe — "${step.nextTitle}" starts now!`,
+                      `Swipe — « ${step.nextTitle} » commence maintenant !`)}
+                  </p>
                 </FeedPanel>
-                {stars >= 2 && <Confetti pieces={28} />}
               </div>
             ),
             know: null,
           };
-        }
       }
     }
   }

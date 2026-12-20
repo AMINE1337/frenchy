@@ -48,7 +48,7 @@ export type DeepLinkMode = "story" | "ana";
 
 export interface ParsedDeepLink {
   target: DeepLinkTarget;
-  /** Scroll sub-mode: ?go=scroll&mode=story (Story Mode) or mode=ana. */
+  /** Scroll sub-mode: ?go=scroll&mode=story (📖 story reading) or mode=ana. */
   mode?: DeepLinkMode;
 }
 

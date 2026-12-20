@@ -149,19 +149,19 @@ export function SeasonsHub({
         <Card
           onClick={onOpenStoryMode}
           className="mt-4"
-          icon={<span className="text-4xl">🎬</span>}
-          title={L(lang, "Story Mode — épisode f Scroll", "Story Mode — episode in Scroll", "Story Mode — épisode dans Scroll")}
+          icon={<span className="text-4xl">📖</span>}
+          title={L(lang, "📖 Histoires — 9ra w swipe f Scroll", "📖 Stories — read & swipe in Scroll", "📖 Histoires — lis et swipe dans Scroll")}
           meta={L(lang,
             state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Kammel l'épisode dyalek mn carte ${state.scrollEpisode.cardIndex + 1} — swipe, khtar, jawb nta.`
-              : "Chapitre jay dyalek ka épisode: swipe, khtar les décisions, w jawb nta b français.",
+              ? `Kammel l'histoire dyalek mn scène ${state.scrollEpisode.cardIndex + 1} — 9ra, swipe, w l'histoire jaya moraha. Bla quiz, bla blocage.`
+              : "Histoires ma kayssaliwch: scène b scène, chat, appel, panneau, décisions khfifa — 9ra bla ma tmel.",
             state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Resume your episode at card ${state.scrollEpisode.cardIndex + 1} — swipe, decide, answer yourself.`
-              : "Your next chapter as an episode: swipe, make decisions, answer in French yourself.",
+              ? `Resume your story at scene ${state.scrollEpisode.cardIndex + 1} — read, swipe, next story right after. No quiz, no blocking.`
+              : "Stories that never end: scene by scene, chat, call, sign, light choices — read without getting bored.",
             state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Reprends ton épisode à la carte ${state.scrollEpisode.cardIndex + 1} — swipe, décide, réponds toi-même.`
-              : "Ton prochain chapitre en épisode : swipe, décide, réponds en français toi-même.")}
-          pill={<Pill tone="accent">📱 🎬</Pill>}
+              ? `Reprends ton histoire à la scène ${state.scrollEpisode.cardIndex + 1} — lis, swipe, la suivante juste après. Sans quiz, sans blocage.`
+              : "Des histoires sans fin : scène par scène, chat, appel, panneau, petits choix — lis sans t'ennuyer.")}
+          pill={<Pill tone="accent">📱 📖</Pill>}
         />
       )}
 

@@ -1,20 +1,18 @@
 /**
- * 🎬 Scroll Story Mode + 🗣️ Ana kandwi cards — pure generation/grading.
+ * 📖 Fun story reading + 🗣️ Ana kandwi cards — pure generation/grading.
  *
- * Episodes are GENERATED from the existing content, never re-authored:
- * - 36 season chapters (narration paragraphs, dialogue lines, decisions,
- *   roleplay, comprehension question, key phrases);
- * - 12 original stories (paragraphs, quoted dialogue, comprehension
- *   questions reused as decisions, key phrases reused as the Ana answer).
- * Ana cards come from the 15 speaking scripts (NPC prompt -> my answer).
- * No audio anywhere: Amine reads aloud himself.
+ * Stories are GENERATED into bite-size reading scenes from the existing
+ * content, never re-authored: 36 season chapters + 12 original stories
+ * flow as one infinite swipe stream (see the story section below).
+ * Ana cards come from the 15 speaking scripts (NPC prompt -> my answer)
+ * and live in the Kolchi feed. No audio anywhere: Amine reads himself.
  */
 import { seasons, chapterById } from "../data/seasons";
 import { stories } from "../data/stories";
 import { speakingScripts, type ScriptLine, type SpeakingScript } from "../data/speaking-scripts";
 import type { Chapter, Season, TenseNote, TriText } from "../data/seasons-types";
 import { chapterLevel, currentLevel, levelIndex, type LearnerLevel } from "./level";
-import { nextChapter, orderSeasons } from "./seasons-logic";
+import { orderSeasons } from "./seasons-logic";
 import { fillSlots } from "./speaking";
 import { enroll, gradeEntry } from "./guided";
 import {
@@ -22,8 +20,8 @@ import {
   starsForScore,
   withMistake,
   withSkillResult,
+  withStoryFinished,
   type ProgressState,
-  type ScrollEpisodeProgress,
 } from "./storage";
 
 export const EPISODE_GRADIENT: [string, string] = ["#5B21B6", "#9D174D"];
@@ -378,9 +376,46 @@ export function applyAnaResult(
   return next;
 }
 
-/* ---------------- Story Mode episodes ---------------- */
+/* ---------------- 📖 Fun story reading (infinite swipe stream) ----------------
+ *
+ * Amine's correction, twice: NOT video, NOT gated episode lessons. Stories
+ * to READ, in a fun way, so reading never bores him. One story flows scene
+ * by scene (2–3 big sentences max), then the next story auto-starts. Swipe
+ * ALWAYS works — decisions are light and optional, they only branch the
+ * next scene. Scenes are GENERATED from the 36 chapters + 12 stories,
+ * never re-authored; formats rotate (narration / chat / call / email /
+ * sign / decision / cliffhanger / key phrase) so the reading surface
+ * keeps changing. No audio: he reads aloud himself if he wants.
+ */
 
 export type EpisodeSource = "chapter" | "story";
+
+export type StorySceneFormat =
+  | "title"
+  | "narration"
+  | "chat"
+  | "call"
+  | "email"
+  | "sign"
+  | "decision"
+  | "consequence"
+  | "phrase"
+  | "cliffhanger";
+
+export const STORY_SCENE_FORMATS: StorySceneFormat[] = [
+  "title", "narration", "chat", "call", "email", "sign",
+  "decision", "consequence", "phrase", "cliffhanger",
+];
+
+/** Colorful story-scene gradients (moment colors; white text stays readable). */
+export const STORY_GRADIENTS: [string, string][] = [
+  ["#5B21B6", "#9D174D"],
+  ["#065F46", "#0F766E"],
+  ["#1E3A8A", "#5B21B6"],
+  ["#7C2D12", "#9D174D"],
+  ["#134E4A", "#1E3A8A"],
+  ["#831843", "#7C2D12"],
+];
 
 export interface EpisodeOption {
   id: string;
@@ -396,9 +431,17 @@ export interface EpisodeOptionGroup {
   episodes: EpisodeOption[];
 }
 
+export interface StoryPhrase {
+  fr: string;
+  oral?: string;
+  darija: string;
+  english: string;
+}
+
 export type EpisodeStep =
   | {
       type: "title";
+      format: "title";
       hook: TriText;
       seasonTitle: string;
       chapterLabel: string;
@@ -408,14 +451,17 @@ export type EpisodeStep =
     }
   | {
       type: "narration";
+      format: "narration" | "email" | "sign";
+      /** 1–3 sentences, big readable type */
+      sentences: string[];
       text: string;
-      chunks: string[];
       paragraphIndex: number;
       tenseNotes: TenseNote[];
       glossary: { word: string; darija: string; english: string }[];
     }
   | {
       type: "dialogue";
+      format: "chat" | "call" | "email";
       speaker: string;
       formal: string;
       oral: string;
@@ -426,50 +472,32 @@ export type EpisodeStep =
     }
   | {
       type: "decision";
+      format: "decision";
       key: string;
       promptFr: string;
       prompt: TriText;
-      options: { text: string; good: boolean }[];
+      options: { text: string; good: boolean; funny?: boolean }[];
     }
   | {
       type: "consequence";
+      format: "consequence";
       key: string;
       decisionKey: string;
       promptFr: string;
-      outcomes: { text: string; outcome: TriText; good: boolean }[];
+      outcomes: { text: string; outcome: TriText; good: boolean; funny?: boolean }[];
     }
   | {
-      type: "ana";
-      key: string;
-      npc: string;
-      npcLine: string;
-      prompt: TriText;
-      modelFormal: string;
-      modelOral: string;
-      correction: TriText;
-      options: string[];
-      answer: string;
-      keywordGroups: string[][];
-      tenseMarkers: string[];
-      polite: "vous" | "tu" | "either";
-    }
-  | {
-      type: "question";
-      key: string;
-      q: string;
-      options: string[];
-      answer: number;
-      whyDarija: string;
-      whyEn: string;
-    }
-  | {
-      type: "keyPhrases";
-      phrases: { fr: string; oral?: string; darija: string; english: string }[];
+      type: "phrase";
+      format: "phrase";
+      phrase: StoryPhrase;
       part: number;
       totalParts: number;
+      /** a weak/due SRS phrase resurfacing inside the story */
+      echo?: boolean;
     }
   | {
-      type: "end";
+      type: "cliffhanger";
+      format: "cliffhanger";
       cliffhanger: TriText;
       nextEpisodeId: string;
       nextTitle: string;
@@ -483,10 +511,16 @@ export interface EpisodeFeedCard extends ScrollCardBase {
   source: EpisodeSource;
   sourceId: string;
   seasonId?: string;
+  /** scene index inside this story */
   index: number;
+  /** scenes in this story */
   total: number;
+  /** pool loop number (0 = first pass through the 48 stories) */
+  cycle: number;
+  format: StorySceneFormat;
   titleFr: string;
   level: LearnerLevel;
+  glossDensity: "full" | "light";
   character: string;
   characterEmoji: string;
   step: EpisodeStep;
@@ -515,6 +549,76 @@ export function allEpisodeIds(): string[] {
   ];
 }
 
+/**
+ * Canonical infinite-stream order: the learner's profile path first
+ * (orderSeasons), then the other seasons, then Saison 1. No story repeats
+ * until the whole 48-story pool is exhausted; then it loops (cycle + 1)
+ * with format/phrase variations.
+ */
+export function storyStreamOrder(state: ProgressState): string[] {
+  return [
+    ...orderSeasons(seasons, state.profile ?? null)
+      .flatMap((s) => s.chapters.map((c) => chapterEpisodeId(c.id))),
+    ...stories.map((s) => storyEpisodeId(s.id)),
+  ];
+}
+
+/** Next story in the stream; `wrapped` = the pool looped back to the start. */
+export function nextInStoryStream(
+  state: ProgressState,
+  episodeId: string,
+): { episodeId: string; wrapped: boolean } {
+  const order = storyStreamOrder(state);
+  const idx = order.indexOf(episodeId);
+  if (idx < 0) return { episodeId: order[0], wrapped: false };
+  return idx + 1 < order.length
+    ? { episodeId: order[idx + 1], wrapped: false }
+    : { episodeId: order[0], wrapped: true };
+}
+
+export function nextEpisodeId(episodeId: string, state?: ProgressState): string {
+  if (state) return nextInStoryStream(state, episodeId).episodeId;
+  const order = allEpisodeIds();
+  const idx = order.indexOf(episodeId);
+  return idx >= 0 ? order[(idx + 1) % order.length] : order[0];
+}
+
+export function episodeTitle(episodeId: string): string {
+  const parsed = parseEpisodeId(episodeId);
+  if (!parsed) return "Histoire";
+  if (parsed.source === "chapter") return chapterById(parsed.id)?.chapter.titleFr ?? "Chapitre";
+  return stories.find((s) => s.id === parsed.id)?.titleFr ?? "Histoire";
+}
+
+/**
+ * Where the stream starts: resume the saved story at its exact scene,
+ * otherwise the next unfinished story in stream order (profile path
+ * first), otherwise loop from the top.
+ */
+export function defaultEpisodeId(state: ProgressState): string {
+  const saved = state.scrollEpisode;
+  if (saved && episodeExists(saved.episodeId) && !saved.completedAt) return saved.episodeId;
+  const order = storyStreamOrder(state);
+  const isDone = (episodeId: string) => {
+    const parsed = parseEpisodeId(episodeId);
+    return parsed?.source === "chapter"
+      ? Boolean(state.seasonChapters?.[parsed.id]?.done)
+      : Boolean(parsed && state.stories?.[parsed.id]?.done);
+  };
+  const unfinished = order.find((id) => !isDone(id));
+  if (unfinished) {
+    // A just-completed story never reopens at its cliffhanger, even if
+    // the Seasons sync was interrupted before progress landed.
+    if (saved?.completedAt && unfinished === saved.episodeId) {
+      return nextInStoryStream(state, unfinished).episodeId;
+    }
+    return unfinished;
+  }
+  // Everything finished: keep flowing after the last completed story.
+  if (saved && episodeExists(saved.episodeId)) return nextInStoryStream(state, saved.episodeId).episodeId;
+  return order[0];
+}
+
 const CHARACTER_EMOJI: [RegExp, string][] = [
   [/khaoula/i, "🧕"],
   [/amine/i, "🧑"],
@@ -536,9 +640,57 @@ export function characterEmoji(name: string, fallback = "🦊"): string {
   return CHARACTER_EMOJI.find(([re]) => re.test(name))?.[1] ?? fallback;
 }
 
-function sentenceChunks(text: string): string[] {
-  const parts = text.match(/[^.!?…]+[.!?…]+[»"]?|\S[^.!?…]*$/g) ?? [text];
-  return parts.map((p) => p.trim()).filter(Boolean);
+/* ---------------- sentence splitting (bite-size scenes) ---------------- */
+
+const ABBREV = /\b(Mme|Mlle|MM|Dr|Pr|St|etc)\./g;
+
+/** Split French text into sentences (abbreviation-safe enough for stories). */
+export function splitSentences(text: string): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const protectedText = clean.replace(ABBREV, "$1<dot>").replace(/\bM\./g, "M<dot>");
+  const parts = protectedText.match(/[^.!?…]+(?:[.!?…]+[»"']?|$)/g) ?? [protectedText];
+  return parts
+    .map((p) => p.replace(/<dot>/g, ".").trim())
+    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+}
+
+/** Max sentences per scene by level: A1 reads shorter bites. */
+export function sceneSentenceLimit(level: LearnerLevel): { sentences: number; words: number } {
+  switch (level) {
+    case "A1": return { sentences: 2, words: 30 };
+    case "A2": return { sentences: 3, words: 42 };
+    case "B1": return { sentences: 3, words: 55 };
+    case "B2": return { sentences: 3, words: 65 };
+  }
+}
+
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+/** Chunk sentences into scenes of at most the level's sentence/word budget. */
+export function chunkSentences(sentences: string[], level: LearnerLevel): string[][] {
+  const limit = sceneSentenceLimit(level);
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let words = 0;
+  for (const sentence of sentences) {
+    const w = wordCount(sentence);
+    if (current.length > 0 && (current.length >= limit.sentences || words + w > limit.words)) {
+      chunks.push(current);
+      current = [];
+      words = 0;
+    }
+    current.push(sentence);
+    words += w;
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
+}
+
+function glossDensityFor(state: ProgressState): "full" | "light" {
+  if (state.profile?.gloss) return state.profile.gloss;
+  const level = currentLevel(state);
+  return level === "A1" || level === "A2" ? "full" : "light";
 }
 
 function optionGroups(state: ProgressState, currentEpisodeId: string): EpisodeOptionGroup[] {
@@ -571,208 +723,337 @@ function optionGroups(state: ProgressState, currentEpisodeId: string): EpisodeOp
   ];
 }
 
-/** Next episode in the connected order (season -> next season -> Saison 1). */
-export function nextEpisodeId(episodeId: string): string {
-  const parsed = parseEpisodeId(episodeId);
-  if (!parsed) return chapterEpisodeId(seasons[0].chapters[0].id);
-  if (parsed.source === "story") {
-    const idx = stories.findIndex((s) => s.id === parsed.id);
-    return idx >= 0 && idx + 1 < stories.length
-      ? storyEpisodeId(stories[idx + 1].id)
-      : chapterEpisodeId(seasons[0].chapters[0].id);
-  }
-  const found = chapterById(parsed.id);
-  if (!found) return chapterEpisodeId(seasons[0].chapters[0].id);
-  const chapterIdx = found.season.chapters.findIndex((c) => c.id === parsed.id);
-  if (chapterIdx + 1 < found.season.chapters.length) {
-    return chapterEpisodeId(found.season.chapters[chapterIdx + 1].id);
-  }
-  const seasonIdx = seasons.findIndex((s) => s.id === found.season.id);
-  if (seasonIdx + 1 < seasons.length) {
-    return chapterEpisodeId(seasons[seasonIdx + 1].chapters[0].id);
-  }
-  return storyEpisodeId(stories[0].id);
-}
-
-export function episodeTitle(episodeId: string): string {
-  const parsed = parseEpisodeId(episodeId);
-  if (!parsed) return "Histoire";
-  if (parsed.source === "chapter") return chapterById(parsed.id)?.chapter.titleFr ?? "Chapitre";
-  return stories.find((s) => s.id === parsed.id)?.titleFr ?? "Histoire";
-}
-
-/**
- * Default episode: resume the saved one at its exact card, otherwise the
- * next unfinished chapter on the learner's path, otherwise Saison 1.
- */
-export function defaultEpisodeId(state: ProgressState): string {
-  const saved = state.scrollEpisode;
-  if (saved && episodeExists(saved.episodeId) && !saved.completedAt) return saved.episodeId;
-  const next = nextChapter(seasons, state);
-  const candidate = next
-    ? chapterEpisodeId(next.chapter.id)
-    : (() => {
-        const story = stories.find((s) => !state.stories?.[s.id]?.done);
-        return story ? storyEpisodeId(story.id) : chapterEpisodeId(seasons[0].chapters[0].id);
-      })();
-  // A just-completed episode never reopens at its end card, even if the
-  // chapter sync was interrupted before Seasons progress landed.
-  if (saved?.completedAt && candidate === saved.episodeId) return nextEpisodeId(candidate);
-  return candidate;
-}
-
 function tenseNotesIn(chapter: Chapter, text: string): TenseNote[] {
   const lower = text.toLowerCase();
   return chapter.tenses.filter((t) => lower.includes(t.form.toLowerCase()));
 }
 
-function buildChapterEpisode(state: ProgressState, season: Season, chapter: Chapter): EpisodeFeedCard[] {
-  const episodeId = chapterEpisodeId(chapter.id);
-  const level = currentLevel(state);
-  const rng = seededRng(episodeId);
-  const steps: { step: EpisodeStep; character: string; emoji: string }[] = [];
-  const push = (step: EpisodeStep, character = "Amine", emoji = chapter.emoji) =>
-    steps.push({ step, character, emoji });
+/* ---------------- format derivation (rotation, not lessons) ---------------- */
 
-  push({
-    type: "title",
-    hook: chapter.scene,
-    seasonTitle: season.titleFr,
-    chapterLabel: `${season.emoji} ${season.titleFr} · Chapitre ${chapter.n}/6 · ${chapterLevel(chapter)}${level === "B1" || level === "B2" ? ` · 🚀 ${level}` : ""}`,
-    characters: season.characters,
-    optionGroups: optionGroups(state, episodeId),
-    ...(level === "B1" || level === "B2" ? { extension: chapter.extension } : {}),
-  }, season.characters[1] ?? "Amine", chapter.emoji);
+const CALL_RE = /téléphone|appel|allô|recrut|agence|sonn/i;
+const EMAIL_RE = /e-?mail|courriel|message|lettre|contrat|formulaire|document|CV\b|écrit/i;
+const SIGN_RE = /panneau|menu|affiche|gare|RER|métro|horaire|prix|ticket|station|porte|enseigne/i;
 
-  const narration = (paragraphIndex: number) => {
-    const text = chapter.paragraphs[paragraphIndex];
-    if (!text) return;
-    push({
-      type: "narration",
-      text,
-      chunks: sentenceChunks(text),
-      paragraphIndex,
-      tenseNotes: tenseNotesIn(chapter, text),
-      glossary: chapter.vocab.map((v) => ({ word: v.fr, darija: v.darija, english: v.english })),
-    }, "Amine", "📖");
-  };
-  const dialogue = (lineIndex: number) => {
-    const line = chapter.dialogue[lineIndex];
-    if (!line) return;
-    push({
-      type: "dialogue",
-      speaker: line.speaker,
-      formal: line.formal,
-      oral: line.oral,
-      darija: line.darija,
-      english: line.english,
-      register: line.register,
-      tenseNotes: tenseNotesIn(chapter, `${line.formal} ${line.oral}`),
-    }, line.speaker, characterEmoji(line.speaker, season.emoji));
-  };
+function dialogueFormat(
+  context: string,
+  speaker: string,
+  text: string,
+  cycle: number,
+): "chat" | "call" | "email" {
+  if (/e-?mail|courriel/i.test(`${context} ${text}`)) return "email";
+  const isCall = /allô|téléphone|appel/i.test(text)
+    || CALL_RE.test(speaker)
+    || (CALL_RE.test(context) && /\bvous\b|allô/i.test(text));
+  // Loop variation: on later cycles some chats become calls and back.
+  if (cycle % 2 === 1 && /khaoula|ami|sophie|yassine/i.test(speaker)) return "call";
+  return isCall ? "call" : "chat";
+}
 
-  narration(0);
-  dialogue(0);
-  dialogue(1);
-  narration(1);
-  dialogue(2);
-  dialogue(3);
-  narration(2);
-  chapter.decisions.slice(0, 2).forEach((decision, i) => {
-    const key = `decision-${i}`;
-    push({
-      type: "decision",
-      key,
-      promptFr: decision.promptFr,
-      prompt: decision.prompt,
-      options: decision.options.map((o) => ({ text: o.text, good: Boolean(o.good) })),
-    }, "Amine", "🤔");
-    push({
-      type: "consequence",
-      key: `consequence-${i}`,
-      decisionKey: key,
-      promptFr: decision.promptFr,
-      outcomes: decision.options.map((o) => ({
-        text: o.text,
-        outcome: o.outcome,
-        good: Boolean(o.good),
-      })),
-    }, "Khaoula", "🦊");
-  });
-  if (chapter.paragraphs[3]) narration(3);
+function narrationFormat(
+  text: string,
+  counts: Record<string, number>,
+): "narration" | "email" | "sign" {
+  if (EMAIL_RE.test(text) && (counts.email ?? 0) < 1) return "email";
+  if (SIGN_RE.test(text) && (counts.sign ?? 0) < 1) return "sign";
+  return "narration";
+}
 
-  const rp = chapter.roleplay;
-  const anaDistractors = [
-    wrongRegisterVersion(rp.modelFormal, rp.modelOral),
-    wrongTenseVersion(rp.modelFormal, "mixte"),
-  ].filter((d, i, arr) => d !== rp.modelFormal && arr.indexOf(d) === i);
-  push({
-    type: "ana",
-    key: "ana",
-    npc: rp.npc,
-    npcLine: rp.npcLine,
-    prompt: rp.prompt,
-    modelFormal: rp.modelFormal,
-    modelOral: rp.modelOral,
-    correction: rp.correction,
-    options: shuffleWith([rp.modelFormal, ...anaDistractors.slice(0, 2)], rng),
-    answer: rp.modelFormal,
-    keywordGroups: rp.keywordGroups,
-    tenseMarkers: rp.tenseMarkers,
-    polite: rp.polite,
-  }, rp.npc, characterEmoji(rp.npc, "🗣️"));
+/** Weak/due SRS phrases that can resurface as an echo scene in a story. */
+export function weakStoryPhrases(
+  state: ProgressState,
+  now: number = Date.now(),
+): { id: string; front: string; back: string; source?: string }[] {
+  return Object.values(state.srs ?? {})
+    .filter((e) => e.kind === "phrase" && (e.dueAt <= now || (e.lapses ?? 0) > 0 || e.box <= 1))
+    .sort((a, b) =>
+      (b.lapses ?? 0) - (a.lapses ?? 0) || a.dueAt - b.dueAt || a.front.localeCompare(b.front))
+    .map((e) => ({ id: e.id, front: e.front, back: e.back, source: e.source }));
+}
 
-  const question = chapter.questions[Math.min(levelIndex(level), chapter.questions.length - 1)];
-  push({
-    type: "question",
-    key: "question",
-    q: question.q,
-    options: question.options,
-    answer: question.answer,
-    whyDarija: question.whyDarija,
-    whyEn: question.whyEn,
-  }, "Khaoula", "🎯");
+const FUNNY_OPTION = {
+  text: "Je souris : « Un café d'abord, on réfléchit après ! » 😅",
+  good: false,
+  funny: true,
+  outcome: {
+    darija: "Koulchi kaydha9! Amine kaychreb 9ahwa, kaytneffes… w men be3d kaydir l7aja s7i7a. 😄",
+    english: "Everyone laughs! Amine drinks a coffee, breathes… then does the right thing. 😄",
+    francais: "Tout le monde rit ! Amine boit un café, respire… puis il fait la bonne chose. 😄",
+  } as TriText,
+};
 
-  const half = Math.ceil(chapter.keyPhrases.length / 2);
-  [chapter.keyPhrases.slice(0, half), chapter.keyPhrases.slice(half)].forEach((phrases, i) => {
-    if (!phrases.length) return;
-    push({ type: "keyPhrases", phrases, part: i + 1, totalParts: 2 }, "Amine", "🔑");
-  });
+interface SceneDraft {
+  step: EpisodeStep;
+  character: string;
+  emoji: string;
+}
 
-  const nextId = nextEpisodeId(episodeId);
-  const nextTitle = episodeTitle(nextId);
-  push({
-    type: "end",
-    cliffhanger: {
-      darija: `L'histoire ma salatch… L'épisode jay: « ${nextTitle} ». Ach ghadi yw9e3 l Amine?`,
-      english: `The story isn't over… Next episode: "${nextTitle}". What happens to Amine?`,
-      francais: `L'histoire continue… Prochain épisode : « ${nextTitle} ». Que va-t-il arriver à Amine ?`,
-    },
-    nextEpisodeId: nextId,
-    nextTitle,
-    reviewCount: chapter.keyPhrases.length + chapter.vocab.length,
-    ...(level === "B1" || level === "B2" ? { extension: chapter.extension } : {}),
-  }, "Khaoula", "🎬");
-
-  return steps.map(({ step, character, emoji }, index) => ({
-    id: `episode:${episodeId}:${index}:${step.type}`,
+function finalizeScenes(
+  state: ProgressState,
+  args: {
+    episodeId: string;
+    source: EpisodeSource;
+    sourceId: string;
+    seasonId?: string;
+    titleFr: string;
+    level: LearnerLevel;
+    cycle: number;
+    drafts: SceneDraft[];
+  },
+): EpisodeFeedCard[] {
+  const order = storyStreamOrder(state);
+  const orderIndex = Math.max(0, order.indexOf(args.episodeId));
+  const gradient = STORY_GRADIENTS[(orderIndex + args.cycle) % STORY_GRADIENTS.length];
+  const glossDensity = glossDensityFor(state);
+  return args.drafts.map(({ step, character, emoji }, index) => ({
+    id: `episode:${args.episodeId}:c${args.cycle}:${index}:${step.type}`,
     kind: "episode" as const,
-    itemId: `${episodeId}:${index}`,
+    itemId: `${args.episodeId}:${index}`,
     emoji,
-    gradient: EPISODE_GRADIENT,
-    shareText: `🎬 ${chapter.titleFr} — ${season.titleFr} (${index + 1}/${steps.length})`,
-    episodeId,
-    source: "chapter" as const,
-    sourceId: chapter.id,
-    seasonId: season.id,
+    gradient,
+    shareText: `📖 ${args.titleFr} (${index + 1}/${args.drafts.length})`,
+    episodeId: args.episodeId,
+    source: args.source,
+    sourceId: args.sourceId,
+    seasonId: args.seasonId,
     index,
-    total: steps.length,
-    titleFr: chapter.titleFr,
-    level: chapterLevel(chapter),
+    total: args.drafts.length,
+    cycle: args.cycle,
+    format: step.format,
+    titleFr: args.titleFr,
+    level: args.level,
+    glossDensity,
     character,
     characterEmoji: characterEmoji(character, emoji),
     step,
   }));
+}
+
+/** Phrase scenes: 3 key phrases (rotating on loop) + occasional weak echo. */
+function phraseDrafts(
+  state: ProgressState,
+  episodeId: string,
+  keyPhrases: StoryPhrase[],
+  cycle: number,
+  now: number,
+): SceneDraft[] {
+  const drafts: SceneDraft[] = [];
+  const offset = keyPhrases.length ? (cycle * 3) % keyPhrases.length : 0;
+  const rotated = [...keyPhrases.slice(offset), ...keyPhrases.slice(0, offset)];
+  const chosen = rotated.slice(0, 3);
+  chosen.forEach((phrase, i) => {
+    drafts.push({
+      step: { type: "phrase", format: "phrase", phrase, part: i + 1, totalParts: chosen.length },
+      character: "Amine",
+      emoji: "🔑",
+    });
+  });
+  // Echo: a weak/due phrase resurfaces inside every other story.
+  const hash = [...episodeId].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  if (hash % 2 === 0) {
+    const weak = weakStoryPhrases(state, now)
+      .find((w) => !chosen.some((p) => p.fr.toLowerCase() === w.front.toLowerCase()));
+    if (weak) {
+      drafts.push({
+        step: {
+          type: "phrase",
+          format: "phrase",
+          phrase: { fr: weak.front, darija: weak.back, english: weak.back },
+          part: chosen.length + 1,
+          totalParts: chosen.length + 1,
+          echo: true,
+        },
+        character: "Khaoula",
+        emoji: "🔁",
+      });
+    }
+  }
+  return drafts;
+}
+
+function cliffhangerDraft(
+  state: ProgressState,
+  episodeId: string,
+  reviewCount: number,
+  extension?: { line: string; question: string; answerHint: TriText },
+): SceneDraft {
+  const nextId = nextInStoryStream(state, episodeId).episodeId;
+  const nextTitle = episodeTitle(nextId);
+  return {
+    step: {
+      type: "cliffhanger",
+      format: "cliffhanger",
+      cliffhanger: {
+        darija: `W daba… chno ghadi yw9e3? 😱 L'histoire jaya: « ${nextTitle} ». Swipe, hiya ghir moraha!`,
+        english: `And now… what happens next? 😱 Next story: "${nextTitle}". Swipe — it's right after this!`,
+        francais: `Et maintenant… que va-t-il se passer ? 😱 Prochaine histoire : « ${nextTitle} ». Swipe, elle est juste après !`,
+      },
+      nextEpisodeId: nextId,
+      nextTitle,
+      reviewCount,
+      ...(extension ? { extension } : {}),
+    },
+    character: "Khaoula",
+    emoji: "😱",
+  };
+}
+
+function buildChapterScenes(
+  state: ProgressState,
+  season: Season,
+  chapter: Chapter,
+  cycle: number,
+  now: number,
+): EpisodeFeedCard[] {
+  const episodeId = chapterEpisodeId(chapter.id);
+  const level = currentLevel(state);
+  const drafts: SceneDraft[] = [];
+  const formatCounts: Record<string, number> = {};
+  const push = (draft: SceneDraft) => {
+    formatCounts[draft.step.format] = (formatCounts[draft.step.format] ?? 0) + 1;
+    drafts.push(draft);
+  };
+
+  push({
+    step: {
+      type: "title",
+      format: "title",
+      hook: chapter.scene,
+      seasonTitle: season.titleFr,
+      chapterLabel: `${season.emoji} ${season.titleFr} · Chapitre ${chapter.n}/6 · ${chapterLevel(chapter)}`,
+      characters: season.characters,
+      optionGroups: optionGroups(state, episodeId),
+      ...(level === "B1" || level === "B2" ? { extension: chapter.extension } : {}),
+    },
+    character: season.characters[1] ?? "Amine",
+    emoji: chapter.emoji,
+  });
+
+  const narration = (paragraphIndex: number) => {
+    const text = chapter.paragraphs[paragraphIndex];
+    if (!text) return;
+    for (const sentences of chunkSentences(splitSentences(text), level)) {
+      const sceneText = sentences.join(" ");
+      push({
+        step: {
+          type: "narration",
+          format: narrationFormat(sceneText, formatCounts),
+          sentences,
+          text: sceneText,
+          paragraphIndex,
+          tenseNotes: tenseNotesIn(chapter, sceneText),
+          glossary: chapter.vocab.map((v) => ({ word: v.fr, darija: v.darija, english: v.english })),
+        },
+        character: "Amine",
+        emoji: "📖",
+      });
+    }
+  };
+
+  const dialogue = (lineIndex: number) => {
+    const line = chapter.dialogue[lineIndex];
+    if (!line) return;
+    const formalChunks = chunkSentences(splitSentences(line.formal), level);
+    const oralSentences = splitSentences(line.oral);
+    const oralChunks = chunkSentences(oralSentences, level);
+    formalChunks.forEach((sentences, i) => {
+      const formal = sentences.join(" ");
+      const oral = oralChunks.length === formalChunks.length
+        ? oralChunks[i].join(" ")
+        : i === 0 ? line.oral : oralizeQuote(formal);
+      push({
+        step: {
+          type: "dialogue",
+          format: dialogueFormat(`${chapter.titleFr} ${chapter.scene.francais}`, line.speaker, formal, cycle),
+          speaker: line.speaker,
+          formal,
+          oral,
+          darija: line.darija,
+          english: line.english,
+          register: line.register,
+          tenseNotes: tenseNotesIn(chapter, `${formal} ${oral}`),
+        },
+        character: line.speaker,
+        emoji: characterEmoji(line.speaker, season.emoji),
+      });
+    });
+  };
+
+  const decision = (decisionIndex: number) => {
+    const authored = chapter.decisions[decisionIndex];
+    if (!authored) return;
+    const key = `${episodeId}:decision-${decisionIndex}`;
+    const withFunny = decisionIndex === 0;
+    const options = [
+      ...authored.options.map((o) => ({ text: o.text, good: Boolean(o.good) })),
+      ...(withFunny ? [{ text: FUNNY_OPTION.text, good: false, funny: true }] : []),
+    ];
+    push({
+      step: {
+        type: "decision",
+        format: "decision",
+        key,
+        promptFr: authored.promptFr,
+        prompt: authored.prompt,
+        options,
+      },
+      character: "Amine",
+      emoji: "🤔",
+    });
+    push({
+      step: {
+        type: "consequence",
+        format: "consequence",
+        key: `${episodeId}:consequence-${decisionIndex}`,
+        decisionKey: key,
+        promptFr: authored.promptFr,
+        outcomes: [
+          ...authored.options.map((o) => ({
+            text: o.text,
+            outcome: o.outcome,
+            good: Boolean(o.good),
+          })),
+          ...(withFunny
+            ? [{ text: FUNNY_OPTION.text, outcome: FUNNY_OPTION.outcome, good: false, funny: true }]
+            : []),
+        ],
+      },
+      character: "Khaoula",
+      emoji: "🦊",
+    });
+  };
+
+  // Interleaved so the surface keeps changing: read → talk → choose → read…
+  narration(0);
+  dialogue(0);
+  dialogue(1);
+  decision(0);
+  narration(1);
+  dialogue(2);
+  narration(2);
+  decision(1);
+  dialogue(3);
+  for (let i = 3; i < chapter.paragraphs.length; i++) narration(i);
+  for (let i = 4; i < chapter.dialogue.length; i++) dialogue(i);
+  for (let i = 2; i < chapter.decisions.length; i++) decision(i);
+
+  for (const draft of phraseDrafts(state, episodeId, chapter.keyPhrases, cycle, now)) push(draft);
+  push(cliffhangerDraft(
+    state,
+    episodeId,
+    chapter.keyPhrases.length + chapter.vocab.length,
+    level === "B1" || level === "B2" ? chapter.extension : undefined,
+  ));
+
+  return finalizeScenes(state, {
+    episodeId,
+    source: "chapter",
+    sourceId: chapter.id,
+    seasonId: season.id,
+    titleFr: chapter.titleFr,
+    level: chapterLevel(chapter),
+    cycle,
+    drafts,
+  });
 }
 
 function formalizeQuote(text: string): string {
@@ -795,222 +1076,292 @@ function oralizeQuote(text: string): string {
   ]);
 }
 
-function buildStoryEpisode(state: ProgressState, storyId: string): EpisodeFeedCard[] {
+function buildStoryScenes(
+  state: ProgressState,
+  storyId: string,
+  cycle: number,
+  now: number,
+): EpisodeFeedCard[] {
   const story = stories.find((s) => s.id === storyId) ?? stories[0];
   const episodeId = storyEpisodeId(story.id);
   const level = currentLevel(state);
-  const rng = seededRng(episodeId);
-  const steps: { step: EpisodeStep; character: string; emoji: string }[] = [];
-  const push = (step: EpisodeStep, character = "Amine", emoji = story.emoji) =>
-    steps.push({ step, character, emoji });
+  const drafts: SceneDraft[] = [];
+  const formatCounts: Record<string, number> = {};
+  const push = (draft: SceneDraft) => {
+    formatCounts[draft.step.format] = (formatCounts[draft.step.format] ?? 0) + 1;
+    drafts.push(draft);
+  };
   const storyIndex = stories.findIndex((s) => s.id === story.id);
 
   push({
-    type: "title",
-    hook: {
-      darija: story.titleDarija,
-      english: story.titleEn,
-      francais: "Une histoire de la vraie vie d'Amine à Paris, en français facile.",
-    },
-    seasonTitle: "Saison 1 — La vie d'Amine à Paris",
-    chapterLabel: `🦊 Saison 1 · Histoire ${storyIndex + 1}/12 · A1/A2`,
-    characters: ["Amine", "Khaoula"],
-    optionGroups: optionGroups(state, episodeId),
-  }, "Khaoula", story.emoji);
-
-  const narration = (paragraphIndex: number) => {
-    const text = story.paragraphs[paragraphIndex];
-    if (!text) return;
-    push({
-      type: "narration",
-      text,
-      chunks: sentenceChunks(text),
-      paragraphIndex,
-      tenseNotes: [],
-      glossary: story.glossary,
-    }, "Amine", "📖");
-  };
-  const quotes = (story.paragraphs.join(" ").match(/«\s*([^»]+?)\s*»/g) ?? [])
-    .map((q) => q.replace(/^«\s*|\s*»$/g, "").trim())
-    .filter(Boolean);
-  const dialogue = (quoteIndex: number) => {
-    const quote = quotes[Math.min(quoteIndex, quotes.length - 1)];
-    if (!quote) return;
-    const speaker = /khaoula/i.test(story.paragraphs.join(" ")) && quoteIndex % 2 === 0 ? "Khaoula" : "Amine";
-    push({
-      type: "dialogue",
-      speaker,
-      formal: formalizeQuote(quote),
-      oral: oralizeQuote(quote),
-      darija: story.titleDarija,
-      english: story.titleEn,
-      register: {
-        darija: "Formel m3a nass dyal khedma w l'administration; oral m3a shab w collègues.",
-        english: "Formal with work/admin people; spoken with friends and colleagues.",
-        francais: "Formel au travail et à l'administration ; oral avec les amis et collègues.",
+    step: {
+      type: "title",
+      format: "title",
+      hook: {
+        darija: story.titleDarija,
+        english: story.titleEn,
+        francais: "Une histoire de la vraie vie d'Amine à Paris, en français facile.",
       },
-      tenseNotes: [],
-    }, speaker, characterEmoji(speaker, story.emoji));
+      seasonTitle: "Saison 1 — La vie d'Amine à Paris",
+      chapterLabel: `🦊 Saison 1 · Histoire ${storyIndex + 1}/12 · A1/A2`,
+      characters: ["Amine", "Khaoula"],
+      optionGroups: optionGroups(state, episodeId),
+    },
+    character: "Khaoula",
+    emoji: story.emoji,
+  });
+
+  const register: TriText = {
+    darija: "Formel m3a nass dyal khedma w l'administration; oral m3a shab w collègues.",
+    english: "Formal with work/admin people; spoken with friends and colleagues.",
+    francais: "Formel au travail et à l'administration ; oral avec les amis et collègues.",
   };
 
-  narration(0);
-  dialogue(0);
-  narration(1);
-  dialogue(1);
-  narration(2);
-  // Comprehension questions become the decisions (consequence = why).
-  story.questions.slice(0, 2).forEach((question, i) => {
-    const key = `decision-${i}`;
-    const prompt: TriText = {
-      darija: question.whyDarija,
-      english: question.whyEn,
-      francais: "Choisis la bonne réponse d'après l'histoire.",
-    };
+  // Parse each paragraph in order: narration fragments and « quoted »
+  // dialogue become alternating bite-size scenes.
+  const lightChoice = () => {
+  // One light choice: what does Amine say? (key phrases + a funny option;
+  // swiping past it is fine — the consequence narrates the best line.)
+  const [first, second] = story.keyPhrases;
+  if (first && second) {
+    const key = `${episodeId}:decision-0`;
     push({
-      type: "decision",
-      key,
-      promptFr: question.q,
-      prompt,
-      options: question.options.map((text, oi) => ({ text, good: oi === question.answer })),
-    }, "Amine", "🤔");
-    push({
-      type: "consequence",
-      key: `consequence-${i}`,
-      decisionKey: key,
-      promptFr: question.q,
-      outcomes: question.options.map((text, oi) => ({
-        text,
-        good: oi === question.answer,
-        outcome: {
-          darija: oi === question.answer ? question.whyDarija : `La, machu hadi. ${question.whyDarija}`,
-          english: oi === question.answer ? question.whyEn : `Not this one. ${question.whyEn}`,
-          francais: oi === question.answer
-            ? "Oui, c'est la bonne réponse dans l'histoire."
-            : "Non, ce n'est pas la réponse de l'histoire.",
+      step: {
+        type: "decision",
+        format: "decision",
+        key,
+        promptFr: "Amine doit répondre. Qu'est-ce qu'il dit ?",
+        prompt: {
+          darija: "Amine khasso yjawb. Chno ghadi ygoul? Khtar — wla swipe, l'histoire ghadi tkammel.",
+          english: "Amine has to answer. What does he say? Choose — or swipe, the story continues.",
+          francais: "Amine doit répondre. Que dit-il ? Choisis — ou swipe, l'histoire continue.",
         },
-      })),
-    }, "Khaoula", "🦊");
+        options: [
+          { text: first.fr, good: true },
+          { text: second.fr, good: false },
+          { text: FUNNY_OPTION.text, good: false, funny: true },
+        ],
+      },
+      character: "Amine",
+      emoji: "🤔",
+    });
+    push({
+      step: {
+        type: "consequence",
+        format: "consequence",
+        key: `${episodeId}:consequence-0`,
+        decisionKey: key,
+        promptFr: "Amine doit répondre. Qu'est-ce qu'il dit ?",
+        outcomes: [
+          {
+            text: first.fr,
+            good: true,
+            outcome: {
+              darija: `« ${first.fr} » — ${first.darija} L'histoire katkamal!`,
+              english: `"${first.fr}" — ${first.english} The story goes on!`,
+              francais: `« ${first.fr} » — c'est la phrase de l'histoire. Elle continue !`,
+            },
+          },
+          {
+            text: second.fr,
+            good: false,
+            outcome: {
+              darija: `« ${second.fr} » — ${second.darija} Phrase zwina hta hiya, w l'histoire katkamal.`,
+              english: `"${second.fr}" — ${second.english} A good phrase too, and the story goes on.`,
+              francais: `« ${second.fr} » — une bonne phrase aussi, et l'histoire continue.`,
+            },
+          },
+          { text: FUNNY_OPTION.text, outcome: FUNNY_OPTION.outcome, good: false, funny: true },
+        ],
+      },
+      character: "Khaoula",
+      emoji: "🦊",
+    });
+  }
+
+  };
+
+  let quoteCount = 0;
+  story.paragraphs.forEach((paragraph, paragraphIndex) => {
+    const parts = paragraph.split(/(«[^»]+»)/g).filter((p) => p.trim());
+    parts.forEach((part, partIndex) => {
+      const quote = /^«\s*([^»]+?)\s*»$/.exec(part.trim());
+      if (!quote) {
+        for (const sentences of chunkSentences(splitSentences(part), level)) {
+          const sceneText = sentences.join(" ");
+          push({
+            step: {
+              type: "narration",
+              format: narrationFormat(sceneText, formatCounts),
+              sentences,
+              text: sceneText,
+              paragraphIndex,
+              tenseNotes: [],
+              glossary: story.glossary,
+            },
+            character: "Amine",
+            emoji: "📖",
+          });
+        }
+        return;
+      }
+      const around = `${parts[partIndex - 1] ?? ""} ${parts[partIndex + 1] ?? ""}`;
+      const speaker = /khaoula/i.test(around)
+        ? "Khaoula"
+        : /amine/i.test(around)
+          ? "Amine"
+          : quoteCount % 2 === 0 ? "Khaoula" : "Amine";
+      quoteCount += 1;
+      const text = quote[1].trim();
+      for (const sentences of chunkSentences(splitSentences(text), level)) {
+        const chunk = sentences.join(" ");
+        push({
+          step: {
+            type: "dialogue",
+            format: dialogueFormat(`${story.titleFr} ${around}`, speaker, chunk, cycle),
+            speaker,
+            formal: formalizeQuote(chunk),
+            oral: oralizeQuote(chunk),
+            darija: story.titleDarija,
+            english: story.titleEn,
+            register,
+            tenseNotes: [],
+          },
+          character: speaker,
+          emoji: characterEmoji(speaker, story.emoji),
+        });
+      }
+    });
+    if (paragraphIndex === 1) lightChoice();
   });
-  narration(3);
 
-  const keyPhrase = story.keyPhrases[0];
-  const otherPhrases = story.keyPhrases.slice(1, 3).map((p) => p.fr);
-  push({
-    type: "ana",
-    key: "ana",
-    npc: "Khaoula",
-    npcLine: `Amine, kifach ghadi tgolha b français ? « ${keyPhrase.darija} »`,
-    prompt: {
-      darija: `Jawb nta b français: ${keyPhrase.darija}`,
-      english: `You answer in French: ${keyPhrase.english}`,
-      francais: "À toi de répondre en français, avec la phrase de l'histoire.",
-    },
-    modelFormal: keyPhrase.fr,
-    modelOral: oralizeQuote(keyPhrase.fr),
-    correction: {
-      darija: keyPhrase.darija,
-      english: keyPhrase.english,
-      francais: "C'est la phrase clé de cette histoire. Répète-la à voix haute.",
-    },
-    options: shuffleWith([keyPhrase.fr, ...otherPhrases], rng),
-    answer: keyPhrase.fr,
-    keywordGroups: keyPhrase.fr
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}' ]/gu, " ")
-      .split(/\s+/)
-      .filter((w) => w.length > 3)
-      .slice(0, 4)
-      .map((w) => [w]),
-    tenseMarkers: [],
-    polite: "either",
-  }, "Khaoula", characterEmoji("Khaoula"));
+  for (const draft of phraseDrafts(state, episodeId, story.keyPhrases, cycle, now)) push(draft);
+  push(cliffhangerDraft(state, episodeId, story.keyPhrases.length + story.glossary.length));
 
-  const question = story.questions[level === "B1" || level === "B2" ? 3 : 2] ?? story.questions[2];
-  push({
-    type: "question",
-    key: "question",
-    q: question.q,
-    options: question.options,
-    answer: question.answer,
-    whyDarija: question.whyDarija,
-    whyEn: question.whyEn,
-  }, "Khaoula", "🎯");
-
-  const half = Math.ceil(story.keyPhrases.length / 2);
-  [story.keyPhrases.slice(0, half), story.keyPhrases.slice(half)].forEach((phrases, i) => {
-    if (!phrases.length) return;
-    push({ type: "keyPhrases", phrases, part: i + 1, totalParts: 2 }, "Amine", "🔑");
-  });
-
-  const nextId = nextEpisodeId(episodeId);
-  const nextTitle = episodeTitle(nextId);
-  push({
-    type: "end",
-    cliffhanger: {
-      darija: `L'histoire ma salatch… L'épisode jay: « ${nextTitle} ».`,
-      english: `The story isn't over… Next episode: "${nextTitle}".`,
-      francais: `L'histoire continue… Prochain épisode : « ${nextTitle} ».`,
-    },
-    nextEpisodeId: nextId,
-    nextTitle,
-    reviewCount: story.keyPhrases.length + story.glossary.length,
-  }, "Khaoula", "🎬");
-
-  return steps.map(({ step, character, emoji }, index) => ({
-    id: `episode:${episodeId}:${index}:${step.type}`,
-    kind: "episode" as const,
-    itemId: `${episodeId}:${index}`,
-    emoji,
-    gradient: EPISODE_GRADIENT,
-    shareText: `🎬 ${story.titleFr} — Saison 1 (${index + 1}/${steps.length})`,
+  return finalizeScenes(state, {
     episodeId,
-    source: "story" as const,
+    source: "story",
     sourceId: story.id,
-    index,
-    total: steps.length,
     titleFr: story.titleFr,
-    level: "A1" as LearnerLevel,
-    character,
-    characterEmoji: characterEmoji(character, emoji),
-    step,
-  }));
+    level: "A1",
+    cycle,
+    drafts,
+  });
 }
 
-/** Build one full sequential episode (12–18 cards) from existing data. */
-export function buildEpisode(state: ProgressState, episodeId: string): EpisodeFeedCard[] {
+export interface BuildStoryOptions {
+  cycle?: number;
+  now?: number;
+}
+
+/** Build one story as bite-size reading scenes (title → … → cliffhanger). */
+export function buildEpisode(
+  state: ProgressState,
+  episodeId: string,
+  options: BuildStoryOptions = {},
+): EpisodeFeedCard[] {
+  const cycle = Math.max(0, Math.floor(options.cycle ?? 0));
+  const now = options.now ?? Date.now();
   const parsed = parseEpisodeId(episodeId);
   if (parsed?.source === "chapter") {
     const found = chapterById(parsed.id);
-    if (found) return buildChapterEpisode(state, found.season, found.chapter);
+    if (found) return buildChapterScenes(state, found.season, found.chapter, cycle, now);
   }
-  if (parsed?.source === "story") return buildStoryEpisode(state, parsed.id);
-  const fallback = nextChapter(seasons, state);
-  return fallback
-    ? buildChapterEpisode(state, fallback.season, fallback.chapter)
-    : buildStoryEpisode(state, stories[0].id);
+  if (parsed?.source === "story") return buildStoryScenes(state, parsed.id, cycle, now);
+  return buildEpisode(state, defaultEpisodeId(state), options);
 }
 
-/** Gated cards that require interaction (or explicit skip) before swiping on. */
-export function episodeGateKeys(cards: EpisodeFeedCard[]): string[] {
-  return cards
-    .filter((c) => c.step.type === "decision" || c.step.type === "ana" || c.step.type === "question")
-    .map((c) => (c.step as { key: string }).key);
-}
-
-export function episodeScore(
-  progress: ScrollEpisodeProgress | null | undefined,
-  gateCount: number,
-): { answered: number; correct: number; pct: number; stars: number } {
-  const answered = progress?.answered ?? 0;
-  const correct = progress?.correct ?? 0;
-  const pct = gateCount > 0 ? Math.round((correct / gateCount) * 100) : 100;
-  return { answered, correct, pct, stars: starsForScore(pct) };
+export interface StoryStreamOptions extends BuildStoryOptions {
+  startEpisodeId?: string;
+  /** how many consecutive stories to materialise (append more as he reads) */
+  storyCount?: number;
 }
 
 /**
- * Finish an episode: sync Seasons/story progress (best/stars, sessions
- * counted once), enrol review phrases + vocab into the unified SRS, and
- * stamp the resume pointer completed. Replays never double-count.
+ * Materialise the next `storyCount` stories of the infinite stream,
+ * starting at `startEpisodeId` (default: resume / next unfinished).
+ * Stories flow seamlessly: cliffhanger scene → next title scene.
+ */
+export function buildStoryStream(
+  state: ProgressState,
+  options: StoryStreamOptions = {},
+): EpisodeFeedCard[] {
+  const storyCount = Math.max(1, Math.floor(options.storyCount ?? 3));
+  let episodeId = options.startEpisodeId && episodeExists(options.startEpisodeId)
+    ? options.startEpisodeId
+    : defaultEpisodeId(state);
+  let cycle = Math.max(0, Math.floor(options.cycle ?? state.scrollEpisode?.cycle ?? 0));
+  const cards: EpisodeFeedCard[] = [];
+  for (let i = 0; i < storyCount; i++) {
+    cards.push(...buildEpisode(state, episodeId, { cycle, now: options.now }));
+    const next = nextInStoryStream(state, episodeId);
+    episodeId = next.episodeId;
+    if (next.wrapped) cycle += 1;
+  }
+  return cards;
+}
+
+/** Decision scene keys in a story (optional choices — never gates). */
+export function episodeDecisionKeys(cards: EpisodeFeedCard[]): string[] {
+  return cards
+    .filter((c) => c.step.type === "decision")
+    .map((c) => (c.step as { key: string }).key);
+}
+
+/**
+ * Reading score for a finished story: finishing the reading is the win;
+ * choices only nudge the stars. No choice at all still earns a good score.
+ */
+export function storyReadingScore(
+  decisions: Record<string, number>,
+  cards: EpisodeFeedCard[],
+): { answered: number; correct: number; pct: number; stars: number } {
+  const decisionCards = cards.filter((c) => c.step.type === "decision");
+  let answered = 0;
+  let correct = 0;
+  for (const card of decisionCards) {
+    if (card.step.type !== "decision") continue;
+    const pick = decisions[card.step.key];
+    if (pick === undefined) continue;
+    answered += 1;
+    if (card.step.options[pick]?.good) correct += 1;
+  }
+  const pct = answered === 0
+    ? 85
+    : Math.round(70 + (correct / answered) * 30);
+  return { answered, correct, pct, stars: starsForScore(pct) };
+}
+
+/** Save a phrase scene into the unified SRS (idempotent by phrase text). */
+export function enrollStoryPhrase(
+  state: ProgressState,
+  phrase: StoryPhrase,
+  source: string,
+  now: number = Date.now(),
+): ProgressState {
+  const slug = phrase.fr.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80);
+  return enroll(state, [{
+    id: `phrase:story-reading:${slug}`,
+    kind: "phrase",
+    front: phrase.fr,
+    back: phrase.english,
+    source: `📖 ${source}`,
+  }], now);
+}
+
+export function storyPhraseSaved(state: ProgressState, phrase: StoryPhrase): boolean {
+  const front = phrase.fr.toLowerCase();
+  return Object.values(state.srs ?? {}).some(
+    (e) => e.kind === "phrase" && e.front.toLowerCase() === front,
+  );
+}
+
+/**
+ * Finish a story: sync Seasons/story progress (best/stars, sessions once),
+ * enrol review phrases + vocab into the unified SRS, count the finished
+ * story in today's reading progress, and stamp the resume pointer. The
+ * stream itself never stops — the next story is already queued after the
+ * cliffhanger scene. Replays never double-count sessions.
  */
 export function completeEpisode(
   state: ProgressState,
@@ -1099,12 +1450,13 @@ export function completeEpisode(
   }
 
   const today = dayKey(new Date(now));
+  next = withStoryFinished(next, today);
   next = {
     ...next,
     scrollEpisode: next.scrollEpisode?.episodeId === episodeId
       ? { ...next.scrollEpisode, completedAt: next.scrollEpisode.completedAt ?? now, updatedAt: now }
       : next.scrollEpisode,
-    lastActivity: { view: "scroll", id: episodeId, title: `🎬 ${title}`, at: now, done: true },
+    lastActivity: { view: "scroll", id: episodeId, title: `📖 ${title}`, at: now, done: true },
     learnedLog: firstCompletion
       ? [...(next.learnedLog ?? []), { day: today, label: title, at: now }].slice(-200)
       : next.learnedLog,

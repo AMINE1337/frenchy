@@ -298,7 +298,7 @@ export default function Page() {
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
       games: "🎮 Jeux",
-      scroll: view.name === "scroll" && view.mode === "story" ? "🎬 Histoire — épisode" : "📱 Scroll",
+      scroll: view.name === "scroll" && view.mode === "story" ? "📖 Histoires — 9ra w swipe" : "📱 Scroll",
       oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek", ana: "🗣️ Ana li kandwi", script: "🗣️ Ana li kandwi",
     };
     const title = titles[view.name];
