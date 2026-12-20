@@ -163,3 +163,31 @@ export function FeedbackBanner({
     </div>
   );
 }
+
+/** Skeleton loading for lazy sections: pulse cards (not just the fox). */
+export function SkeletonCards({ label = "Chargement…" }: { label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="py-2">
+      <div className="flex items-center gap-3">
+        <span className="text-4xl anim-bounce-soft" aria-hidden>🦊</span>
+        <div className="flex-1 min-w-0">
+          <div className="h-5 w-2/5 max-w-[180px] rounded-full bg-ink/10 animate-pulse" />
+          <div className="h-4 w-3/5 max-w-[240px] rounded-full bg-ink/10 animate-pulse mt-2" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mt-5" aria-hidden>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="bg-paper rounded-3xl shadow-card p-4 animate-pulse">
+            <div className="w-11 h-11 rounded-2xl bg-ink/10" />
+            <div className="h-4 w-3/4 rounded-full bg-ink/10 mt-3" />
+            <div className="h-3.5 w-1/2 rounded-full bg-ink/10 mt-2" />
+          </div>
+        ))}
+      </div>
+      <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 animate-pulse" aria-hidden>
+        <div className="h-4 w-1/3 rounded-full bg-ink/10" />
+        <div className="h-3.5 w-2/3 rounded-full bg-ink/10 mt-2.5" />
+      </div>
+    </div>
+  );
+}

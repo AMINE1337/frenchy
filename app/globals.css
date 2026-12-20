@@ -47,12 +47,18 @@ body {
 
 /* Chunky game button press effect */
 .btn-chunky {
-  transition: transform .06s ease, box-shadow .06s ease, filter .15s ease;
+  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
   box-shadow: 0 4px 0 rgba(30,42,50,.28);
 }
 .btn-chunky:hover { filter: brightness(1.05); }
-.btn-chunky:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(30,42,50,.28); }
+.btn-chunky:active { transform: translateY(3px) scale(.98); box-shadow: 0 1px 0 rgba(30,42,50,.28); }
 .btn-chunky:disabled { opacity: .45; pointer-events: none; }
+
+/* Pressed state for paper cards / rows / chips (layout redesign) */
+.pressable { transition: transform .12s ease, filter .15s ease; }
+.pressable:hover { filter: brightness(1.03); }
+.pressable:active { transform: scale(.98); }
+.pressable:disabled { opacity: .45; pointer-events: none; }
 
 @keyframes pop-in { 0% { transform: scale(.85); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
 .anim-pop { animation: pop-in .35s ease both; }
@@ -110,7 +116,8 @@ input, textarea, select { font-size: 16px; }
 :focus-visible { outline: 3px solid #2FBF71; outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .anim-pop, .anim-slide-up, .anim-shake, .anim-float, .anim-wiggle, .anim-bounce-soft,
-  .anim-heart-burst, .confetti-piece { animation: none !important; }
+  .anim-heart-burst, .confetti-piece, .animate-pulse { animation: none !important; }
+  .btn-chunky, .pressable { transition: none; }
   .flip-inner { transition: none; }
   html { scroll-behavior: auto; }
 }

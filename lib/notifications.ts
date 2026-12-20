@@ -34,12 +34,12 @@ import type { HelpLang } from "./types";
 export type DeepLinkTarget =
   | "home" | "scroll" | "verbs" | "adjectives" | "dialogues" | "oral"
   | "reading" | "decoder" | "grammar" | "categories" | "progress"
-  | "lab" | "stories" | "phrasebook";
+  | "lab" | "stories" | "phrasebook" | "games";
 
 const DEEP_LINK_TARGETS: DeepLinkTarget[] = [
   "home", "scroll", "verbs", "adjectives", "dialogues", "oral",
   "reading", "decoder", "grammar", "categories", "progress",
-  "lab", "stories", "phrasebook",
+  "lab", "stories", "phrasebook", "games",
 ];
 
 /** Parse `?go=verbs` (or a full URL / hash) into a deep-link target. */

@@ -505,6 +505,8 @@ export interface GenerateFeedOptions {
   now?: number;
   /** Card ids to avoid (recently seen) — reshuffle without immediate repeats. */
   excludeIds?: string[];
+  /** Kind of the card right before this batch: never repeat it first. */
+  avoidFirstKind?: FeedCardKind;
 }
 
 /**
@@ -564,13 +566,24 @@ export function generateFeed(
       // Micro-quiz every 5 cards; retry a few times to avoid repeating the
       // exact quiz item inside one batch.
       let quiz = makeQuizCard(state, rng, now);
-      for (let attempt = 0; attempt < 4 && cards.some((c) => c.id === quiz.id); attempt++) {
+      for (
+        let attempt = 0;
+        attempt < 8 && (cards.some((c) => c.id === quiz.id) || exclude.has(quiz.id));
+        attempt++
+      ) {
         quiz = makeQuizCard(state, rng, now);
       }
       cards.push(quiz);
     } else {
       cards.push(draw(sequence[seqIndex++]));
     }
+  }
+  // Batch boundary: don't open with the same kind the previous batch ended on.
+  if (options.avoidFirstKind && cards.length > 2 && cards[0].kind === options.avoidFirstKind) {
+    const swapAt = cards.findIndex(
+      (c, i) => i > 0 && c.kind !== options.avoidFirstKind && c.kind !== cards[1].kind,
+    );
+    if (swapAt > 0) [cards[0], cards[swapAt]] = [cards[swapAt], cards[0]];
   }
   return cards;
 }
@@ -591,3 +604,132 @@ export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
   return lang === "darija" ? darija : lang === "francais" ? francais : english;
 }
 
+
+/* ---------------- scroll-feed interaction logic (pure, tested) ---------------- */
+
+/** A card must be the settled, mostly-visible card this long to count seen. */
+export const SEEN_SETTLE_MS = 600;
+/** Fraction of a card that must be visible for it to be the active card. */
+export const ACTIVE_RATIO = 0.6;
+/** Session summary milestone: every N seen cards. */
+export const SUMMARY_EVERY = 20;
+/** How many recent card ids a reshuffle/append must not repeat. */
+export const RESHUFFLE_EXCLUDE_WINDOW = 30;
+
+export interface VisibilityEntry {
+  index: number;
+  ratio: number;
+}
+
+/**
+ * Active card from IntersectionObserver entries: the most-visible card at
+ * or above ACTIVE_RATIO; ties go to the one closest to the current card
+ * (so a 50/50 mid-swipe doesn't flip-flop). No qualifying entry = keep
+ * the current card instead of guessing from scroll math.
+ */
+export function pickActiveIndex(entries: VisibilityEntry[], current: number): number {
+  let best: VisibilityEntry | null = null;
+  for (const entry of entries) {
+    if (!Number.isInteger(entry.index) || entry.index < 0 || entry.ratio < ACTIVE_RATIO) continue;
+    if (
+      best === null ||
+      entry.ratio > best.ratio ||
+      (entry.ratio === best.ratio &&
+        Math.abs(entry.index - current) < Math.abs(best.index - current))
+    ) {
+      best = entry;
+    }
+  }
+  return best ? best.index : current;
+}
+
+/**
+ * Seen/XP counting rule: a card counts only once, and only when it either
+ * settled on screen for SEEN_SETTLE_MS or the learner interacted with it.
+ * Flying past a card during a fast swipe counts for nothing.
+ */
+export function shouldCountSeen(args: {
+  alreadySeen: boolean;
+  settledMs: number;
+  interacted: boolean;
+}): boolean {
+  if (args.alreadySeen) return false;
+  return args.interacted || args.settledMs >= SEEN_SETTLE_MS;
+}
+
+/**
+ * Next summary milestone due, or null. Fires once per multiple of
+ * SUMMARY_EVERY; `shownFor` is the last milestone already shown/dismissed,
+ * so dismissing (or scrolling on) never re-triggers the same summary.
+ */
+export function summaryDue(sessionSeen: number, shownFor: number): number | null {
+  if (sessionSeen < SUMMARY_EVERY) return null;
+  const milestone = Math.floor(sessionSeen / SUMMARY_EVERY) * SUMMARY_EVERY;
+  return milestone > shownFor ? milestone : null;
+}
+
+/**
+ * Plan a filter change. Same filter = no-op (null). Otherwise the feed
+ * regenerates from the top (index 0, scrollTop 0) while session XP,
+ * streak and seen counts are explicitly kept.
+ */
+export function planFilterChange(
+  current: FeedFilter,
+  next: FeedFilter,
+): { filter: FeedFilter; activeIndex: 0; scrollTop: 0; keepSession: true } | null {
+  if (current === next) return null;
+  return { filter: next, activeIndex: 0, scrollTop: 0, keepSession: true };
+}
+
+/**
+ * Card ids a new batch must not repeat: the RESHUFFLE_EXCLUDE_WINDOW cards
+ * ending at (and including) the active card — what the learner just saw —
+ * plus any already-queued cards after it, so an append never repeats a
+ * card that is still coming up.
+ */
+export function reshuffleExcludeIds(
+  cards: Pick<FeedCard, "id">[],
+  activeIndex: number,
+  window: number = RESHUFFLE_EXCLUDE_WINDOW,
+): string[] {
+  if (cards.length === 0) return [];
+  const end = Math.min(cards.length, Math.max(activeIndex + 1, cards.length - window));
+  const start = Math.max(0, end - window);
+  return [...new Set(cards.slice(start).map((c) => c.id))];
+}
+
+/** Clamp a target card index into [0, length-1] (keyboard / next button). */
+export function clampFeedIndex(index: number, length: number): number {
+  if (length <= 0) return 0;
+  return Math.min(length - 1, Math.max(0, Math.round(index)));
+}
+
+export interface TapPoint {
+  t: number;
+  x: number;
+  y: number;
+}
+
+/** Two background taps count as a double-tap only if close in time AND place. */
+export function isDoubleTap(
+  prev: TapPoint | null,
+  next: TapPoint,
+  maxMs = 350,
+  maxDistPx = 48,
+): boolean {
+  if (!prev) return false;
+  const dt = next.t - prev.t;
+  if (dt <= 0 || dt > maxMs) return false;
+  return Math.hypot(next.x - prev.x, next.y - prev.y) <= maxDistPx;
+}
+
+/** 0..1 progress toward the daily card goal, for the header progress bar. */
+export function goalProgress(seenToday: number, goal: number): number {
+  if (goal <= 0) return 0;
+  return Math.min(1, Math.max(0, seenToday / goal));
+}
+
+/** The "swipe lfo9 ↑" hint shows only on the first 3 cards of a session. */
+export function swipeHintVisible(activeIndex: number, sessionSeen: number): boolean {
+  return activeIndex < 3 && sessionSeen < 3;
+}

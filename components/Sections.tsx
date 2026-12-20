@@ -26,7 +26,9 @@ import {
   xpForLevel,
 } from "../lib/storage";
 import { missions } from "../data/methods";
-import { TOP30_VERB_IDS } from "../data/verb-master";
+import { masterVerbs, top30DaySet, TOP30_VERB_IDS } from "../data/verb-master";
+import { grammarLessons } from "../data/grammar";
+import { stories } from "../data/stories";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueIntroFr } from "../data/dialogue-fr";
@@ -43,7 +45,84 @@ function catTitle(cat: Category, lang: HelpLang): string {
   return lang === "darija" ? cat.titleDarija : lang === "francais" ? cat.titleFr : cat.titleEn;
 }
 
-/* ---------------- home / path ---------------- */
+/* ---------------- home / path ----------------
+   Layout (2026-12-20 redesign): headed sections, no duplicate hub cards.
+   ☀️ Today (one compact card) → ⚡ Quick start (3 big) → 📚 Learn grid
+   (+ secondary chips) → 🏆 Masters row → 🗺️ Parcours path. */
+
+function SectionHeading({ emoji, title, caption }: { emoji: string; title: string; caption?: string }) {
+  return (
+    <div className="mt-7 mb-3 first:mt-5">
+      <h2 className="font-black text-xl sm:text-2xl leading-tight">
+        {emoji} {title}
+      </h2>
+      {caption && <p className="font-semibold text-ink/65 text-sm truncate">{caption}</p>}
+    </div>
+  );
+}
+
+/** Big colored quick-start card: one CTA (the whole card), 1-line subtitle. */
+function HubCard({
+  emoji,
+  title,
+  subtitle,
+  color,
+  onClick,
+  className = "",
+}: {
+  emoji: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`btn-chunky rounded-3xl shadow-card p-4 text-left text-white min-w-0 ${className}`}
+      style={{ background: color }}
+    >
+      <span className="block text-3xl leading-none" aria-hidden>{emoji}</span>
+      <span className="block font-black text-lg leading-tight mt-2 break-words">{title}</span>
+      <span className="block font-bold text-white/90 text-sm truncate">{subtitle}</span>
+    </button>
+  );
+}
+
+/** Paper learn-grid card with a colored emoji chip; 1-line subtitle. */
+function LearnCard({
+  emoji,
+  title,
+  subtitle,
+  chip,
+  onClick,
+}: {
+  emoji: string;
+  title: string;
+  subtitle: string;
+  chip: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="pressable bg-paper rounded-3xl shadow-card p-3.5 text-left min-w-0 min-h-[104px] flex flex-col"
+    >
+      <span
+        className="inline-flex items-center justify-center w-11 h-11 rounded-2xl text-2xl shrink-0"
+        style={{ backgroundColor: chip }}
+        aria-hidden
+      >
+        {emoji}
+      </span>
+      <span className="block font-black leading-tight mt-2 break-words">{title}</span>
+      <span className="block font-semibold text-ink/65 text-[13px] truncate">{subtitle}</span>
+    </button>
+  );
+}
 
 export function HomeTab({
   categories,
@@ -77,6 +156,21 @@ export function HomeTab({
   const reviewCount = reviewWordIds(state, 99).length;
   const due = dueCount(state);
   const nextDialogue = dialogues.find((d) => !state.dialogues[d.id]?.done) ?? dialogues[0];
+  const xpToday = xpEarnedToday(state, today);
+  const goalPct = state.dailyGoalXp ? Math.min(1, xpToday / state.dailyGoalXp) : 0;
+  const mission = missions.find((m) => state.missionsDone[m.id] !== today) ?? missions[0];
+  const missionDone = mission ? state.missionsDone[mission.id] === today : false;
+  const top30Mastered = TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length;
+  const planDay = (() => {
+    if (!state.top30PlanStart) return 1;
+    const diff = Math.round(
+      (Date.parse(today + "T12:00:00") - Date.parse(state.top30PlanStart + "T12:00:00")) / 86400000,
+    );
+    return diff + 1;
+  })();
+  const todayVerbs = top30DaySet(Math.min(Math.max(planDay, 1), 6) - 1);
+  const totalCategoryWords = categories.reduce((n, c) => n + c.words.length, 0);
+  const readingUnitsDone = Object.values(state.readingUnits ?? {}).filter((u) => u.done).length;
 
   const isUnlocked = (i: number) => {
     if (i <= Math.max(1, state.unlockedUpTo ?? 1)) return true;
@@ -84,258 +178,409 @@ export function HomeTab({
     return !!state.units[prev.id]?.learnDone || categorySeen(state, prev) >= 5;
   };
 
+  const rowBtn =
+    "btn-chunky shrink-0 rounded-2xl px-3.5 py-2 min-h-[44px] font-extrabold text-white text-sm";
+
   return (
     <div>
       <Mascot
         lang={lang}
-        line={
-          L(lang,
-            `Salam! Ana Renard 🦊 Ghadi nt3almou lfrançais A1: kalemat, mohadatat w jeux!`,
-            `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`,
-            `Salut ! Je suis Renard 🦊 On apprend le français A1 : des mots, des conversations et des jeux !`)
-        }
+        size="text-5xl"
+        line={L(
+          lang,
+          `Salam! Ana Renard 🦊 Ghadi nt3almou lfrançais A1: kalemat, mohadatat w jeux!`,
+          `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`,
+          `Salut ! Je suis Renard 🦊 On apprend le français A1 : des mots, des conversations et des jeux !`,
+        )}
       />
 
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 mt-5">
-        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#FF595E" }}>
-          <div className="text-3xl">⭐</div>
-          <div className="font-black text-xl leading-tight mt-1">Top 30 verbes — 3 temps</div>
-          <div className="font-bold text-white/90 text-sm break-words">
-            {L(lang,
-              `Les verbes li kaytsta3mlou bzaf: Hier / Aujourd'hui / Demain · 5 f nhar · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 t7afdou`,
-              `Most-used verbs: Hier / Aujourd'hui / Demain · 5 a day · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 mastered`,
-              `Les verbes les plus utilisés : Hier / Aujourd'hui / Demain · 5 par jour · ${TOP30_VERB_IDS.filter((id) => (state.verbProgress?.[id]?.box ?? 0) >= 3).length}/30 appris`)}
-          </div>
-        </button>
-        <button type="button" onClick={() => onExtra("decoder")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#118AB2" }}>
-          <div className="text-3xl">🔍</div>
-          <div className="font-black text-xl leading-tight mt-1 break-words">
-            {L(lang, "Kteb ay kelma jdida → n9raha lik", "Type any new word → read it", "Écris un mot nouveau → lis-le")}
-          </div>
-          <div className="font-bold text-white/90 text-sm break-words">
-            {L(lang,
-              "Décodeur universel: les groupes, les lettres muettes, les syllabes — bla ghalat",
-              "Universal decoder: letter groups, silent letters, syllables — no mistakes",
-              "Décodeur universel : les groupes, les lettres muettes, les syllabes")}
-          </div>
-        </button>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => onExtra("scroll")}
-        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
-        style={{ background: "linear-gradient(135deg, #8338EC, #FF595E)" }}
+      {/* ---------- ☀️ Today: ONE compact card ---------- */}
+      <SectionHeading
+        emoji="☀️"
+        title={L(lang, "Lyoum", "Today", "Aujourd'hui")}
+        caption={L(lang, "Hadaf, moraja3a, verbes w mission dyal lyoum", "Goal, review, verbs and today's mission", "Objectif, révision, verbes et mission du jour")}
+      />
+      <section
+        aria-label={L(lang, "Lyoum", "Today", "Aujourd'hui")}
+        className="bg-paper rounded-3xl shadow-card p-4"
       >
-        <div className="text-3xl">📱</div>
-        <div className="font-black text-xl leading-tight mt-1 break-words">
-          Scroll — {L(lang, "t3allem w nta kat scrolli", "learn while you scroll", "apprends en scrollant")}
-        </div>
-        <div className="font-bold text-white/90 text-sm break-words">
-          {L(lang,
-            `Verbes, adjectifs, mohadatat, oral, 9raya… carte b carte, bhal TikTok walakin kat7fad!${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cartes tchafou` : ""}`,
-            `Verbs, adjectives, conversations, spoken French, reading… card by card, like TikTok but you memorize!${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cards seen` : ""}`,
-            `Verbes, adjectifs, conversations, oral, lecture… carte par carte, comme TikTok mais tu mémorises !${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cartes vues` : ""}`)}
-        </div>
-      </button>
-
-      {lang === "francais" && (
-        <div className="bg-bubble rounded-4xl shadow-card p-5 mt-5 anim-pop">
-          <h2 className="font-black text-xl">🇫🇷 Français facile</h2>
-          <p className="font-semibold text-ink/75 mt-1">
-            Ici, on explique le français avec des mots simples. Pas de traduction : tu lis, tu comprends, tu parles.
-          </p>
-          {(() => {
-            const all = categories.flatMap((c) => c.words);
-            const dayNum = Math.floor(new Date(today + "T12:00:00").getTime() / 86400000);
-            const mot = all[Math.abs(dayNum) % all.length];
-            return (
-              <div className="bg-paper rounded-3xl px-4 py-3 mt-3">
-                <div className="font-black text-sm text-ink/70">⭐ Le mot du jour</div>
-                <div className="font-black text-2xl break-words">{mot.fr}</div>
-                <div className="font-semibold text-ink/75">{mot.definitionFr}</div>
-                <div className="font-semibold text-ink/70 italic mt-1">« {mot.exampleFr} »</div>
+        <div className="divide-y divide-ink/5">
+          {/* daily goal / onboarding goal picker */}
+          {!state.onboarded ? (
+            <div className="pb-3">
+              <h3 className="font-black text-lg leading-tight">
+                🎯 {L(lang, "Chhal bghiti tt3allem koul nhar?", "How much do you want to learn each day?", "Tu veux apprendre combien chaque jour ?")}
+              </h3>
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                {([[5, 30], [10, 60], [20, 120]] as const).map(([min, xp]) => (
+                  <button key={min} type="button" onClick={() => onGoal(xp)} className="btn-chunky rounded-2xl bg-leaf text-white font-black py-2.5 min-h-[52px]">
+                    {min} min<br /><span className="text-sm text-white/85">{xp} XP</span>
+                  </button>
+                ))}
               </div>
-            );
-          })()}
-        </div>
-      )}
-
-      {!state.onboarded && (
-        <div className="bg-paper rounded-4xl shadow-card p-5 mt-5 anim-pop">
-          <h3 className="font-black text-xl">🎯 {L(lang, "Chhal bghiti tt3allem koul nhar?", "How much do you want to learn each day?", "Tu veux apprendre combien chaque jour ?")}</h3>
-          <div className="grid grid-cols-3 gap-2 mt-3">
-            {([[5, 30], [10, 60], [20, 120]] as const).map(([min, xp]) => (
-              <button key={min} type="button" onClick={() => onGoal(xp)} className="btn-chunky rounded-2xl bg-leaf text-white font-black py-3">
-                {min} min<br /><span className="text-sm text-white/85">{xp} XP</span>
+              <button type="button" onClick={() => onGoal(null)} className="mt-2 font-bold text-ink/70 underline min-h-[44px]">
+                {L(lang, "Tkhata daba", "Skip for now", "Plus tard")}
               </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => onGoal(null)} className="mt-3 font-bold text-ink/70 underline">
-            {L(lang, "Tkhata daba", "Skip for now", "Plus tard")}
-          </button>
-        </div>
-      )}
-
-      {state.dailyGoalXp && (
-        <div className="bg-paper rounded-3xl shadow-card px-4 py-3 mt-4 flex items-center gap-4">
-          <span className="text-4xl">{xpEarnedToday(state, today) >= state.dailyGoalXp ? "🏆" : "🎯"}</span>
-          <div className="flex-1">
-            <div className="font-black">{L(lang, "Hadaf lyoum", "Today's goal", "Objectif du jour")}: {xpEarnedToday(state, today)}/{state.dailyGoalXp} XP</div>
-            <div className="mt-1.5"><ProgressBar value={xpEarnedToday(state, today) / state.dailyGoalXp} color="#FFC93C" height={12} /></div>
-          </div>
-        </div>
-      )}
-
-      {!state.installDismissed && (
-        <div className="bg-bubble rounded-3xl px-4 py-3 mt-3 flex items-start gap-3">
-          <span className="text-3xl">📱</span>
-          <div className="flex-1 font-semibold text-sm">
-            <span className="font-black">{L(lang, "Installi Frenchy f telephonek", "Install Frenchy on your phone", "Installe Frenchy sur ton téléphone")}</span>
-            <span className="block text-ink/70">{L(lang, "Menu dyal navigateur → Ajouter à l'écran d'accueil. Ghadi tkhdem hta bla internet!", "Browser menu → Add to Home Screen. It even works offline!", "Menu du navigateur → Ajouter à l'écran d'accueil. Ça marche même sans internet !")}</span>
-          </div>
-          <button type="button" onClick={onDismissInstall} aria-label="Dismiss" className="font-black text-ink/70">✕</button>
-        </div>
-      )}
-
-      {(() => {
-        const mission = missions.find((m) => state.missionsDone[m.id] !== today) ?? missions[0];
-        if (!mission) return null;
-        const doneToday = state.missionsDone[mission.id] === today;
-        return (
-          <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 flex items-start gap-3">
-            <span className="text-4xl">{mission.emoji}</span>
-            <div className="flex-1">
-              <div className="font-black">🎯 {L(lang, "Mission dyal lyoum", "Today's mission", "Mission du jour")} : {L(lang, mission.titleDarija, mission.titleEn, mission.titleEn)}</div>
-              <div className="font-semibold text-ink/65 text-sm">{L(lang, mission.detailDarija, mission.detailEn, mission.detailEn)}</div>
             </div>
-            <button type="button" disabled={doneToday} onClick={() => onMission(mission.id, mission.xp)} className="btn-chunky rounded-2xl px-4 py-2 font-extrabold text-white bg-leaf disabled:opacity-60">
-              {doneToday ? "✓" : `+${mission.xp} XP`}
+          ) : state.dailyGoalXp ? (
+            <div className="flex items-center gap-3 pb-3">
+              <div className="relative w-14 h-14 shrink-0" aria-hidden>
+                <svg viewBox="0 0 100 100" className="w-14 h-14 -rotate-90">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="rgb(var(--ink) / 0.1)" strokeWidth="12" />
+                  <circle
+                    cx="50" cy="50" r="42" fill="none" stroke="#FFC93C" strokeWidth="12" strokeLinecap="round"
+                    strokeDasharray={`${goalPct * 264} 264`}
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-xl">
+                  {xpToday >= state.dailyGoalXp ? "🏆" : "🎯"}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-black truncate">
+                  {L(lang, "Hadaf lyoum", "Today's goal", "Objectif du jour")} : {xpToday}/{state.dailyGoalXp} XP
+                </div>
+                <div className="mt-1.5">
+                  <ProgressBar value={goalPct} color="#FFC93C" height={10} />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 pb-3 flex-wrap">
+              <span className="font-black flex-1 min-w-[140px]">
+                🎯 {L(lang, "Hadaf lyoum?", "Today's goal?", "Objectif du jour ?")}
+              </span>
+              {[30, 60, 120].map((xp) => (
+                <button
+                  key={xp}
+                  type="button"
+                  onClick={() => onGoal(xp)}
+                  className="btn-chunky rounded-full bg-leaf text-white font-black px-3 py-1.5 min-h-[40px] text-sm"
+                >
+                  {xp} XP
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* review due */}
+          <div className="flex items-center gap-3 py-3">
+            <span className="text-2xl shrink-0" aria-hidden>↺</span>
+            <div className="flex-1 min-w-0">
+              <div className="font-black truncate">{t(lang, "review")}</div>
+              <div className="font-semibold text-ink/65 text-sm truncate">
+                {due > 0
+                  ? `⏰ ${due} ${L(lang, "kalemat due daba (SRS)", "words due now (SRS)", "mots à réviser maintenant")}`
+                  : reviewCount > 0
+                    ? `${reviewCount} ${L(lang, "kalemat s3iba", "weak words", "mots difficiles")}`
+                    : L(lang, "Walo due daba — mzyan!", "Nothing due now — nice!", "Rien à réviser — bravo !")}
+              </div>
+            </div>
+            <button type="button" onClick={onReview} className={`${rowBtn} bg-grape`}>
+              {due > 0 || reviewCount > 0 ? `${Math.max(due, reviewCount)} ↺` : "✓"}
             </button>
           </div>
-        );
-      })()}
 
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mt-4">
+          {/* Top 30 day verbs */}
+          <button
+            type="button"
+            onClick={() => onExtra("verbs")}
+            className="pressable w-full flex items-center gap-3 py-3 text-left min-w-0"
+          >
+            <span className="text-2xl shrink-0" aria-hidden>⭐</span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-black truncate">
+                Top 30 verbes · {planDay > 6
+                  ? L(lang, "moraja3a", "review time", "révision")
+                  : `${L(lang, "Nhar", "Day", "Jour")} ${Math.max(planDay, 1)}/6`}
+                {state.top30DaysDone?.[String(planDay)] ? " ✅" : ""}
+              </span>
+              <span className="block font-semibold text-ink/65 text-sm truncate">
+                {todayVerbs.map((v) => v.infinitive).join(" · ")} — {top30Mastered}/30 {L(lang, "t7afdou", "mastered", "appris")}
+              </span>
+            </span>
+            <span className="text-xl shrink-0" aria-hidden>▶️</span>
+          </button>
+
+          {/* daily mission */}
+          {mission && (
+            <div className="flex items-center gap-3 py-3">
+              <span className="text-2xl shrink-0" aria-hidden>{mission.emoji}</span>
+              <div className="flex-1 min-w-0">
+                <div className="font-black truncate">
+                  🎯 {L(lang, "Mission dyal lyoum", "Today's mission", "Mission du jour")} : {L(lang, mission.titleDarija, mission.titleEn, mission.titleEn)}
+                </div>
+                <div className="font-semibold text-ink/65 text-sm truncate">
+                  {L(lang, mission.detailDarija, mission.detailEn, mission.detailEn)}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={missionDone}
+                onClick={() => onMission(mission.id, mission.xp)}
+                className={`${rowBtn} bg-leaf disabled:opacity-60`}
+              >
+                {missionDone ? "✓" : `+${mission.xp} XP`}
+              </button>
+            </div>
+          )}
+
+          {/* daily challenge */}
+          <div className="flex items-center gap-3 py-3">
+            <span className="text-2xl shrink-0" aria-hidden>🎯</span>
+            <div className="flex-1 min-w-0">
+              <div className="font-black truncate">{t(lang, "daily")}</div>
+              <div className="font-semibold text-ink/65 text-sm truncate">
+                {dailyDone
+                  ? t(lang, "dailyDone")
+                  : L(lang, "10 as2ila · +50 XP bonus", "10 questions · +50 XP bonus", "10 questions · +50 XP")}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={dailyDone}
+              onClick={onDaily}
+              className={`${rowBtn} disabled:opacity-60`}
+              style={{ backgroundColor: "#FF8C42" }}
+            >
+              {dailyDone ? "✓" : L(lang, "Bda!", "Start!", "Go !")}
+            </button>
+          </div>
+
+          {/* conversation of the day */}
+          {nextDialogue && (
+            <button
+              type="button"
+              onClick={() => onDialogue(nextDialogue)}
+              className="pressable w-full flex items-center gap-3 py-3 text-left min-w-0"
+            >
+              <span className="text-2xl shrink-0" aria-hidden>{nextDialogue.emoji}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-black truncate">
+                  💬 {L(lang, "Mohadata dyal lyoum", "Conversation of the day", "Conversation du jour")} : {nextDialogue.titleFr}
+                </span>
+                <span className="block font-semibold text-ink/65 text-sm truncate">
+                  {L(lang, nextDialogue.introDarija, nextDialogue.introEn, dialogueIntroFr[nextDialogue.id] ?? nextDialogue.introEn)}
+                </span>
+              </span>
+              <span className="text-xl shrink-0" aria-hidden>▶️</span>
+            </button>
+          )}
+
+          {/* français facile: mot du jour (compact, inside Today) */}
+          {lang === "francais" && (
+            <div className="py-3">
+              {(() => {
+                const all = categories.flatMap((c) => c.words);
+                const dayNum = Math.floor(new Date(today + "T12:00:00").getTime() / 86400000);
+                const mot = all[Math.abs(dayNum) % all.length];
+                return (
+                  <div className="bg-bubble rounded-2xl px-3.5 py-3">
+                    <div className="font-black text-sm text-ink/70">🇫🇷 Français facile · ⭐ Le mot du jour</div>
+                    <div className="font-black text-xl break-words">{mot.fr}</div>
+                    <div className="font-semibold text-ink/75 text-sm">{mot.definitionFr}</div>
+                    <div className="font-semibold text-ink/70 text-sm italic truncate">« {mot.exampleFr} »</div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* install hint */}
+          {!state.installDismissed && (
+            <div className="flex items-start gap-3 pt-3">
+              <span className="text-2xl shrink-0" aria-hidden>📱</span>
+              <div className="flex-1 min-w-0 font-semibold text-sm">
+                <span className="font-black block truncate">
+                  {L(lang, "Installi Frenchy f telephonek", "Install Frenchy on your phone", "Installe Frenchy sur ton téléphone")}
+                </span>
+                <span className="block text-ink/65">
+                  {L(
+                    lang,
+                    "Menu dyal navigateur → Ajouter à l'écran d'accueil. Ghadi tkhdem hta bla internet!",
+                    "Browser menu → Add to Home Screen. It even works offline!",
+                    "Menu du navigateur → Ajouter à l'écran d'accueil. Ça marche même sans internet !",
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onDismissInstall}
+                aria-label={L(lang, "Sedd", "Dismiss", "Fermer")}
+                className="pressable font-black text-ink/70 w-11 h-11 shrink-0 rounded-full"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ---------- ⚡ Quick start: 3 big cards ---------- */}
+      <SectionHeading
+        emoji="⚡"
+        title={L(lang, "Bda b zerba", "Quick start", "Commence vite")}
+        caption={L(lang, "A7sen 3 tari9a bach tbda daba", "The 3 fastest ways to start now", "Les 3 façons les plus rapides de commencer")}
+      />
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <HubCard
+          emoji="📱"
+          title="Scroll"
+          subtitle={`${L(lang, "T3allem w nta kat scrolli", "Learn while you scroll", "Apprends en scrollant")}${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal}` : ""}`}
+          color="linear-gradient(135deg, #8338EC, #FF595E)"
+          onClick={() => onExtra("scroll")}
+          className="col-span-2 sm:col-span-1"
+        />
+        <HubCard
+          emoji="🔍"
+          title={L(lang, "Décodeur", "Decoder", "Décodeur")}
+          subtitle={L(lang, "Ay kelma jdida → n9raha lik", "Any new word → read it", "Un mot nouveau → lis-le")}
+          color="#118AB2"
+          onClick={() => onExtra("decoder")}
+        />
+        <HubCard
+          emoji="⭐"
+          title="Top 30 verbes"
+          subtitle={`Hier · Aujourd'hui · Demain · ${top30Mastered}/30`}
+          color="#FF595E"
+          onClick={() => onExtra("verbs")}
+        />
+      </div>
+
+      {/* ---------- 📚 Learn grid ---------- */}
+      <SectionHeading
+        emoji="📚"
+        title={L(lang, "T3allem", "Learn", "Apprendre")}
+        caption={L(lang, "Kolchi m9ad b categories", "Everything, organized by category", "Tout, organisé par catégories")}
+      />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <LearnCard
+          emoji="🗂️"
+          title={t(lang, "categories")}
+          subtitle={`${categories.length} · ${totalCategoryWords} ${t(lang, "words")}`}
+          chip="#FFE3B3"
+          onClick={() => onExtra("categories")}
+        />
+        <LearnCard
+          emoji="📐"
+          title={t(lang, "grammar")}
+          subtitle={`${grammarLessons.length} ${L(lang, "leçons · passé composé…", "lessons · passé composé…", "leçons · passé composé…")}`}
+          chip="#D9F7E3"
+          onClick={() => onExtra("grammar")}
+        />
+        <LearnCard
+          emoji="🗣️"
+          title={L(lang, "Français oral", "Spoken French", "Français oral")}
+          subtitle={L(lang, "Chuis, chais pas, argot…", "Chuis, chais pas, slang…", "Chuis, chais pas, argot…")}
+          chip="#FFE0E0"
+          onClick={() => onExtra("oral")}
+        />
+        <LearnCard
+          emoji="📖"
+          title={L(lang, "Lecture · 9raya", "Reading", "Lecture")}
+          subtitle={`${L(lang, "Carte des sons · mots pièges", "Sound map · tricky words", "Carte des sons · mots pièges")} · ${readingUnitsDone}/12`}
+          chip="#D6F0F7"
+          onClick={() => onExtra("reading")}
+        />
+        <LearnCard
+          emoji="📚"
+          title={L(lang, "Histoires", "Stories", "Histoires")}
+          subtitle={`${stories.length} ${L(lang, "histoires · Khaoula w aktar", "stories · Khaoula and more", "histoires · Khaoula et plus")}`}
+          chip="#EFE6FF"
+          onClick={() => onExtra("stories")}
+        />
+        <LearnCard
+          emoji="🧪"
+          title={L(lang, "Labo des méthodes", "Methods Lab", "Labo des méthodes")}
+          subtitle={`16 ${L(lang, "théories wllaw jeux", "theories turned into games", "idées en jeux")}${due > 0 ? ` · ⏰ ${due}` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length}` : ""}`}
+          chip="#D6F0F7"
+          onClick={() => onExtra("lab")}
+        />
+        <LearnCard
+          emoji="💬"
+          title="Phrasebook"
+          subtitle={L(lang, "Phrases l lhayat lyoumiya", "Phrases for daily life", "Phrases pour la vie de tous les jours")}
+          chip="#FFE3F1"
+          onClick={() => onExtra("phrasebook")}
+        />
+        <LearnCard
+          emoji="🎙️"
+          title={L(lang, "Prononciation", "Pronunciation", "Prononciation")}
+          subtitle={L(lang, "Sons: ou · u · eu · nasales", "Sounds: ou · u · eu · nasals", "Sons : ou · u · eu · nasales")}
+          chip="#FFF3C4"
+          onClick={() => onExtra("pronunciation")}
+        />
+      </div>
+
+      {/* secondary learn links: methods / drill / placement / DELF stay reachable */}
+      <div className="grid grid-cols-4 gap-2 mt-3">
         {([
-          ["oral", "🗣️", "Oral"],
-          ["pronunciation", "👄", "Pronon."],
-          ["stories", "📖", "Histoires"],
-          ["phrasebook", "📌", "Phrases"],
-          ["methods", "🧠", "Méthodes"],
-          ["drill", "🔤", "Conjug."],
-          ["placement", "🧭", "Niveau"],
+          ["methods", "🧠", L(lang, "Méthodes", "Methods", "Méthodes")],
+          ["drill", "🔤", L(lang, "Conjugaison", "Conjugation", "Conjugaison")],
+          ["placement", "🧭", L(lang, "Niveau", "Level test", "Niveau")],
           ["delf", "🎓", "DELF A1"],
         ] as const).map(([name, emoji, label]) => (
-          <button key={name} type="button" onClick={() => onExtra(name)} className="btn-chunky bg-paper rounded-3xl shadow-card py-3 flex flex-col items-center gap-1 font-extrabold text-[11px] sm:text-xs min-h-[72px] px-1">
-            <span className="text-2xl sm:text-3xl">{emoji}</span>
-            {label}
+          <button
+            key={name}
+            type="button"
+            onClick={() => onExtra(name)}
+            className="pressable bg-paper rounded-3xl shadow-card py-3 px-1 flex flex-col items-center gap-1 font-extrabold text-[11px] sm:text-xs min-h-[72px] min-w-0"
+          >
+            <span className="text-2xl" aria-hidden>{emoji}</span>
+            <span className="max-w-full truncate">{label}</span>
           </button>
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={() => onExtra("lab")}
-        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
-        style={{ backgroundColor: "#118AB2" }}
-      >
-        <div className="text-3xl">🧪</div>
-        <div className="font-black text-lg leading-tight mt-1">
-          Labo des méthodes {L(lang, "· مختبر الطرق", "· Methods Lab", "· apprendre mieux")}
-        </div>
-        <div className="font-bold text-white/85 text-sm">
-          {L(lang,
-            `16 théories dyal ta3allom wllaw jeux${due > 0 ? ` · ⏰ ${due} kalemat due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} aghlat` : ""}`,
-            `16 learning theories turned into games${due > 0 ? ` · ⏰ ${due} words due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} mistakes` : ""}`,
-            `16 idées pour mieux apprendre, en jeux${due > 0 ? ` · ⏰ ${due} mots à réviser` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} erreurs` : ""}`)}
-        </div>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onExtra("reading")}
-        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
-        style={{ backgroundColor: "#118AB2" }}
-      >
-        <div className="text-3xl">📖</div>
-        <div className="font-black text-lg leading-tight mt-1">
-          {L(lang, "Apprendre à lire · Nt3allem n9ra", "Learn to read French", "Apprendre à lire")}
-        </div>
-        <div className="font-bold text-white/85 text-sm">
-          {L(lang,
-            `Carte des sons, décodeur, mots pièges w 12 unités${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 unités` : ""}`,
-            `Sound map, word decoder, tricky words and 12 units${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 units` : ""}`,
-            `Carte des sons, décodeur, mots pièges et 12 unités${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 unités` : ""}`)}
-        </div>
-      </button>
-
-      <div className="grid grid-cols-2 gap-3 mt-3">
-        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#FF595E" }}>
-          <div className="text-3xl">🔤</div>
-          <div className="font-black text-lg leading-tight mt-1">{L(lang, "Les verbes f 3 azmina", "Verbs in 3 tenses", "Les verbes en 3 temps")}</div>
-          <div className="font-bold text-white/85 text-sm">{L(lang, "100+ verbes: hier, aujourd'hui, demain — b familles sahlin", "100+ verbs: yesterday, today, tomorrow — easy families", "100+ verbes : hier, aujourd'hui, demain — par familles simples")}</div>
-        </button>
-        <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#7C5CBF" }}>
-          <div className="text-3xl">🎨</div>
-          <div className="font-black text-lg leading-tight mt-1">{L(lang, "Les adjectifs", "Adjectives", "Les adjectifs")}</div>
-          <div className="font-bold text-white/85 text-sm">{L(lang, "100+ adjectifs: accord, place, comparatif", "100+ adjectives: agreement, place, comparatives", "100+ adjectifs : accord, place, comparatif")}</div>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mt-5">
+      {/* ---------- 🏆 Masters row ---------- */}
+      <SectionHeading
+        emoji="🏆"
+        title="Masters"
+        caption={L(lang, "7fed b l3ab w tamrin", "Memorize by playing and practicing", "Mémorise en jouant et en t'entraînant")}
+      />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         <button
           type="button"
-          disabled={dailyDone}
-          onClick={onDaily}
-          className="btn-chunky rounded-3xl p-4 text-left text-white disabled:opacity-60"
-          style={{ backgroundColor: "#FF8C42" }}
+          onClick={() => onExtra("verbs")}
+          className="btn-chunky rounded-3xl shadow-card p-3.5 text-left text-white min-w-0"
+          style={{ backgroundColor: "#FF595E" }}
         >
-          <div className="text-3xl">🎯</div>
-          <div className="font-black text-lg leading-tight mt-1">{t(lang, "daily")}</div>
-          <div className="font-bold text-white/85 text-sm">
-            {dailyDone ? t(lang, "dailyDone") : L(lang, "10 as2ila · +50 XP bonus", "10 questions · +50 XP bonus", "10 questions · +50 XP")}
-          </div>
+          <span className="block text-3xl leading-none" aria-hidden>🔤</span>
+          <span className="block font-black leading-tight mt-2 truncate">{L(lang, "Verbes", "Verbs", "Verbes")}</span>
+          <span className="block font-bold text-white/90 text-[13px] truncate">{masterVerbs.length} · 3 temps</span>
         </button>
         <button
           type="button"
-          onClick={onReview}
-          className="btn-chunky rounded-3xl p-4 text-left text-white"
+          onClick={() => onExtra("adjectives")}
+          className="btn-chunky rounded-3xl shadow-card p-3.5 text-left text-white min-w-0"
           style={{ backgroundColor: "#7C5CBF" }}
         >
-          <div className="text-3xl">↺</div>
-          <div className="font-black text-lg leading-tight mt-1">{t(lang, "review")}</div>
-          <div className="font-bold text-white/85 text-sm">
-            {due > 0
-              ? `⏰ ${due} ${L(lang, "kalemat due daba (SRS)", "words due now (SRS)", "mots à réviser maintenant")}`
-              : reviewCount > 0
-                ? `${reviewCount} ${L(lang, "kalemat s3iba", "weak words", "mots difficiles")}`
-                : L(lang, "Walo due daba — mzyan!", "Nothing due now — nice!", "Rien à réviser — bravo !")}
-          </div>
+          <span className="block text-3xl leading-none" aria-hidden>🎨</span>
+          <span className="block font-black leading-tight mt-2 truncate">{L(lang, "Adjectifs", "Adjectives", "Adjectifs")}</span>
+          <span className="block font-bold text-white/90 text-[13px] truncate">
+            {L(lang, "Accord · place", "Agreement · place", "Accord · place")}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onExtra("games")}
+          className="btn-chunky rounded-3xl shadow-card p-3.5 text-left text-white min-w-0"
+          style={{ background: "linear-gradient(135deg, #F15BB5, #8338EC)" }}
+        >
+          <span className="block text-3xl leading-none" aria-hidden>🎮</span>
+          <span className="block font-black leading-tight mt-2 truncate">{L(lang, "Jeux", "Games", "Jeux")}</span>
+          <span className="block font-bold text-white/90 text-[13px] truncate">
+            {L(lang, "L3ab w t3allem", "Play and learn", "Joue et apprends")}
+          </span>
         </button>
       </div>
 
-      {nextDialogue && (
-        <button
-          type="button"
-          onClick={() => onDialogue(nextDialogue)}
-          className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left bg-paper shadow-card flex items-center gap-4"
-        >
-          <span className="text-5xl">{nextDialogue.emoji}</span>
-          <span className="flex-1">
-            <span className="block font-black text-lg">
-              💬 {L(lang, "Mohadata dyal lyoum", "Conversation of the day", "Conversation du jour")} : {nextDialogue.titleFr}
-            </span>
-            <span className="block font-semibold text-ink/70">
-              {L(lang, nextDialogue.introDarija, nextDialogue.introEn, dialogueIntroFr[nextDialogue.id] ?? nextDialogue.introEn)}
-            </span>
-          </span>
-          <span className="text-2xl">▶️</span>
-        </button>
-      )}
-
-      <h2 className="font-black text-2xl mt-8 mb-1">🗺️ {L(lang, "Tri9 dyal ta3allom", "Learning path", "Ton chemin")}</h2>
-      <p className="font-semibold text-ink/70 mb-4">{t(lang, "freeBrowse")}</p>
+      {/* ---------- 🗺️ Parcours (existing path logic / locks / stars) ---------- */}
+      <SectionHeading
+        emoji="🗺️"
+        title={L(lang, "Parcours · Tri9 dyal ta3allom", "Parcours · Learning path", "Parcours")}
+        caption={t(lang, "freeBrowse")}
+      />
 
       <div className="relative py-2">
         {categories.map((cat, i) => {
@@ -378,6 +623,7 @@ export function HomeTab({
   );
 }
 
+
 /* ---------------- categories + search ---------------- */
 
 export function CategoriesTab({
@@ -385,11 +631,13 @@ export function CategoriesTab({
   lang,
   state,
   onCategory,
+  onExtra,
 }: {
   categories: Category[];
   lang: HelpLang;
   state: ProgressState;
   onCategory: (c: Category) => void;
+  onExtra?: (name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const q = normalizeFr(query);
@@ -409,7 +657,31 @@ export function CategoriesTab({
 
   return (
     <div>
-      <h2 className="text-3xl font-black">🗂️ {t(lang, "categories")}</h2>
+      <h2 className="text-3xl font-black">🗂️ {t(lang, "learn")}</h2>
+      <p className="font-semibold text-ink/65 text-sm mt-1 truncate">
+        {categories.length} {t(lang, "categories").toLowerCase()} · {L(lang, "wla bda b ay section", "or jump into any section", "ou commence par une section")}
+      </p>
+      {onExtra && (
+        <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1" role="group" aria-label={t(lang, "learn")}>
+          {([
+            ["grammar", "📐", t(lang, "grammar")],
+            ["verbs", "🔤", L(lang, "Verbes", "Verbs", "Verbes")],
+            ["adjectives", "🎨", L(lang, "Adjectifs", "Adjectives", "Adjectifs")],
+            ["oral", "🗣️", "Oral"],
+            ["reading", "📖", L(lang, "Lecture", "Reading", "Lecture")],
+            ["games", "🎮", L(lang, "Jeux", "Games", "Jeux")],
+          ] as const).map(([name, emoji, label]) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => onExtra(name)}
+              className="pressable shrink-0 bg-paper rounded-full shadow-card px-4 py-2.5 min-h-[44px] font-extrabold text-sm"
+            >
+              {emoji} {label}
+            </button>
+          ))}
+        </div>
+      )}
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -420,9 +692,18 @@ export function CategoriesTab({
       {q.length >= 2 ? (
         <div className="grid gap-2 mt-4 pb-4">
           {results.length === 0 && (
-            <p className="font-bold text-ink/70 text-center py-6">
-              {L(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}
-            </p>
+            <div className="text-center py-6">
+              <p className="font-bold text-ink/70">
+                {L(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}
+              </p>
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="btn-chunky mt-4 rounded-2xl px-5 py-3 min-h-[48px] font-extrabold text-white bg-leaf"
+              >
+                🗂️ {t(lang, "categories")}
+              </button>
+            </div>
           )}
           {results.map((w) => {
             const cat = categories.find((c) => c.id === w.categoryId)!;
@@ -431,7 +712,7 @@ export function CategoriesTab({
                 key={w.id}
                 type="button"
                 onClick={() => onCategory(cat)}
-                className="text-left bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3"
+                className="pressable text-left bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3"
               >
                 <span className="text-2xl">{cat.emoji}</span>
                 <span className="flex-1 min-w-0">
@@ -575,7 +856,7 @@ export function CategoryDetail({
               key={w.id}
               type="button"
               onClick={() => setOpenWord(open ? null : w.id)}
-              className="text-left bg-paper rounded-2xl shadow-card px-4 py-3"
+              className="pressable text-left bg-paper rounded-2xl shadow-card px-4 py-3"
             >
               <span className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
@@ -843,7 +1124,18 @@ export function ProgressTab({
 
       <h3 className="font-black text-xl mt-6 mb-3">⭐ {L(lang, "Kalemat favorites", "Favorite words", "Mots préférés")} ({favoriteWords.length})</h3>
       {favoriteWords.length === 0 ? (
-        <p className="font-semibold text-ink/70">{L(lang, "9iss ⭐ hda ay kelma bach tkhaliha hna.", "Tap ⭐ next to any word to keep it here.", "Touche ⭐ à côté d'un mot pour le garder ici.")}</p>
+        <div>
+          <p className="font-semibold text-ink/70">{L(lang, "9iss ⭐ hda ay kelma bach tkhaliha hna.", "Tap ⭐ next to any word to keep it here.", "Touche ⭐ à côté d'un mot pour le garder ici.")}</p>
+          {onExtra && (
+            <button
+              type="button"
+              onClick={() => onExtra("categories")}
+              className="btn-chunky mt-3 rounded-2xl px-5 py-3 min-h-[48px] font-extrabold text-white bg-leaf"
+            >
+              🗂️ {t(lang, "categories")}
+            </button>
+          )}
+        </div>
       ) : (
         <div className="grid gap-2">
           {favoriteWords.map((w) => (

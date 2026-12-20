@@ -213,3 +213,69 @@ PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
   (listening is impossible without it — no fake AI voices)
 - Account sync across devices (progress is localStorage + export codes)
 - Native Darija review pass and real teacher correction of writing
+
+## Layout & mobile UX (2026-12-20 redesign)
+
+- **Home is headed sections, no duplicate hub cards**: ☀️ Lyoum/Aujourd'hui
+  (one compact card: daily-goal ring or onboarding goal picker, review-due
+  count + button, Top 30 day verbs, daily mission, daily challenge state,
+  conversation of the day, français-facile mot du jour, install hint) →
+  ⚡ Bda b zerba/Quick start (📱 Scroll, 🔍 Décodeur, ⭐ Top 30 verbes) →
+  📚 T3allem/Learn grid (Categories, Grammaire, 🗣️ Oral, 📖 Lecture,
+  📚 Histoires, 🧪 Labo, 💬 Phrasebook, 🎙️ Prononciation, plus Méthodes /
+  Conjugaison / Niveau / DELF chips) → 🏆 Masters (Verbes, Adjectifs,
+  🎮 Jeux) → 🗺️ Parcours learning path (same locks/stars logic).
+- **Nav (bottom mobile + top desktop, same 5)**: 🏠 Accueil, 📱 Scroll,
+  🗂️ Apprendre (categories view, with section chips), 💬 Conversations,
+  📊 Taqaddom — labels localized Darija/EN/Français facile. Active pill
+  behind icon+label, ≥56px, safe-area padding. Learn-ish views highlight
+  Apprendre, conversation-ish highlight Conversations, daily/review
+  highlight Accueil. In Scroll the header + bottom nav hide and the feed
+  owns the full screen (it has its own exit).
+- **Header fits 320px**: streak+XP in one pill, compact language segmented
+  control (Da/EN/🇫🇷 under 400px, Darija/EN/🇫🇷 FR above, full aria-labels),
+  44px search + dark-mode buttons, fox logo (wordmark from 560px), sticky
+  with safe-area top. Dark mode unchanged.
+- **Polish**: skeleton pulse cards for lazy sections, `active:scale-[.98]`
+  pressed states (`.btn-chunky` + `.pressable`), toasts above the bottom
+  nav with safe-area offset, empty states keep a CTA, focus-visible rings.
+- Deep links: `?go=games` and `?go=scroll` both work (whitelist in
+  `lib/notifications.ts`).
+
+## 🎮 Games hub
+
+Eight mini-games over the existing data (no audio, no mic), in
+`components/Games.tsx` + pure generators in `lib/games.ts`
+(`tests/games.test.ts`). Instructions in Darija / English / 🇫🇷 français
+facile; dark mode and 320px layouts preserved.
+
+- **🧠 Memory Pairs** — 6 pairs, French word ↔ meaning, flip cards,
+  moves + timer, XP by moves/time.
+- **🎯 Pendu** — hangman from the vocabulary, clue = meaning + category,
+  A–Z + accents keyboard (é è ê à ç ù î ô), 7 lives, fox gallows stages.
+- **🔀 Anagramme** — unscramble a word or a verb form (5 rounds), tap
+  letters to build, hint (meaning + first letter) costs XP.
+- **⚡ Vrai ou Faux** — 60-second true/false sprint (translations,
+  adjective agreement, verb forms) with a streak multiplier (×1–×4)
+  and a mistake review at the end.
+- **🏗️ Phrase Builder** — rebuild 5 sentences from oral chunks and
+  verb trios (Hier / Aujourd'hui / Demain), shuffled tiles, race timer,
+  wrong tile shakes.
+- **🎡 Roue des verbes** — spin the wheel (reduced-motion safe), type
+  the « je » form in the landed tense, accent-tolerant check, 5 rounds.
+- **🃏 Bingo des mots** — 3×3 French words, meaning prompts, complete a
+  line to win or push for the full card; 3 mistakes ends the game.
+- **👑 Boss Battle** — Khaoula 🦊 has 10 HP, you have 3 hearts ❤️;
+  10 mixed questions (vocab / verb / adjective / oral / reading),
+  correct = −1 HP, 3-streak = critical hit −2 HP 💥, lose = review
+  your mistakes.
+- **🔗 Match** — link card to the existing Match game in Categories
+  (not rebuilt).
+
+A ⭐ game of the day rotates by date and pays a +10 XP bonus once per
+day. Weak/due SRS items are weighted into every generator, answers feed
+word/verb/adjective progress, the mistake notebook and skill stats, and
+best scores / games played / boss wins persist in progress
+(`gameBest`, `gamesPlayed`, `dailyGameDay`, `bossWins` — old saves merge
+safely). Three achievements: first game 🎮, boss win 👑, 10 games 🕹️.
+XP is capped per game (≤25 + daily bonus).

@@ -52,9 +52,10 @@ import { stories } from "../data/stories";
 import dynamic from "next/dynamic";
 import type { SearchResult } from "../lib/search";
 import { pick } from "../lib/i18n";
+import { SkeletonCards } from "../components/ui";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
-const loading = () => <div className="text-center py-16 text-6xl anim-bounce-soft">🦊</div>;
+const loading = () => <SkeletonCards />;
 const OralSection = dynamic(() => import("../components/Extras").then((m) => m.OralSection), { loading });
 const PronunciationSection = dynamic(() => import("../components/Extras").then((m) => m.PronunciationSection), { loading });
 const Phrasebook = dynamic(() => import("../components/Extras").then((m) => m.Phrasebook), { loading });
@@ -69,6 +70,7 @@ const VerbMaster = dynamic(() => import("../components/VerbMaster").then((m) => 
 const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").then((m) => m.AdjectiveMaster), { loading });
 const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
 const ScrollFeed = dynamic(() => import("../components/ScrollFeed").then((m) => m.ScrollFeed), { loading });
+const GamesHub = dynamic(() => import("../components/Games").then((m) => m.GamesHub), { loading });
 const NotificationSettingsCard = dynamic(
   () => import("../components/Notifications").then((m) => m.NotificationSettingsCard),
   { loading },
@@ -92,14 +94,14 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games"; key: number }
   | { name: "story"; id: string; key: number };
 
-const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
+const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "learn" | "dialogues" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
-  { name: "categories", emoji: "🗂️", labelKey: "categories" },
+  { name: "scroll", emoji: "📱", labelKey: "scroll" },
+  { name: "categories", emoji: "🗂️", labelKey: "learn" },
   { name: "dialogues", emoji: "💬", labelKey: "dialogues" },
-  { name: "grammar", emoji: "📐", labelKey: "grammar" },
   { name: "progress", emoji: "📊", labelKey: "progress" },
 ];
 
@@ -228,46 +230,71 @@ export default function Page() {
     window.scrollTo({ top: 0 });
   };
   const goTab = (name: View["name"]) => {
-    setView({ name } as View);
+    if (name === "scroll" || name === "games") setView({ name, key: Date.now() });
+    else setView({ name } as View);
+    window.scrollTo({ top: 0 });
+  };
+  /** Hub entry points (Home / Learn chips / Progress): plain views take no key. */
+  const goExtra = (name: string) => {
+    if (name === "home" || name === "categories" || name === "dialogues" || name === "grammar" || name === "progress") {
+      setView({ name } as View);
+    } else {
+      setView({ name: name as "oral", key: Date.now() });
+    }
     window.scrollTo({ top: 0 });
   };
 
-  const activeTab = ["home", "categories", "dialogues", "grammar", "progress"].includes(view.name)
-    ? view.name
-    : view.name === "category" || view.name === "learn" || view.name === "quiz" || view.name === "match"
-      ? "categories"
-      : view.name === "dialogue"
-        ? "dialogues"
-        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" || view.name === "reading" || view.name === "decoder"
-          ? "grammar"
-          : view.name === "stories" || view.name === "story" || view.name === "phrasebook"
-            ? "dialogues"
-            : "home";
+  // Bottom/top nav highlight: scroll→Scroll; every learn-ish view→Apprendre;
+  // conversation-ish→Conversations; daily/review→Accueil.
+  const activeTab: View["name"] =
+    view.name === "scroll"
+      ? "scroll"
+      : view.name === "progress"
+        ? "progress"
+        : view.name === "dialogues" || view.name === "dialogue" || view.name === "stories" ||
+            view.name === "story" || view.name === "phrasebook"
+          ? "dialogues"
+          : view.name === "categories" || view.name === "category" || view.name === "learn" ||
+              view.name === "quiz" || view.name === "match" || view.name === "grammar" ||
+              view.name === "lesson" || view.name === "drill" || view.name === "oral" ||
+              view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" ||
+              view.name === "reading" || view.name === "decoder" || view.name === "lab" ||
+              view.name === "methods" || view.name === "games" || view.name === "placement" ||
+              view.name === "delf"
+            ? "categories"
+            : "home"; // home, daily, review
+  const isScroll = view.name === "scroll";
 
   return (
     <div className="min-h-screen">
-      {/* header */}
-      <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b-2 border-ink/5">
-        <div className="mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 py-2.5 sm:py-3 flex items-center gap-1.5 sm:gap-3">
-          <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
-            <span className="text-2xl sm:text-3xl anim-wiggle">🦊</span>
-            <span className="font-black text-lg sm:text-2xl tracking-tight truncate">
+      {/* header — hidden in Scroll (full-screen feed owns the screen) */}
+      {!isScroll && (
+      <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b-2 border-ink/5 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 min-w-0 shrink rounded-full">
+            <span className="text-2xl sm:text-3xl anim-wiggle leading-none shrink-0" aria-hidden>🦊</span>
+            <span className="hidden min-[560px]:block font-black text-xl sm:text-2xl tracking-tight truncate">
               Frenchy<span className="text-leaf">.</span>
             </span>
-            <span className="hidden sm:inline bg-sun rounded-full px-2 py-0.5 text-xs font-black">A1</span>
+            <span className="hidden md:inline bg-sun rounded-full px-2 py-0.5 text-xs font-black shrink-0">A1</span>
           </button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span className="hidden min-[400px]:inline bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-sm sm:text-base" aria-label={`Streak ${currentStreak(state, today)}`}>🔥 {currentStreak(state, today)}</span>
-            <span className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-sm sm:text-base" aria-label={`${state.xp} XP`}>⭐ {state.xp}</span>
+            {/* streak + XP in ONE pill (fits 320px) */}
+            <span
+              className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
+              aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}
+            >
+              🔥{currentStreak(state, today)} <span className="text-ink/40" aria-hidden>·</span> ⭐{state.xp}
+            </span>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
-              className="bg-paper rounded-full w-10 h-10 sm:w-11 sm:h-11 font-black shadow-card text-base leading-none"
+              className="pressable bg-paper rounded-full w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
             >
               🔎
             </button>
-            <div className="flex bg-paper rounded-full p-1 shadow-card font-black text-xs sm:text-sm" role="group" aria-label="Help language">
+            <div className="flex bg-paper rounded-full p-0.5 sm:p-1 shadow-card font-black text-[11px] min-[400px]:text-xs sm:text-sm shrink-0" role="group" aria-label="Help language">
               {(["darija", "english", "francais"] as HelpLang[]).map((l) => (
                 <button
                   key={l}
@@ -275,9 +302,20 @@ export default function Page() {
                   aria-pressed={lang === l}
                   aria-label={l === "darija" ? "Darija" : l === "english" ? "English" : "Français facile"}
                   onClick={() => update((s) => ({ ...s, helpLang: l }))}
-                  className={`rounded-full px-2 sm:px-2.5 py-1.5 min-h-[36px] ${lang === l ? "bg-leaf text-white" : "text-ink/70"}`}
+                  className={`pressable rounded-full px-1.5 min-[400px]:px-2 sm:px-2.5 py-1.5 min-h-[40px] whitespace-nowrap ${lang === l ? "bg-leaf text-white" : "text-ink/70"}`}
                 >
-                  {l === "darija" ? "Darija" : l === "english" ? "EN" : "🇫🇷 FR"}
+                  {l === "darija" ? (
+                    <>
+                      <span className="min-[400px]:hidden">Da</span>
+                      <span className="hidden min-[400px]:inline">Darija</span>
+                    </>
+                  ) : l === "english" ? (
+                    "EN"
+                  ) : (
+                    <>
+                      🇫🇷<span className="hidden min-[400px]:inline"> FR</span>
+                    </>
+                  )}
                 </button>
               ))}
             </div>
@@ -286,7 +324,7 @@ export default function Page() {
               onClick={toggleTheme}
               aria-label={dark ? "Light mode" : "Dark mode"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="bg-paper rounded-full w-10 h-10 sm:w-11 sm:h-11 font-black shadow-card text-base leading-none"
+              className="pressable bg-paper rounded-full w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
             >
               {dark ? "☀️" : "🌙"}
             </button>
@@ -298,7 +336,8 @@ export default function Page() {
               key={item.name}
               type="button"
               onClick={() => goTab(item.name)}
-              className={`rounded-full px-4 py-2 font-extrabold ${
+              aria-current={activeTab === item.name ? "page" : undefined}
+              className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold ${
                 activeTab === item.name ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"
               }`}
             >
@@ -307,18 +346,19 @@ export default function Page() {
           ))}
         </nav>
       </header>
+      )}
 
       {ready && <NotificationScheduler state={state} update={update} />}
 
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
           🏅 {toast}
         </div>
       )}
 
-      <main className="mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 pt-5 pb-28 md:pb-12 min-w-0">
+      <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 pt-5 pb-28 md:pb-12 min-w-0"}>
         {!ready ? (
-          <div className="text-center py-20 text-7xl anim-bounce-soft">🦊</div>
+          <SkeletonCards />
         ) : (
           <MainView
             view={view}
@@ -335,13 +375,14 @@ export default function Page() {
             update={update}
             recordSkillPct={recordSkillPct}
             recordMistake={recordMistake}
+            goExtra={goExtra}
           />
         )}
       </main>
 
 
       {updateReady && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-4 py-3 shadow-card anim-pop max-w-[92vw] flex items-center gap-3">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-4 py-3 shadow-card anim-pop max-w-[92vw] flex items-center gap-3">
           <span className="text-sm sm:text-base">✨ {pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
           <button type="button" className="bg-leaf text-white rounded-full px-3 py-1.5 shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
             {pick(lang, "Recharger", "Reload", "Recharger")}
@@ -368,7 +409,12 @@ export default function Page() {
               {searchQuery.trim().length < 2 ? (
                 <p className="font-semibold text-ink/70 py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al 🦊", "Type at least two letters 🦊", "Écris au moins deux lettres 🦊")}</p>
               ) : (searchFn ? searchFn(searchQuery, lang) : []).length === 0 ? (
-                <p className="font-semibold text-ink/70 py-4 text-center">{pick(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}</p>
+                <div className="py-4 text-center">
+                  <p className="font-semibold text-ink/70">{pick(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}</p>
+                  <button type="button" onClick={() => setSearchQuery("")} className="btn-chunky mt-3 rounded-2xl px-5 py-2.5 min-h-[44px] font-extrabold text-white bg-leaf">
+                    {pick(lang, "Msa7 w 3awed", "Clear and retry", "Effacer et réessayer")}
+                  </button>
+                </div>
               ) : (
                 <ul className="divide-y divide-ink/5">
                   {(searchFn ? searchFn(searchQuery, lang) : []).map((r: SearchResult) => (
@@ -404,25 +450,38 @@ export default function Page() {
         </div>
       )}
 
-      {/* bottom nav (mobile) */}
+      {/* bottom nav (mobile) — hidden in Scroll, feed has its own exit */}
+      {!isScroll && (
       <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-paper/95 backdrop-blur border-t-2 border-ink/5 pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5">
-          {NAV.map((item) => (
-            <button
-              key={item.name}
-              type="button"
-              onClick={() => goTab(item.name)}
-              aria-current={activeTab === item.name ? "page" : undefined}
-              className={`py-2 min-h-[56px] px-0.5 flex flex-col items-center justify-center gap-0.5 font-extrabold text-[10px] min-[380px]:text-[11px] min-w-0 ${
-                activeTab === item.name ? "text-leafdark" : "text-ink/70"
-              }`}
-            >
-              <span className={`text-xl min-[380px]:text-2xl leading-none ${activeTab === item.name ? "anim-wiggle" : ""}`}>{item.emoji}</span>
-              <span className="max-w-full truncate leading-tight">{t(lang, item.labelKey)}</span>
-            </button>
-          ))}
+        <div className="grid grid-cols-5 px-1 pt-1">
+          {NAV.map((item) => {
+            const active = activeTab === item.name;
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => goTab(item.name)}
+                aria-current={active ? "page" : undefined}
+                className={`pressable min-h-[56px] px-0.5 py-1 flex items-center justify-center min-w-0 rounded-full ${
+                  active ? "text-leafdark" : "text-ink/70"
+                }`}
+              >
+                <span
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 min-w-0 max-w-full ${
+                    active ? "bg-leaf/15" : ""
+                  }`}
+                >
+                  <span className={`text-xl min-[380px]:text-2xl leading-none ${active ? "anim-wiggle" : ""}`} aria-hidden>{item.emoji}</span>
+                  <span className="max-w-full truncate leading-tight font-extrabold text-[10px] min-[380px]:text-[11px]">
+                    {t(lang, item.labelKey)}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
+      )}
     </div>
   );
 }
@@ -442,6 +501,7 @@ function MainView({
   update,
   recordSkillPct,
   recordMistake,
+  goExtra,
 }: {
   view: View;
   lang: HelpLang;
@@ -457,6 +517,7 @@ function MainView({
   update: (fn: (s: ProgressState) => ProgressState) => void;
   recordSkillPct: (skill: Skill, pct: number, total?: number) => void;
   recordMistake: (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) => void;
+  goExtra: (name: string) => void;
 }) {
   const sessionWords = useMemo(() => {
     if (view.name === "learn") {
@@ -501,7 +562,7 @@ function MainView({
           onDaily={() => setView({ name: "daily", key: Date.now() })}
           onReview={() => setView({ name: "review", key: Date.now() })}
           onDialogue={(d) => openDialogue(d, { name: "home" })}
-          onExtra={(name) => setView({ name: name as "oral", key: Date.now() })}
+          onExtra={goExtra}
           onGoal={(xp) => update((st) => ({ ...st, onboarded: true, dailyGoalXp: xp }))}
           onDismissInstall={() => update((st) => ({ ...st, installDismissed: true }))}
           onMission={(missionId, xp) =>
@@ -510,7 +571,7 @@ function MainView({
         />
       );
     case "categories":
-      return <CategoriesTab categories={categories} lang={lang} state={state} onCategory={openCategory} />;
+      return <CategoriesTab categories={categories} lang={lang} state={state} onCategory={openCategory} onExtra={goExtra} />;
     case "dialogues":
       return (
         <DialogueList
@@ -528,7 +589,7 @@ function MainView({
           lang={lang}
           progress={state.grammar}
           onOpen={openLesson}
-          onExtra={(name) => setView({ name: name as "oral", key: Date.now() })}
+          onExtra={goExtra}
         />
       );
     case "progress":
@@ -544,7 +605,7 @@ function MainView({
           }}
           onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
           onImport={(imported) => update(() => imported)}
-          onExtra={(name) => setView({ name: name as "lab", key: Date.now() })}
+          onExtra={goExtra}
           notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
         />
       );
@@ -877,6 +938,24 @@ function MainView({
           onMistake={recordMistake}
           onSkill={(skill, correct) => update((st) => withSkillResult(st, skill, correct ? 1 : 0, 1))}
           onEarnXp={(xp) => update((st) => withStreakTouch(withXp(st, xp, today), today))}
+        />
+      );
+    case "games":
+      return (
+        <GamesHub
+          key={view.key}
+          lang={lang}
+          state={state}
+          today={today}
+          update={update}
+          onExit={() => setView({ name: "home" })}
+          onWordResult={recordWord}
+          onVerbResult={(id, c) => update((st) => withVerbResult(st, id, c))}
+          onAdjectiveResult={(id, c) => update((st) => withAdjectiveResult(st, id, c))}
+          onMistake={recordMistake}
+          onSkill={(skill, correct) => update((st) => withSkillResult(st, skill, correct ? 1 : 0, 1))}
+          onEarnXp={(xp) => update((st) => withStreakTouch(withXp(st, xp, today), today))}
+          onOpenCategories={() => setView({ name: "categories" })}
         />
       );
     case "lab":

@@ -5,6 +5,7 @@ export const strings = {
   categories: { darija: "Categories", english: "Categories", francais: "Catégories" },
   dialogues: { darija: "Mohadatat", english: "Conversations", francais: "Conversations" },
   grammar: { darija: "Grammaire", english: "Grammar", francais: "Grammaire" },
+  scroll: { darija: "Scroll", english: "Scroll", francais: "Scroll" },
   progress: { darija: "Taqaddom", english: "Progress", francais: "Progrès" },
   learn: { darija: "T3allem", english: "Learn", francais: "Apprendre" },
   quiz: { darija: "Quiz", english: "Quiz", francais: "Quiz" },

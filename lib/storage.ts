@@ -103,6 +103,11 @@ export interface ProgressState {
   scrollSaved: string[]; // feed card ids (⭐ save)
   notificationSettings: NotificationSettings;
   notificationLog: NotificationLogEntry[];
+  /* --- games hub (optional in old saves) --- */
+  gameBest: Record<string, number>; // gameId -> best score (higher better)
+  gamesPlayed: number; // finished games, all time
+  dailyGameDay: string | null; // dayKey the daily-game bonus was claimed
+  bossWins: number; // Boss Battle victories
 }
 
 /** Topics a memorization notification can draw from. */
@@ -202,6 +207,10 @@ export const emptyProgress: ProgressState = {
   scrollSaved: [],
   notificationSettings: { ...defaultNotificationSettings, topics: { ...defaultNotificationSettings.topics }, times: [...defaultNotificationSettings.times], sentKeys: [] },
   notificationLog: [],
+  gameBest: {},
+  gamesPlayed: 0,
+  dailyGameDay: null,
+  bossWins: 0,
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -257,6 +266,18 @@ export function mergeProgress(parsed: unknown): ProgressState {
   merged.notificationLog = merged.notificationLog
     .filter((e) => e && typeof e === "object" && typeof e.title === "string" && typeof e.at === "number")
     .slice(0, 30);
+  // games hub: best scores + counters, junk-safe
+  if (!merged.gameBest || typeof merged.gameBest !== "object" || Array.isArray(merged.gameBest)) merged.gameBest = {};
+  merged.gameBest = Object.fromEntries(
+    Object.entries(merged.gameBest).filter(
+      ([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0,
+    ),
+  );
+  for (const k of ["gamesPlayed", "bossWins"] as const) {
+    if (typeof merged[k] !== "number" || !Number.isFinite(merged[k]) || merged[k] < 0) merged[k] = 0;
+    else merged[k] = Math.floor(merged[k]);
+  }
+  if (typeof merged.dailyGameDay !== "string") merged.dailyGameDay = null;
   return merged;
 }
 
@@ -628,6 +649,12 @@ achievements.push(
   { id: "scroll-saved-10", emoji: "⭐", darija: "10 cartes scroll saved", english: "10 saved scroll cards", test: (s) => (s.scrollSaved ?? []).length >= 10 },
 );
 
+achievements.push(
+  { id: "game-first", emoji: "🎮", darija: "Awwel jeu tsala", english: "First game finished", test: (s) => (s.gamesPlayed ?? 0) >= 1 },
+  { id: "game-boss-win", emoji: "👑", darija: "Rba7ti Boss Battle (Khaoula 🦊)", english: "Boss Battle won (Khaoula 🦊)", test: (s) => (s.bossWins ?? 0) >= 1 },
+  { id: "game-10", emoji: "🕹️", darija: "10 jeux tsalaw", english: "10 games finished", test: (s) => (s.gamesPlayed ?? 0) >= 10 },
+);
+
 export function unlockedAchievements(state: ProgressState): Achievement[] {
   return achievements.filter((a) => a.test(state));
 }
@@ -941,5 +968,30 @@ export function withNotificationSent(
       { ...entry, id: `${entry.at}-${itemKey}` },
       ...(state.notificationLog ?? []),
     ].slice(0, 30),
+  };
+}
+
+/* ---------- games hub ---------- */
+
+/**
+ * Record a finished game: best score (higher better) + games-played counter.
+ * `bossWin` bumps the Boss Battle victory count; `dailyDay` marks the
+ * daily-game bonus as claimed for that dayKey (once per day, caller checks).
+ * Junk scores (NaN/negative) are clamped to 0; the game still counts.
+ */
+export function withGameResult(
+  state: ProgressState,
+  gameId: string,
+  score: number,
+  opts: { bossWin?: boolean; dailyDay?: string } = {},
+): ProgressState {
+  const clean = Number.isFinite(score) ? Math.max(0, Math.round(score)) : 0;
+  const best = state.gameBest ?? {};
+  return {
+    ...state,
+    gameBest: { ...best, [gameId]: Math.max(best[gameId] ?? 0, clean) },
+    gamesPlayed: (state.gamesPlayed ?? 0) + 1,
+    bossWins: (state.bossWins ?? 0) + (opts.bossWin ? 1 : 0),
+    dailyGameDay: opts.dailyDay ?? state.dailyGameDay ?? null,
   };
 }
