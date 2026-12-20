@@ -361,7 +361,7 @@ export function HomeTab({
         <HubCard
           emoji="📱"
           title="Scroll"
-          subtitle={`${L(lang, "T3allem w nta kat scrolli", "Learn while you scroll", "Apprends en scrollant")}${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal}` : ""}`}
+          subtitle={`${L(lang, "🎬 Histoire épisode + 🗣️ Ana kandwi + t3allem w nta kat scrolli", "🎬 Story episode + 🗣️ I speak + learn while you scroll", "🎬 Épisode histoire + 🗣️ C'est moi qui parle + apprends en scrollant")}${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal}` : ""}`}
           onClick={() => onExtra("scroll")}
           className="col-span-2 sm:col-span-1"
         />

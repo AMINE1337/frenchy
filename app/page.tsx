@@ -112,7 +112,8 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games" | "darija"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "games" | "darija"; key: number }
+  | { name: "scroll"; key: number; mode?: "story" | "ana" }
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
@@ -165,10 +166,13 @@ export default function Page() {
     setReady(true);
     // Notification deep links: /?go=verbs|adjectives|dialogues|scroll|…
     import("../lib/notifications")
-      .then(({ parseDeepLink }) => {
-        const target = parseDeepLink(window.location.search + window.location.hash);
-        if (!target || target === "home") return;
-        if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
+      .then(({ parseDeepLinkWithMode }) => {
+        const parsed = parseDeepLinkWithMode(window.location.search + window.location.hash);
+        if (!parsed || parsed.target === "home") return;
+        const target = parsed.target;
+        if (target === "scroll") {
+          setView({ name: "scroll", key: Date.now(), mode: parsed.mode });
+        } else if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
           setView({ name: target } as View);
         } else {
           setView({ name: target, key: Date.now() } as View);
@@ -258,7 +262,8 @@ export default function Page() {
     window.scrollTo({ top: 0 });
   };
   const goTab = (name: View["name"]) => {
-    if (name === "scroll" || name === "games") setView({ name, key: Date.now() });
+    if (name === "scroll") setView({ name: "scroll", key: Date.now() });
+    else if (name === "games") setView({ name: "games", key: Date.now() });
     else setView({ name } as View);
     window.scrollTo({ top: 0 });
   };
@@ -292,7 +297,9 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
-      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek", ana: "🗣️ Ana li kandwi", script: "🗣️ Ana li kandwi",
+      games: "🎮 Jeux",
+      scroll: view.name === "scroll" && view.mode === "story" ? "🎬 Histoire — épisode" : "📱 Scroll",
+      oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek", ana: "🗣️ Ana li kandwi", script: "🗣️ Ana li kandwi",
     };
     const title = titles[view.name];
     if (title) {
@@ -910,6 +917,7 @@ function MainView({
           onProfile={(profile) => update((st) => withProfile(st, profile))}
           onExit={() => setView({ name: "home" })}
           onOpenAna={() => setView({ name: "ana", key: Date.now() })}
+          onOpenStoryMode={() => setView({ name: "scroll", key: Date.now(), mode: "story" })}
         />
       );
     case "ana":
@@ -1097,6 +1105,7 @@ function MainView({
           state={state}
           today={today}
           update={update}
+          initialFilter={view.mode === "story" ? "story" : view.mode === "ana" ? "ana" : "all"}
           onExit={() => setView({ name: "home" })}
           onVerbResult={(verbId, correct) => update((st) => withVerbResult(st, verbId, correct))}
           onAdjectiveResult={(id, correct) => update((st) => withAdjectiveResult(st, id, correct))}

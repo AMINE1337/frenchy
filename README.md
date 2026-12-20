@@ -51,16 +51,31 @@ writing, vocabulary and conversation patterns instead of fake voices.
   Darija forms vary by region — authored, not native-reviewed.
 - **📱 Scroll — t3allem w nta kat scrolli** — TikTok/Reels-style full-screen
   vertical snap-scroll feed (home card), one card per screen, swipe / arrow
-  keys / tap-next, filters (Kolchi, Verbes, Adjectifs, Conversations, Oral,
-  Lecture, Kalemat), daily goal ring (20 cards), session summary every 20
-  cards, infinite reshuffle without immediate repeats, window-rendered and
-  lazy-loaded. 8 interleaved card types (never 2 of a kind in a row): verb
-  trio (je → flip tu/on), adjective accord choice, conversation reply
-  choice, oral written→spoken reveal, word flip, reading decode reveal,
-  story/Khaoula mini-scene, micro-quiz every 5 cards with streak flame.
-  Double-tap ❤️, ⭐ save, share/copy; liked/saved/favorite/weak/SRS-due
-  items resurface. Seen +1 XP, correct +5 XP, results update the existing
-  SRS, mistakes go to the notebook.
+  keys / tap-next, filters (Kolchi, 🎬 Histoire, 🗣️ Ana kandwi, Verbes,
+  Adjectifs, Conversations, Oral, Lecture, Kalemat), daily goal ring
+  (20 cards), session summary every 20 cards, infinite reshuffle without
+  immediate repeats, window-rendered and lazy-loaded. Interleaved card
+  types (never 2 of a kind in a row): verb trio (je → flip tu/on),
+  adjective accord choice, conversation reply choice, oral
+  written→spoken reveal, word flip, reading decode reveal, story/Khaoula
+  mini-scene, Darija loanword, micro-quiz every 5 cards with streak
+  flame, and **🗣️ Ana kandwi cards ~1 in 6** (NPC prompt from the
+  15 speaking scripts → your answer: choices with wrong-register/
+  wrong-tense distractors or typed recall, model formal + oral reveal,
+  personalization slots, script mastery + SRS + mistake notebook;
+  weak/due scripts weighted). Double-tap ❤️, ⭐ save, share/copy;
+  liked/saved/favorite/weak/SRS-due items resurface. Seen +1 XP,
+  correct +5 XP, results update the existing SRS, mistakes go to the
+  notebook.
+  **🎬 Story Mode** (`?go=scroll&mode=story`, 🎬 Histoire chip, Histoires
+  entry card): a chapter/story plays as a sequential 16–18-card episode
+  generated from the existing 36 chapters + 12 stories — title/hook
+  (choose season/chapter) → narration chunks (tap-a-word gloss, tense
+  highlights) → dialogue (formal↔oral toggle) → decision → consequence
+  → Ana kandwi answer → comprehension question → key phrases →
+  cliffhanger/end (stars, XP, next episode, review phrases into SRS).
+  Default = your profile path's next unfinished chapter; progress
+  resumes at the exact card; completion syncs Seasons progress.
 - **🔔 Notifications bach t7fad** — settings in Taqaddom (Progress): topics
   (conversations, verbes, adjectifs, oral, lecture), 1/2/3 per day,
   morning/afternoon/evening presets + custom times, quiet hours, test

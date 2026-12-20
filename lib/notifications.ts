@@ -44,25 +44,54 @@ const DEEP_LINK_TARGETS: DeepLinkTarget[] = [
   "lab", "stories", "phrasebook", "games",
 ];
 
-/** Parse `?go=verbs` (or a full URL / hash) into a deep-link target. */
-export function parseDeepLink(input: string): DeepLinkTarget | null {
+export type DeepLinkMode = "story" | "ana";
+
+export interface ParsedDeepLink {
+  target: DeepLinkTarget;
+  /** Scroll sub-mode: ?go=scroll&mode=story (Story Mode) or mode=ana. */
+  mode?: DeepLinkMode;
+}
+
+/** Parse `?go=scroll&mode=story` (or a full URL / hash) with its mode. */
+export function parseDeepLinkWithMode(input: string): ParsedDeepLink | null {
   if (!input) return null;
   let go: string | null = null;
+  let mode: string | null = null;
   try {
     const url = new URL(input, "https://frenchy.local");
     go = url.searchParams.get("go");
-    if (!go && url.hash.startsWith("#go=")) go = url.hash.slice(4);
+    mode = url.searchParams.get("mode");
+    if (!go && url.hash.startsWith("#go=")) {
+      const hashParams = new URLSearchParams(url.hash.slice(1));
+      go = hashParams.get("go");
+      mode = mode ?? hashParams.get("mode");
+    }
   } catch {
     const match = input.match(/[?&#]go=([a-z-]+)/i);
     go = match ? match[1] : null;
+    const modeMatch = input.match(/[?&#]mode=([a-z-]+)/i);
+    mode = modeMatch ? modeMatch[1] : null;
   }
   if (!go) return null;
   const normalized = go.toLowerCase() as DeepLinkTarget;
-  return DEEP_LINK_TARGETS.includes(normalized) ? normalized : null;
+  if (!DEEP_LINK_TARGETS.includes(normalized)) return null;
+  const normalizedMode = mode?.toLowerCase();
+  return {
+    target: normalized,
+    ...(normalized === "scroll" && (normalizedMode === "story" || normalizedMode === "ana")
+      ? { mode: normalizedMode }
+      : {}),
+  };
 }
 
-export function buildDeepLink(target: DeepLinkTarget): string {
-  return target === "home" ? "/" : `/?go=${target}`;
+/** Parse `?go=verbs` (or a full URL / hash) into a deep-link target. */
+export function parseDeepLink(input: string): DeepLinkTarget | null {
+  return parseDeepLinkWithMode(input)?.target ?? null;
+}
+
+export function buildDeepLink(target: DeepLinkTarget, mode?: DeepLinkMode): string {
+  if (target === "home") return "/";
+  return mode && target === "scroll" ? `/?go=${target}&mode=${mode}` : `/?go=${target}`;
 }
 
 /* ---------------- schedule math ---------------- */

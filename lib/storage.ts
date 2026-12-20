@@ -126,6 +126,10 @@ export interface ProgressState {
   scrollTotal: number; // cards seen, all time
   scrollLiked: string[]; // feed card ids (double-tap ❤️)
   scrollSaved: string[]; // feed card ids (⭐ save)
+  /** Story Mode resume pointer: exact episode card + gated answers. */
+  scrollEpisode: ScrollEpisodeProgress | null;
+  /** Ana kandwi cards: typed recall instead of answer choices. */
+  scrollAnaTyped: boolean;
   notificationSettings: NotificationSettings;
   notificationLog: NotificationLogEntry[];
   /* --- games hub (optional in old saves) --- */
@@ -146,10 +150,30 @@ export interface ProgressState {
   /** unitId ("a1-1"…"b2-8") -> exit-check result; done = ≥4/5 */
   unitProgress: Record<string, UnitProgress>;
   /* --- ana li kandwi + category lessons (optional in old saves) --- */
-  speakingProgress: Record<string, { best: number; done: boolean; modes: string[] }>;
+  speakingProgress: Record<string, {
+    best: number;
+    done: boolean;
+    modes: string[];
+    /** Ana kandwi Scroll cards answered / correct (script mastery feed). */
+    scrollAnswered?: number;
+    scrollCorrect?: number;
+  }>;
   scriptProfile: { prenom: string; metier: string; ville: string; experience: string; telephone: string };
   myScriptLines: Record<string, string>; // scriptId:lineId -> my edited version
   categoryLessons: Record<string, { done: boolean; best: number }>; // lessonId -> result
+}
+
+export interface ScrollEpisodeProgress {
+  episodeId: string;
+  cardIndex: number;
+  /** decision card key -> chosen option index */
+  decisions: Record<string, number>;
+  /** gated answer key -> correct? (decision / ana / question) */
+  answers: Record<string, boolean>;
+  answered: number;
+  correct: number;
+  updatedAt: number;
+  completedAt?: number;
 }
 
 export interface UnitProgress {
@@ -255,6 +279,8 @@ export const emptyProgress: ProgressState = {
   scrollTotal: 0,
   scrollLiked: [],
   scrollSaved: [],
+  scrollEpisode: null,
+  scrollAnaTyped: false,
   notificationSettings: { ...defaultNotificationSettings, topics: { ...defaultNotificationSettings.topics }, times: [...defaultNotificationSettings.times], sentKeys: [] },
   notificationLog: [],
   profile: null,
@@ -323,6 +349,8 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.scrollSaved)) merged.scrollSaved = [];
   merged.scrollLiked = merged.scrollLiked.filter((x) => typeof x === "string").slice(0, 300);
   merged.scrollSaved = merged.scrollSaved.filter((x) => typeof x === "string").slice(0, 300);
+  merged.scrollEpisode = mergeScrollEpisode(merged.scrollEpisode);
+  merged.scrollAnaTyped = merged.scrollAnaTyped === true;
   merged.notificationSettings = mergeNotificationSettings(merged.notificationSettings);
   if (!Array.isArray(merged.notificationLog)) merged.notificationLog = [];
   merged.notificationLog = merged.notificationLog
@@ -361,6 +389,24 @@ export function mergeProgress(parsed: unknown): ProgressState {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
   }
+  merged.speakingProgress = Object.fromEntries(
+    Object.entries(merged.speakingProgress)
+      .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+      .map(([id, v]) => {
+        const r = v as { best?: unknown; done?: unknown; modes?: unknown; scrollAnswered?: unknown; scrollCorrect?: unknown };
+        const scrollAnswered = typeof r.scrollAnswered === "number" && Number.isFinite(r.scrollAnswered)
+          ? Math.max(0, Math.floor(r.scrollAnswered)) : 0;
+        const scrollCorrect = typeof r.scrollCorrect === "number" && Number.isFinite(r.scrollCorrect)
+          ? Math.min(scrollAnswered, Math.max(0, Math.floor(r.scrollCorrect))) : 0;
+        return [id, {
+          best: typeof r.best === "number" && Number.isFinite(r.best) ? Math.min(100, Math.max(0, Math.round(r.best))) : 0,
+          done: r.done === true,
+          modes: Array.isArray(r.modes) ? r.modes.filter((m): m is string => typeof m === "string").slice(0, 12) : [],
+          scrollAnswered,
+          scrollCorrect,
+        }];
+      }),
+  );
   merged.myScriptLines = Object.fromEntries(
     Object.entries(merged.myScriptLines).filter(([, v]) => typeof v === "string"),
   );
@@ -373,6 +419,41 @@ export function mergeProgress(parsed: unknown): ProgressState {
     telephone: typeof sp.telephone === "string" ? sp.telephone.slice(0, 30) : "",
   };
   return merged;
+}
+
+/** Validate/repair Story Mode resume state from any (old/junk) save. */
+export function mergeScrollEpisode(raw: unknown): ScrollEpisodeProgress | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Partial<ScrollEpisodeProgress>;
+  if (typeof r.episodeId !== "string" || !r.episodeId.trim()) return null;
+  const cleanCount = (v: unknown, max = 40) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
+  const decisions: Record<string, number> = {};
+  if (r.decisions && typeof r.decisions === "object" && !Array.isArray(r.decisions)) {
+    for (const [k, v] of Object.entries(r.decisions).slice(0, 12)) {
+      if (typeof v === "number" && Number.isFinite(v)) decisions[k] = Math.min(5, Math.max(0, Math.floor(v)));
+    }
+  }
+  const answers: Record<string, boolean> = {};
+  if (r.answers && typeof r.answers === "object" && !Array.isArray(r.answers)) {
+    for (const [k, v] of Object.entries(r.answers).slice(0, 12)) {
+      if (typeof v === "boolean") answers[k] = v;
+    }
+  }
+  const answered = Math.max(cleanCount(r.answered), Object.keys(answers).length);
+  const correct = Math.min(answered, Math.max(cleanCount(r.correct), Object.values(answers).filter(Boolean).length));
+  return {
+    episodeId: r.episodeId.slice(0, 120),
+    cardIndex: cleanCount(r.cardIndex, 30),
+    decisions,
+    answers,
+    answered,
+    correct,
+    updatedAt: typeof r.updatedAt === "number" && Number.isFinite(r.updatedAt) ? r.updatedAt : 0,
+    ...(typeof r.completedAt === "number" && Number.isFinite(r.completedAt) && r.completedAt > 0
+      ? { completedAt: r.completedAt }
+      : {}),
+  };
 }
 
 /** Validate/repair curriculum unit progress from any (old/junk) save. */
@@ -1163,6 +1244,18 @@ export function toggleScrollSaved(state: ProgressState, cardId: string): Progres
   return { ...state, scrollSaved: list.includes(cardId) ? list.filter((id) => id !== cardId) : [cardId, ...list].slice(0, 300) };
 }
 
+/** Persist Story Mode progress (exact card resume); junk-safe via merge. */
+export function withScrollEpisode(
+  state: ProgressState,
+  progress: ScrollEpisodeProgress | null,
+): ProgressState {
+  return { ...state, scrollEpisode: mergeScrollEpisode(progress) };
+}
+
+export function withScrollAnaTyped(state: ProgressState, typed: boolean): ProgressState {
+  return { ...state, scrollAnaTyped: typed === true };
+}
+
 export function withNotificationSettings(
   state: ProgressState,
   patch: Partial<NotificationSettings>,
@@ -1234,7 +1327,7 @@ export function withSpeakingResult(
     ...state,
     speakingProgress: {
       ...state.speakingProgress,
-      [scriptId]: { best, done: prev.done || best >= 80, modes },
+      [scriptId]: { ...prev, best, done: prev.done || best >= 80, modes },
     },
   };
 }

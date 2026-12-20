@@ -113,6 +113,7 @@ export function SeasonsHub({
   onProfile,
   onExit,
   onOpenAna,
+  onOpenStoryMode,
 }: {
   lang: HelpLang;
   state: ProgressState;
@@ -121,6 +122,7 @@ export function SeasonsHub({
   onProfile: (p: LearnerProfile | null) => void;
   onExit: () => void;
   onOpenAna?: () => void;
+  onOpenStoryMode?: () => void;
 }) {
   const [showPicker, setShowPicker] = useState(!state.profile);
   const [openSeason, setOpenSeason] = useState<string | null>(null);
@@ -142,6 +144,26 @@ export function SeasonsHub({
           "Connected seasons: CV → call → interview → first day → problem → solution. Decide, reply in French, learn the French of the street and the workplace — not academic French.",
           "Des saisons connectées : CV → appel → entretien → premier jour → problème → solution. Décide, réponds en français, apprends le français de la rue et du travail — pas le français académique.")}
       </p>
+
+      {onOpenStoryMode && (
+        <Card
+          onClick={onOpenStoryMode}
+          className="mt-4"
+          icon={<span className="text-4xl">🎬</span>}
+          title={L(lang, "Story Mode — épisode f Scroll", "Story Mode — episode in Scroll", "Story Mode — épisode dans Scroll")}
+          meta={L(lang,
+            state.scrollEpisode && !state.scrollEpisode.completedAt
+              ? `Kammel l'épisode dyalek mn carte ${state.scrollEpisode.cardIndex + 1} — swipe, khtar, jawb nta.`
+              : "Chapitre jay dyalek ka épisode: swipe, khtar les décisions, w jawb nta b français.",
+            state.scrollEpisode && !state.scrollEpisode.completedAt
+              ? `Resume your episode at card ${state.scrollEpisode.cardIndex + 1} — swipe, decide, answer yourself.`
+              : "Your next chapter as an episode: swipe, make decisions, answer in French yourself.",
+            state.scrollEpisode && !state.scrollEpisode.completedAt
+              ? `Reprends ton épisode à la carte ${state.scrollEpisode.cardIndex + 1} — swipe, décide, réponds toi-même.`
+              : "Ton prochain chapitre en épisode : swipe, décide, réponds en français toi-même.")}
+          pill={<Pill tone="accent">📱 🎬</Pill>}
+        />
+      )}
 
       {onOpenAna && (
         <Card

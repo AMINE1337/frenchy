@@ -9,6 +9,17 @@ import { loanwords } from "../data/darija-loanwords";
 import { conjugateExtended, masterVerbs, TOP30_VERB_IDS, trioSentences, withSubject, type ExtendedTense } from "../data/verb-master";
 import { chapterLevel, chunkLevel, currentLevel, dialogueLevel, difficultyFor, levelIndex, oralLevel, wordLevel, type LearnerLevel } from "./level";
 import type { ProgressState, Skill, WordProgress } from "./storage";
+import {
+  ANA_GRADIENT,
+  EPISODE_GRADIENT,
+  anaPoolItems,
+  buildEpisode,
+  defaultEpisodeId,
+  type AnaFeedCard,
+  type EpisodeFeedCard,
+} from "./scroll-story";
+
+export type { AnaFeedCard, EpisodeFeedCard };
 import type { HelpLang } from "./types";
 
 /**
@@ -20,11 +31,13 @@ import type { HelpLang } from "./types";
  * to resurface more often. No audio anywhere: cards are read aloud by Amine.
  */
 
-export type FeedFilter = "all" | "verbs" | "adjectives" | "conversations" | "oral" | "reading" | "words";
-export type FeedCardKind = "verb" | "adjective" | "conversation" | "oral" | "word" | "reading" | "story" | "quiz" | "darija";
+export type FeedFilter = "all" | "story" | "ana" | "verbs" | "adjectives" | "conversations" | "oral" | "reading" | "words";
+export type FeedCardKind = "verb" | "adjective" | "conversation" | "oral" | "word" | "reading" | "story" | "quiz" | "darija" | "ana" | "episode";
 
 export const FEED_FILTERS: { id: FeedFilter; emoji: string; darija: string; english: string; francais: string }[] = [
   { id: "all", emoji: "✨", darija: "Kolchi", english: "All", francais: "Tout" },
+  { id: "story", emoji: "🎬", darija: "Histoire", english: "Story", francais: "Histoire" },
+  { id: "ana", emoji: "🗣️", darija: "Ana kandwi", english: "I speak", francais: "C'est moi qui parle" },
   { id: "verbs", emoji: "🏃", darija: "Af3al", english: "Verbs", francais: "Verbes" },
   { id: "adjectives", emoji: "🎨", darija: "Sifat", english: "Adjectives", francais: "Adjectifs" },
   { id: "conversations", emoji: "💬", darija: "Mohadatat", english: "Conversations", francais: "Conversations" },
@@ -43,6 +56,8 @@ export const CARD_GRADIENTS: Record<FeedCardKind, [string, string]> = {
   story: ["#8338EC", "#C2185B"],
   quiz: ["#9A7200", "#C75B12"],
   darija: ["#9A3412", "#C1272D"],
+  ana: ANA_GRADIENT,
+  episode: EPISODE_GRADIENT,
 };
 
 export const CARD_EMOJI: Record<FeedCardKind, string> = {
@@ -55,6 +70,8 @@ export const CARD_EMOJI: Record<FeedCardKind, string> = {
   story: "🦊",
   quiz: "🎯",
   darija: "🇲🇦",
+  ana: "🗣️",
+  episode: "🎬",
 };
 
 interface FeedCardBase {
@@ -119,6 +136,8 @@ export interface QuizFeedCard extends FeedCardBase {
 }
 
 export type FeedCard =
+  | AnaFeedCard
+  | EpisodeFeedCard
   | VerbFeedCard
   | AdjectiveFeedCard
   | ConversationFeedCard
@@ -527,6 +546,8 @@ function weightedPick(pool: PoolItem[], rng: Rng, usedIds: Set<string>): PoolIte
 }
 
 const FILTER_KIND: Record<Exclude<FeedFilter, "all">, FeedCardKind> = {
+  story: "episode",
+  ana: "ana",
   verbs: "verb",
   adjectives: "adjective",
   conversations: "conversation",
@@ -546,6 +567,8 @@ function poolsFor(state: ProgressState, rng: Rng, now: number): Record<FeedCardK
     story: storyPool(state),
     quiz: [],
     darija: darijaPool(state),
+    ana: anaPoolItems(state, rng, now),
+    episode: [],
   };
 }
 
@@ -557,12 +580,20 @@ export interface GenerateFeedOptions {
   excludeIds?: string[];
   /** Kind of the card right before this batch: never repeat it first. */
   avoidFirstKind?: FeedCardKind;
+  /** Story Mode: which episode to play (default: resume / next chapter). */
+  episodeId?: string;
 }
+
+/** Ana kandwi slots in Kolchi: ~1 in 6 cards (3 per 20-card batch). */
+export const ANA_KOLCHI_SLOTS = [5, 11, 17];
 
 /**
  * Generate a batch of feed cards.
  * - "all": interleaved kinds (never two same kind in a row), micro-quiz
- *   every 5 cards (positions 5, 10, 15…), story cards sprinkled in.
+ *   every 5 cards (positions 5, 10, 15…), Ana kandwi ~1 in 6, story
+ *   question cards sprinkled in.
+ * - "story": ONE sequential episode (12–18 cards, authored order, no
+ *   reshuffle, no repeats) generated from a chapter/story.
  * - a specific filter: only that kind (pure), weighted, no repeats in batch.
  */
 export function generateFeed(
@@ -593,6 +624,10 @@ export function generateFeed(
     return item.make();
   };
 
+  if (filter === "story") {
+    // Sequential episode: exact authored order, never reshuffled/repeated.
+    return buildEpisode(state, options.episodeId ?? defaultEpisodeId(state));
+  }
   if (filter !== "all") {
     const kind = FILTER_KIND[filter];
     return Array.from({ length: count }, () => draw(kind));
@@ -612,7 +647,9 @@ export function generateFeed(
   const cards: FeedCard[] = [];
   let seqIndex = 0;
   for (let i = 0; i < count; i++) {
-    if ((i + 1) % 5 === 0) {
+    if (ANA_KOLCHI_SLOTS.includes(i % 20)) {
+      cards.push(draw("ana"));
+    } else if ((i + 1) % 5 === 0) {
       // Micro-quiz every 5 cards; retry a few times to avoid repeating the
       // exact quiz item inside one batch.
       let quiz = makeQuizCard(state, rng, now);
@@ -650,6 +687,8 @@ export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
     story: ["🦊 Histoire", "🦊 Story", "🦊 Histoire"],
     quiz: ["🎯 Micro-quiz", "🎯 Micro-quiz", "🎯 Micro-quiz"],
     darija: ["🇲🇦 Français f Darija", "🇲🇦 French in your Darija", "🇲🇦 Le français dans ta darija"],
+    ana: ["🗣️ Ana kandwi — jawb nta", "🗣️ I speak — your answer", "🗣️ C'est moi qui parle — ta réponse"],
+    episode: ["🎬 Histoire — épisode", "🎬 Story — episode", "🎬 Histoire — épisode"],
   };
   const [darija, english, francais] = labels[kind];
   return lang === "darija" ? darija : lang === "francais" ? francais : english;
