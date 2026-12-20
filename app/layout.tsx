@@ -14,11 +14,25 @@ export const metadata: Metadata = {
     apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
   },
   appleWebApp: { capable: true, title: "Frenchy", statusBarStyle: "default" },
+  openGraph: {
+    title: "Frenchy 🦊 Français A1",
+    description:
+      "Apprends le français A1 avec des mots, des conversations, des histoires et le français facile — expliqué en Darija, en anglais ou en français simple.",
+    type: "website",
+    locale: "fr_FR",
+    siteName: "Frenchy",
+  },
+  twitter: {
+    card: "summary",
+    title: "Frenchy 🦊 Français A1",
+    description: "Vocabulaire, conversations, histoires et français facile. B Darija, English w français simple.",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFF6E5" },
     { media: "(prefers-color-scheme: dark)", color: "#10161D" },

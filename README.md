@@ -7,11 +7,23 @@ t9der tdwi biha f lhayat lyawmiya.
 A fun, game-like French **A1** learning app for Moroccans: well-organized
 categories, a full everyday vocabulary, and interactive conversations you
 can actually speak with. Help languages: **Darija b l7orof (Arabizi)** and
-**English**. French is the learning language.
+**English**, and **🇫🇷 Français facile** — French explained using simple
+French (A1 definitions for all 852 words, simple explanations for grammar,
+oral French, pronunciation, dialogues, stories and the Methods Lab).
 
 **No audio by design.** There is no AI speaker and no microphone: since we
 can't ship real native-speaker recordings, the app focuses on reading,
 writing, vocabulary and conversation patterns instead of fake voices.
+
+## Also inside
+
+- **🔎 Global search** — accent-tolerant search over words, phrases,
+  lessons, dialogues, stories and theories, from the header.
+- **📱 Mobile-first responsive** — compact header with 3-way help-language
+  toggle, safe-area bottom nav, no horizontal scrolling at 320–768px,
+  16px form fields (no iOS zoom), reduced-motion support, focus rings.
+- **PWA** — installable, offline shell, "new version — reload" toast;
+  printable phrasebook.
 
 ## Try it
 

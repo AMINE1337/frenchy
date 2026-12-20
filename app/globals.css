@@ -90,3 +90,26 @@ body {
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ---------- mobile responsive + accessibility guardrails ---------- */
+html, body { overflow-x: clip; max-width: 100%; }
+body { overflow-wrap: break-word; }
+img, svg, video { max-width: 100%; }
+/* iOS zoom prevention: form fields at least 16px */
+input, textarea, select { font-size: 16px; }
+/* visible keyboard focus */
+:focus-visible { outline: 3px solid #2FBF71; outline-offset: 2px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop, .anim-slide-up, .anim-shake, .anim-float, .anim-wiggle, .anim-bounce-soft,
+  .confetti-piece { animation: none !important; }
+  .flip-inner { transition: none; }
+  html { scroll-behavior: auto; }
+}
+/* readable muted text: ink/40-50 utilities are decorative; body copy uses /60+ */
+@media print {
+  header, nav, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { padding: 0 !important; max-width: 100% !important; }
+  .print-area { box-shadow: none !important; }
+  .print-area * { color: #000 !important; }
+}

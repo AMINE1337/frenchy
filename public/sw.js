@@ -1,10 +1,10 @@
 /* Frenchy service worker: offline app shell, cache-first for static assets. */
-const CACHE = "frenchy-v1";
+const CACHE = "frenchy-v2";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => cache.addAll(CORE))
   );
 });
 
@@ -49,4 +49,9 @@ self.addEventListener("fetch", (event) => {
       });
     })
   );
+});
+
+// Page asks to activate the new version (update toast -> reload).
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });

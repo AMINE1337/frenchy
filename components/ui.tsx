@@ -23,7 +23,7 @@ export function ChunkyButton({
       disabled={disabled}
       onClick={onClick}
       style={{ backgroundColor: color }}
-      className={`btn-chunky rounded-2xl px-5 py-3 font-extrabold text-white text-base sm:text-lg ${className}`}
+      className={`btn-chunky rounded-2xl px-4 sm:px-5 py-3 min-h-[48px] font-extrabold text-white text-base sm:text-lg break-words ${className}`}
     >
       {children}
     </button>
@@ -43,7 +43,7 @@ export function GhostButton({
     <button
       type="button"
       onClick={onClick}
-      className={`btn-chunky rounded-2xl px-5 py-3 font-extrabold bg-paper text-ink border-2 border-ink/10 ${className}`}
+      className={`btn-chunky rounded-2xl px-4 sm:px-5 py-3 min-h-[48px] font-extrabold bg-paper text-ink border-2 border-ink/10 break-words ${className}`}
     >
       {children}
     </button>
@@ -82,7 +82,7 @@ export function Mascot({ lang, line, size = "text-6xl" }: { lang: HelpLang; line
       <div className={`${size} anim-float leading-none`} aria-hidden>
         🦊
       </div>
-      <div className="relative bg-paper rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-bold text-ink max-w-[75%]">
+      <div className="relative bg-paper rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-bold text-ink max-w-[82%] sm:max-w-[75%] min-w-0 break-words">
         {text}
       </div>
     </div>
@@ -150,11 +150,11 @@ export function FeedbackBanner({
       className={`fixed bottom-0 left-0 right-0 z-40 anim-slide-up ${ok ? "bg-good" : "bg-bad"}`}
       role="status"
     >
-      <div className="mx-auto max-w-2xl px-4 py-4 pb-6 flex items-center gap-3">
-        <div className="text-4xl">{ok ? "🎉" : "🦊"}</div>
+      <div className="mx-auto max-w-2xl px-3 sm:px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 sm:gap-3">
+        <div className="text-3xl sm:text-4xl shrink-0" aria-hidden>{ok ? "🎉" : "🦊"}</div>
         <div className="flex-1 min-w-0">
           <div className={`font-extrabold text-lg ${ok ? "text-leafdark" : "text-bad"}`}>{title}</div>
-          {detail && <div className="text-ink/80 font-semibold">{detail}</div>}
+          {detail && <div className="text-ink/80 font-semibold break-words">{detail}</div>}
         </div>
         <ChunkyButton color={ok ? "#2FBF71" : "#FF6B6B"} onClick={onContinue}>
           {continueLabel}

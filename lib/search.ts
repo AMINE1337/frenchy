@@ -1,0 +1,146 @@
+/**
+ * Global search across the whole app: words, phrases, lessons, dialogues,
+ * stories, theories, oral entries, chunks and categories.
+ * Accent-tolerant (normalizeFr), pure and testable.
+ */
+import { allWords, categories } from "../data/content";
+import { dialogues } from "../data/dialogues";
+import { grammarLessons } from "../data/grammar";
+import { stories } from "../data/stories";
+import { theories } from "../data/lab";
+import { chunks, oralEntries } from "../data/oral";
+import { chunkFr, oralFr } from "../data/fr-explain";
+import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
+import { normalizeFr } from "./evaluate";
+import type { HelpLang } from "./types";
+
+export type SearchTarget =
+  | { kind: "category"; id: string }
+  | { kind: "dialogue"; id: string }
+  | { kind: "lesson"; id: string }
+  | { kind: "story"; id: string }
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" };
+
+export interface SearchResult {
+  id: string;
+  emoji: string;
+  title: string;
+  subtitle: string;
+  group: string;
+  target: SearchTarget;
+  score: number;
+}
+
+interface Entry extends Omit<SearchResult, "score"> {
+  haystack: string;
+}
+
+function buildIndex(lang: HelpLang): Entry[] {
+  const entries: Entry[] = [];
+  const sub = (darija: string, english: string, francais?: string) =>
+    lang === "darija" ? darija : lang === "francais" ? (francais ?? english) : english;
+
+  for (const c of categories) {
+    entries.push({
+      id: `cat-${c.id}`, emoji: c.emoji, title: c.titleFr,
+      subtitle: sub(c.titleDarija, c.titleEn, `${c.words.length} mots`),
+      group: sub("Catégories", "Categories", "Catégories"),
+      target: { kind: "category", id: c.id },
+      haystack: normalizeFr(`${c.titleFr} ${c.titleDarija} ${c.titleEn}`),
+    });
+  }
+  for (const w of allWords) {
+    entries.push({
+      id: `word-${w.id}`, emoji: "📚", title: w.fr,
+      subtitle: sub(w.darija, w.english, w.definitionFr),
+      group: sub("Kalemat", "Words", "Mots"),
+      target: { kind: "category", id: w.categoryId },
+      haystack: normalizeFr(`${w.fr} ${w.darija} ${w.english} ${w.definitionFr}`),
+    });
+  }
+  for (const d of dialogues) {
+    entries.push({
+      id: `dlg-${d.id}`, emoji: d.emoji, title: d.titleFr,
+      subtitle: sub(d.titleDarija, d.titleEn, "Conversation"),
+      group: sub("Mohadatat", "Conversations", "Conversations"),
+      target: { kind: "dialogue", id: d.id },
+      haystack: normalizeFr(`${d.titleFr} ${d.titleDarija} ${d.titleEn} ${d.keyPhrases.map((k) => k.fr).join(" ")}`),
+    });
+    for (const kp of d.keyPhrases) {
+      entries.push({
+        id: `kp-${d.id}-${kp.fr}`, emoji: "💬", title: kp.fr,
+        subtitle: sub(kp.darija, kp.english, dialogueKeyPhraseFr[kp.fr] ?? kp.fr),
+        group: sub("Phrases", "Phrases", "Phrases"),
+        target: { kind: "dialogue", id: d.id },
+        haystack: normalizeFr(`${kp.fr} ${kp.darija} ${kp.english} ${dialogueKeyPhraseFr[kp.fr] ?? ""}`),
+      });
+    }
+  }
+  for (const l of grammarLessons) {
+    entries.push({
+      id: `gr-${l.id}`, emoji: l.emoji, title: l.titleFr,
+      subtitle: sub(l.titleDarija, l.titleEn, "Grammaire"),
+      group: sub("Grammaire", "Grammar", "Grammaire"),
+      target: { kind: "lesson", id: l.id },
+      haystack: normalizeFr(`${l.titleFr} ${l.titleDarija} ${l.titleEn}`),
+    });
+  }
+  for (const s of stories) {
+    entries.push({
+      id: `story-${s.id}`, emoji: s.emoji, title: s.titleFr,
+      subtitle: sub(s.titleDarija, s.titleEn, "Histoire"),
+      group: sub("Histoires", "Stories", "Histoires"),
+      target: { kind: "story", id: s.id },
+      haystack: normalizeFr(`${s.titleFr} ${s.titleDarija} ${s.titleEn} ${s.glossary.map((g) => g.word).join(" ")}`),
+    });
+  }
+  for (const t of theories) {
+    entries.push({
+      id: `theory-${t.id}`, emoji: t.emoji, title: t.nameFr,
+      subtitle: sub("Labo des méthodes", "Methods Lab", "Labo des méthodes"),
+      group: sub("Méthodes", "Methods", "Méthodes"),
+      target: { kind: "extra", name: "lab" },
+      haystack: normalizeFr(`${t.nameFr} ${t.ideaDarija} ${t.ideaEn}`),
+    });
+  }
+  for (const e of oralEntries) {
+    entries.push({
+      id: `oral-${e.id}`, emoji: "🗣️", title: e.oral,
+      subtitle: sub(e.darija, e.english, oralFr[e.id]?.meaning ?? e.written),
+      group: sub("Français oral", "Spoken French", "Français oral"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${e.oral} ${e.written} ${e.darija} ${e.english} ${oralFr[e.id]?.meaning ?? ""}`),
+    });
+  }
+  for (const c of chunks) {
+    entries.push({
+      id: `chunk-${c.id}`, emoji: "🧱", title: c.fr,
+      subtitle: sub(c.darija, c.english, chunkFr[c.id] ?? c.fr),
+      group: sub("Phrases", "Phrases", "Phrases"),
+      target: { kind: "extra", name: "phrasebook" },
+      haystack: normalizeFr(`${c.fr} ${c.darija} ${c.english} ${chunkFr[c.id] ?? ""}`),
+    });
+  }
+  return entries;
+}
+
+let cache: { lang: HelpLang; entries: Entry[] } | null = null;
+
+/** Accent-tolerant search; exact-prefix title matches rank first. */
+export function searchAll(query: string, lang: HelpLang, limit = 30): SearchResult[] {
+  const q = normalizeFr(query);
+  if (q.length < 2) return [];
+  if (!cache || cache.lang !== lang) cache = { lang, entries: buildIndex(lang) };
+  const terms = q.split(" ").filter(Boolean);
+  const out: SearchResult[] = [];
+  for (const e of cache.entries) {
+    if (!terms.every((t) => e.haystack.includes(t))) continue;
+    const titleN = normalizeFr(e.title);
+    let score = 1;
+    if (titleN === q) score = 100;
+    else if (titleN.startsWith(q)) score = 50;
+    else if (titleN.includes(q)) score = 25;
+    out.push({ id: e.id, emoji: e.emoji, title: e.title, subtitle: e.subtitle, group: e.group, target: e.target, score });
+  }
+  return out.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
+}

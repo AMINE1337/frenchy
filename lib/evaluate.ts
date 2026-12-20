@@ -55,7 +55,7 @@ export function checkTyped(input: string, expectedFr: string): TypedCheck {
 }
 
 export function meaningOf(word: Word, lang: HelpLang): string {
-  return lang === "darija" ? word.darija : word.english;
+  return lang === "darija" ? word.darija : lang === "francais" ? word.definitionFr : word.english;
 }
 
 /** Pick n distractor words whose displayed value differs from the correct one. */
@@ -146,7 +146,7 @@ export function generateQuiz(
     } else {
       const answer = word.exampleFr.replace(/[.!?]+$/, "");
       const tiles = shuffle(answer.split(/\s+/), rng);
-      questions.push({ kind, word, answer, tiles, hintEn: word.exampleEn });
+      questions.push({ kind, word, answer, tiles, hintEn: lang === "francais" ? word.definitionFr : word.exampleEn });
     }
   });
 

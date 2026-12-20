@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
-import { t } from "../lib/i18n";
+import { pick as L, t } from "../lib/i18n";
+import { dialogueHintFr, dialogueIntroFr, dialogueKeyPhraseFr, dialogueTurnFr, dialogueWhyFr } from "../data/dialogue-fr";
 import { ChunkyButton, Confetti, GhostButton, ProgressBar, Stars } from "./ui";
 import { starsForScore } from "../lib/storage";
 
@@ -22,9 +23,7 @@ export function DialogueList({
     <div>
       <h2 className="text-3xl font-black">💬 {t(lang, "dialogues")}</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {lang === "darija"
-          ? "Mohadatat 7a9i9iya: khtar ljawb s7i7 w kamel lhiwar!"
-          : "Real conversations: pick the right reply and keep the chat going!"}
+        {L(lang, "Mohadatat 7a9i9iya: khtar ljawb s7i7 w kamel lhiwar!", "Real conversations: pick the right reply and keep the chat going!", "Des conversations pour de vrai : choisis la bonne réponse et continue !")}
       </p>
       <div className="grid sm:grid-cols-2 gap-3 mt-5">
         {dialogues.map((d) => {
@@ -42,10 +41,10 @@ export function DialogueList({
                 {p?.done && <Stars n={starsForScore(p.best)} size="text-base" />}
               </div>
               <div className="font-black text-lg mt-2">{d.titleFr}</div>
-              <div className="font-semibold text-ink/60">{lang === "darija" ? d.titleDarija : d.titleEn}</div>
+              <div className="font-semibold text-ink/65 break-words">{L(lang, d.titleDarija, d.titleEn, dialogueIntroFr[d.id] ?? d.titleEn)}</div>
               {p?.done && (
                 <div className="mt-1 font-extrabold text-leafdark">
-                  ✓ {p.best}% {lang === "darija" ? "a7sen natija" : "best"}
+                  ✓ {p.best}% {L(lang, "a7sen natija", "best", "meilleur résultat")}
                 </div>
               )}
             </button>
@@ -98,13 +97,13 @@ export function DialoguePlayer({
       const timer = setTimeout(() => {
         setBubbles((b) => [
           ...b,
-          { from: "npc", speaker: turn.speaker, fr: turn.fr, translation: lang === "darija" ? turn.darija : turn.english },
+          { from: "npc", speaker: turn.speaker, fr: turn.fr, translation: L(lang, turn.darija, turn.english, dialogueTurnFr[`${dialogue.id}:${turnIdx}`] ?? turn.english) },
         ]);
         setTurnIdx((i) => i + 1);
       }, 650);
       return () => clearTimeout(timer);
     }
-  }, [turn, done, lang]);
+  }, [turn, done, lang, dialogue.id, turnIdx]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -135,8 +134,8 @@ export function DialoguePlayer({
           {dialogue.keyPhrases.map((kp) => (
             <div key={kp.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex flex-wrap gap-x-3 items-baseline">
               <span className="font-black">🇫🇷 {kp.fr}</span>
-              <span className="font-semibold text-ink/70">{lang === "darija" ? kp.darija : kp.english}</span>
-              <span className="font-semibold text-ink/40 text-sm">{lang === "darija" ? kp.english : kp.darija}</span>
+              <span className="font-semibold text-ink/70 break-words">{L(lang, kp.darija, kp.english, dialogueKeyPhraseFr[kp.fr] ?? kp.english)}</span>
+              {lang !== "francais" && <span className="font-semibold text-ink/70 text-sm">{lang === "darija" ? kp.english : kp.darija}</span>}
             </div>
           ))}
         </div>
@@ -177,7 +176,7 @@ export function DialoguePlayer({
     } else {
       setWrongPick(optIdx);
       setAttempted(true);
-      setExplanation(lang === "darija" ? opt.whyDarija : opt.whyEn);
+      setExplanation(L(lang, opt.whyDarija, opt.whyEn, dialogueWhyFr[`${dialogue.id}:${turnIdx}:${optIdx}`] ?? opt.whyEn));
     }
   };
 
@@ -195,7 +194,7 @@ export function DialoguePlayer({
     } else {
       setAttempted(true);
       setExplanation(
-        lang === "darija" ? "9rib! Jarreb tartib akhor 🦊" : "Close! Try a different order 🦊",
+        L(lang, "9rib! Jarreb tartib akhor 🦊", "Close! Try a different order 🦊", "Presque ! Essaie un autre ordre 🦊"),
       );
     }
   };
@@ -212,7 +211,7 @@ export function DialoguePlayer({
         from: "npc",
         speaker: opt.reply.speaker,
         fr: opt.reply.fr,
-        translation: lang === "darija" ? opt.reply.darija : opt.reply.english,
+        translation: L(lang, opt.reply.darija, opt.reply.english, opt.reply.english),
       },
     ]);
     setTurnIdx((i) => i + 1);
@@ -239,15 +238,15 @@ export function DialoguePlayer({
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <span className="text-3xl">{dialogue.emoji}</span>
         <div className="flex-1">
           <div className="font-black text-lg leading-tight">{dialogue.titleFr}</div>
-          <div className="text-sm font-semibold text-ink/60">{lang === "darija" ? dialogue.introDarija : dialogue.introEn}</div>
+          <div className="text-sm font-semibold text-ink/65 break-words">{L(lang, dialogue.introDarija, dialogue.introEn, dialogueIntroFr[dialogue.id] ?? dialogue.introEn)}</div>
         </div>
       </div>
       <ProgressBar value={totalScored ? scoredTurns / totalScored : 0} color={dialogue.color} />
-      <p className="text-xs font-bold text-ink/40 mt-2">👆 {t(lang, "tapBubble")}</p>
+      <p className="text-xs font-bold text-ink/70 mt-2">👆 {t(lang, "tapBubble")}</p>
 
       <div className="mt-4 space-y-3">
         {bubbles.map((b, i) => (
@@ -262,7 +261,7 @@ export function DialoguePlayer({
                   return next;
                 })
               }
-              className={`max-w-[82%] text-left rounded-3xl px-4 py-3 shadow-card ${
+              className={`max-w-[88%] sm:max-w-[82%] min-w-0 text-left rounded-3xl px-4 py-3 shadow-card ${
                 b.from === "me"
                   ? "text-white rounded-br-md"
                   : "bg-paper rounded-bl-md"
@@ -270,30 +269,30 @@ export function DialoguePlayer({
               style={b.from === "me" ? { backgroundColor: dialogue.color } : undefined}
             >
               {b.speaker && <div className="text-xs font-extrabold uppercase tracking-wide opacity-60">{b.speaker}</div>}
-              <div className="font-extrabold text-lg leading-snug">{b.fr}</div>
+              <div className="font-extrabold text-base sm:text-lg leading-snug break-words">{b.fr}</div>
               {showTranslation.has(i) && b.translation && (
-                <div className={`font-semibold mt-1 ${b.from === "me" ? "text-white/85" : "text-ink/60"}`}>{b.translation}</div>
+                <div className={`font-semibold mt-1 ${b.from === "me" ? "text-white/85" : "text-ink/70"}`}>{b.translation}</div>
               )}
             </button>
           </div>
         ))}
         {turn?.kind === "npc" && (
           <div className="flex justify-start">
-            <div className="bg-paper rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-black text-ink/40 animate-pulse">•••</div>
+            <div className="bg-paper rounded-3xl rounded-bl-md px-4 py-3 shadow-card font-black text-ink/70 animate-pulse">•••</div>
           </div>
         )}
       </div>
 
       {turn?.kind === "choice" && (
         <div className="mt-6 anim-slide-up">
-          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {L(lang, turn.promptDarija, turn.promptEn, dialogueTurnFr[`${dialogue.id}:${turnIdx}`] ?? turn.promptEn)}</p>
           <div className="grid gap-2.5 mt-3">
             {turn.options.map((opt, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => pickOption(i)}
-                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-paper ${
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-4 sm:px-5 py-4 font-extrabold text-base sm:text-lg bg-paper break-words min-h-[52px] ${
                   wrongPick === i ? "border-coral bg-bad anim-shake" : "border-ink/10 hover:border-sky2"
                 }`}
               >
@@ -309,15 +308,15 @@ export function DialoguePlayer({
 
       {turn?.kind === "branch" && (
         <div className="mt-6 anim-slide-up">
-          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
-          <p className="font-semibold text-ink/55 text-sm">{lang === "darija" ? "Jouj ikhtiyarat s7a7 — lhiwar ghadi ytbaddel 3la hsab ikhtiyarek!" : "Both choices are valid — the conversation changes with your pick!"}</p>
+          <p className="font-black text-lg">🦊 {t(lang, "yourTurn")} {L(lang, turn.promptDarija, turn.promptEn, dialogueTurnFr[`${dialogue.id}:${turnIdx}`] ?? turn.promptEn)}</p>
+          <p className="font-semibold text-ink/70 text-sm">{L(lang, "Jouj ikhtiyarat s7a7 — lhiwar ghadi ytbaddel 3la hsab ikhtiyarek!", "Both choices are valid — the conversation changes with your pick!", "Les deux réponses sont bonnes. La conversation change avec ton choix !")}</p>
           <div className="grid gap-2.5 mt-3">
             {turn.options.map((opt, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => pickBranch(i)}
-                className="btn-chunky text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg bg-paper border-ink/10 hover:border-sky2"
+                className="btn-chunky text-left rounded-2xl border-[3px] px-4 sm:px-5 py-4 font-extrabold text-base sm:text-lg bg-paper border-ink/10 hover:border-sky2 break-words min-h-[52px]"
               >
                 {opt.text}
               </button>
@@ -328,8 +327,8 @@ export function DialoguePlayer({
 
       {turn?.kind === "freewrite" && (
         <div className="mt-6 anim-slide-up">
-          <p className="font-black text-lg">✍️ {t(lang, "yourTurn")} {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
-          <p className="font-semibold text-ink/55 text-sm">💡 {lang === "darija" ? turn.hintDarija : turn.hintEn}</p>
+          <p className="font-black text-lg">✍️ {t(lang, "yourTurn")} {L(lang, turn.promptDarija, turn.promptEn, dialogueTurnFr[`${dialogue.id}:${turnIdx}`] ?? turn.promptEn)}</p>
+          <p className="font-semibold text-ink/70 text-sm">💡 {L(lang, turn.hintDarija, turn.hintEn, dialogueHintFr[`${dialogue.id}:${turnIdx}`] ?? turn.hintEn)}</p>
           <textarea
             value={freeText}
             onChange={(e) => setFreeText(e.target.value)}
@@ -340,12 +339,13 @@ export function DialoguePlayer({
           {freeResult && (
             <div className={`mt-3 rounded-2xl px-4 py-3 font-bold anim-pop ${freeResult.ok ? "bg-good" : "bg-bad text-bad"}`}>
               {freeResult.ok
-                ? lang === "darija" ? "🎉 Bravo! Jomla mfhoma w s7i7a!" : "🎉 Bravo! Clear and correct sentence!"
-                : lang === "darija"
-                  ? `9rib! Na9es: ${freeResult.missing.map((g) => g[0]).join(" · ")} — jarreb zidhom w 3awed.`
-                  : `Close! Missing: ${freeResult.missing.map((g) => g[0]).join(" · ")} — add them and retry.`}
+                ? L(lang, "🎉 Bravo! Jomla mfhoma w s7i7a!", "🎉 Bravo! Clear and correct sentence!", "🎉 Bravo ! Phrase claire et correcte !")
+                : L(lang,
+                    `9rib! Na9es: ${freeResult.missing.map((g) => g[0]).join(" · ")} — jarreb zidhom w 3awed.`,
+                    `Close! Missing: ${freeResult.missing.map((g) => g[0]).join(" · ")} — add them and retry.`,
+                    `Presque ! Il manque : ${freeResult.missing.map((g) => g[0]).join(" · ")}. Ajoute-les et réessaie.`)}
               <div className="mt-2 font-black">📌 {turn.model}</div>
-              <div className="font-semibold opacity-80">{lang === "darija" ? turn.modelDarija : turn.modelEn}</div>
+              <div className="font-semibold opacity-80">{L(lang, turn.modelDarija, turn.modelEn, "Exemple de bonne phrase, en français simple.")}</div>
             </div>
           )}
           <div className="flex gap-2 mt-4">
@@ -361,7 +361,7 @@ export function DialoguePlayer({
 
       {turn?.kind === "build" && (
         <div className="mt-6 anim-slide-up">
-          <p className="font-black text-lg">🦊 {t(lang, "buildSentence")}: {lang === "darija" ? turn.promptDarija : turn.promptEn}</p>
+          <p className="font-black text-lg">🦊 {t(lang, "buildSentence")}: {L(lang, turn.promptDarija, turn.promptEn, dialogueTurnFr[`${dialogue.id}:${turnIdx}`] ?? turn.promptEn)}</p>
           <div className="mt-3 min-h-[60px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-paper/60 p-3 flex flex-wrap gap-2 items-start">
             {built.map((tile, i) => (
               <button
@@ -374,7 +374,7 @@ export function DialoguePlayer({
                 {tile}
               </button>
             ))}
-            {built.length === 0 && <span className="text-ink/40 font-bold px-2 py-2">…</span>}
+            {built.length === 0 && <span className="text-ink/70 font-bold px-2 py-2">…</span>}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {turn.tiles.map((tile, i) => {

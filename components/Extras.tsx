@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkTyped, normalizeFr, shuffle } from "../lib/evaluate";
-import { t } from "../lib/i18n";
+import { pick, t } from "../lib/i18n";
+import { chunkFr, oralFr, pronunciationFr, storyGlossaryFr } from "../data/fr-explain";
+import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { ChunkyButton, Confetti, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import { chunks, generateOralQuiz, oralEntries } from "../data/oral";
@@ -14,7 +16,7 @@ import { generateConjugationDrill } from "../data/verbs";
 import { starsForScore, type ProgressState } from "../lib/storage";
 
 type Finish = (r: { pct: number; xp: number }) => void;
-const L = (lang: HelpLang, darija: string, english: string) => (lang === "darija" ? darija : english);
+const L = pick;
 
 export interface McQuestion {
   prompt: string;
@@ -23,6 +25,7 @@ export interface McQuestion {
   answer: string;
   whyDarija: string;
   whyEn: string;
+  whyFr?: string;
 }
 
 export function McQuiz({
@@ -65,13 +68,13 @@ export function McQuiz({
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / questions.length} color={color} /></div>
-        <span className="font-black text-ink/50">{idx + 1}/{questions.length}</span>
+        <span className="font-black text-ink/65">{idx + 1}/{questions.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
         <p className="font-black text-2xl leading-snug">{q.prompt}</p>
-        {q.sub && <p className="font-semibold text-ink/60 mt-1">{q.sub}</p>}
+        {q.sub && <p className="font-semibold text-ink/70 mt-1">{q.sub}</p>}
         <div className="grid gap-2.5 mt-5">
           {q.options.map((opt) => {
             const isAnswer = opt === q.answer;
@@ -86,7 +89,7 @@ export function McQuiz({
                   if (isAnswer) setCorrect((c) => c + 1);
                   else onMistake?.({ prompt: q.prompt, yourAnswer: opt, correct: q.answer });
                 }}
-                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-4 sm:px-5 py-3.5 font-extrabold text-base sm:text-lg break-words min-h-[52px] ${
                   picked && isAnswer
                     ? "border-leaf bg-good"
                     : picked && isPicked
@@ -102,7 +105,7 @@ export function McQuiz({
         {picked && (
           <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${picked === q.answer ? "bg-good" : "bg-bad text-bad"}`}>
             {picked === q.answer ? "🎉 " : "🦊 "}
-            {L(lang, q.whyDarija, q.whyEn)}
+            {L(lang, q.whyDarija, q.whyEn, q.whyFr)}
             {picked !== q.answer && <div className="mt-1">{t(lang, "correctAnswer")}: {q.answer}</div>}
           </div>
         )}
@@ -141,20 +144,21 @@ export function OralSection({ lang, onFinish, onExit, onMistake }: { lang: HelpL
   if (quizKey !== null) {
     const questions = generateOralQuiz(10).map((q) => ({
       prompt: q.promptKind === "oral" ? `🗣️ « ${q.prompt} »` : `✍️ « ${q.prompt} »`,
-      sub: L(lang, "Chnou kat3ni / kifach katkteb?", "What does it mean / how is it written?"),
+      sub: L(lang, "Chnou kat3ni / kifach katkteb?", "What does it mean / how is it written?", "Qu'est-ce que ça veut dire ? Comment on l'écrit ?"),
       options: q.options,
       answer: q.answer,
       whyDarija: q.explanationDarija,
       whyEn: q.explanationEn,
+      whyFr: `« ${q.prompt} » → « ${q.answer} ». À l'oral, on dit les mots plus vite et plus courts.`,
     }));
     return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
   }
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">🗣️ Français oral</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {L(lang, "Lfrançais dyal zan9a: kifach katssme3 b sah, w imta tsta3melha.", "Street French: how it really sounds, and when to use it.")}
+        {L(lang, "Lfrançais dyal zan9a: kifach katssme3 b sah, w imta tsta3melha.", "Street French: how it really sounds, and when to use it.", "Le français de tous les jours : comment on parle pour de vrai, et quand on peut le dire.")}
       </p>
       <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1">
         {ORAL_SECTIONS.map((s) => (
@@ -172,20 +176,20 @@ export function OralSection({ lang, onFinish, onExit, onMistake }: { lang: HelpL
         {entries.map((e) => (
           <div key={e.id} className="bg-paper rounded-3xl shadow-card px-4 py-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-semibold text-ink/50 line-through decoration-coral/60">{e.written}</span>
+              <span className="font-semibold text-ink/65 line-through decoration-coral/60">{e.written}</span>
               <span className="text-xl">→</span>
               <span className="font-black text-xl">« {e.oral} »</span>
               <span className={`ml-auto text-xs font-black rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-sun/30" : "bg-good"}`}>
                 {e.register === "amis" ? "👯 amis" : e.register === "attention" ? "⚠️ attention" : "✅ neutre"}
               </span>
             </div>
-            <div className="font-bold text-ink/80 mt-1">{L(lang, e.darija, e.english)}</div>
-            <div className="font-semibold text-ink/55 text-sm">{L(lang, e.noteDarija, e.noteEn)}</div>
+            <div className="font-bold text-ink/80 mt-1 break-words">{L(lang, e.darija, e.english, oralFr[e.id]?.meaning ?? e.written)}</div>
+            <div className="font-semibold text-ink/65 text-sm break-words">{L(lang, e.noteDarija, e.noteEn, oralFr[e.id]?.note ?? e.noteEn)}</div>
           </div>
         ))}
       </div>
       <ChunkyButton className="mt-6 w-full" color="#FF8C42" onClick={() => setQuizKey(Date.now())}>
-        ❓ {L(lang, "Quiz oral — 10 as2ila", "Oral quiz — 10 questions")}
+        ❓ {L(lang, "Quiz oral — 10 as2ila", "Oral quiz — 10 questions", "Quiz oral — 10 questions")}
       </ChunkyButton>
     </div>
   );
@@ -205,7 +209,7 @@ export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLan
     const l = pronunciationLessons.find((x) => x.id === quizId)!;
     return (
       <McQuiz
-        questions={l.questions.map((q) => ({ prompt: q.q, options: q.options, answer: q.options[q.answer], whyDarija: q.whyDarija, whyEn: q.whyEn }))}
+        questions={l.questions.map((q) => ({ prompt: q.q, options: q.options, answer: q.options[q.answer], whyDarija: q.whyDarija, whyEn: q.whyEn, whyFr: `La bonne réponse : « ${q.options[q.answer]} ». ${pronunciationFr[l.id] ?? ""}` }))}
         lang={lang}
         emoji="👄"
         color="#3EC1D3"
@@ -217,25 +221,27 @@ export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLan
   if (lesson) {
     return (
       <div className="pb-10">
-        <button onClick={() => setOpenId(null)} className="font-black text-ink/60 text-lg">← Prononciation</button>
+        <button onClick={() => setOpenId(null)} className="font-black text-ink/70 text-lg">← Prononciation</button>
         <h2 className="text-3xl font-black mt-2">{lesson.emoji} {lesson.titleFr}</h2>
-        <p className="font-semibold text-ink/70 mt-1">{L(lang, lesson.introDarija, lesson.introEn)}</p>
+        <p className="font-semibold text-ink/70 mt-1">{L(lang, lesson.introDarija, lesson.introEn, pronunciationFr[lesson.id] ?? lesson.introEn)}</p>
         <div className="bg-paper rounded-3xl shadow-card p-5 mt-4">
-          <h3 className="font-black text-lg">👄 {L(lang, "Kifach tdir fomek", "What your mouth does")}</h3>
+          <h3 className="font-black text-lg">👄 {L(lang, "Kifach tdir fomek", "What your mouth does", "Ta bouche, simplement")}</h3>
           <ul className="mt-2 space-y-1.5 font-semibold text-ink/85">
-            {(lang === "darija" ? lesson.tipsDarija : lesson.tipsEn).map((tip, i) => <li key={i}>• {tip}</li>)}
+            {lang === "francais"
+              ? <li>• {pronunciationFr[lesson.id]}</li>
+              : (lang === "darija" ? lesson.tipsDarija : lesson.tipsEn).map((tip, i) => <li key={i}>• {tip}</li>)}
           </ul>
         </div>
         <div className="grid gap-2 mt-4">
           {lesson.examples.map((ex, i) => (
             <div key={i} className="bg-paper rounded-2xl shadow-card px-4 py-3">
               <span className="font-black text-lg">{ex.fr}</span>
-              <span className="font-semibold text-ink/60"> — {L(lang, ex.noteDarija, ex.noteEn)}</span>
+              <span className="font-semibold text-ink/70"> — {L(lang, ex.noteDarija, ex.noteEn)}</span>
             </div>
           ))}
           {lesson.pairs?.map((p, i) => (
             <div key={`p${i}`} className="bg-bubble rounded-2xl px-4 py-3 font-bold">
-              {p.a} <span className="text-ink/40">vs</span> {p.b}
+              {p.a} <span className="text-ink/65">vs</span> {p.b}
               <span className="block font-semibold text-ink/65 text-sm">{L(lang, p.darija, p.english)}</span>
             </div>
           ))}
@@ -248,22 +254,22 @@ export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLan
   }
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">👄 Prononciation</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {L(lang, "Bla sout: guide maktoub b les sons, les liaisons w les lettres muettes.", "No audio: a written guide to sounds, liaisons and silent letters.")}
+        {L(lang, "Bla sout: guide maktoub b les sons, les liaisons w les lettres muettes.", "No audio: a written guide to sounds, liaisons and silent letters.", "Sans son : un guide écrit des sons, des liaisons et des lettres muettes.")}
       </p>
       <div className="grid sm:grid-cols-2 gap-3 mt-5">
         {pronunciationLessons.map((l) => (
           <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card">
             <span className="text-4xl">{l.emoji}</span>
             <div className="font-black text-lg mt-2">{l.titleFr}</div>
-            <div className="font-semibold text-ink/60">{L(lang, l.titleDarija, l.titleEn)}</div>
+            <div className="font-semibold text-ink/65 break-words">{L(lang, l.titleDarija, l.titleEn, pronunciationFr[l.id] ?? l.titleEn)}</div>
           </button>
         ))}
       </div>
 
-      <h3 className="font-black text-2xl mt-8">📖 {L(lang, "9ra b sout 3ali (chunk b chunk)", "Read aloud (chunk by chunk)")}</h3>
+      <h3 className="font-black text-2xl mt-8">📖 {L(lang, "9ra b sout 3ali (chunk b chunk)", "Read aloud (chunk by chunk)", "Lis à voix haute, morceau par morceau")}</h3>
       <p className="font-semibold text-ink/65 text-sm mt-1">
         {L(lang, "9iss bach yban chunk jdid, w 9rah b soutek. ‿ = liaison, w l7orof li ma katnet9ch mktoba f note.", "Tap to reveal each chunk and read it out loud. ‿ = liaison; silent letters are explained in the note.")}
       </p>
@@ -278,7 +284,7 @@ export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLan
         {revealed >= read.chunks.length && (
           <div className="mt-4 font-semibold text-ink/75 anim-pop">
             <div>{read.liaisonMarks}</div>
-            <div className="text-sm text-ink/55 mt-1">{L(lang, read.silentNoteDarija, read.silentNoteEn)}</div>
+            <div className="text-sm text-ink/65 mt-1">{L(lang, read.silentNoteDarija, read.silentNoteEn)}</div>
             <div className="mt-1">{L(lang, read.darija, read.english)}</div>
           </div>
         )}
@@ -318,8 +324,8 @@ export function Phrasebook({
   const [group, setGroup] = useState("all");
   const q = normalizeFr(query);
   const all = useMemo(() => {
-    const fromChunks = chunks.map((c) => ({ fr: c.fr, darija: c.darija, english: c.english, group: c.group }));
-    const fromDialogues = dialogues.flatMap((d) => d.keyPhrases.map((k) => ({ ...k, group: "dialogues" })));
+    const fromChunks = chunks.map((c) => ({ fr: c.fr, darija: c.darija, english: c.english, francais: chunkFr[c.id] ?? c.fr, group: c.group }));
+    const fromDialogues = dialogues.flatMap((d) => d.keyPhrases.map((k) => ({ ...k, francais: dialogueKeyPhraseFr[k.fr] ?? k.fr, group: "dialogues" })));
     const seen = new Set<string>();
     return [...fromChunks, ...fromDialogues].filter((p) => {
       const key = normalizeFr(p.fr);
@@ -332,19 +338,19 @@ export function Phrasebook({
   const shown = all.filter(
     (p) =>
       (group === "all" || (group === "favorites" ? favoritePhrases.includes(p.fr) : p.group === group)) &&
-      (q.length < 2 || normalizeFr(`${p.fr} ${p.darija} ${p.english}`).includes(q)),
+      (q.length < 2 || normalizeFr(`${p.fr} ${p.darija} ${p.english} ${p.francais}`).includes(q)),
   );
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">📌 Phrasebook</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {all.length} {L(lang, "jomal jahza l lhudra. ⭐ bach tkhali li bghiti.", "ready sentences for speaking. ⭐ to keep the ones you love.")}
+        {all.length} {L(lang, "jomal jahza l lhudra. ⭐ bach tkhali li bghiti.", "ready sentences for speaking. ⭐ to keep the ones you love.", "phrases prêtes pour parler. ⭐ pour garder tes préférées.")}
       </p>
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={`🔎 ${L(lang, "9alleb b français, darija wla english…", "Search French, Darija or English…")}`}
+        placeholder={`🔎 ${L(lang, "9alleb b français, darija wla english…", "Search French, Darija or English…", "Chercher en français simple…")}`} aria-label="Search phrases"
         className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-5 py-3.5 text-lg font-bold outline-none focus:border-sky2"
       />
       <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
@@ -359,12 +365,13 @@ export function Phrasebook({
           </button>
         ))}
       </div>
-      <div className="grid gap-2 mt-4">
+      <button type="button" onClick={() => window.print()} className="no-print mt-3 font-black text-ink/65 underline">🖨️ {L(lang, "Tbe3 phrasebook", "Print phrasebook", "Imprimer les phrases")}</button>
+      <div className="grid gap-2 mt-4 print-area">
         {shown.map((p) => (
           <div key={p.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <div className="font-black text-lg">🇫🇷 {p.fr}</div>
-              <div className="font-semibold text-ink/70">{L(lang, p.darija, p.english)}</div>
+              <div className="font-semibold text-ink/70 break-words">{L(lang, p.darija, p.english, p.francais)}</div>
             </div>
             <button
               type="button"
@@ -376,7 +383,7 @@ export function Phrasebook({
             </button>
           </div>
         ))}
-        {shown.length === 0 && <p className="font-bold text-ink/60 text-center py-8">🦊 {L(lang, "Ma l9ina walo.", "Nothing found.")}</p>}
+        {shown.length === 0 && <p className="font-bold text-ink/65 text-center py-8">🦊 {L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")}</p>}
       </div>
     </div>
   );
@@ -397,10 +404,10 @@ export function StoriesSection({
 }) {
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">📖 Histoires</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {L(lang, "12 histoire 3la hyat Amine f Paris — lkhedma, lbanka, ssakan, shab… w Khaoula! 9iss kelma s3iba bach tchouf tarjama.", "12 stories from Amine's Paris life — work, bank, housing, friends… and Khaoula! Tap a hard word for its translation.")}
+        {L(lang, "12 histoire 3la hyat Amine f Paris — lkhedma, lbanka, ssakan, shab… w Khaoula! 9iss kelma s3iba bach tchouf tarjama.", "12 stories from Amine's Paris life — work, bank, housing, friends… and Khaoula! Tap a hard word for its translation.", "12 histoires de la vie d'Amine à Paris : le travail, la banque, le logement, les amis… et Khaoula ! Touche un mot difficile pour voir l'explication simple.")}
       </p>
       <div className="grid gap-3 mt-5">
         {stories.map((s, i) => {
@@ -416,7 +423,7 @@ export function StoriesSection({
               <span className="text-5xl">{s.emoji}</span>
               <span className="flex-1 min-w-0">
                 <span className="block font-black text-lg">{i + 1}. {s.titleFr}</span>
-                <span className="block font-semibold text-ink/60">{L(lang, s.titleDarija, s.titleEn)}</span>
+                <span className="block font-semibold text-ink/65">{L(lang, s.titleDarija, s.titleEn, "Histoire en français facile")}</span>
                 {p?.done && <span className="block font-extrabold text-leafdark">✓ {p.best}%</span>}
               </span>
               {p?.done ? <Stars n={starsForScore(p.best)} size="text-base" /> : <span className="text-2xl">▶️</span>}
@@ -456,7 +463,7 @@ export function StoryPlayer({
   }, [story]);
 
   const renderParagraph = (para: string, pi: number) => (
-    <p key={pi} className="text-lg leading-relaxed font-medium">
+    <p key={pi} className="text-[17px] sm:text-lg leading-[1.75] font-medium break-words">
       {para.split(/(\s+)/).map((token, i) => {
         const clean = normalizeFr(token);
         const g = clean ? glossaryMap.get(clean) : undefined;
@@ -493,7 +500,7 @@ export function StoryPlayer({
             <div key={kp.fr} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-start gap-3">
               <div className="flex-1">
                 <span className="font-black">🇫🇷 {kp.fr}</span>
-                <span className="block font-semibold text-ink/70">{L(lang, kp.darija, kp.english)}</span>
+                <span className="block font-semibold text-ink/70 break-words">{L(lang, kp.darija, kp.english, dialogueKeyPhraseFr[kp.fr] ?? "Phrase à garder pour parler.")}</span>
               </div>
               <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase(kp.fr)} className={`text-2xl ${favoritePhrases.includes(kp.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
             </div>
@@ -511,9 +518,9 @@ export function StoryPlayer({
     return (
       <div className="pb-10">
         <div className="flex items-center gap-3 mb-3">
-          <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+          <button onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
           <div className="flex-1"><ProgressBar value={qIdx / story.questions.length} color={story.color} /></div>
-          <span className="font-black text-ink/50">{qIdx + 1}/{story.questions.length}</span>
+          <span className="font-black text-ink/65">{qIdx + 1}/{story.questions.length}</span>
         </div>
         <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={qIdx}>
           <p className="font-black text-xl">{q.q}</p>
@@ -527,7 +534,7 @@ export function StoryPlayer({
                   setPicked(i);
                   if (i === q.answer) setCorrect((c) => c + 1);
                 }}
-                className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+                className={`btn-chunky text-left rounded-2xl border-[3px] px-4 sm:px-5 py-3.5 font-extrabold text-base sm:text-lg break-words min-h-[52px] ${
                   picked !== null && i === q.answer ? "border-leaf bg-good" : picked === i ? "border-coral bg-bad anim-shake" : "border-ink/10 bg-paper hover:border-sky2"
                 }`}
               >
@@ -537,7 +544,7 @@ export function StoryPlayer({
           </div>
           {picked !== null && (
             <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${picked === q.answer ? "bg-good" : "bg-bad text-bad"}`}>
-              🦊 {L(lang, q.whyDarija, q.whyEn)}
+              🦊 {L(lang, q.whyDarija, q.whyEn, `La bonne réponse : « ${q.options[q.answer]} ». C'est dans l'histoire.`)}
             </div>
           )}
         </div>
@@ -556,20 +563,20 @@ export function StoryPlayer({
 
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← Histoires</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← Histoires</button>
       <div className="rounded-4xl p-5 mt-3 text-white shadow-card" style={{ backgroundColor: story.color }}>
         <span className="text-6xl">{story.emoji}</span>
         <h2 className="font-black text-3xl mt-2">{story.titleFr}</h2>
-        <div className="font-bold text-white/85">{L(lang, story.titleDarija, story.titleEn)}</div>
+        <div className="font-bold text-white/90">{L(lang, story.titleDarija, story.titleEn, "Lis doucement. Touche les mots difficiles.")}</div>
       </div>
-      <p className="font-semibold text-ink/55 text-sm mt-3">👆 {L(lang, "9iss kelma b no9at bach tchouf tarjama.", "Tap a dotted word to see its translation.")}</p>
-      <div className="bg-paper rounded-4xl shadow-card p-5 mt-2 space-y-4">
+      <p className="font-semibold text-ink/65 text-sm mt-3">👆 {L(lang, "9iss kelma b no9at bach tchouf tarjama.", "Tap a dotted word to see its translation.", "Touche un mot avec des points pour voir l'explication simple.")}</p>
+      <div className="bg-paper rounded-4xl shadow-card p-4 sm:p-5 mt-2 space-y-4">
         {story.paragraphs.map(renderParagraph)}
       </div>
       {tapped && (
         <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-ink text-cream rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
           <span className="font-black text-lg">{tapped.word}</span>
-          <span className="font-semibold"> — {L(lang, tapped.darija, tapped.english)}</span>
+          <span className="font-semibold"> — {L(lang, tapped.darija, tapped.english, storyGlossaryFr[tapped.word] ?? tapped.english)}</span>
           <button type="button" onClick={() => setTapped(null)} className="ml-3 font-black" aria-label="Close">✕</button>
         </div>
       )}
@@ -577,12 +584,12 @@ export function StoryPlayer({
         <h3 className="font-black">📚 Glossaire</h3>
         <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-2 font-semibold">
           {story.glossary.map((g) => (
-            <div key={g.word}><span className="font-black">{g.word}</span> — {L(lang, g.darija, g.english)}</div>
+            <div key={g.word} className="break-words"><span className="font-black">{g.word}</span> — {L(lang, g.darija, g.english, storyGlossaryFr[g.word] ?? g.english)}</div>
           ))}
         </div>
       </div>
       <ChunkyButton className="mt-6 w-full" color={story.color} onClick={() => setPhase("quiz")}>
-        ❓ {L(lang, "As2ila 3la l'histoire", "Questions about the story")}
+        ❓ {L(lang, "As2ila 3la l'histoire", "Questions about the story", "Questions sur l'histoire")}
       </ChunkyButton>
     </div>
   );
@@ -632,6 +639,7 @@ export function MethodsSection({
         answer,
         whyDarija: `${item.darija} — présent: ${item.present} · passé: ${item.passeCompose} · futur: ${item.futurSimple}`,
         whyEn: `${item.english} — present: ${item.present} · past: ${item.passeCompose} · future: ${item.futurSimple}`,
+        whyFr: `Présent : ${item.present} · Passé : ${item.passeCompose} · Futur : ${item.futurSimple}`,
       };
     });
   }, [gameKey]);
@@ -643,7 +651,7 @@ export function MethodsSection({
   const shadow = shadowingSentences[shadowIdx % shadowingSentences.length];
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">🧠 Méthodes</h2>
       <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar pb-1">
         {([
@@ -666,7 +674,7 @@ export function MethodsSection({
                 <div>🟢 {item.present}</div>
                 <div>🔵 {item.passeCompose}</div>
                 <div>🟠 {item.futurSimple}</div>
-                <div className="text-ink/55 text-sm mt-1">{L(lang, item.darija, item.english)}</div>
+                <div className="text-ink/65 text-sm mt-1">{L(lang, item.darija, item.english)}</div>
               </div>
             ))}
           </div>
@@ -682,7 +690,7 @@ export function MethodsSection({
             {L(lang, "Shadowing b nass: 9ra chunk, 3awdo b soutek b nafs rythme, w kammel. Bla sout dyal app — soutek nta howa lmohem!", "Text shadowing: read a chunk, repeat it aloud with the same rhythm, keep going. No app voice — your voice is the point!")}
           </p>
           <div className="bg-paper rounded-4xl shadow-card p-5 mt-3">
-            <div className="font-extrabold text-ink/55 text-sm">🎯 {L(lang, shadow.focusDarija, shadow.focusEn)}</div>
+            <div className="font-extrabold text-ink/65 text-sm">🎯 {L(lang, shadow.focusDarija, shadow.focusEn)}</div>
             <div className="flex flex-wrap gap-2 mt-3">
               {shadow.chunks.map((c, i) => (
                 <span key={i} className={`rounded-xl px-3 py-2 font-black text-lg transition ${i < revealed ? "bg-good" : "bg-ink/10 text-transparent select-none"}`}>{c}</span>
@@ -778,7 +786,7 @@ export function PlacementTest({
       <SessionResult
         lang={lang}
         emoji="🧭"
-        title={L(lang, "Natijat test niveau", "Placement result")}
+        title={L(lang, "Natijat test niveau", "Placement result", "Ton niveau")}
         lines={[`${correct}/${placementQuestions.length}`, suggestion]}
         xp={correct * 5 + 10}
         celebrate={correct >= 10}
@@ -790,11 +798,11 @@ export function PlacementTest({
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / placementQuestions.length} color="#FFC93C" /></div>
-        <span className="font-black text-ink/50">{idx + 1}/{placementQuestions.length}</span>
+        <span className="font-black text-ink/65">{idx + 1}/{placementQuestions.length}</span>
       </div>
-      <h2 className="text-2xl font-black">🧭 {L(lang, "Test dyal niveau", "Placement test")}</h2>
+      <h2 className="text-2xl font-black">🧭 {L(lang, "Test dyal niveau", "Placement test", "Test de niveau")}</h2>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
         <p className="font-black text-xl">{q.q}</p>
         <div className="grid gap-2.5 mt-5">
@@ -807,7 +815,7 @@ export function PlacementTest({
                 setPicked(i);
                 if (i === q.answer) setCorrect((c) => c + 1);
               }}
-              className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
+              className={`btn-chunky text-left rounded-2xl border-[3px] px-4 sm:px-5 py-3.5 font-extrabold text-base sm:text-lg break-words min-h-[52px] ${
                 picked !== null && i === q.answer ? "border-leaf bg-good" : picked === i ? "border-coral bg-bad anim-shake" : "border-ink/10 bg-paper hover:border-sky2"
               }`}
             >
@@ -870,10 +878,10 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
   }
   return (
     <div className="pb-10">
-      <button onClick={onExit} className="font-black text-ink/60 text-lg">← {t(lang, "home")}</button>
+      <button onClick={onExit} className="font-black text-ink/70 text-lg">← {t(lang, "home")}</button>
       <h2 className="text-3xl font-black mt-2">🎓 DELF A1</h2>
       <p className="font-semibold text-ink/70 mt-1">
-        {L(lang, "Mock test ghir Lecture + Écriture (bla écoute w bla oral, hit ma kaynach sout).", "Mock test: Reading + Writing only (no listening/speaking — there is no audio).")}
+        {L(lang, "Mock test ghir Lecture + Écriture (bla écoute w bla oral, hit ma kaynach sout).", "Mock test: Reading + Writing only (no listening/speaking — there is no audio).", "Examen blanc : lecture et écriture seulement, sans écoute ni oral.")}
       </p>
       {phase === "read" && (
         <>
@@ -898,7 +906,7 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
               placeholder="Bonjour, je m'appelle…"
               className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 text-lg font-semibold outline-none focus:border-sky2"
             />
-            <div className="text-sm font-bold text-ink/50 mt-1">{text.trim() ? text.trim().split(/\s+/).length : 0} {t(lang, "words")}</div>
+            <div className="text-sm font-bold text-ink/65 mt-1">{text.trim() ? text.trim().split(/\s+/).length : 0} {t(lang, "words")}</div>
           </div>
           <div className="bg-bubble rounded-3xl p-4 mt-4">
             <h4 className="font-black">✅ Checklist</h4>
@@ -944,7 +952,7 @@ export function ConjugationDrill({ lang, onFinish, onExit, onMistake }: { lang: 
     () =>
       drill.map((q) => ({
         prompt: `🔤 ${q.prompt}`,
-        sub: L(lang, "Khtar lforme s7i7a", "Choose the correct form"),
+        sub: L(lang, "Khtar lforme s7i7a", "Choose the correct form", "Choisis la bonne forme"),
         options: q.options,
         answer: q.answer,
         whyDarija: `Lforme s7i7a hiya « ${q.answer} ».`,
@@ -1017,7 +1025,7 @@ function ConjugationTyping({
       <SessionResult
         lang={lang}
         emoji="⌨️"
-        title={L(lang, "Conjugaison b lktaba", "Conjugation typing")}
+        title={L(lang, "Conjugaison b lktaba", "Conjugation typing", "Conjugaison écrite")}
         lines={[`${correct}/${drill.length} (${pct}%)`]}
         xp={xp}
         celebrate={pct >= 70}
@@ -1037,13 +1045,13 @@ function ConjugationTyping({
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button type="button" onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button type="button" onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / drill.length} color="#FF595E" /></div>
-        <span className="font-black text-ink/50">{idx + 1}/{drill.length}</span>
+        <span className="font-black text-ink/65">{idx + 1}/{drill.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
         <p className="font-black text-3xl leading-snug">🔤 {q.prompt}</p>
-        <p className="font-semibold text-ink/60 mt-1">
+        <p className="font-semibold text-ink/70 mt-1">
           {L(lang, "Kteb lforme kamla (bla accents? ma chi mouchkil)", "Type the full form (no accents? no problem)")}
         </p>
         <input

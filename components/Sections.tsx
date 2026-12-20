@@ -27,7 +27,8 @@ import {
 } from "../lib/storage";
 import { missions } from "../data/methods";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
-import { t } from "../lib/i18n";
+import { pick as L, t } from "../lib/i18n";
+import { dialogueIntroFr } from "../data/dialogue-fr";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 
 export function categorySeen(state: ProgressState, cat: Category): number {
@@ -38,7 +39,7 @@ export function categoryMastered(state: ProgressState, cat: Category): number {
 }
 
 function catTitle(cat: Category, lang: HelpLang): string {
-  return lang === "darija" ? cat.titleDarija : cat.titleEn;
+  return lang === "darija" ? cat.titleDarija : lang === "francais" ? cat.titleFr : cat.titleEn;
 }
 
 /* ---------------- home / path ---------------- */
@@ -87,15 +88,38 @@ export function HomeTab({
       <Mascot
         lang={lang}
         line={
-          lang === "darija"
-            ? `Salam! Ana Renard 🦊 Ghadi nt3almou lfrançais A1: kalemat, mohadatat w jeux!`
-            : `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`
+          L(lang,
+            `Salam! Ana Renard 🦊 Ghadi nt3almou lfrançais A1: kalemat, mohadatat w jeux!`,
+            `Hi! I'm Renard 🦊 Let's learn A1 French: words, conversations and games!`,
+            `Salut ! Je suis Renard 🦊 On apprend le français A1 : des mots, des conversations et des jeux !`)
         }
       />
 
+      {lang === "francais" && (
+        <div className="bg-bubble rounded-4xl shadow-card p-5 mt-5 anim-pop">
+          <h2 className="font-black text-xl">🇫🇷 Français facile</h2>
+          <p className="font-semibold text-ink/75 mt-1">
+            Ici, on explique le français avec des mots simples. Pas de traduction : tu lis, tu comprends, tu parles.
+          </p>
+          {(() => {
+            const all = categories.flatMap((c) => c.words);
+            const dayNum = Math.floor(new Date(today + "T12:00:00").getTime() / 86400000);
+            const mot = all[Math.abs(dayNum) % all.length];
+            return (
+              <div className="bg-paper rounded-3xl px-4 py-3 mt-3">
+                <div className="font-black text-sm text-ink/70">⭐ Le mot du jour</div>
+                <div className="font-black text-2xl break-words">{mot.fr}</div>
+                <div className="font-semibold text-ink/75">{mot.definitionFr}</div>
+                <div className="font-semibold text-ink/70 italic mt-1">« {mot.exampleFr} »</div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
       {!state.onboarded && (
         <div className="bg-paper rounded-4xl shadow-card p-5 mt-5 anim-pop">
-          <h3 className="font-black text-xl">🎯 {lang === "darija" ? "Chhal bghiti tt3allem koul nhar?" : "How much do you want to learn each day?"}</h3>
+          <h3 className="font-black text-xl">🎯 {L(lang, "Chhal bghiti tt3allem koul nhar?", "How much do you want to learn each day?", "Tu veux apprendre combien chaque jour ?")}</h3>
           <div className="grid grid-cols-3 gap-2 mt-3">
             {([[5, 30], [10, 60], [20, 120]] as const).map(([min, xp]) => (
               <button key={min} type="button" onClick={() => onGoal(xp)} className="btn-chunky rounded-2xl bg-leaf text-white font-black py-3">
@@ -103,8 +127,8 @@ export function HomeTab({
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => onGoal(null)} className="mt-3 font-bold text-ink/50 underline">
-            {lang === "darija" ? "Tkhata daba" : "Skip for now"}
+          <button type="button" onClick={() => onGoal(null)} className="mt-3 font-bold text-ink/70 underline">
+            {L(lang, "Tkhata daba", "Skip for now", "Plus tard")}
           </button>
         </div>
       )}
@@ -113,7 +137,7 @@ export function HomeTab({
         <div className="bg-paper rounded-3xl shadow-card px-4 py-3 mt-4 flex items-center gap-4">
           <span className="text-4xl">{xpEarnedToday(state, today) >= state.dailyGoalXp ? "🏆" : "🎯"}</span>
           <div className="flex-1">
-            <div className="font-black">{lang === "darija" ? "Hadaf lyoum" : "Today's goal"}: {xpEarnedToday(state, today)}/{state.dailyGoalXp} XP</div>
+            <div className="font-black">{L(lang, "Hadaf lyoum", "Today's goal", "Objectif du jour")}: {xpEarnedToday(state, today)}/{state.dailyGoalXp} XP</div>
             <div className="mt-1.5"><ProgressBar value={xpEarnedToday(state, today) / state.dailyGoalXp} color="#FFC93C" height={12} /></div>
           </div>
         </div>
@@ -123,10 +147,10 @@ export function HomeTab({
         <div className="bg-bubble rounded-3xl px-4 py-3 mt-3 flex items-start gap-3">
           <span className="text-3xl">📱</span>
           <div className="flex-1 font-semibold text-sm">
-            <span className="font-black">{lang === "darija" ? "Installi Frenchy f telephonek" : "Install Frenchy on your phone"}</span>
-            <span className="block text-ink/70">{lang === "darija" ? "Menu dyal navigateur → Ajouter à l'écran d'accueil. Ghadi tkhdem hta bla internet!" : "Browser menu → Add to Home Screen. It even works offline!"}</span>
+            <span className="font-black">{L(lang, "Installi Frenchy f telephonek", "Install Frenchy on your phone", "Installe Frenchy sur ton téléphone")}</span>
+            <span className="block text-ink/70">{L(lang, "Menu dyal navigateur → Ajouter à l'écran d'accueil. Ghadi tkhdem hta bla internet!", "Browser menu → Add to Home Screen. It even works offline!", "Menu du navigateur → Ajouter à l'écran d'accueil. Ça marche même sans internet !")}</span>
           </div>
-          <button type="button" onClick={onDismissInstall} aria-label="Dismiss" className="font-black text-ink/50">✕</button>
+          <button type="button" onClick={onDismissInstall} aria-label="Dismiss" className="font-black text-ink/70">✕</button>
         </div>
       )}
 
@@ -138,8 +162,8 @@ export function HomeTab({
           <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 flex items-start gap-3">
             <span className="text-4xl">{mission.emoji}</span>
             <div className="flex-1">
-              <div className="font-black">🎯 {lang === "darija" ? "Mission dyal lyoum" : "Today's mission"}: {lang === "darija" ? mission.titleDarija : mission.titleEn}</div>
-              <div className="font-semibold text-ink/65 text-sm">{lang === "darija" ? mission.detailDarija : mission.detailEn}</div>
+              <div className="font-black">🎯 {L(lang, "Mission dyal lyoum", "Today's mission", "Mission du jour")} : {L(lang, mission.titleDarija, mission.titleEn, mission.titleEn)}</div>
+              <div className="font-semibold text-ink/65 text-sm">{L(lang, mission.detailDarija, mission.detailEn, mission.detailEn)}</div>
             </div>
             <button type="button" disabled={doneToday} onClick={() => onMission(mission.id, mission.xp)} className="btn-chunky rounded-2xl px-4 py-2 font-extrabold text-white bg-leaf disabled:opacity-60">
               {doneToday ? "✓" : `+${mission.xp} XP`}
@@ -148,7 +172,7 @@ export function HomeTab({
         );
       })()}
 
-      <div className="grid grid-cols-4 gap-2 mt-4">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mt-4">
         {([
           ["oral", "🗣️", "Oral"],
           ["pronunciation", "👄", "Pronon."],
@@ -159,8 +183,8 @@ export function HomeTab({
           ["placement", "🧭", "Niveau"],
           ["delf", "🎓", "DELF A1"],
         ] as const).map(([name, emoji, label]) => (
-          <button key={name} type="button" onClick={() => onExtra(name)} className="btn-chunky bg-paper rounded-3xl shadow-card py-3 flex flex-col items-center gap-1 font-extrabold text-xs">
-            <span className="text-3xl">{emoji}</span>
+          <button key={name} type="button" onClick={() => onExtra(name)} className="btn-chunky bg-paper rounded-3xl shadow-card py-3 flex flex-col items-center gap-1 font-extrabold text-[11px] sm:text-xs min-h-[72px] px-1">
+            <span className="text-2xl sm:text-3xl">{emoji}</span>
             {label}
           </button>
         ))}
@@ -174,12 +198,13 @@ export function HomeTab({
       >
         <div className="text-3xl">🧪</div>
         <div className="font-black text-lg leading-tight mt-1">
-          Labo des méthodes {lang === "darija" ? "· مختبر الطرق" : "· Methods Lab"}
+          Labo des méthodes {L(lang, "· مختبر الطرق", "· Methods Lab", "· apprendre mieux")}
         </div>
         <div className="font-bold text-white/85 text-sm">
-          {lang === "darija"
-            ? `16 théories dyal ta3allom wllaw jeux${due > 0 ? ` · ⏰ ${due} kalemat due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} aghlat` : ""}`
-            : `16 learning theories turned into games${due > 0 ? ` · ⏰ ${due} words due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} mistakes` : ""}`}
+          {L(lang,
+            `16 théories dyal ta3allom wllaw jeux${due > 0 ? ` · ⏰ ${due} kalemat due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} aghlat` : ""}`,
+            `16 learning theories turned into games${due > 0 ? ` · ⏰ ${due} words due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} mistakes` : ""}`,
+            `16 idées pour mieux apprendre, en jeux${due > 0 ? ` · ⏰ ${due} mots à réviser` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} erreurs` : ""}`)}
         </div>
       </button>
 
@@ -194,7 +219,7 @@ export function HomeTab({
           <div className="text-3xl">🎯</div>
           <div className="font-black text-lg leading-tight mt-1">{t(lang, "daily")}</div>
           <div className="font-bold text-white/85 text-sm">
-            {dailyDone ? t(lang, "dailyDone") : lang === "darija" ? "10 as2ila · +50 XP bonus" : "10 questions · +50 XP bonus"}
+            {dailyDone ? t(lang, "dailyDone") : L(lang, "10 as2ila · +50 XP bonus", "10 questions · +50 XP bonus", "10 questions · +50 XP")}
           </div>
         </button>
         <button
@@ -207,10 +232,10 @@ export function HomeTab({
           <div className="font-black text-lg leading-tight mt-1">{t(lang, "review")}</div>
           <div className="font-bold text-white/85 text-sm">
             {due > 0
-              ? `⏰ ${due} ${lang === "darija" ? "kalemat due daba (SRS)" : "words due now (SRS)"}`
+              ? `⏰ ${due} ${L(lang, "kalemat due daba (SRS)", "words due now (SRS)", "mots à réviser maintenant")}`
               : reviewCount > 0
-                ? `${reviewCount} ${lang === "darija" ? "kalemat s3iba" : "weak words"}`
-                : lang === "darija" ? "Walo due daba — mzyan!" : "Nothing due now — nice!"}
+                ? `${reviewCount} ${L(lang, "kalemat s3iba", "weak words", "mots difficiles")}`
+                : L(lang, "Walo due daba — mzyan!", "Nothing due now — nice!", "Rien à réviser — bravo !")}
           </div>
         </button>
       </div>
@@ -224,28 +249,28 @@ export function HomeTab({
           <span className="text-5xl">{nextDialogue.emoji}</span>
           <span className="flex-1">
             <span className="block font-black text-lg">
-              💬 {lang === "darija" ? "Mohadata dyal lyoum" : "Conversation of the day"}: {nextDialogue.titleFr}
+              💬 {L(lang, "Mohadata dyal lyoum", "Conversation of the day", "Conversation du jour")} : {nextDialogue.titleFr}
             </span>
-            <span className="block font-semibold text-ink/60">
-              {lang === "darija" ? nextDialogue.introDarija : nextDialogue.introEn}
+            <span className="block font-semibold text-ink/70">
+              {L(lang, nextDialogue.introDarija, nextDialogue.introEn, dialogueIntroFr[nextDialogue.id] ?? nextDialogue.introEn)}
             </span>
           </span>
           <span className="text-2xl">▶️</span>
         </button>
       )}
 
-      <h2 className="font-black text-2xl mt-8 mb-1">🗺️ {lang === "darija" ? "Tri9 dyal ta3allom" : "Learning path"}</h2>
-      <p className="font-semibold text-ink/60 mb-4">{t(lang, "freeBrowse")}</p>
+      <h2 className="font-black text-2xl mt-8 mb-1">🗺️ {L(lang, "Tri9 dyal ta3allom", "Learning path", "Ton chemin")}</h2>
+      <p className="font-semibold text-ink/70 mb-4">{t(lang, "freeBrowse")}</p>
 
       <div className="relative py-2">
         {categories.map((cat, i) => {
           const unlocked = isUnlocked(i);
           const stars = state.units[cat.id]?.stars ?? 0;
           const seen = categorySeen(state, cat);
-          const offset = [0, 56, 84, 56, 0, -56, -84, -56][i % 8];
+          const offset = [0, 34, 52, 34, 0, -34, -52, -34][i % 8];
           return (
             <div key={cat.id} className="flex justify-center my-3">
-              <div style={{ transform: `translateX(${offset}px)` }} className="flex flex-col items-center w-44">
+              <div style={{ transform: `translateX(${offset}px)` }} className="flex flex-col items-center w-36 sm:w-44 max-w-full">
                 <button
                   type="button"
                   disabled={!unlocked}
@@ -262,7 +287,7 @@ export function HomeTab({
                   )}
                 </button>
                 <div className="font-black text-center leading-tight mt-2">{cat.titleFr}</div>
-                <div className="text-sm font-bold text-ink/55 text-center">
+                <div className="text-sm font-bold text-ink/70 text-center">
                   {catTitle(cat, lang)} · {seen}/{cat.words.length} {t(lang, "seen")}
                 </div>
               </div>
@@ -271,8 +296,8 @@ export function HomeTab({
         })}
       </div>
       <div className="text-center text-6xl py-4 anim-float">🏆</div>
-      <p className="text-center font-black text-ink/60 pb-4">
-        {lang === "darija" ? "Lhadaf: vocabulaire kamel + mohadatat t9der tdwi biha!" : "Goal: full vocabulary + conversations you can actually speak!"}
+      <p className="text-center font-black text-ink/70 pb-4">
+        {L(lang, "Lhadaf: vocabulaire kamel + mohadatat t9der tdwi biha!", "Goal: full vocabulary + conversations you can actually speak!", "Objectif : beaucoup de mots et des conversations pour parler pour de vrai !")}
       </p>
     </div>
   );
@@ -301,7 +326,8 @@ export function CategoriesTab({
         (w) =>
           normalizeFr(w.fr).includes(q) ||
           normalizeFr(w.darija).includes(q) ||
-          normalizeFr(w.english).includes(q),
+          normalizeFr(w.english).includes(q) ||
+          normalizeFr(w.definitionFr).includes(q),
       )
       .slice(0, 40);
   }, [q, categories]);
@@ -319,8 +345,8 @@ export function CategoriesTab({
       {q.length >= 2 ? (
         <div className="grid gap-2 mt-4 pb-4">
           {results.length === 0 && (
-            <p className="font-bold text-ink/60 text-center py-6">
-              {lang === "darija" ? "Ma l9ina walo 🦊 Jarreb kelma okhra." : "Nothing found 🦊 Try another word."}
+            <p className="font-bold text-ink/70 text-center py-6">
+              {L(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}
             </p>
           )}
           {results.map((w) => {
@@ -335,7 +361,7 @@ export function CategoriesTab({
                 <span className="text-2xl">{cat.emoji}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-black">{w.fr}</span>
-                  <span className="block font-semibold text-ink/60 truncate">
+                  <span className="block font-semibold text-ink/70 truncate">
                     {meaningOf(w, lang)} · {w.exampleFr}
                   </span>
                 </span>
@@ -353,15 +379,15 @@ export function CategoriesTab({
                 key={cat.id}
                 type="button"
                 onClick={() => onCategory(cat)}
-                className="btn-chunky rounded-3xl p-4 text-left text-white min-h-[148px] flex flex-col"
+                className="btn-chunky rounded-3xl p-3 sm:p-4 text-left text-white min-h-[148px] flex flex-col min-w-0"
                 style={{ backgroundColor: cat.color }}
               >
                 <div className="flex items-start justify-between">
                   <span className="text-4xl">{cat.emoji}</span>
                   {stars > 0 && <Stars n={stars} size="text-sm" />}
                 </div>
-                <div className="font-black leading-tight mt-2">{cat.titleFr}</div>
-                <div className="font-bold text-white/85 text-sm">{catTitle(cat, lang)}</div>
+                <div className="font-black leading-tight mt-2 break-words">{cat.titleFr}</div>
+                <div className="font-bold text-white/90 text-sm break-words">{catTitle(cat, lang)}</div>
                 <div className="mt-auto pt-2">
                   <div className="h-2.5 rounded-full bg-black/20 overflow-hidden">
                     <div className="h-full bg-white rounded-full" style={{ width: `${(seen / cat.words.length) * 100}%` }} />
@@ -412,12 +438,12 @@ export function CategoryDetail({
 
   return (
     <div className="pb-6">
-      <button onClick={onBack} className="font-black text-ink/60 text-lg">← {t(lang, "categories")}</button>
+      <button onClick={onBack} className="font-black text-ink/70 text-lg">← {t(lang, "categories")}</button>
       <div className="rounded-4xl p-5 mt-3 text-white shadow-card" style={{ backgroundColor: category.color }}>
         <div className="flex items-center gap-4">
-          <span className="text-6xl anim-wiggle">{category.emoji}</span>
-          <div className="flex-1">
-            <h2 className="font-black text-2xl leading-tight">{category.titleFr}</h2>
+          <span className="text-5xl sm:text-6xl anim-wiggle shrink-0">{category.emoji}</span>
+          <div className="flex-1 min-w-0">
+            <h2 className="font-black text-xl sm:text-2xl leading-tight break-words">{category.titleFr}</h2>
             <div className="font-bold text-white/85">{catTitle(category, lang)}</div>
             <Stars n={stars} />
           </div>
@@ -454,8 +480,8 @@ export function CategoryDetail({
           <span className="text-5xl">{dialogue.emoji}</span>
           <span className="flex-1">
             <span className="block font-black text-lg">💬 {dialogue.titleFr}</span>
-            <span className="block font-semibold text-ink/60">
-              {lang === "darija" ? dialogue.introDarija : dialogue.introEn}
+            <span className="block font-semibold text-ink/70">
+              {L(lang, dialogue.introDarija, dialogue.introEn, dialogueIntroFr[dialogue.id] ?? dialogue.introEn)}
             </span>
           </span>
           <span className="text-2xl">▶️</span>
@@ -478,8 +504,8 @@ export function CategoryDetail({
             >
               <span className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-black text-lg">{w.fr}</span>
-                  <span className="font-semibold text-ink/60"> — {meaningOf(w, lang)}</span>
+                  <span className="font-black text-lg break-words">{w.fr}</span>
+                  <span className="font-semibold text-ink/65 break-words"> — {meaningOf(w, lang)}</span>
                 </span>
                 <span
                   role="button"
@@ -492,15 +518,15 @@ export function CategoryDetail({
                 {wp && wp.box >= 4 ? (
                   <span title="mastered">🎯</span>
                 ) : wp && wp.seen > 0 ? (
-                  <span className="text-sm font-black text-ink/40">{"●".repeat(wp.box)}{"○".repeat(5 - wp.box)}</span>
+                  <span className="text-sm font-black text-ink/70">{"●".repeat(wp.box)}{"○".repeat(5 - wp.box)}</span>
                 ) : null}
               </span>
               {open && (
                 <span className="block mt-2 bg-bubble rounded-xl px-3 py-2 anim-slide-up">
                   <span className="block font-extrabold">🇫🇷 {w.exampleFr}</span>
                   <span className="block font-semibold text-ink/70">{w.exampleEn}</span>
-                  <span className="block font-semibold text-ink/50 text-sm mt-1">
-                    {lang === "darija" ? w.english : w.darija}
+                  <span className="block font-semibold text-ink/70 text-sm mt-1">
+                    {lang === "francais" ? `🇫🇷 ${w.definitionFr}` : lang === "darija" ? w.english : w.darija}
                   </span>
                 </span>
               )}
@@ -549,7 +575,7 @@ export function ProgressTab({
     <div className="pb-6">
       <h2 className="text-3xl font-black">📊 {t(lang, "progress")}</h2>
 
-      <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 flex items-center gap-5">
+      <div className="bg-paper rounded-4xl shadow-card p-4 sm:p-5 mt-4 flex items-center gap-3 sm:gap-5">
         <div className="relative w-24 h-24 shrink-0">
           <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
             <circle cx="50" cy="50" r="42" fill="none" stroke="#F1E4C8" strokeWidth="11" />
@@ -560,54 +586,53 @@ export function ProgressTab({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-3xl font-black">{level}</span>
-            <span className="text-xs font-extrabold text-ink/50">{t(lang, "level")}</span>
+            <span className="text-xs font-extrabold text-ink/70">{t(lang, "level")}</span>
           </div>
         </div>
         <div className="flex-1">
           <div className="font-black text-2xl">⭐ {state.xp} XP</div>
-          <div className="font-semibold text-ink/60">
-            {lang === "darija" ? "Ba9i" : ""} {xpForLevel(level + 1) - state.xp} XP{" "}
-            {lang === "darija" ? `l niveau ${level + 1}` : `to level ${level + 1}`}
+          <div className="font-semibold text-ink/70">
+            {L(lang, "Ba9i", "", "Encore")} {xpForLevel(level + 1) - state.xp} XP {L(lang, `l niveau ${level + 1}`, `to level ${level + 1}`, `pour le niveau ${level + 1}`)}
           </div>
           <div className="font-black text-lg mt-2">🔥 {currentStreak(state, today)} {t(lang, "streak")}</div>
         </div>
         <div className="text-6xl anim-float hidden sm:block">🦊</div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mt-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3">
         <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
-          <div className="text-3xl font-black">{wordsSeenCount(state)}<span className="text-ink/40 text-lg">/{totalWords}</span></div>
-          <div className="font-bold text-ink/60 text-sm">👀 {t(lang, "seen")}</div>
+          <div className="text-3xl font-black">{wordsSeenCount(state)}<span className="text-ink/70 text-lg">/{totalWords}</span></div>
+          <div className="font-bold text-ink/70 text-sm">👀 {t(lang, "seen")}</div>
         </div>
         <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
           <div className="text-3xl font-black">{wordsMasteredCount(state)}</div>
-          <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "mastered")}</div>
+          <div className="font-bold text-ink/70 text-sm">🎯 {t(lang, "mastered")}</div>
         </div>
         <div className="bg-paper rounded-3xl shadow-card p-4 text-center">
           <div className="text-3xl font-black">{accuracy(state)}%</div>
-          <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "accuracy")}</div>
+          <div className="font-bold text-ink/70 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
       </div>
 
-      <h3 className="font-black text-xl mt-6 mb-3">🧪 {lang === "darija" ? "Labo des méthodes · analytics" : "Methods Lab · analytics"}</h3>
+      <h3 className="font-black text-xl mt-6 mb-3">🧪 {L(lang, "Labo des méthodes · analytics", "Methods Lab · analytics", "Labo des méthodes · tes résultats")}</h3>
       <div className="bg-paper rounded-4xl shadow-card p-5">
         <div className="grid gap-3">
           {SKILLS.map((skill: Skill) => {
             const acc = skillAccuracy(state, skill);
             const answered = state.skillStats?.[skill]?.answered ?? 0;
             const label = {
-              vocabulaire: lang === "darija" ? "📚 Vocabulaire" : "📚 Vocabulary",
-              grammaire: lang === "darija" ? "📐 Grammaire" : "📐 Grammar",
+              vocabulaire: L(lang, "📚 Vocabulaire", "📚 Vocabulary", "📚 Vocabulaire"),
+              grammaire: L(lang, "📐 Grammaire", "📐 Grammar", "📐 Grammaire"),
               oral: "🗣️ Oral",
-              conversation: lang === "darija" ? "💬 Mohadata" : "💬 Conversation",
-              lecture: lang === "darija" ? "📖 9raya" : "📖 Reading",
-              ecriture: lang === "darija" ? "✍️ Ktaba" : "✍️ Writing",
+              conversation: L(lang, "💬 Mohadata", "💬 Conversation", "💬 Conversation"),
+              lecture: L(lang, "📖 9raya", "📖 Reading", "📖 Lecture"),
+              ecriture: L(lang, "✍️ Ktaba", "✍️ Writing", "✍️ Écriture"),
             }[skill];
             return (
               <div key={skill}>
                 <div className="flex items-center font-extrabold">
                   <span className="flex-1">{label}</span>
-                  <span className="text-ink/50 text-sm mr-2">{answered} {lang === "darija" ? "jawb" : "answers"}</span>
+                  <span className="text-ink/70 text-sm mr-2">{answered} {L(lang, "jawb", "answers", "réponses")}</span>
                   <span>{acc === null ? "—" : `${acc}%`}</span>
                 </div>
                 <div className="mt-1">
@@ -617,7 +642,7 @@ export function ProgressTab({
             );
           })}
         </div>
-        <p className="font-black mt-5 mb-2">⭐ XP {lang === "darija" ? "akhir 7 iyam" : "last 7 days"}</p>
+        <p className="font-black mt-5 mb-2">⭐ XP {L(lang, "akhir 7 iyam", "last 7 days", "les 7 derniers jours")}</p>
         <div className="flex items-end gap-2 h-24">
           {(() => {
             const days = xpLastDays(state, today, 7);
@@ -630,7 +655,7 @@ export function ProgressTab({
                   style={{ height: `${Math.max(4, (d.xp / max) * 64)}px` }}
                   title={`${d.day}: ${d.xp} XP`}
                 />
-                <span className="font-bold text-ink/50 text-[10px]">{d.day.slice(5)}</span>
+                <span className="font-bold text-ink/70 text-[10px]">{d.day.slice(5)}</span>
               </div>
             ));
           })()}
@@ -638,17 +663,17 @@ export function ProgressTab({
         <div className="grid grid-cols-3 gap-2 mt-4 text-center">
           <div className="bg-cream/70 rounded-2xl py-3">
             <div className="font-black text-xl">⏰ {dueCount(state)}</div>
-            <div className="font-bold text-ink/55 text-xs">{lang === "darija" ? "kalemat due" : "words due"}</div>
+            <div className="font-bold text-ink/70 text-xs">{L(lang, "kalemat due", "words due", "mots à réviser")}</div>
           </div>
           <div className="bg-cream/70 rounded-2xl py-3">
             <div className="font-black text-xl">📓 {state.mistakes.length}</div>
-            <div className="font-bold text-ink/55 text-xs">{lang === "darija" ? "aghlat msajla" : "mistakes logged"}</div>
+            <div className="font-bold text-ink/70 text-xs">{L(lang, "aghlat msajla", "mistakes logged", "erreurs notées")}</div>
           </div>
           <div className="bg-cream/70 rounded-2xl py-3">
             <div className="font-black text-xl">
               🪞 {state.calibration ? `${state.calibration.sureRight + state.calibration.unsureRight}/${state.calibration.sureRight + state.calibration.sureWrong + state.calibration.unsureRight + state.calibration.unsureWrong}` : "—"}
             </div>
-            <div className="font-bold text-ink/55 text-xs">
+            <div className="font-bold text-ink/70 text-xs">
               {lang === "darija" ? "calibration" : "calibration"}
               {state.calibration && state.calibration.sureWrong > 0 ? ` · 🚨 ${state.calibration.sureWrong}` : ""}
             </div>
@@ -661,7 +686,7 @@ export function ProgressTab({
             className="btn-chunky w-full mt-4 rounded-2xl py-3.5 font-black text-white"
             style={{ backgroundColor: "#118AB2" }}
           >
-            🧪 {lang === "darija" ? "Dkhol l Labo des méthodes" : "Open the Methods Lab"}
+            🧪 {L(lang, "Dkhol l Labo des méthodes", "Open the Methods Lab", "Ouvrir le Labo des méthodes")}
           </button>
         )}
       </div>
@@ -691,9 +716,9 @@ export function ProgressTab({
             <div key={cat.id} className="bg-paper rounded-2xl shadow-card px-4 py-3">
               <div className="flex items-center gap-2 font-extrabold">
                 <span>{cat.emoji}</span>
-                <span className="flex-1">{cat.titleFr}</span>
+                <span className="flex-1 min-w-0 break-words">{cat.titleFr}</span>
                 <Stars n={state.units[cat.id]?.stars ?? 0} size="text-sm" />
-                <span className="text-ink/50 text-sm">{seen}/{cat.words.length} · 🎯{mastered}</span>
+                <span className="text-ink/70 text-sm">{seen}/{cat.words.length} · 🎯{mastered}</span>
               </div>
               <div className="mt-2"><ProgressBar value={seen / cat.words.length} color={cat.color} height={10} /></div>
             </div>
@@ -701,23 +726,23 @@ export function ProgressTab({
         })}
       </div>
 
-      <h3 className="font-black text-xl mt-6 mb-3">⭐ {lang === "darija" ? "Kalemat favorites" : "Favorite words"} ({favoriteWords.length})</h3>
+      <h3 className="font-black text-xl mt-6 mb-3">⭐ {L(lang, "Kalemat favorites", "Favorite words", "Mots préférés")} ({favoriteWords.length})</h3>
       {favoriteWords.length === 0 ? (
-        <p className="font-semibold text-ink/55">{lang === "darija" ? "9iss ⭐ hda ay kelma bach tkhaliha hna." : "Tap ⭐ next to any word to keep it here."}</p>
+        <p className="font-semibold text-ink/70">{L(lang, "9iss ⭐ hda ay kelma bach tkhaliha hna.", "Tap ⭐ next to any word to keep it here.", "Touche ⭐ à côté d'un mot pour le garder ici.")}</p>
       ) : (
         <div className="grid gap-2">
           {favoriteWords.map((w) => (
             <div key={w.id} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3">
-              <div className="flex-1"><span className="font-black">{w.fr}</span><span className="font-semibold text-ink/60"> — {meaningOf(w, lang)}</span></div>
+              <div className="flex-1"><span className="font-black">{w.fr}</span><span className="font-semibold text-ink/65 break-words"> — {meaningOf(w, lang)}</span></div>
               <button type="button" aria-label="Remove favorite" onClick={() => onToggleFavorite(w.id)} className="text-xl">⭐</button>
             </div>
           ))}
         </div>
       )}
 
-      <h3 className="font-black text-xl mt-6 mb-3">🩹 {lang === "darija" ? "Kalemat s3iba (weak)" : "Weak words"} ({weakWords.length})</h3>
+      <h3 className="font-black text-xl mt-6 mb-3">🩹 {L(lang, "Kalemat s3iba (weak)", "Weak words", "Mots difficiles")} ({weakWords.length})</h3>
       {weakWords.length === 0 ? (
-        <p className="font-semibold text-ink/55">{lang === "darija" ? "Walo daba — mzyan! 🎉" : "None right now — nice! 🎉"}</p>
+        <p className="font-semibold text-ink/70">{L(lang, "Walo daba — mzyan! 🎉", "None right now — nice! 🎉", "Aucun pour le moment — bravo ! 🎉")}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {weakWords.map((w) => (
@@ -726,10 +751,10 @@ export function ProgressTab({
         </div>
       )}
 
-      <h3 className="font-black text-xl mt-6 mb-3">💾 {lang === "darija" ? "Backup dyal taqaddom" : "Progress backup"}</h3>
+      <h3 className="font-black text-xl mt-6 mb-3">💾 {L(lang, "Backup dyal taqaddom", "Progress backup", "Sauvegarde de tes progrès")}</h3>
       <div className="bg-paper rounded-3xl shadow-card p-4">
         <p className="font-semibold text-ink/70 text-sm">
-          {lang === "darija" ? "Copier had lcode w khallih 3ndek. Ila bdelti telephone, collih hna bach yrje3 taqaddom dyalek." : "Copy this code and keep it safe. On a new phone, paste it here to restore your progress."}
+          {L(lang, "Copier had lcode w khallih 3ndek. Ila bdelti telephone, collih hna bach yrje3 taqaddom dyalek.", "Copy this code and keep it safe. On a new phone, paste it here to restore your progress.", "Copie ce code et garde-le. Sur un nouveau téléphone, colle-le ici pour retrouver tes progrès.")}
         </p>
         <div className="flex gap-2 mt-3">
           <button
@@ -739,40 +764,40 @@ export function ProgressTab({
               try { await navigator.clipboard.writeText(exportProgress(state)); setCopied(true); } catch { setImportCode(exportProgress(state)); }
             }}
           >
-            {copied ? "✓ Copié!" : `📋 ${lang === "darija" ? "Copier lcode" : "Copy my code"}`}
+            {copied ? "✓ Copié!" : `📋 ${L(lang, "Copier lcode", "Copy my code", "Copier mon code")}`}
           </button>
         </div>
         <textarea
           value={importCode}
           onChange={(e) => setImportCode(e.target.value)}
           rows={3}
-          placeholder={lang === "darija" ? "Colli lcode dyal backup hna…" : "Paste a backup code here…"}
-          className="mt-3 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 font-mono text-xs outline-none focus:border-sky2"
+          placeholder={L(lang, "Colli lcode dyal backup hna…", "Paste a backup code here…", "Colle ton code de sauvegarde ici…")}
+          className="mt-3 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 font-mono outline-none focus:border-sky2" aria-label="Backup code"
         />
         <button
           type="button"
           className="btn-chunky mt-2 w-full rounded-2xl bg-sky2 text-white font-extrabold py-3"
           onClick={() => {
             const imported = importProgress(importCode);
-            if (imported) { onImport(imported); setImportMsg(lang === "darija" ? "✓ Taqaddom rje3!" : "✓ Progress restored!"); }
-            else setImportMsg(lang === "darija" ? "❌ Had lcode machi s7i7." : "❌ That code is not valid.");
+            if (imported) { onImport(imported); setImportMsg(L(lang, "✓ Taqaddom rje3!", "✓ Progress restored!", "✓ Progrès retrouvés !")); }
+            else setImportMsg(L(lang, "❌ Had lcode machi s7i7.", "❌ That code is not valid.", "❌ Ce code n'est pas bon."));
           }}
         >
-          📥 {lang === "darija" ? "Importer" : "Import"}
+          📥 {L(lang, "Importer", "Import", "Importer")}
         </button>
         {importMsg && <p className="font-bold mt-2">{importMsg}</p>}
       </div>
 
       <div className="mt-8 text-center">
         {confirmReset ? (
-          <div className="flex gap-3 justify-center">
-            <GhostButton onClick={() => setConfirmReset(false)}>{lang === "darija" ? "La, khallih" : "No, keep it"}</GhostButton>
+          <div className="flex flex-wrap gap-3 justify-center">
+            <GhostButton onClick={() => setConfirmReset(false)}>{L(lang, "La, khallih", "No, keep it", "Non, garde tout")}</GhostButton>
             <ChunkyButton color="#FF6B6B" onClick={onReset}>
-              {lang === "darija" ? "Iyeh, msa7 kolchi" : "Yes, erase everything"}
+              {L(lang, "Iyeh, msa7 kolchi", "Yes, erase everything", "Oui, tout effacer")}
             </ChunkyButton>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirmReset(true)} className="font-bold text-ink/40 underline">
+          <button type="button" onClick={() => setConfirmReset(true)} className="font-bold text-ink/70 underline">
             {t(lang, "reset")}
           </button>
         )}

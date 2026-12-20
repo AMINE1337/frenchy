@@ -160,7 +160,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
     }
   }
   if (typeof merged.xp !== "number" || Number.isNaN(merged.xp)) merged.xp = 0;
-  if (merged.helpLang !== "darija" && merged.helpLang !== "english") merged.helpLang = "darija";
+  if (merged.helpLang !== "darija" && merged.helpLang !== "english" && merged.helpLang !== "francais") merged.helpLang = "darija";
   return merged;
 }
 

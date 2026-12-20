@@ -1,4 +1,4 @@
-export type HelpLang = "darija" | "english";
+export type HelpLang = "darija" | "english" | "francais";
 
 /** Compact vocab tuple: [french, darijaArabizi, english, exampleFr, exampleEn] */
 export type WordTuple = [string, string, string, string, string];
@@ -16,6 +16,8 @@ export interface Word {
   english: string;
   exampleFr: string;
   exampleEn: string;
+  /** simple-French definition (français facile) */
+  definitionFr: string;
 }
 
 export interface Category {

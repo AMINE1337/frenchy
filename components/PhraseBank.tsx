@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HelpLang, Word } from "../lib/types";
 import type { Question } from "../lib/evaluate";
 import { checkTyped, meaningOf, normalizeFr, sample, shuffle } from "../lib/evaluate";
-import { t } from "../lib/i18n";
+import { pick as L, t } from "../lib/i18n";
 import { ChunkyButton, Confetti, FeedbackBanner, GhostButton, Mascot, ProgressBar } from "./ui";
 
 /* ---------------- shared result ---------------- */
@@ -80,8 +80,8 @@ export function Flashcards({
         emoji="🃏"
         title={t(lang, "sessionDone")}
         lines={[
-          `${known}/${words.length} ${lang === "darija" ? "kalemat 3reftihom" : "words you knew"}`,
-          lang === "darija" ? "Li ma 3reftich ghadi yrj3ou f Moraja3a ↺" : "The tricky ones will come back in Review ↺",
+          `${known}/${words.length} ${L(lang, "kalemat 3reftihom", "words you knew", "mots que tu connais")}`,
+          L(lang, "Li ma 3reftich ghadi yrj3ou f Moraja3a ↺", "The tricky ones will come back in Review ↺", "Les mots difficiles reviennent en Révision ↺"),
         ]}
         xp={xp}
         celebrate={known >= words.length * 0.7}
@@ -102,24 +102,24 @@ export function Flashcards({
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / words.length} color={color} /></div>
-        <span className="font-extrabold text-ink/60">{idx + 1}/{words.length}</span>
+        <span className="font-extrabold text-ink/70">{idx + 1}/{words.length}</span>
       </div>
 
-      <div className="flip-wrap h-80 cursor-pointer select-none" onClick={() => setFlipped((f) => !f)}>
+      <div className="flip-wrap h-80 max-h-[70dvh] cursor-pointer select-none" role="button" tabIndex={0} aria-label={t(lang, "tapToFlip")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped((f) => !f); } }} onClick={() => setFlipped((f) => !f)}>
         <div className={`flip-inner h-full ${flipped ? "flipped" : ""}`}>
           <div
             className="flip-face rounded-4xl shadow-card flex flex-col items-center justify-center p-6 text-white"
             style={{ backgroundColor: color }}
           >
             <div className="text-sm font-extrabold uppercase tracking-widest opacity-80">Français</div>
-            <div className="text-4xl sm:text-5xl font-black text-center mt-3">{word.fr}</div>
+            <div className="text-3xl sm:text-5xl font-black text-center mt-3 break-words max-w-full">{word.fr}</div>
             <div className="mt-6 bg-white/25 rounded-full px-4 py-1 font-bold">👆 {t(lang, "tapToFlip")}</div>
           </div>
           <div className="flip-face flip-back rounded-4xl shadow-card bg-paper flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
-            <div className="text-3xl font-black">{meaningOf(word, lang)}</div>
-            <div className="text-ink/60 font-bold mt-1">{lang === "darija" ? word.english : word.darija}</div>
+            <div className="text-2xl sm:text-3xl font-black break-words">{meaningOf(word, lang)}</div>
+            <div className="text-ink/65 font-bold mt-1 break-words">{lang === "francais" ? "🇫🇷 en français facile" : lang === "darija" ? word.english : word.darija}</div>
             <div className="mt-5 bg-bubble rounded-2xl px-4 py-3">
               <div className="font-extrabold text-lg">🇫🇷 {word.exampleFr}</div>
               <div className="text-ink/70 font-semibold">{word.exampleEn}</div>
@@ -182,10 +182,10 @@ export function QuizSession({
         emoji={pct >= 80 ? "🏆" : pct >= 50 ? "🎉" : "🦊"}
         title={t(lang, "sessionDone")}
         lines={[
-          `${correct}/${total} ${lang === "darija" ? "jawb s7i7" : "correct"} (${pct}%)`,
+          `${correct}/${total} ${L(lang, "jawb s7i7", "correct", "bonnes réponses")} (${pct}%)`,
           pct === 100
-            ? lang === "darija" ? "Perfect! +20 XP bonus 🌟" : "Perfect! +20 XP bonus 🌟"
-            : lang === "darija" ? "Kammel, rak ghadi mzyan!" : "Keep going, you're doing great!",
+            ? L(lang, "Perfect! +20 XP bonus 🌟", "Perfect! +20 XP bonus 🌟", "Parfait ! +20 XP 🌟")
+            : L(lang, "Kammel, rak ghadi mzyan!", "Keep going, you're doing great!", "Continue, tu avances bien !"),
         ]}
         xp={xp}
         celebrate={pct >= 70}
@@ -226,19 +226,19 @@ export function QuizSession({
   return (
     <div className="pb-28">
       <div className="flex items-center gap-3 mb-5">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / total} color={color} /></div>
         <span className="font-extrabold">❤️ {Math.max(0, 3 - (idx - correct))}</span>
-        <span className="font-extrabold text-ink/60">{idx + 1}/{total}</span>
+        <span className="font-extrabold text-ink/70">{idx + 1}/{total}</span>
       </div>
 
       <div key={idx} className="anim-slide-up">
         {q.kind === "mc" && (
           <>
-            <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">
+            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">
               {q.promptFr ? t(lang, "whatMeans") : t(lang, "howSay")}
             </p>
-            <h3 className="text-3xl sm:text-4xl font-black mt-2">{q.promptFr ?? q.promptMeaning}</h3>
+            <h3 className="text-2xl sm:text-4xl font-black mt-2 break-words">{q.promptFr ?? q.promptMeaning}</h3>
             <div className="grid gap-3 mt-6">
               {q.options.map((opt) => (
                 <button
@@ -260,10 +260,10 @@ export function QuizSession({
 
         {q.kind === "typing" && (
           <>
-            <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">{t(lang, "howSay")}</p>
-            <h3 className="text-3xl sm:text-4xl font-black mt-2">{q.promptMeaning}</h3>
-            <p className="mt-2 font-semibold text-ink/60">
-              {lang === "darija" ? "Bla accents? Ma chi mouchkil, ghadi nwerrik lktaba s7i7a." : "No accents? No problem, we'll show the correct spelling."}
+            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "howSay")}</p>
+            <h3 className="text-2xl sm:text-4xl font-black mt-2 break-words">{q.promptMeaning}</h3>
+            <p className="mt-2 font-semibold text-ink/70">
+              {L(lang, "Bla accents? Ma chi mouchkil, ghadi nwerrik lktaba s7i7a.", "No accents? No problem, we'll show the correct spelling.", "Sans accents ? Pas de problème, on te montre la bonne écriture.")}
             </p>
             <input
               value={typed}
@@ -297,9 +297,9 @@ export function QuizSession({
 
         {q.kind === "blank" && (
           <>
-            <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">{t(lang, "fillBlank")}</p>
+            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "fillBlank")}</p>
             <h3 className="text-2xl sm:text-3xl font-black mt-3 leading-snug">{q.sentence}</h3>
-            <p className="mt-2 font-semibold text-ink/60">{q.word.exampleEn}</p>
+            <p className="mt-2 font-semibold text-ink/65">{lang === "francais" ? q.word.definitionFr : q.word.exampleEn}</p>
             <div className="grid grid-cols-2 gap-3 mt-6">
               {q.options.map((opt) => (
                 <button
@@ -321,7 +321,7 @@ export function QuizSession({
 
         {q.kind === "build" && (
           <>
-            <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">{t(lang, "buildSentence")}</p>
+            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "buildSentence")}</p>
             <h3 className="text-2xl font-black mt-2">“{q.hintEn}”</h3>
             <div className="mt-5 min-h-[64px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-paper/60 p-3 flex flex-wrap gap-2 items-start">
               {built.map((tile, i) => (
@@ -336,8 +336,8 @@ export function QuizSession({
                 </button>
               ))}
               {built.length === 0 && (
-                <span className="text-ink/40 font-bold px-2 py-2">
-                  {lang === "darija" ? "9iss lkalemat b tartib…" : "Tap the words in order…"}
+                <span className="text-ink/70 font-bold px-2 py-2">
+                  {L(lang, "9iss lkalemat b tartib…", "Tap the words in order…", "Touche les mots dans l'ordre…")}
                 </span>
               )}
             </div>
@@ -449,8 +449,8 @@ export function MatchGame({
         emoji="⚡"
         title={t(lang, "sessionDone")}
         lines={[
-          `⏱️ ${seconds}s${isBest ? (lang === "darija" ? " — a7sen wa9t jdid! 🏅" : " — new best time! 🏅") : ` · ${t(lang, "bestTime")}: ${best}s`}`,
-          `${mistakes} ${lang === "darija" ? "ghalat" : "mistakes"}`,
+          `⏱️ ${seconds}s${isBest ? (L(lang, " — a7sen wa9t jdid! 🏅", " — new best time! 🏅", " — nouveau meilleur temps ! 🏅")) : ` · ${t(lang, "bestTime")}: ${best}s`}`,
+          `${mistakes} ${L(lang, "ghalat", "mistakes", "erreurs")}`,
         ]}
         xp={xp}
         celebrate
@@ -492,13 +492,13 @@ export function MatchGame({
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={matched.size / pairs.length} color={color} /></div>
         <span className="font-extrabold">⏱️ {seconds}s</span>
-        {best !== undefined && <span className="font-bold text-ink/50">{t(lang, "bestTime")} {best}s</span>}
+        {best !== undefined && <span className="font-bold text-ink/70">{t(lang, "bestTime")} {best}s</span>}
       </div>
-      <Mascot lang={lang} line={lang === "darija" ? "L9a lkalma w tarjamatha! ⚡" : "Match each word with its meaning! ⚡"} size="text-5xl" />
-      <div className="grid grid-cols-3 gap-2.5 mt-5">
+      <Mascot lang={lang} line={L(lang, "L9a lkalma w tarjamatha! ⚡", "Match each word with its meaning! ⚡", "Trouve le mot et son explication simple ! ⚡")} size="text-5xl" />
+      <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2 sm:gap-2.5 mt-5">
         {tiles.map((tile) => {
           const isMatched = matched.has(tile.wordId);
           const isSelected = selected?.key === tile.key;

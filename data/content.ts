@@ -3,6 +3,7 @@ import { vocabA } from "./vocab-a";
 import { vocabB } from "./vocab-b";
 import { vocabC } from "./vocab-c";
 import { vocabD } from "./vocab-d";
+import { definitionsFr } from "./definitions-fr";
 
 interface CategoryMeta {
   id: string;
@@ -56,6 +57,7 @@ export const categories: Category[] = categoryMeta.map((meta) => {
     english: t[2],
     exampleFr: t[3],
     exampleEn: t[4],
+    definitionFr: definitionsFr[t[0]] ?? "",
   }));
   return { ...meta, words };
 });

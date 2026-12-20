@@ -52,11 +52,13 @@ import {
   type LabModeId,
 } from "../data/lab";
 import { verbConjugations } from "../data/verbs";
-import { t } from "../lib/i18n";
+import { pick, t } from "../lib/i18n";
+import { storyGlossaryFr, theoryFr } from "../data/fr-explain";
+import { definitionsFr } from "../data/definitions-fr";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 
-const L = (lang: HelpLang, darija: string, english: string) => (lang === "darija" ? darija : english);
+const L = pick;
 
 export interface LabProps {
   lang: HelpLang;
@@ -103,8 +105,8 @@ function logMistake(
 function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <div className="flex items-center gap-3 mb-4">
-      <button type="button" onClick={onBack} className="text-2xl font-black text-ink/50" aria-label="Back">←</button>
-      <h2 className="text-2xl font-black">{title}</h2>
+      <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px] shrink-0" aria-label="Back">←</button>
+      <h2 className="text-xl sm:text-2xl font-black break-words min-w-0">{title}</h2>
     </div>
   );
 }
@@ -215,14 +217,14 @@ function LabQuiz({
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / questions.length} color={color} /></div>
-        <span className="font-black text-ink/50">{idx + 1}/{questions.length}</span>
+        <span className="font-black text-ink/65">{idx + 1}/{questions.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
-        <p className="font-extrabold text-ink/50 uppercase tracking-wide text-xs">{q.type} · {q.skill}</p>
+        <p className="font-extrabold text-ink/65 uppercase tracking-wide text-xs">{q.type} · {q.skill}</p>
         <p className="font-black text-2xl leading-snug mt-1">{q.prompt}</p>
-        {q.sub && <p className="font-semibold text-ink/60 mt-1">{q.sub}</p>}
+        {q.sub && <p className="font-semibold text-ink/70 mt-1">{q.sub}</p>}
 
         {calibration && sure === null && (
           <div className="mt-5">
@@ -287,7 +289,7 @@ function LabQuiz({
         {picked !== null && (
           <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${isRight ? "bg-good" : "bg-bad text-bad"}`}>
             {isRight ? "🎉 " : "🦊 "}
-            {L(lang, q.whyDarija, q.whyEn)}
+            {L(lang, q.whyDarija, q.whyEn, q.whyFr)}
             {!isRight && <div className="mt-1">{t(lang, "correctAnswer")}: {q.answer}</div>}
           </div>
         )}
@@ -335,7 +337,7 @@ function SrsMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             "Each correct answer pushes the word further: 1 day → 3 → 7 → 14 → 30 days. Wrong? It returns in 10 minutes. You review just before forgetting.")}
         </p>
         {upcoming && (
-          <p className="font-bold text-center mt-3 text-ink/60">
+          <p className="font-bold text-center mt-3 text-ink/70">
             {L(lang, "Lkelma jaya ghadi twelli due:", "Next word becomes due:")}{" "}
             {new Date(upcoming.dueAt!).toLocaleString(lang === "darija" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
           </p>
@@ -365,7 +367,7 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
   const [flash, setFlash] = useState<string | null>(null);
   const award = useAward(props);
   const word = pool[idx % pool.length];
-  const reverse = idx % 3 === 2; // every 3rd: French -> meaning
+  const reverse = lang !== "francais" && idx % 3 === 2; // every 3rd: French -> meaning (not in français facile: definitions are for reading)
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -441,13 +443,13 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={seconds / 60} color="#FF8C42" /></div>
         <span className="font-black text-xl">⏱️ {seconds}s</span>
         <span className="font-black text-xl">⚡ {score}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 text-center anim-slide-up" key={idx}>
-        <p className="font-extrabold text-ink/50 uppercase tracking-wide text-xs">
+        <p className="font-extrabold text-ink/65 uppercase tracking-wide text-xs">
           {reverse
             ? L(lang, "Chnou kat3ni? Kteb lma3na", "What does it mean? Type the meaning")
             : L(lang, "Kifach katgoulha b français?", "How do you say it in French?")}
@@ -469,7 +471,7 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
         </ChunkyButton>
         <button
           type="button"
-          className="mt-3 font-bold text-ink/50 underline"
+          className="mt-3 font-bold text-ink/65 underline"
           onClick={() => { setAttempts((a) => a + 1); setFlash(`⏭️ ${reverse ? meaningOf(word, lang) : word.fr}`); setIdx((i) => i + 1); setTimeout(() => setFlash(null), 900); }}
         >
           {L(lang, "Tkhata (ma 3reftch)", "Skip (don't know)")}
@@ -543,7 +545,7 @@ function MnemonicMode({ props, onBack }: { props: LabProps; onBack: () => void }
           <div className="text-center mt-5">
             <div className="text-7xl anim-float">{emoji}</div>
             <div className="font-black text-3xl mt-2">{word.fr}</div>
-            <div className="font-bold text-ink/60">{meaningOf(word, lang)} · {word.exampleFr}</div>
+            <div className="font-bold text-ink/70">{meaningOf(word, lang)} · {word.exampleFr}</div>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-4 justify-center">
             {mnemonicEmojis.map((e) => (
@@ -576,7 +578,7 @@ function MnemonicMode({ props, onBack }: { props: LabProps; onBack: () => void }
           >
             {saved ? "✓ " + L(lang, "Tsajjel!", "Saved!") : "💾 " + L(lang, "Sajjel mnemonic", "Save mnemonic")}
           </ChunkyButton>
-          <p className="font-semibold text-ink/55 text-sm mt-3 text-center">
+          <p className="font-semibold text-ink/65 text-sm mt-3 text-center">
             {L(lang, `3ndek ${Object.keys(state.mnemonics).length} mnemonics msajlin.`, `You have ${Object.keys(state.mnemonics).length} saved mnemonics.`)}
           </p>
         </div>
@@ -614,7 +616,7 @@ function MnemonicMode({ props, onBack }: { props: LabProps; onBack: () => void }
                 <div className="text-7xl">{m?.emoji}</div>
                 <p className="font-bold text-ink/70 mt-2">💡 {m?.text}</p>
                 <p className="font-black text-2xl mt-3">{meaningOf(w, lang)}</p>
-                <p className="font-semibold text-ink/55">{L(lang, "Kteb lkelma b français", "Type the French word")} · {recallIdx + 1}/{recallWords.length}</p>
+                <p className="font-semibold text-ink/65">{L(lang, "Kteb lkelma b français", "Type the French word")} · {recallIdx + 1}/{recallWords.length}</p>
                 <input
                   value={recallTyped}
                   onChange={(e) => setRecallTyped(e.target.value)}
@@ -806,9 +808,9 @@ function ErrorHuntMode({ props, onBack }: { props: LabProps; onBack: () => void 
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
-        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
         <div className="flex-1"><ProgressBar value={idx / items.length} color="#EF476F" /></div>
-        <span className="font-black text-ink/50">{idx + 1}/{items.length}</span>
+        <span className="font-black text-ink/65">{idx + 1}/{items.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={item.id}>
         <p className="font-black text-lg">
@@ -903,7 +905,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
 
   return (
     <div className="pb-10">
-      <BackBar title="✍️ Journal (Output Diary)" onBack={onBack} />
+      <BackBar title={L(lang, "✍️ Journal (Output Diary)", "✍️ Journal (Output Diary)", "✍️ Ton journal")} onBack={onBack} />
       <div className="bg-paper rounded-4xl shadow-card p-5">
         <div className="flex items-start gap-3">
           <span className="text-5xl">{prompt.emoji}</span>
@@ -927,7 +929,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
           placeholder={L(lang, "Kteb 3-5 phrases b français… sta3mel parce que, du coup, ensuite, mais", "Write 3–5 sentences in French… use parce que, du coup, ensuite, mais")}
           className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-4 py-3 font-semibold outline-none focus:border-sky2"
         />
-        <p className="font-semibold text-ink/55 text-sm mt-2">
+        <p className="font-semibold text-ink/65 text-sm mt-2">
           ⚠️ {L(lang,
             "Hada check dyal structure ghir (phrases, temps, connecteurs) — machi tashi7 dyal professeur. L'aghlat dyal grammaire ma kaytchafouch hna.",
             "This is a structure check only (sentences, tense, connectors) — not a teacher's correction. Grammar mistakes are not checked here.")}
@@ -947,7 +949,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
               ].map(([v, label]) => (
                 <div key={String(label)} className="bg-cream/70 rounded-2xl py-3">
                   <div className="font-black text-xl">{v}</div>
-                  <div className="font-bold text-ink/55 text-xs">{label}</div>
+                  <div className="font-bold text-ink/65 text-xs break-words px-1">{label}</div>
                 </div>
               ))}
             </div>
@@ -955,7 +957,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
               <p className="font-bold mt-3">🔗 {result.connectors.join(" · ")}</p>
             )}
             <div className="mt-3 grid gap-1.5">
-              {(lang === "darija" ? result.feedbackDarija : result.feedbackEn).map((f, i) => (
+              {(lang === "francais" ? ["Bravo pour ton texte ! Regarde : des phrases courtes, des mots comme « parce que », « ensuite », « mais ». Continue demain."] : lang === "darija" ? result.feedbackDarija : result.feedbackEn).map((f, i) => (
                 <p key={i} className="font-bold">🦊 {f}</p>
               ))}
             </div>
@@ -977,11 +979,11 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
 
       {state.diary.length > 0 && (
         <>
-          <h3 className="font-black text-xl mt-6 mb-3">📔 {L(lang, "Journal dyalek", "Your journal")} ({state.diary.length})</h3>
+          <h3 className="font-black text-xl mt-6 mb-3">📔 {L(lang, "Journal dyalek", "Your journal", "Ton journal")} ({state.diary.length})</h3>
           <div className="grid gap-2.5">
             {state.diary.slice(0, 10).map((entry) => (
               <div key={entry.id} className="bg-paper rounded-3xl shadow-card p-4">
-                <div className="flex items-center gap-2 font-black text-sm text-ink/55">
+                <div className="flex items-center gap-2 font-black text-sm text-ink/65">
                   <span>📅 {entry.day}</span>
                   <span className="ml-auto">structure {entry.score}%</span>
                 </div>
@@ -1022,7 +1024,7 @@ function Notebook({ props, onRetest }: { props: LabProps; onRetest: () => void }
       <div className="grid gap-2.5">
         {state.mistakes.slice(0, 30).map((m) => (
           <div key={m.id} className="bg-paper rounded-3xl shadow-card p-4">
-            <div className="flex items-center gap-2 text-xs font-black text-ink/50 uppercase tracking-wide">
+            <div className="flex items-center gap-2 text-xs font-black text-ink/65 uppercase tracking-wide">
               <span>{m.skill}</span>
               <span className="ml-auto">{new Date(m.at).toLocaleDateString(lang === "darija" ? "fr-FR" : "en-GB")}</span>
             </div>
@@ -1088,7 +1090,7 @@ function WeakSpotMode({ props, onBack, startNotebook }: { props: LabProps; onBac
               {weakCats.map((wc) => (
                 <div key={wc.categoryId} className="flex items-center gap-3">
                   <span className="font-extrabold flex-1">{wc.categoryId}</span>
-                  <span className="font-bold text-ink/55 text-sm">{wc.answered} {L(lang, "jawb", "answers")}</span>
+                  <span className="font-bold text-ink/65 text-sm">{wc.answered} {L(lang, "jawb", "answers")}</span>
                   <span className={`font-black ${wc.accuracy < 50 ? "text-bad" : ""}`}>{wc.accuracy}%</span>
                 </div>
               ))}
@@ -1150,10 +1152,10 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
           {flipped ? (
             <>
               <div className="font-bold text-xl mt-3">{meaningOf(w, lang)}</div>
-              <div className="font-semibold text-ink/60 mt-2">{w.exampleFr}</div>
+              <div className="font-semibold text-ink/70 mt-2">{w.exampleFr}</div>
             </>
           ) : (
-            <div className="font-bold text-ink/50 mt-4">👆 {L(lang, "9iss bach tchouf lma3na", "Tap to see the meaning")}</div>
+            <div className="font-bold text-ink/65 mt-4">👆 {L(lang, "9iss bach tchouf lma3na", "Tap to see the meaning")}</div>
           )}
         </button>
         <div className="grid grid-cols-2 gap-3 mt-4">
@@ -1171,7 +1173,7 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
             ✅ {L(lang, "3reft-ha!", "I know it!")}
           </ChunkyButton>
         </div>
-        <p className="text-center font-bold text-ink/55 mt-3">{(flashIdx % flashWords.length) + 1}/{flashWords.length}</p>
+        <p className="text-center font-bold text-ink/65 mt-3">{(flashIdx % flashWords.length) + 1}/{flashWords.length}</p>
       </div>
     );
   }
@@ -1212,7 +1214,7 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
                 key={w.id}
                 type="button"
                 onClick={() => setSelected(w)}
-                className={`rounded-full px-2.5 py-1 font-extrabold text-xs ${done ? "bg-good" : seen ? "bg-sun/30" : "bg-cream/70 text-ink/60"}`}
+                className={`rounded-full px-2.5 py-1 font-extrabold text-xs ${done ? "bg-good" : seen ? "bg-sun/30" : "bg-cream/70 text-ink/70"}`}
               >
                 {done ? "✓ " : ""}{w.fr}
               </button>
@@ -1220,14 +1222,14 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
           })}
         </div>
       </div>
-      <h3 className="font-black text-xl mt-6 mb-3">🔤 Top 20 {L(lang, "af3al", "verbs")}</h3>
+      <h3 className="font-black text-xl mt-6 mb-3">🔤 Top 20 {L(lang, "af3al", "verbs", "verbes")}</h3>
       <div className="grid gap-2">
         {verbs.map((verb) => {
           const entry = verbConjugations.find((v) => v.verb === verb)!;
           return (
-            <div key={verb} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex items-center gap-3">
+            <div key={verb} className="bg-paper rounded-2xl shadow-card px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-black text-lg">{verb}</span>
-              <span className="font-semibold text-ink/60 text-sm">{lang === "darija" ? entry.darija : entry.english}</span>
+              <span className="font-semibold text-ink/65 text-sm break-words">{L(lang, entry.darija, entry.english, definitionsFr[verb] ?? entry.english)}</span>
               <span className="ml-auto font-bold text-sm">je {entry.forms.present[0]} · nous {entry.forms.present[3]}</span>
             </div>
           );
@@ -1268,8 +1270,8 @@ function StoriesI1Mode({ props, onBack }: { props: LabProps; onBack: () => void 
                 <span className="text-4xl">{fit.story.emoji}</span>
                 <div className="flex-1">
                   <div className="font-black">{fit.story.titleFr}</div>
-                  <div className="font-semibold text-ink/60 text-sm">
-                    {L(lang, lang === "darija" ? fit.story.titleDarija : fit.story.titleEn, fit.story.titleEn)} · ~{fit.knownPct}% {L(lang, "m3roufa", "known")}
+                  <div className="font-semibold text-ink/70 text-sm">
+                    {L(lang, fit.story.titleDarija, fit.story.titleEn, "Histoire")} · {fit.story.titleFr} · ~{fit.knownPct}% {L(lang, "m3roufa", "known")}
                   </div>
                 </div>
                 <span className={`rounded-full px-2.5 py-1 font-black text-xs ${b.cls}`}>{b.text}</span>
@@ -1281,7 +1283,7 @@ function StoriesI1Mode({ props, onBack }: { props: LabProps; onBack: () => void 
                   <div className="mt-1.5 grid gap-1">
                     {fit.unknownGlossary.map((g) => (
                       <p key={g.word} className="font-semibold text-sm">
-                        <span className="font-black">{g.word}</span> — {lang === "darija" ? g.darija : g.english}
+                        <span className="font-black">{g.word}</span> — {L(lang, g.darija, g.english, storyGlossaryFr[g.word] ?? g.english)}
                       </p>
                     ))}
                   </div>
@@ -1378,7 +1380,7 @@ function FocusMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
           {blocks.map((b, i) => (
             <div
               key={i}
-              className={`rounded-2xl px-2 py-3 font-extrabold text-sm ${secondsLeft !== null && i === blockIdx ? "bg-good border-2 border-leaf" : "bg-cream/60 text-ink/60"}`}
+              className={`rounded-2xl px-2 py-3 font-extrabold text-sm ${secondsLeft !== null && i === blockIdx ? "bg-good border-2 border-leaf" : "bg-cream/60 text-ink/70"}`}
             >
               <div className="text-2xl">{b.emoji}</div>
               {L(lang, b.darija, b.en)}
@@ -1386,7 +1388,7 @@ function FocusMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             </div>
           ))}
         </div>
-        <p className="font-semibold text-ink/55 text-sm mt-4">
+        <p className="font-semibold text-ink/65 text-sm mt-4">
           ⚠️ {L(lang, "Timer kaykhdem ghir w écran cha3el — khalli Frenchy maftou7a.", "The timer only runs with the screen on — keep Frenchy open.")}
         </p>
         <div className="grid grid-cols-2 gap-3 mt-4">
@@ -1405,7 +1407,7 @@ function FocusMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             </>
           )}
         </div>
-        <p className="font-bold text-ink/55 mt-3">
+        <p className="font-bold text-ink/65 mt-3">
           {L(lang, `Sessions focus kamlin: ${state.focusSessions}`, `Completed focus sessions: ${state.focusSessions}`)} · {today}
         </p>
       </div>
@@ -1427,7 +1429,7 @@ function PlanMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
 
   return (
     <div className="pb-10">
-      <BackBar title="🗓️ Plan dyal simana" onBack={onBack} />
+      <BackBar title={L(lang, "🗓️ Plan dyal simana", "🗓️ Weekly plan", "🗓️ Plan de la semaine")} onBack={onBack} />
       <div className="bg-paper rounded-4xl shadow-card p-5">
         <p className="font-black">{L(lang, "Chhal dyal wa9t 3ndek kol nhar?", "How much time do you have per day?")}</p>
         <div className="grid grid-cols-4 gap-2 mt-2">
@@ -1470,7 +1472,7 @@ function PlanMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             <div className="mt-1.5 grid gap-1">
               {day.tasks.map((task, i) => (
                 <p key={i} className="font-semibold text-ink/75">
-                  {i + 1}. {L(lang, task.darija, task.en)} <span className="text-ink/45">({task.minutes} min)</span>
+                  {i + 1}. {L(lang, task.darija, task.en)} <span className="text-ink/65">({task.minutes} min)</span>
                 </p>
               ))}
             </div>
@@ -1509,7 +1511,7 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
   }
   if (mode === "calibration") {
     return (
-      <LabQuiz key={sessionKey} props={props} title={L(lang, "🪞 Calibration", "🪞 Calibration")} emoji="🪞" color="#9B5DE5"
+      <LabQuiz key={sessionKey} props={props} title={L(lang, "🪞 Calibration", "🪞 Calibration", "🪞 Sûr ou pas sûr ?")} emoji="🪞" color="#9B5DE5"
         questions={calibrationQuestions} activityId="lab-calibration" calibration onBack={back} />
     );
   }
@@ -1528,15 +1530,16 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
   return (
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-2">
-        <button type="button" onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Back">←</button>
+        <button type="button" onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px] shrink-0" aria-label="Back">←</button>
         <h2 className="text-3xl font-black">🧪 Labo des méthodes</h2>
       </div>
-      <p className="font-bold text-ink/60 mb-4" dir="rtl" lang="ar">مختبر الطرق — نظريات التعلم ولّات ألعاب</p>
+      <p className="font-bold text-ink/70 mb-4" dir="rtl" lang="ar">مختبر الطرق — نظريات التعلم ولّات ألعاب</p>
       <Mascot
         lang={lang}
         line={L(lang,
           "Hna les théories dyal ta3allom wllaw jeux. Khtar théorie, fhem lfikra, w bda tsta3melha daba!",
-          "Here learning theories become games. Pick a theory, get the idea, and use it right away!")}
+          "Here learning theories become games. Pick a theory, get the idea, and use it right away!",
+          "Ici, les idées pour mieux apprendre deviennent des jeux. Choisis une idée, comprends-la, et utilise-la tout de suite !")}
       />
 
       <button
@@ -1548,17 +1551,17 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
         <div className="text-3xl">📅</div>
         <div className="font-black text-lg leading-tight mt-1">
           {due > 0
-            ? L(lang, `${due} kalemat due l révision!`, `${due} words due for review!`)
-            : L(lang, "SRS: walo due daba 😌", "SRS: nothing due right now 😌")}
+            ? L(lang, `${due} kalemat due l révision!`, `${due} words due for review!`, `${due} mots à réviser !`)
+             : L(lang, "SRS: walo due daba 😌", "SRS: nothing due right now 😌", "Révision : rien à réviser maintenant 😌")}
         </div>
         <div className="font-bold text-white/85 text-sm">
-          {L(lang, "Répétition espacée b dates ha9i9iya", "Spaced repetition with real due dates")}
+          {L(lang, "Répétition espacée b dates ha9i9iya", "Spaced repetition with real due dates", "Réviser au bon moment, avec de vraies dates")}
         </div>
       </button>
 
-      <div className="grid grid-cols-4 gap-2 mt-3">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mt-3">
         {([
-          ["notebook", "📓", L(lang, "Aghlat", "Mistakes")],
+          ["notebook", "📓", L(lang, "Aghlat", "Mistakes", "Erreurs")],
           ["focus", "🍅", "Focus"],
           ["plan", "🗓️", "Plan"],
           ["pareto", "🏆", "Top 100"],
@@ -1579,35 +1582,35 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
       </div>
 
       <h3 className="font-black text-2xl mt-7 mb-3">
-        🧠 {L(lang, "Les théories (16) — fhem w l3eb", "The theories (16) — understand & play")}
+        🧠 {L(lang, "Les théories (16) — fhem w l3eb", "The theories (16) — understand & play", "Les idées (16) — comprends et joue")}
       </h3>
       <div className="grid gap-3">
         {theories.map((theory) => {
           const activity = state.activities[`lab-${theory.mode}`] ?? state.activities[theory.mode];
           return (
-            <div key={theory.id} className="bg-paper rounded-4xl shadow-card p-5">
+            <div key={theory.id} className="bg-paper rounded-4xl shadow-card p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 <span className="text-5xl">{theory.emoji}</span>
-                <div className="flex-1">
-                  <h4 className="font-black text-lg leading-tight">{theory.nameFr}</h4>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-black text-lg leading-tight break-words">{theory.nameFr}</h4>
                   {activity?.done && (
                     <span className="inline-block mt-1"><Stars n={starsForScore(activity.best)} size="text-sm" /></span>
                   )}
                 </div>
               </div>
-              <p className="font-semibold mt-3">{L(lang, theory.ideaDarija, theory.ideaEn)}</p>
+              <p className="font-semibold mt-3">{L(lang, theory.ideaDarija, theory.ideaEn, theoryFr[theory.id]?.idea)}</p>
               <p className="font-semibold text-ink/65 mt-2">
-                <span className="font-black text-ink">👉 {L(lang, "Kifach katsta3melha hna:", "How you use it here:")}</span>{" "}
-                {L(lang, theory.howDarija, theory.howEn)}
+                <span className="font-black text-ink">👉 {L(lang, "Kifach katsta3melha hna:", "How you use it here:", "Comment tu l'utilises ici :")}</span>{" "}
+                {L(lang, theory.howDarija, theory.howEn, theoryFr[theory.id]?.how)}
               </p>
               <ChunkyButton className="mt-4 w-full" color="#2FBF71" onClick={() => start(theory.mode)}>
-                ▶️ {L(lang, "Bda", "Start")}
+                ▶️ {L(lang, "Bda", "Start", "Commencer")}
               </ChunkyButton>
             </div>
           );
         })}
       </div>
-      <p className="font-semibold text-ink/50 text-sm mt-6 text-center">
+      <p className="font-semibold text-ink/65 text-sm mt-6 text-center">
         {L(lang,
           "Had les théories mn recherche dyal ta3allom — outils bach tjarreb, machi wa3d b s7r. Lmohem howa l'isti9rar kol nhar chwiya.",
           "These theories come from learning research — tools to try, not magic promises. What matters most is a little every day.")}
