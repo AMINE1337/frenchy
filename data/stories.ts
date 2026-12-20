@@ -300,7 +300,7 @@ export const stories: Story[] = [
     titleDarija: "Tsarrob dyal lma",
     titleEn: "The water leak",
     emoji: "🏠",
-    color: "#ea580c",
+    color: "#C2410C",
     paragraphs: [
       "Après quelques mois de travail, Amine a trouvé un petit studio plus grand, avec une vraie cuisine. Le loyer était de sept cents euros par mois. Il aimait son nouveau quartier : il y avait un marché, une boulangerie et des voisins gentils.",
       "Mais un matin d'hiver, il a entendu un bruit bizarre dans la salle de bain. Il y avait de l'eau partout sur le sol ! Une fuite ! Amine a fermé l'eau et il a mis des serviettes par terre. Il était inquiet pour le voisin du dessous.",
@@ -340,7 +340,7 @@ export const stories: Story[] = [
     titleDarija: "F souk",
     titleEn: "At the market",
     emoji: "🛒",
-    color: "#65a30d",
+    color: "#4D7C0F",
     paragraphs: [
       "Le samedi matin, Amine allait au marché de son quartier. Il aimait les couleurs, les odeurs et les voix des vendeurs. Il achetait des légumes, des fruits, du pain et parfois du fromage pour découvrir de nouveaux goûts français.",
       "Ce samedi-là, il voulait des tomates pour une salade. Le vendeur a dit : « Bonjour jeune homme ! T'as vu mes tomates ? Elles sont magnifiques aujourd'hui ! » Amine a ri : « Oui, je voudrais un kilo de tomates, s'il vous plaît. »",

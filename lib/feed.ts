@@ -32,14 +32,14 @@ export const FEED_FILTERS: { id: FeedFilter; emoji: string; darija: string; engl
 ];
 
 export const CARD_GRADIENTS: Record<FeedCardKind, [string, string]> = {
-  verb: ["#FF595E", "#FF8C42"],
-  adjective: ["#7C5CBF", "#F15BB5"],
-  conversation: ["#118AB2", "#3EC1D3"],
-  oral: ["#06D6A0", "#2FBF71"],
+  verb: ["#C62F3B", "#C75B12"],
+  adjective: ["#7C5CBF", "#C2187A"],
+  conversation: ["#118AB2", "#12809A"],
+  oral: ["#047857", "#178A4C"],
   word: ["#4361EE", "#7C5CBF"],
-  reading: ["#0F766E", "#06D6A0"],
-  story: ["#8338EC", "#FF70A6"],
-  quiz: ["#FFC93C", "#FF8C42"],
+  reading: ["#0F766E", "#047857"],
+  story: ["#8338EC", "#C2185B"],
+  quiz: ["#9A7200", "#C75B12"],
 };
 
 export const CARD_EMOJI: Record<FeedCardKind, string> = {

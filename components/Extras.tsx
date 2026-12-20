@@ -32,7 +32,7 @@ export function McQuiz({
   questions,
   lang,
   emoji,
-  color = "#2FBF71",
+  color = "#178A4C",
   onFinish,
   onExit,
   onMistake,
@@ -198,7 +198,7 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
       whyEn: qq.explanationEn,
       whyFr: `« ${qq.prompt} » → « ${qq.answer} ». À l'oral, on dit les mots plus vite et plus courts.`,
     }));
-    return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
+    return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#C75B12" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
   }
   const chip = (active: boolean) => `shrink-0 rounded-full px-3.5 py-2 font-extrabold text-sm min-h-[40px] ${active ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`;
   return (
@@ -291,7 +291,7 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
           </div>
         </>
       )}
-      <ChunkyButton className="mt-6 w-full" color="#FF8C42" onClick={() => setQuizKey(Date.now())}>
+      <ChunkyButton className="mt-6 w-full" color="#C75B12" onClick={() => setQuizKey(Date.now())}>
         ❓ {L(lang, "Quiz oral — 12 as2ila", "Oral quiz — 12 questions", "Quiz oral — 12 questions")}
       </ChunkyButton>
     </div>
@@ -315,7 +315,7 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
         questions={l.questions.map((q) => ({ prompt: q.q, options: q.options, answer: q.options[q.answer], whyDarija: q.whyDarija, whyEn: q.whyEn, whyFr: `La bonne réponse : « ${q.options[q.answer]} ». ${pronunciationFr[l.id] ?? ""}` }))}
         lang={lang}
         emoji="👄"
-        color="#3EC1D3"
+        color="#12809A"
         onFinish={onFinish}
         onExit={() => setQuizId(null)}
       />
@@ -349,7 +349,7 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
             </div>
           ))}
         </div>
-        <ChunkyButton className="mt-6 w-full" color="#3EC1D3" onClick={() => setQuizId(lesson.id)}>
+        <ChunkyButton className="mt-6 w-full" color="#12809A" onClick={() => setQuizId(lesson.id)}>
           ❓ {L(lang, "Quiz dyal had ders", "Quiz for this lesson")}
         </ChunkyButton>
       </div>
@@ -400,11 +400,11 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
         )}
         <div className="flex gap-2 mt-4">
           {revealed < read.chunks.length ? (
-            <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => setRevealed(revealed + 1)}>
+            <ChunkyButton className="flex-1" color="#12809A" onClick={() => setRevealed(revealed + 1)}>
               👆 {L(lang, "Chunk jdid", "Next chunk")}
             </ChunkyButton>
           ) : (
-            <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => { setReadIdx(readIdx + 1); setRevealed(0); }}>
+            <ChunkyButton className="flex-1" color="#12809A" onClick={() => { setReadIdx(readIdx + 1); setRevealed(0); }}>
               ➡️ {L(lang, "Jomla okhra", "Another sentence")}
             </ChunkyButton>
           )}
@@ -815,9 +815,9 @@ export function MethodsSection({
             )}
             <div className="flex gap-2 mt-4">
               {revealed < shadow.chunks.length ? (
-                <ChunkyButton className="flex-1" color="#3EC1D3" onClick={() => setRevealed(revealed + 1)}>👆 Chunk</ChunkyButton>
+                <ChunkyButton className="flex-1" color="#12809A" onClick={() => setRevealed(revealed + 1)}>👆 Chunk</ChunkyButton>
               ) : (
-                <ChunkyButton className="flex-1" color="#2FBF71" onClick={() => {
+                <ChunkyButton className="flex-1" color="#178A4C" onClick={() => {
                   const doneCount = shadowDone + 1;
                   setShadowDone(doneCount);
                   setShadowIdx(shadowIdx + 1);
@@ -909,7 +909,7 @@ export function PlacementTest({
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
         <button onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={idx / placementQuestions.length} color="#FFC93C" /></div>
+        <div className="flex-1"><ProgressBar value={idx / placementQuestions.length} color="#9A7200" /></div>
         <span className="font-black text-ink/65">{idx + 1}/{placementQuestions.length}</span>
       </div>
       <h2 className="text-2xl font-black">🧭 {L(lang, "Test dyal niveau", "Placement test", "Test de niveau")}</h2>
@@ -935,7 +935,7 @@ export function PlacementTest({
         </div>
       </div>
       {picked !== null && (
-        <ChunkyButton className="mt-4 w-full" color="#E0A81E" onClick={() => {
+        <ChunkyButton className="mt-4 w-full" color="#9A7200" onClick={() => {
           setPicked(null);
           if (idx + 1 >= placementQuestions.length) setDone(true);
           else setIdx(idx + 1);
@@ -1027,7 +1027,7 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
                     type="checkbox"
                     checked={!!checked[i]}
                     onChange={() => setChecked((c) => { const n = [...c]; n[i] = !n[i]; return n; })}
-                    className="mt-1 w-5 h-5 accent-[#2FBF71]"
+                    className="mt-1 w-5 h-5 accent-[#178A4C]"
                   />
                   {item}
                 </label>
@@ -1102,7 +1102,7 @@ export function ConjugationDrill({ lang, onFinish, onExit, onMistake }: { lang: 
   return (
     <div>
       {toggle}
-      <McQuiz key={round} questions={questions} lang={lang} emoji="🔤" color="#FF595E" onFinish={onFinish} onExit={onExit} onMistake={onMistake} />
+      <McQuiz key={round} questions={questions} lang={lang} emoji="🔤" color="#C62F3B" onFinish={onFinish} onExit={onExit} onMistake={onMistake} />
     </div>
   );
 }
@@ -1156,7 +1156,7 @@ function ConjugationTyping({
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
         <button type="button" onClick={onExit} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={idx / drill.length} color="#FF595E" /></div>
+        <div className="flex-1"><ProgressBar value={idx / drill.length} color="#C62F3B" /></div>
         <span className="font-black text-ink/65">{idx + 1}/{drill.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
@@ -1182,13 +1182,13 @@ function ConjugationTyping({
         )}
       </div>
       {result === null ? (
-        <ChunkyButton className="mt-4 w-full" color="#FF595E" disabled={!typed.trim()} onClick={submit}>
+        <ChunkyButton className="mt-4 w-full" color="#C62F3B" disabled={!typed.trim()} onClick={submit}>
           {t(lang, "check")}
         </ChunkyButton>
       ) : (
         <ChunkyButton
           className="mt-4 w-full"
-          color="#FF595E"
+          color="#C62F3B"
           onClick={() => {
             setTyped("");
             setResult(null);

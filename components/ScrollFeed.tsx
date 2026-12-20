@@ -326,7 +326,7 @@ export function ScrollFeed({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-ink text-white"
+      className="fixed inset-0 z-40 bg-[#10181F] text-white"
       style={{ height: "100dvh" }}
       role="region"
       aria-label="Scroll feed"
@@ -404,7 +404,7 @@ export function ScrollFeed({
                 aria-pressed={filter === f.id}
                 onClick={() => changeFilter(f.id)}
                 className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-extrabold text-sm backdrop-blur ${
-                  filter === f.id ? "bg-white text-ink" : "bg-black/35 text-white"
+                  filter === f.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"
                 }`}
               >
                 {f.emoji} {L(lang, f.darija, f.english, f.francais)}
@@ -415,7 +415,7 @@ export function ScrollFeed({
             <svg viewBox="0 0 100 100" className="w-11 h-11 -rotate-90">
               <circle cx="50" cy="50" r="42" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.35)" strokeWidth="11" />
               <circle
-                cx="50" cy="50" r="42" fill="none" stroke="#FFC93C" strokeWidth="11" strokeLinecap="round"
+                cx="50" cy="50" r="42" fill="none" stroke="#9A7200" strokeWidth="11" strokeLinecap="round"
                 strokeDasharray={`${goalPct * 264} 264`}
               />
             </svg>
@@ -503,7 +503,7 @@ export function ScrollFeed({
             type="button"
             onClick={() => scrollToIndex(activeRef.current + 1)}
             aria-label={L(lang, "Carte li moraha", "Next card", "Carte suivante")}
-            className="pointer-events-auto touch-manipulation ml-auto shrink-0 bg-white text-ink rounded-full px-5 py-3 min-h-[48px] font-black"
+            className="pointer-events-auto touch-manipulation ml-auto shrink-0 bg-white text-[#1E2A32] rounded-full px-5 py-3 min-h-[48px] font-black"
           >
             ↓ {L(lang, "Li moraha", "Next", "Suivante")}
           </button>
@@ -792,7 +792,7 @@ function ChoiceOptions({
         const isPicked = option === picked;
         const cls =
           picked === null
-            ? "bg-white text-ink"
+            ? "bg-white text-[#1E2A32]"
             : isAnswer
               ? "bg-leaf text-white"
               : isPicked
@@ -820,7 +820,7 @@ function RevealButton({ label, onReveal }: { label: string; onReveal: () => void
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onReveal(); }}
-      className="btn-chunky touch-manipulation w-full rounded-2xl py-4 min-h-[56px] font-black bg-white text-ink text-lg [@media(max-height:640px)]:py-3 [@media(max-height:640px)]:min-h-[48px]"
+      className="btn-chunky touch-manipulation w-full rounded-2xl py-4 min-h-[56px] font-black bg-white text-[#1E2A32] text-lg [@media(max-height:640px)]:py-3 [@media(max-height:640px)]:min-h-[48px]"
     >
       {label}
     </button>
@@ -920,7 +920,7 @@ function CardBody({
                     type="button"
                     aria-pressed={person === p}
                     onClick={(e) => { e.stopPropagation(); setPerson(p); }}
-                    className={`touch-manipulation rounded-full px-4 py-2 min-h-[44px] font-black ${person === p ? "bg-white text-ink" : "bg-white/20"}`}
+                    className={`touch-manipulation rounded-full px-4 py-2 min-h-[44px] font-black ${person === p ? "bg-white text-[#1E2A32]" : "bg-white/20"}`}
                   >
                     {p === 0 ? "je" : p === 1 ? "tu" : "on"}
                   </button>
@@ -991,7 +991,7 @@ function CardBody({
               {card.npcLine && (
                 <div className="flex items-start gap-2.5">
                   <span className="text-3xl shrink-0 [@media(max-height:640px)]:text-2xl" aria-hidden>🧑</span>
-                  <div className="bg-white text-ink rounded-3xl rounded-bl-md px-4 py-3 font-bold break-words min-w-0">
+                  <div className="bg-white text-[#1E2A32] rounded-3xl rounded-bl-md px-4 py-3 font-bold break-words min-w-0">
                     <span className="block text-xs font-black text-ink/60">{card.npcSpeaker}</span>
                     <span className="line-clamp-3">{card.npcLine}</span>
                   </div>
@@ -1121,7 +1121,7 @@ function CardBody({
                   <p className="font-black text-3xl sm:text-4xl break-words [@media(max-height:640px)]:text-2xl" aria-label={chunks.join(" ")}>
                     {chunks.map((chunk, i) => (
                       <span key={i}>
-                        {i > 0 && <span className="text-white/50">·</span>}
+                        {i > 0 && <span className="text-white/80">·</span>}
                         <span className={silent.includes(i) ? "opacity-40 line-through" : ""}>{chunk}</span>
                       </span>
                     ))}

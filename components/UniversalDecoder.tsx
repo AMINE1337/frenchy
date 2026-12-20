@@ -19,7 +19,7 @@ const tx = (lang: HelpLang, darija: string, english: string, francais: string) =
 const loc = (lang: HelpLang, t: { darija: string; english: string; francais: string }) =>
   pick(lang, t.darija, t.english, t.francais);
 
-const CHUNK_COLORS = ["#FF595E", "#118AB2", "#2FBF71", "#FF8C42", "#7C5CBF", "#F15BB5", "#00B8A9"];
+const CHUNK_COLORS = ["#C62F3B", "#118AB2", "#178A4C", "#C75B12", "#7C5CBF", "#C2187A", "#0F766E"];
 
 const CONFIDENCE: Record<DecoderConfidence, { emoji: string; darija: string; english: string; francais: string; cls: string }> = {
   sure: { emoji: "✅", darija: "Règle sûre", english: "Sure rule", francais: "Règle sûre", cls: "bg-good" },
@@ -53,13 +53,13 @@ export function DecodeResult({
         {decode.chunks.map((chunk, i) => (
           <span key={`${chunk.text}-${i}`} className="inline-flex items-end gap-1">
             <span
-              className={`${chunk.silent ? "text-ink/35 line-through decoration-2" : ""} ${chunk.nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
+              className={`chunk-ink ${chunk.silent ? "text-ink/60 line-through decoration-2" : ""} ${chunk.nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
               style={chunk.silent ? undefined : { color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}
               title={chunk.silent ? tx(lang, "skat", "silent", "muet") : `[${chunk.ipa}]`}
             >
               {chunk.text}
             </span>
-            {i < decode.chunks.length - 1 && <span className="text-ink/35 text-xl">·</span>}
+            {i < decode.chunks.length - 1 && <span className="text-ink/60 text-xl">·</span>}
           </span>
         ))}
       </div>
@@ -74,7 +74,7 @@ export function DecodeResult({
         {decode.syllables.map((s, i) => (
           <span key={`${s}-${i}`}>
             <span className={i === decode.syllables.length - 1 ? "underline decoration-leaf decoration-4 underline-offset-4" : ""}>{s}</span>
-            {i < decode.syllables.length - 1 && <span className="text-ink/40">-</span>}
+            {i < decode.syllables.length - 1 && <span className="text-ink/70">-</span>}
           </span>
         ))}
         <span className="text-sm font-bold text-ink/60">
@@ -101,7 +101,7 @@ export function DecodeResult({
         {decode.chunks.map((chunk, i) => (
           <li key={`why-${i}`} className="flex gap-2 font-semibold text-ink/80 break-words">
             <span
-              className="shrink-0 font-black rounded-lg px-1.5"
+              className="chunk-ink shrink-0 font-black rounded-lg px-1.5"
               style={chunk.silent ? undefined : { color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}
             >
               {chunk.text}
@@ -159,7 +159,7 @@ function MethodStepper({ lang }: { lang: HelpLang }) {
             <div className="text-3xl sm:text-4xl font-black flex flex-wrap gap-x-1">
               {decode.chunks.map((c, i) => (
                 <span key={i} style={{ color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}>
-                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/35">·</span>}
+                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/60">·</span>}
                 </span>
               ))}
             </div>
@@ -167,8 +167,8 @@ function MethodStepper({ lang }: { lang: HelpLang }) {
           {step === 1 && (
             <div className="text-3xl sm:text-4xl font-black flex flex-wrap gap-x-1">
               {decode.chunks.map((c, i) => (
-                <span key={i} className={c.silent ? "text-ink/35 line-through decoration-2" : ""}>
-                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/35">·</span>}
+                <span key={i} className={c.silent ? "text-ink/60 line-through decoration-2" : ""}>
+                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/60">·</span>}
                 </span>
               ))}
               <span className="text-base font-bold text-ink/65 w-full mt-1">

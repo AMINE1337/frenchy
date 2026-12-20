@@ -302,3 +302,8 @@ best scores / games played / boss wins persist in progress
 (`gameBest`, `gamesPlayed`, `dailyGameDay`, `bossWins` — old saves merge
 safely). Three achievements: first game 🎮, boss win 👑, 10 games 🕹️.
 XP is capped per game (≤25 + daily bonus).
+
+## Guided learning + dark-mode contrast (2026-12-20)
+- Home is guided only: one "Start Today's Session" button + Review / Continue Learning / Speaking Practice cards + progress strip. The full library lives in 🧭 Explore (bottom nav).
+- Unified SRS queue (words, verbs, adjectives, oral, story phrases) with 1/3/7/14/30-day ladder, Again/Hard/Good/Easy grades, lapses, varied test types, auto-enroll on chapter/dialogue finish, resume-where-you-left-off, 7-day forecast in Taqaddom. Speaking = typed roleplay + read aloud (no audio, by design).
+- Dark-mode contrast audit: fixed white-on-white panels (`bg-white text-ink` flipped in dark), darkened bright card/gradient/button colors for white text, readable placeholders, regression scan in `tests/contrast.test.ts`.

@@ -183,7 +183,7 @@ export function SeasonsHub({
                   <span className="block font-black text-lg leading-tight break-words">
                     {season.titleFr}
                     {state.profile?.path === season.path && (
-                      <span className="ml-2 align-middle text-xs font-black bg-sun rounded-full px-2 py-0.5">⭐ {L(lang, "Tri9ek", "Your path", "Ton parcours")}</span>
+                      <span className="ml-2 align-middle text-xs font-black bg-sun text-[#1E2A32] rounded-full px-2 py-0.5">⭐ {L(lang, "Tri9ek", "Your path", "Ton parcours")}</span>
                     )}
                   </span>
                   <span className="block font-semibold text-ink/65 text-sm truncate">
@@ -392,13 +392,13 @@ export function ChapterPlayer({
         {segments.map((seg, si) => {
           const hl = highlights.find((h) => h.text.toLowerCase() === seg.toLowerCase());
           if (hl) {
-            const color = hl.kind === "expr" ? "#FF70A6" : TENSE_META[hl.kind as TenseId].color;
+            const color = hl.kind === "expr" ? "#C2185B" : TENSE_META[hl.kind as TenseId].color;
             return (
               <button
                 key={si}
                 type="button"
                 onClick={() => setTapped(lookupWord(seg, ch))}
-                className="font-black rounded-md px-0.5 underline decoration-2 underline-offset-4"
+                className="tense-hl font-black rounded-md px-0.5 underline decoration-2 underline-offset-4"
                 style={{ backgroundColor: `${color}33`, textDecorationColor: color }}
               >
                 {seg}

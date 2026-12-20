@@ -67,13 +67,13 @@ export function GrammarList({
       </div>
 
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-6">
-        <button type="button" onClick={() => onExtra("drill")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4">🔤<br />{L(lang, "Drill conjugaison", "Conjugation drill", "Exercices de conjugaison")}</button>
-        <button type="button" onClick={() => onExtra("oral")} className="btn-chunky rounded-3xl bg-[#FF8C42] text-white font-black py-4">🗣️<br />Français oral</button>
+        <button type="button" onClick={() => onExtra("drill")} className="btn-chunky rounded-3xl bg-[#C62F3B] text-white font-black py-4">🔤<br />{L(lang, "Drill conjugaison", "Conjugation drill", "Exercices de conjugaison")}</button>
+        <button type="button" onClick={() => onExtra("oral")} className="btn-chunky rounded-3xl bg-[#C75B12] text-white font-black py-4">🗣️<br />Français oral</button>
         <button type="button" onClick={() => onExtra("pronunciation")} className="btn-chunky rounded-3xl bg-sky2 text-white font-black py-4">👄<br />Prononciation</button>
       </div>
 
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl bg-[#FF595E] text-white font-black py-4 px-2 break-words">⭐<br />Top 30 verbes — 3 temps<br /><span className="text-sm font-bold text-white/85">{L(lang, "5 f nhar × 6 iyam + kol les verbes (131)", "5 a day × 6 days + all 131 verbs", "5 par jour × 6 jours + les 131 verbes")}</span></button>
+        <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl bg-[#C62F3B] text-white font-black py-4 px-2 break-words">⭐<br />Top 30 verbes — 3 temps<br /><span className="text-sm font-bold text-white/85">{L(lang, "5 f nhar × 6 iyam + kol les verbes (131)", "5 a day × 6 days + all 131 verbs", "5 par jour × 6 jours + les 131 verbes")}</span></button>
         <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl bg-[#7C5CBF] text-white font-black py-4 px-2 break-words">🎨<br />{L(lang, "Adjectifs (100+)", "Adjectives (100+)", "Adjectifs (100+)")}</button>
       </div>
 

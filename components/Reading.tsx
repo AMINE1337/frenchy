@@ -67,7 +67,7 @@ type Mode =
 const L = (lang: HelpLang, text: ReadingLocalized) => pick(lang, text.darija, text.english, text.francais);
 const tx = (lang: HelpLang, darija: string, english: string, francais: string) => pick(lang, darija, english, francais);
 
-const CHUNK_COLORS = ["#FF595E", "#118AB2", "#2FBF71", "#FF8C42", "#7C5CBF", "#F15BB5", "#00B8A9"];
+const CHUNK_COLORS = ["#C62F3B", "#118AB2", "#178A4C", "#C75B12", "#7C5CBF", "#C2187A", "#0F766E"];
 
 function Highlight({ word, highlight }: { word: string; highlight?: string }) {
   if (!highlight) return <>{word}</>;
@@ -76,7 +76,7 @@ function Highlight({ word, highlight }: { word: string; highlight?: string }) {
   return (
     <>
       {word.slice(0, idx)}
-      <mark className="rounded-md bg-sun/70 px-0.5 text-ink">{word.slice(idx, idx + highlight.length)}</mark>
+      <mark className="rounded-md bg-sun/70 px-0.5 text-[#1E2A32]">{word.slice(idx, idx + highlight.length)}</mark>
       {word.slice(idx + highlight.length)}
     </>
   );
@@ -101,7 +101,7 @@ export function DecodedDisplay({
           const nasal = word.nasalChunks.includes(i);
           const content = (
             <span
-              className={`${silent ? "text-ink/35 line-through decoration-2" : ""} ${nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
+              className={`chunk-ink ${silent ? "text-ink/60 line-through decoration-2" : ""} ${nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
               style={silent ? undefined : { color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}
             >
               {chunk}
@@ -121,7 +121,7 @@ export function DecodedDisplay({
               ) : (
                 content
               )}
-              {i < word.chunks.length - 1 && <span className="text-ink/35 text-xl">·</span>}
+              {i < word.chunks.length - 1 && <span className="text-ink/60 text-xl">·</span>}
             </span>
           );
         })}
@@ -133,7 +133,7 @@ export function DecodedDisplay({
               <span className={i === word.syllables.length - 1 ? "underline decoration-leaf decoration-4 underline-offset-4" : ""}>
                 {syllable}
               </span>
-              {i < word.syllables.length - 1 && <span className="text-ink/40">-</span>}
+              {i < word.syllables.length - 1 && <span className="text-ink/70">-</span>}
             </span>
           ))}
         </span>
@@ -381,7 +381,7 @@ function ExercisePlayer({
   const optionClass = (value: string, isCorrect: boolean) => {
     const active = selected.includes(value);
     if (checked !== null && isCorrect) return "bg-good border-2 border-leaf";
-    if (checked !== null && active && !isCorrect) return "bg-bad border-2 border-[#FF6B6B]";
+    if (checked !== null && active && !isCorrect) return "bg-bad border-2 border-[#D63A3A]";
     return active ? "bg-bubble border-2 border-sky2" : "bg-paper border-2 border-ink/10";
   };
 
@@ -662,12 +662,12 @@ function PassagePlayer({
                   return (
                     <span key={`${chunk}-${i}`}>
                       <span
-                        className={`${silent ? "text-ink/35 line-through decoration-2" : ""} ${nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
+                        className={`chunk-ink ${silent ? "text-ink/60 line-through decoration-2" : ""} ${nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
                         style={showChunks && !silent ? { color: CHUNK_COLORS[i % CHUNK_COLORS.length] } : undefined}
                       >
                         {chunk}
                       </span>
-                      {showChunks && i < decoded.chunks.length - 1 && <span className="text-ink/35">·</span>}
+                      {showChunks && i < decoded.chunks.length - 1 && <span className="text-ink/60">·</span>}
                     </span>
                   );
                 })}
@@ -772,7 +772,7 @@ function PassagePlayer({
                 checked !== null && option === passage.answer
                   ? "bg-good border-2 border-leaf"
                   : checked !== null && picked === option
-                    ? "bg-bad border-2 border-[#FF6B6B]"
+                    ? "bg-bad border-2 border-[#D63A3A]"
                     : picked === option
                       ? "bg-bubble border-2 border-sky2"
                       : "bg-paper border-2 border-ink/10"
@@ -891,7 +891,7 @@ function FlashGame({
                 picked && option.id === round.word.id
                   ? "bg-good border-2 border-leaf"
                   : picked === option.id
-                    ? "bg-bad border-2 border-[#FF6B6B]"
+                    ? "bg-bad border-2 border-[#D63A3A]"
                     : "bg-paper border-2 border-ink/10"
               }`}
             >
@@ -979,7 +979,7 @@ function MinimalPairGame({
                 picked && option.id === target
                   ? "bg-good border-2 border-leaf"
                   : picked === option.id
-                    ? "bg-bad border-2 border-[#FF6B6B]"
+                    ? "bg-bad border-2 border-[#D63A3A]"
                     : "bg-paper border-2 border-ink/10"
               }`}
             >
@@ -1309,7 +1309,7 @@ export function ReadingSection({
         <ExercisePlayer
           exercises={exercises}
           lang={lang}
-          color="#F15BB5"
+          color="#C2187A"
           onExit={() => setGame("hub")}
           onMistake={onMistake}
           onReadingResult={onReadingResult}
@@ -1672,7 +1672,7 @@ export function ReadingSection({
           <span className="bg-white/20 rounded-full px-3 py-1.5 font-black">{readingCounts.decoded} {tx(lang, "kalemat décodées", "decoded words", "mots décodés")}</span>
           <span className="bg-white/20 rounded-full px-3 py-1.5 font-black">{readingCounts.tricky} {tx(lang, "mots pièges", "tricky words", "mots pièges")}</span>
           <span className="bg-white/20 rounded-full px-3 py-1.5 font-black">{doneUnits}/12 {tx(lang, "unités", "units", "unités")}</span>
-          {due.length > 0 && <span className="bg-sun text-ink rounded-full px-3 py-1.5 font-black">⏰ {due.length} due</span>}
+          {due.length > 0 && <span className="bg-sun text-[#1E2A32] rounded-full px-3 py-1.5 font-black">⏰ {due.length} due</span>}
         </div>
       </div>
 

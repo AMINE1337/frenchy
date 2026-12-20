@@ -964,7 +964,7 @@ function VraiFauxGame(props: ScreenProps) {
             <StatChip>✅ {correctCount}/{answered}</StatChip>
           </div>
           <div role="progressbar" aria-valuenow={Math.round(timeLeft)} aria-valuemin={0} aria-valuemax={60}>
-            <ProgressBar value={timeLeft / 60} color={timeLeft < 10 ? "#FF6B6B" : props.meta.color} height={12} />
+            <ProgressBar value={timeLeft / 60} color={timeLeft < 10 ? "#D63A3A" : props.meta.color} height={12} />
           </div>
           <div
             className={`rounded-3xl shadow-card p-6 text-center space-y-2 ${
@@ -979,10 +979,10 @@ function VraiFauxGame(props: ScreenProps) {
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <ChunkyButton onClick={() => answer(true)} color="#2FBF71" className="!py-4 text-xl">
+            <ChunkyButton onClick={() => answer(true)} color="#178A4C" className="!py-4 text-xl">
               ✅ Vrai
             </ChunkyButton>
-            <ChunkyButton onClick={() => answer(false)} color="#FF6B6B" className="!py-4 text-xl">
+            <ChunkyButton onClick={() => answer(false)} color="#D63A3A" className="!py-4 text-xl">
               ❌ Faux
             </ChunkyButton>
           </div>
@@ -1101,7 +1101,7 @@ function PhraseBuilderGame(props: ScreenProps) {
             </p>
             <div className="min-h-[56px] bg-bubble rounded-2xl p-3 flex flex-wrap gap-1.5 items-center justify-center">
               {built.length === 0 ? (
-                <span className="text-ink/50 font-bold">
+                <span className="text-ink/70 font-bold">
                   {L("Jomla dyalek hna…", "Your sentence here…", "Ta phrase ici…")}
                 </span>
               ) : (
@@ -1112,7 +1112,7 @@ function PhraseBuilderGame(props: ScreenProps) {
                 ))
               )}
               {built.length < round.answerTokens.length && (
-                <span className="text-ink/40 font-extrabold">___</span>
+                <span className="text-ink/70 font-extrabold">___</span>
               )}
             </div>
             <div className="flex flex-wrap gap-2 justify-center">
@@ -1139,7 +1139,7 @@ function PhraseBuilderGame(props: ScreenProps) {
 
 /* ================= 6. Roue des verbes ================= */
 
-const WHEEL_COLORS = ["#FF6B6B", "#FFC93C", "#2FBF71", "#3EC1D3", "#7C5CBF", "#F15BB5", "#FF9F1C", "#4361EE"];
+const WHEEL_COLORS = ["#D63A3A", "#9A7200", "#178A4C", "#12809A", "#7C5CBF", "#C2187A", "#B45309", "#4361EE"];
 
 function WheelGame(props: ScreenProps) {
   const { ctx } = props;
@@ -1450,7 +1450,7 @@ function BingoGameScreen(props: ScreenProps) {
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <ChunkyButton onClick={() => finishBingo(marked, mistakes)} color="#2FBF71">
+            <ChunkyButton onClick={() => finishBingo(marked, mistakes)} color="#178A4C">
               🏆 {L("Rba7 daba", "Win now", "Gagner maintenant")}
             </ChunkyButton>
             <GhostButton

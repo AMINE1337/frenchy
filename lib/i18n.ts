@@ -8,6 +8,7 @@ export const strings = {
   scroll: { darija: "Scroll", english: "Scroll", francais: "Scroll" },
   progress: { darija: "Taqaddom", english: "Progress", francais: "Progrès" },
   learn: { darija: "T3allem", english: "Learn", francais: "Apprendre" },
+  explore: { darija: "Explore", english: "Explore", francais: "Explorer" },
   quiz: { darija: "Quiz", english: "Quiz", francais: "Quiz" },
   match: { darija: "Match", english: "Match", francais: "Associer" },
   daily: { darija: "Tahaddi dyal lyoum", english: "Daily challenge", francais: "Défi du jour" },

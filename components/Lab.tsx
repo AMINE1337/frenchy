@@ -233,7 +233,7 @@ function LabQuiz({
               <button type="button" onClick={() => setSure(true)} className="btn-chunky rounded-2xl bg-leaf text-white font-black py-3.5 text-lg">
                 😎 {L(lang, "Sûr", "Sure")}
               </button>
-              <button type="button" onClick={() => setSure(false)} className="btn-chunky rounded-2xl bg-sun font-black py-3.5 text-lg text-ink">
+              <button type="button" onClick={() => setSure(false)} className="btn-chunky rounded-2xl bg-sun font-black py-3.5 text-lg text-[#1E2A32]">
                 🤔 {L(lang, "Pas sûr", "Not sure")}
               </button>
             </div>
@@ -388,7 +388,7 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
           <p className="font-semibold text-ink/65 mt-2">
             {L(lang, `A7sen score dyalek: ${state.sprintBest}`, `Your best score: ${state.sprintBest}`)}
           </p>
-          <ChunkyButton className="mt-5 w-full" color="#FF8C42" onClick={() => setPhase("playing")}>
+          <ChunkyButton className="mt-5 w-full" color="#C75B12" onClick={() => setPhase("playing")}>
             ▶️ {L(lang, "Bda!", "Start!")}
           </ChunkyButton>
         </div>
@@ -444,7 +444,7 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
         <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={seconds / 60} color="#FF8C42" /></div>
+        <div className="flex-1"><ProgressBar value={seconds / 60} color="#C75B12" /></div>
         <span className="font-black text-xl">⏱️ {seconds}s</span>
         <span className="font-black text-xl">⚡ {score}</span>
       </div>
@@ -466,7 +466,7 @@ function SprintMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
           autoFocus
           className="mt-5 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-5 py-4 text-xl font-extrabold outline-none focus:border-sky2 text-center"
         />
-        <ChunkyButton className="mt-3 w-full" color="#FF8C42" disabled={!typed.trim()} onClick={submit}>
+        <ChunkyButton className="mt-3 w-full" color="#C75B12" disabled={!typed.trim()} onClick={submit}>
           {t(lang, "check")} ⏎
         </ChunkyButton>
         <button
@@ -809,7 +809,7 @@ function ErrorHuntMode({ props, onBack }: { props: LabProps; onBack: () => void 
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
         <button type="button" onClick={onBack} className="text-2xl font-black text-ink/65 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={idx / items.length} color="#EF476F" /></div>
+        <div className="flex-1"><ProgressBar value={idx / items.length} color="#C2185B" /></div>
         <span className="font-black text-ink/65">{idx + 1}/{items.length}</span>
       </div>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={item.id}>
@@ -878,7 +878,7 @@ function ErrorHuntMode({ props, onBack }: { props: LabProps; onBack: () => void 
       {picked !== null && (
         <ChunkyButton
           className="mt-4 w-full"
-          color="#EF476F"
+          color="#C2185B"
           onClick={() => {
             setTapped(null);
             setPicked(null);
@@ -935,7 +935,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             "This is a structure check only (sentences, tense, connectors) — not a teacher's correction. Grammar mistakes are not checked here.")}
         </p>
         {!result ? (
-          <ChunkyButton className="mt-3 w-full" color="#06D6A0" disabled={text.trim().length < 20} onClick={() => setResult(checkDiary(prompt, text))}>
+          <ChunkyButton className="mt-3 w-full" color="#047857" disabled={text.trim().length < 20} onClick={() => setResult(checkDiary(prompt, text))}>
             🔍 {L(lang, "Check structure", "Check structure")}
           </ChunkyButton>
         ) : (
@@ -963,7 +963,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
             </div>
             <ChunkyButton
               className="mt-4 w-full"
-              color="#06D6A0"
+              color="#047857"
               onClick={() => {
                 update((s) => withDiaryEntry(s, { day: today, promptId: prompt.id, text: text.trim(), score: result.score }));
                 award("lab-diary", result.score, 15 + Math.round(result.score / 5),
@@ -1014,7 +1014,7 @@ function Notebook({ props, onRetest }: { props: LabProps; onRetest: () => void }
   return (
     <div>
       <div className="flex gap-2 mb-3">
-        <ChunkyButton className="flex-1" color="#EF476F" onClick={onRetest}>
+        <ChunkyButton className="flex-1" color="#C2185B" onClick={onRetest}>
           🎯 {L(lang, "Re-test aghlatek", "Re-test my mistakes")}
         </ChunkyButton>
         <GhostButton onClick={() => update((s) => ({ ...s, mistakes: [] }))}>
@@ -1054,7 +1054,7 @@ function WeakSpotMode({ props, onBack, startNotebook }: { props: LabProps; onBac
         props={props}
         title={L(lang, "🎯 Weak-Spot Trainer", "🎯 Weak-Spot Trainer")}
         emoji="🎯"
-        color="#EF476F"
+        color="#C2185B"
         questions={questions}
         activityId="lab-weakspot"
         onBack={onBack}
@@ -1096,7 +1096,7 @@ function WeakSpotMode({ props, onBack, startNotebook }: { props: LabProps; onBac
               ))}
             </div>
           )}
-          <ChunkyButton className="mt-5 w-full" color="#EF476F" onClick={() => setPlaying(true)}>
+          <ChunkyButton className="mt-5 w-full" color="#C2185B" onClick={() => setPlaying(true)}>
             ▶️ {L(lang, "Bda trainer (10 as2ila)", "Start trainer (10 questions)")}
           </ChunkyButton>
         </div>
@@ -1130,7 +1130,7 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
         props={props}
         title="🏆 Pareto Top 100"
         emoji="🏆"
-        color="#FFC93C"
+        color="#9A7200"
         questions={questions}
         activityId="lab-pareto"
         onBack={onBack}
@@ -1163,7 +1163,7 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
             ↺ {L(lang, "Ba9i s3iba", "Still hard")}
           </GhostButton>
           <ChunkyButton
-            color="#2FBF71"
+            color="#178A4C"
             onClick={() => {
               props.update((s) => withWordResult(s, w.id, true));
               setFlipped(false);
@@ -1185,14 +1185,14 @@ function ParetoMode({ props, onBack }: { props: LabProps; onBack: () => void }) 
         <p className="font-black text-xl">
           {L(lang, `Top 100 kalemat: ${mastered}/100 maîtrisées`, `Top 100 words: ${mastered}/100 mastered`)}
         </p>
-        <div className="mt-2"><ProgressBar value={mastered / 100} color="#FFC93C" /></div>
+        <div className="mt-2"><ProgressBar value={mastered / 100} color="#9A7200" /></div>
         <p className="font-semibold text-ink/65 mt-3">
           {L(lang,
             "Had 100 kelma w 20 verbe kaybanou f aghlab lmohadatat lyawmiya. Maîtrise = box 3+ f SRS.",
             "These 100 words and 20 verbs appear in most everyday conversations. Mastered = SRS box 3+.")}
         </p>
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <ChunkyButton color="#FF8C42" onClick={() => setPlaying("quiz")}>
+          <ChunkyButton color="#C75B12" onClick={() => setPlaying("quiz")}>
             🎮 {L(lang, "Quiz Top 100", "Top 100 quiz")}
           </ChunkyButton>
           <ChunkyButton color="#118AB2" onClick={() => setPlaying("flash")}>
@@ -1375,7 +1375,7 @@ function FocusMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
         <div className="font-black text-7xl mt-6 tabular-nums">
           {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
         </div>
-        <div className="mt-4"><ProgressBar value={elapsed / totalSec} color="#EF476F" height={16} /></div>
+        <div className="mt-4"><ProgressBar value={elapsed / totalSec} color="#C2185B" height={16} /></div>
         <div className="grid grid-cols-3 gap-2 mt-4">
           {blocks.map((b, i) => (
             <div
@@ -1393,7 +1393,7 @@ function FocusMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
         </p>
         <div className="grid grid-cols-2 gap-3 mt-4">
           {secondsLeft === null ? (
-            <ChunkyButton className="col-span-2" color="#EF476F" onClick={() => { setSecondsLeft(totalSec); setRunning(true); }}>
+            <ChunkyButton className="col-span-2" color="#C2185B" onClick={() => { setSecondsLeft(totalSec); setRunning(true); }}>
               ▶️ {L(lang, "Bda focus", "Start focus")}
             </ChunkyButton>
           ) : (
@@ -1459,7 +1459,7 @@ function PlanMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
         </div>
         <ChunkyButton
           className="mt-5 w-full"
-          color="#2FBF71"
+          color="#178A4C"
           onClick={() => { update((s) => withStudyPlan(s, minutes, goal, today)); setSaved(true); }}
         >
           {saved ? "✓ " + L(lang, "Plan tsajjel!", "Plan saved!") : "💾 " + L(lang, "Sajjel plan", "Save plan")}
@@ -1603,7 +1603,7 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
                 <span className="font-black text-ink">👉 {L(lang, "Kifach katsta3melha hna:", "How you use it here:", "Comment tu l'utilises ici :")}</span>{" "}
                 {L(lang, theory.howDarija, theory.howEn, theoryFr[theory.id]?.how)}
               </p>
-              <ChunkyButton className="mt-4 w-full" color="#2FBF71" onClick={() => start(theory.mode)}>
+              <ChunkyButton className="mt-4 w-full" color="#178A4C" onClick={() => start(theory.mode)}>
                 ▶️ {L(lang, "Bda", "Start", "Commencer")}
               </ChunkyButton>
             </div>

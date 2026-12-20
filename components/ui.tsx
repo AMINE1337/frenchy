@@ -7,7 +7,7 @@ import { mascotLines } from "../lib/i18n";
 export function ChunkyButton({
   children,
   onClick,
-  color = "#2FBF71",
+  color = "#178A4C",
   className = "",
   disabled,
 }: {
@@ -50,7 +50,7 @@ export function GhostButton({
   );
 }
 
-export function ProgressBar({ value, color = "#2FBF71", height = 14 }: { value: number; color?: string; height?: number }) {
+export function ProgressBar({ value, color = "#178A4C", height = 14 }: { value: number; color?: string; height?: number }) {
   const pct = Math.min(100, Math.max(0, Math.round(value * 100)));
   return (
     <div className="w-full rounded-full bg-ink/10 overflow-hidden" style={{ height }}>
@@ -89,7 +89,7 @@ export function Mascot({ lang, line, size = "text-6xl" }: { lang: HelpLang; line
   );
 }
 
-const CONFETTI_COLORS = ["#2FBF71", "#FFC93C", "#FF6B6B", "#3EC1D3", "#7C5CBF", "#F15BB5"];
+const CONFETTI_COLORS = ["#178A4C", "#9A7200", "#D63A3A", "#12809A", "#7C5CBF", "#C2187A"];
 
 export function Confetti({ pieces = 60 }: { pieces?: number }) {
   const items = useMemo(
@@ -156,7 +156,7 @@ export function FeedbackBanner({
           <div className={`font-extrabold text-lg ${ok ? "text-leafdark" : "text-bad"}`}>{title}</div>
           {detail && <div className="text-ink/80 font-semibold break-words">{detail}</div>}
         </div>
-        <ChunkyButton color={ok ? "#2FBF71" : "#FF6B6B"} onClick={onContinue}>
+        <ChunkyButton color={ok ? "#178A4C" : "#D63A3A"} onClick={onContinue}>
           {continueLabel}
         </ChunkyButton>
       </div>

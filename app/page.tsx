@@ -56,6 +56,9 @@ import dynamic from "next/dynamic";
 import type { SearchResult } from "../lib/search";
 import { pick } from "../lib/i18n";
 import { SkeletonCards } from "../components/ui";
+import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
+import { enroll } from "../lib/guided";
+import { chapterById } from "../data/seasons";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
@@ -101,12 +104,14 @@ type View =
   | { name: "lesson"; id: string; key: number }
   | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games"; key: number }
   | { name: "story"; id: string; key: number }
-  | { name: "chapter"; id: string; key: number };
+  | { name: "chapter"; id: string; key: number }
+  | { name: "explore" }
+  | { name: "session" | "guided-review" | "speaking"; key: number };
 
-const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "learn" | "dialogues" | "progress" }[] = [
+const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "explore" | "dialogues" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
   { name: "scroll", emoji: "📱", labelKey: "scroll" },
-  { name: "categories", emoji: "🗂️", labelKey: "learn" },
+  { name: "explore", emoji: "🧭", labelKey: "explore" },
   { name: "dialogues", emoji: "💬", labelKey: "dialogues" },
   { name: "progress", emoji: "📊", labelKey: "progress" },
 ];
@@ -242,13 +247,40 @@ export default function Page() {
   };
   /** Hub entry points (Home / Learn chips / Progress): plain views take no key. */
   const goExtra = (name: string) => {
-    if (name === "home" || name === "categories" || name === "dialogues" || name === "grammar" || name === "progress") {
+    if (name === "home" || name === "explore" || name === "categories" || name === "dialogues" || name === "grammar" || name === "progress") {
       setView({ name } as View);
     } else {
       setView({ name: name as "oral", key: Date.now() });
     }
     window.scrollTo({ top: 0 });
   };
+
+  const openGuided = (name: string, id?: string) => {
+    if (name === "chapter" && id) setView({ name: "chapter", id, key: Date.now() });
+    else if (name === "lesson" && id) setView({ name: "lesson", id, key: Date.now() });
+    else if (name === "story" && id) setView({ name: "story", id, key: Date.now() });
+    else if (name === "dialogue" && id) setView({ name: "dialogue", id, key: Date.now(), back: { name: "home" } });
+    else if (name === "category" && id) setView({ name: "category", id });
+    else goExtra(name);
+    window.scrollTo({ top: 0 });
+  };
+  // Resume exactly: remember the last meaningful activity.
+  useEffect(() => {
+    if (!ready) return;
+    const titles: Record<string, string | undefined> = {
+      chapter: "id" in view ? chapterById(view.id)?.chapter.titleFr : undefined,
+      story: "id" in view ? stories.find((x) => x.id === view.id)?.titleFr : undefined,
+      dialogue: "id" in view ? dialogues.find((x) => x.id === view.id)?.titleFr : undefined,
+      lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
+      category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
+      verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
+      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo",
+    };
+    const title = titles[view.name];
+    if (title) {
+      setState((s) => ({ ...s, lastActivity: { view: view.name, id: "id" in view ? view.id : undefined, title, at: Date.now() } }));
+    }
+  }, [view, ready]);
 
   // Bottom/top nav highlight: scroll→Scroll; every learn-ish view→Apprendre;
   // conversation-ish→Conversations; daily/review→Accueil.
@@ -267,7 +299,7 @@ export default function Page() {
               view.name === "reading" || view.name === "decoder" || view.name === "lab" ||
               view.name === "methods" || view.name === "games" || view.name === "placement" ||
               view.name === "delf"
-            ? "categories"
+            ? "explore"
             : "home"; // home, daily, review
   const isScroll = view.name === "scroll";
 
@@ -282,7 +314,7 @@ export default function Page() {
             <span className="hidden min-[560px]:block font-black text-xl sm:text-2xl tracking-tight truncate">
               Frenchy<span className="text-leaf">.</span>
             </span>
-            <span className="hidden md:inline bg-sun rounded-full px-2 py-0.5 text-xs font-black shrink-0">A1</span>
+            <span className="hidden md:inline bg-sun text-[#1E2A32] rounded-full px-2 py-0.5 text-xs font-black shrink-0">A1</span>
           </button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* streak + XP in ONE pill (fits 320px) */}
@@ -290,7 +322,7 @@ export default function Page() {
               className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
               aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}
             >
-              🔥{currentStreak(state, today)} <span className="text-ink/40" aria-hidden>·</span> ⭐{state.xp}
+              🔥{currentStreak(state, today)} <span className="text-ink/70" aria-hidden>·</span> ⭐{state.xp}
             </span>
             <button
               type="button"
@@ -382,6 +414,7 @@ export default function Page() {
             recordSkillPct={recordSkillPct}
             recordMistake={recordMistake}
             goExtra={goExtra}
+          openGuided={openGuided}
           />
         )}
       </main>
@@ -446,7 +479,7 @@ export default function Page() {
                           <span className="block font-black break-words">{r.title}</span>
                           <span className="block font-semibold text-ink/70 text-sm break-words">{r.subtitle}</span>
                         </span>
-                        <span className="text-xs font-black text-ink/50 shrink-0">{r.group}</span>
+                        <span className="text-xs font-black text-ink/70 shrink-0">{r.group}</span>
                       </button>
                     </li>
                   ))}
@@ -509,6 +542,7 @@ function MainView({
   recordSkillPct,
   recordMistake,
   goExtra,
+  openGuided,
 }: {
   view: View;
   lang: HelpLang;
@@ -525,6 +559,7 @@ function MainView({
   recordSkillPct: (skill: Skill, pct: number, total?: number) => void;
   recordMistake: (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) => void;
   goExtra: (name: string) => void;
+  openGuided: (view: string, id?: string) => void;
 }) {
   const sessionWords = useMemo(() => {
     if (view.name === "learn") {
@@ -559,6 +594,26 @@ function MainView({
 
   switch (view.name) {
     case "home":
+      return (
+        <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided}
+          onExplore={() => setView({ name: "explore" })} />
+      );
+    case "session":
+      return (
+        <TodaySession key={view.key} lang={lang} state={state} today={today} update={update}
+          onOpen={openGuided} onExit={() => setView({ name: "home" })} />
+      );
+    case "guided-review":
+      return (
+        <GuidedReview key={view.key} lang={lang} state={state} update={update}
+          onDone={() => setView({ name: "home" })} onExit={() => setView({ name: "home" })} />
+      );
+    case "speaking":
+      return (
+        <SpeakingPractice key={view.key} lang={lang} state={state} update={update}
+          onDone={() => setView({ name: "home" })} onExit={() => setView({ name: "home" })} />
+      );
+    case "explore":
       return (
         <HomeTab
           categories={categories}
@@ -706,7 +761,7 @@ function MainView({
             key={view.key}
             questions={quizQuestions}
             lang={lang}
-            color="#FF8C42"
+            color="#C75B12"
             bonusXp={50}
             onWord={recordWord}
             onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
@@ -763,7 +818,9 @@ function MainView({
           dialogue={dialogue}
           lang={lang}
           onExit={() => setView(view.back)}
-          onFinish={({ pct, xp }) => { recordSkillPct("conversation", pct); finishWith((s) => withDialogue(s, dialogue.id, pct), xp, view.back); }}
+          onFinish={({ pct, xp }) => { recordSkillPct("conversation", pct);
+            finishWith((s) => ({ ...withDialogue(enroll(s, dialogue.keyPhrases.map((kp, i) => ({ id: `phrase:dlg:${dialogue.id}:${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, source: dialogue.titleFr }))), dialogue.id, pct),
+              learnedLog: [...s.learnedLog, { day: today, label: dialogue.titleFr, at: Date.now() }] }), xp, view.back); }}
         />
       );
     }
@@ -840,7 +897,16 @@ function MainView({
           onFinish={({ pct, xp }) => {
             recordSkillPct("lecture", pct, 6);
             recordSkillPct("conversation", pct, 6);
-            finishWith((st) => withSeasonChapter(st, view.id, pct), xp, { name: "stories", key: Date.now() });
+            finishWith((st) => {
+              const found = chapterById(view.id);
+              const enrolled = found ? enroll(st, [
+                ...found.chapter.keyPhrases.map((kp, i) => ({ id: `phrase:${view.id}:kp${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, source: found.chapter.titleFr })),
+                ...found.chapter.vocab.map((v) => ({ id: `phrase:${view.id}:${v.fr.toLowerCase()}`, kind: "phrase" as const, front: v.fr, back: v.english, source: found.chapter.titleFr })),
+              ]) : st;
+              return { ...withSeasonChapter(enrolled, view.id, pct),
+                lastActivity: enrolled.lastActivity ? { ...enrolled.lastActivity, done: true } : null,
+                learnedLog: [...enrolled.learnedLog, { day: today, label: found?.chapter.titleFr ?? view.id, at: Date.now() }] };
+            }, xp, { name: "home" });
           }}
         />
       );

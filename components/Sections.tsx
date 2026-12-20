@@ -36,6 +36,7 @@ import { seasons } from "../data/seasons";
 import { PATHS } from "../data/seasons-types";
 import { nextChapter, seasonProgress } from "../lib/seasons-logic";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
+import { GuidedProgress } from "./Guided";
 
 export function categorySeen(state: ProgressState, cat: Category): number {
   return cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
@@ -231,7 +232,7 @@ export function HomeTab({
                 <svg viewBox="0 0 100 100" className="w-14 h-14 -rotate-90">
                   <circle cx="50" cy="50" r="42" fill="none" stroke="rgb(var(--ink) / 0.1)" strokeWidth="12" />
                   <circle
-                    cx="50" cy="50" r="42" fill="none" stroke="#FFC93C" strokeWidth="12" strokeLinecap="round"
+                    cx="50" cy="50" r="42" fill="none" stroke="#9A7200" strokeWidth="12" strokeLinecap="round"
                     strokeDasharray={`${goalPct * 264} 264`}
                   />
                 </svg>
@@ -244,7 +245,7 @@ export function HomeTab({
                   {L(lang, "Hadaf lyoum", "Today's goal", "Objectif du jour")} : {xpToday}/{state.dailyGoalXp} XP
                 </div>
                 <div className="mt-1.5">
-                  <ProgressBar value={goalPct} color="#FFC93C" height={10} />
+                  <ProgressBar value={goalPct} color="#9A7200" height={10} />
                 </div>
               </div>
             </div>
@@ -344,7 +345,7 @@ export function HomeTab({
               disabled={dailyDone}
               onClick={onDaily}
               className={`${rowBtn} disabled:opacity-60`}
-              style={{ backgroundColor: "#FF8C42" }}
+              style={{ backgroundColor: "#C75B12" }}
             >
               {dailyDone ? "✓" : L(lang, "Bda!", "Start!", "Go !")}
             </button>
@@ -455,7 +456,7 @@ export function HomeTab({
           emoji="📱"
           title="Scroll"
           subtitle={`${L(lang, "T3allem w nta kat scrolli", "Learn while you scroll", "Apprends en scrollant")}${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal}` : ""}`}
-          color="linear-gradient(135deg, #8338EC, #FF595E)"
+          color="linear-gradient(135deg, #8338EC, #C62F3B)"
           onClick={() => onExtra("scroll")}
           className="col-span-2 sm:col-span-1"
         />
@@ -470,7 +471,7 @@ export function HomeTab({
           emoji="⭐"
           title="Top 30 verbes"
           subtitle={`Hier · Aujourd'hui · Demain · ${top30Mastered}/30`}
-          color="#FF595E"
+          color="#C62F3B"
           onClick={() => onExtra("verbs")}
         />
       </div>
@@ -571,7 +572,7 @@ export function HomeTab({
           type="button"
           onClick={() => onExtra("verbs")}
           className="btn-chunky rounded-3xl shadow-card p-3.5 text-left text-white min-w-0"
-          style={{ backgroundColor: "#FF595E" }}
+          style={{ backgroundColor: "#C62F3B" }}
         >
           <span className="block text-3xl leading-none" aria-hidden>🔤</span>
           <span className="block font-black leading-tight mt-2 truncate">{L(lang, "Verbes", "Verbs", "Verbes")}</span>
@@ -593,7 +594,7 @@ export function HomeTab({
           type="button"
           onClick={() => onExtra("games")}
           className="btn-chunky rounded-3xl shadow-card p-3.5 text-left text-white min-w-0"
-          style={{ background: "linear-gradient(135deg, #F15BB5, #8338EC)" }}
+          style={{ background: "linear-gradient(135deg, #C2187A, #8338EC)" }}
         >
           <span className="block text-3xl leading-none" aria-hidden>🎮</span>
           <span className="block font-black leading-tight mt-2 truncate">{L(lang, "Jeux", "Games", "Jeux")}</span>
@@ -847,10 +848,10 @@ export function CategoryDetail({
         <ChunkyButton color={category.color} onClick={onLearn} className="px-2 py-4">
           🃏<br />{t(lang, "learn")}
         </ChunkyButton>
-        <ChunkyButton color="#FF8C42" onClick={onQuiz} className="px-2 py-4">
+        <ChunkyButton color="#C75B12" onClick={onQuiz} className="px-2 py-4">
           ❓<br />{t(lang, "quiz")}
         </ChunkyButton>
-        <ChunkyButton color="#F15BB5" onClick={onMatch} className="px-2 py-4">
+        <ChunkyButton color="#C2187A" onClick={onMatch} className="px-2 py-4">
           ⚡<br />{t(lang, "match")}
         </ChunkyButton>
       </div>
@@ -968,7 +969,7 @@ export function ProgressTab({
           <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90">
             <circle cx="50" cy="50" r="42" fill="none" stroke="#F1E4C8" strokeWidth="11" />
             <circle
-              cx="50" cy="50" r="42" fill="none" stroke="#FFC93C" strokeWidth="11" strokeLinecap="round"
+              cx="50" cy="50" r="42" fill="none" stroke="#9A7200" strokeWidth="11" strokeLinecap="round"
               strokeDasharray={`${levelProgress(state.xp) * 264} 264`}
             />
           </svg>
@@ -1001,6 +1002,8 @@ export function ProgressTab({
           <div className="font-bold text-ink/70 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
       </div>
+
+      <GuidedProgress lang={lang} state={state} today={dayKey(new Date())} />
 
       {profileCard && (
         <>
@@ -1057,7 +1060,7 @@ export function ProgressTab({
                   <span>{acc === null ? "—" : `${acc}%`}</span>
                 </div>
                 <div className="mt-1">
-                  <ProgressBar value={(acc ?? 0) / 100} color={acc === null ? "#94A3B8" : acc >= 70 ? "#2FBF71" : acc >= 45 ? "#FFC93C" : "#FF6B6B"} height={10} />
+                  <ProgressBar value={(acc ?? 0) / 100} color={acc === null ? "#94A3B8" : acc >= 70 ? "#178A4C" : acc >= 45 ? "#9A7200" : "#D63A3A"} height={10} />
                 </div>
               </div>
             );
@@ -1255,7 +1258,7 @@ export function ProgressTab({
         {confirmReset ? (
           <div className="flex flex-wrap gap-3 justify-center">
             <GhostButton onClick={() => setConfirmReset(false)}>{L(lang, "La, khallih", "No, keep it", "Non, garde tout")}</GhostButton>
-            <ChunkyButton color="#FF6B6B" onClick={onReset}>
+            <ChunkyButton color="#D63A3A" onClick={onReset}>
               {L(lang, "Iyeh, msa7 kolchi", "Yes, erase everything", "Oui, tout effacer")}
             </ChunkyButton>
           </div>

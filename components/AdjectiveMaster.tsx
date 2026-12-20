@@ -515,10 +515,10 @@ function FlashcardsSession({
 
       {revealed && (
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <ChunkyButton color="#FF6B6B" onClick={() => answer(false)}>
+          <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>
             {L(lang, "À revoir ↺", "Review again ↺", "À revoir ↺")}
           </ChunkyButton>
-          <ChunkyButton color="#2FBF71" onClick={() => answer(true)}>
+          <ChunkyButton color="#178A4C" onClick={() => answer(true)}>
             {L(lang, "Kan3refha ✓", "I know it ✓", "Je connais ✓")}
           </ChunkyButton>
         </div>
@@ -829,7 +829,7 @@ export function AdjectiveMaster({
           <div className="text-center">
             <div className="text-6xl" aria-hidden>{adj.emoji}</div>
             <div className="text-3xl sm:text-5xl font-black mt-3 break-words">
-              {adj.masc} <span className="text-ink/40">/</span> {adj.fem}
+              {adj.masc} <span className="text-ink/70">/</span> {adj.fem}
             </div>
             <div className="mt-2 font-bold text-ink/70 break-words">{meaning(lang, adj)}</div>
             <div className="mt-1 text-ink/60 font-semibold break-words">
@@ -891,7 +891,7 @@ export function AdjectiveMaster({
           <ChunkyButton color={COLOR} onClick={() => startMode("flashcards")}>
             🃏 {L(lang, "Flashcards", "Flashcards", "Cartes")}
           </ChunkyButton>
-          <ChunkyButton color="#2FBF71" onClick={() => startMode("quiz")}>
+          <ChunkyButton color="#178A4C" onClick={() => startMode("quiz")}>
             🎯 {L(lang, "Quiz accord", "Agreement quiz", "Quiz d'accord")}
           </ChunkyButton>
         </div>
@@ -1095,7 +1095,7 @@ export function AdjectiveMaster({
                         )}
                       </span>
                     </span>
-                    <span className="shrink-0 font-black text-ink/40" aria-hidden>›</span>
+                    <span className="shrink-0 font-black text-ink/70" aria-hidden>›</span>
                   </span>
                 </button>
               </li>

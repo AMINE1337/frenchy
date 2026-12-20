@@ -139,8 +139,8 @@ export const GOALS: { id: GoalId; emoji: string; fr: string; darija: string; eng
 ];
 
 export const TENSE_META: Record<TenseId, { emoji: string; fr: string; darija: string; english: string; color: string }> = {
-  present: { emoji: "🟢", fr: "Présent", darija: "Daba", english: "Present", color: "#2FBF71" },
-  passeCompose: { emoji: "🟠", fr: "Passé composé", darija: "F lpassé, tsala", english: "Past (finished)", color: "#FF8C42" },
-  futurSimple: { emoji: "🔵", fr: "Futur simple", darija: "Ghadda / men be3d", english: "Future", color: "#4D96FF" },
+  present: { emoji: "🟢", fr: "Présent", darija: "Daba", english: "Present", color: "#178A4C" },
+  passeCompose: { emoji: "🟠", fr: "Passé composé", darija: "F lpassé, tsala", english: "Past (finished)", color: "#C75B12" },
+  futurSimple: { emoji: "🔵", fr: "Futur simple", darija: "Ghadda / men be3d", english: "Future", color: "#2563EB" },
   imparfait: { emoji: "🟣", fr: "Imparfait", darija: "Expérience / habitude f lpassé", english: "Past habits/experience", color: "#9B5DE5" },
 };

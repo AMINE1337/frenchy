@@ -181,7 +181,7 @@ function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb;
     "Aujourd'hui": L(lang, "Aujourd'hui (lyoum)", "Aujourd'hui (today)", "Aujourd'hui"),
     Demain: L(lang, "Demain (ghadda)", "Demain (tomorrow)", "Demain"),
   };
-  const colors = ["#F4842C", "#2FBF71", "#4361EE"];
+  const colors = ["#C75B12", "#178A4C", "#4361EE"];
   return (
     <div className="space-y-2">
       {trio.map((row, i) => (
@@ -573,8 +573,8 @@ function FlashSession({
             👉 tu : {sentenceFor(verb, "present", 1)} · nous : {sentenceFor(verb, "present", 3)}
           </p>
           <div className="grid grid-cols-2 gap-3 mt-5">
-            <ChunkyButton color="#FF6B6B" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-            <ChunkyButton color="#2FBF71" onClick={() => answer(true)}>
+            <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
+            <ChunkyButton color="#178A4C" onClick={() => answer(true)}>
               {L(lang, "Kan3refha ✓", "I know it ✓", "Je sais ✓")}
             </ChunkyButton>
           </div>
@@ -677,7 +677,7 @@ function TransformSession({
     <div className="anim-slide-up">
       <div className="flex items-center gap-3 mb-4">
         <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0">✕</button>
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#F4842C" /></div>
+        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C75B12" /></div>
         <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
       </div>
 
@@ -718,7 +718,7 @@ function TransformSession({
           className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/50 px-4 py-3.5 text-base font-extrabold outline-none focus:border-sky2 disabled:opacity-70"
         />
         {!feedback ? (
-          <ChunkyButton className="mt-4 w-full" color="#F4842C" disabled={!input.trim()} onClick={check}>
+          <ChunkyButton className="mt-4 w-full" color="#C75B12" disabled={!input.trim()} onClick={check}>
             {t(lang, "check")}
           </ChunkyButton>
         ) : (
@@ -727,7 +727,7 @@ function TransformSession({
             <p className="font-extrabold break-words mt-1">
               {t(lang, "correctAnswer")} : {feedback.model}
             </p>
-            <ChunkyButton className="mt-3 w-full" color={feedback.ok ? "#2FBF71" : "#FF6B6B"} onClick={next}>
+            <ChunkyButton className="mt-3 w-full" color={feedback.ok ? "#178A4C" : "#D63A3A"} onClick={next}>
               {t(lang, "continue")} →
             </ChunkyButton>
           </div>
@@ -830,7 +830,7 @@ function ConversationSession({
     <div className="anim-slide-up">
       <div className="flex items-center gap-3 mb-4">
         <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0">✕</button>
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#F15BB5" /></div>
+        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C2187A" /></div>
         <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
       </div>
 
@@ -881,7 +881,7 @@ function ConversationSession({
         />
 
         {!check ? (
-          <ChunkyButton className="mt-4 w-full" color="#F15BB5" disabled={!text.trim()} onClick={doCheck}>
+          <ChunkyButton className="mt-4 w-full" color="#C2187A" disabled={!text.trim()} onClick={doCheck}>
             {t(lang, "check")}
           </ChunkyButton>
         ) : (
@@ -909,7 +909,7 @@ function ConversationSession({
               </p>
               <p className="font-extrabold text-lg break-words mt-0.5">{prompt.modelAnswer}</p>
             </div>
-            <ChunkyButton className="mt-4 w-full" color="#F15BB5" onClick={next}>
+            <ChunkyButton className="mt-4 w-full" color="#C2187A" onClick={next}>
               {t(lang, "continue")} →
             </ChunkyButton>
           </div>
@@ -1057,7 +1057,7 @@ function SpeedSession({
               🏅 {L(lang, "A7sen score", "Best score", "Meilleur score")} : {best}
             </p>
           )}
-          <ChunkyButton className="mt-6 w-full" color="#FFC93C" onClick={start}>
+          <ChunkyButton className="mt-6 w-full" color="#9A7200" onClick={start}>
             🚀 {t(lang, "start")}
           </ChunkyButton>
         </div>
@@ -1065,7 +1065,7 @@ function SpeedSession({
         <div>
           <div className="flex items-center gap-3 mb-4">
             <span className={`text-2xl font-black shrink-0 ${timeLeft <= 10 ? "text-bad" : ""}`}>⏱️ {timeLeft}s</span>
-            <div className="flex-1 min-w-0"><ProgressBar value={timeLeft / 60} color={timeLeft <= 10 ? "#FF6B6B" : "#FFC93C"} /></div>
+            <div className="flex-1 min-w-0"><ProgressBar value={timeLeft / 60} color={timeLeft <= 10 ? "#D63A3A" : "#9A7200"} /></div>
             <span className="font-extrabold shrink-0">✅ {correct}</span>
             {streak >= 3 && <span className="font-extrabold shrink-0">🔥 {streak}</span>}
           </div>
@@ -1091,7 +1091,7 @@ function SpeedSession({
               autoCorrect="off"
               className="mt-5 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/50 px-4 py-3.5 text-base font-extrabold text-center outline-none focus:border-sky2"
             />
-            <ChunkyButton className="mt-4 w-full" color="#FFC93C" disabled={!input.trim()} onClick={submit}>
+            <ChunkyButton className="mt-4 w-full" color="#9A7200" disabled={!input.trim()} onClick={submit}>
               OK →
             </ChunkyButton>
 
@@ -1198,7 +1198,7 @@ function Top30Card({
           ) : progress?.seen ? (
             <span className="text-xs font-bold text-ink/60">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
           ) : null}
-          <span className="ml-auto text-ink/50 font-black" aria-hidden>›</span>
+          <span className="ml-auto text-ink/70 font-black" aria-hidden>›</span>
         </span>
         <span className="block font-semibold text-ink/70 break-words mt-0.5">{meaning(verb, lang)}</span>
       </button>
@@ -1218,7 +1218,7 @@ function MasteryRing({ value, total }: { value: number; total: number }) {
       <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90">
         <circle cx="42" cy="42" r={r} fill="none" strokeWidth="10" className="stroke-ink/10" />
         <circle
-          cx="42" cy="42" r={r} fill="none" stroke="#FF595E" strokeWidth="10" strokeLinecap="round"
+          cx="42" cy="42" r={r} fill="none" stroke="#C62F3B" strokeWidth="10" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
         />
       </svg>
@@ -1259,7 +1259,7 @@ function ChantSession({
     <div className="anim-slide-up">
       <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Hier / Aujourd'hui / Demain", "Read aloud: Hier / Aujourd'hui / Demain", "Lis à voix haute : Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
       <div className="flex items-center gap-3 mb-4">
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#FF595E" /></div>
+        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C62F3B" /></div>
         <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
       </div>
       <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6">
@@ -1276,8 +1276,8 @@ function ChantSession({
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <ChunkyButton color="#FF6B6B" onClick={() => next(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-        <ChunkyButton color="#2FBF71" onClick={() => next(true)}>
+        <ChunkyButton color="#D63A3A" onClick={() => next(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
+        <ChunkyButton color="#178A4C" onClick={() => next(true)}>
           {L(lang, "9ritha mzyan ✓", "I read it well ✓", "Bien lu ✓")}
         </ChunkyButton>
       </div>
@@ -1519,28 +1519,28 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
       emoji: "🃏",
       title: "Flash 3 temps",
       desc: L(lang, "12 verbes: due w da3fin lwel", "12 verbs: due & weak first", "12 verbes : à réviser d'abord"),
-      color: "#2FBF71",
+      color: "#178A4C",
       action: () => startFlash(buildSmartQueue(progress), "🃏 Flash 3 temps", "smart"),
     },
     {
       emoji: "🔄",
       title: "Transformer",
       desc: L(lang, "Présent → passé wla futur, kteb!", "Present → past or future, type it!", "Présent → passé ou futur, écris !"),
-      color: "#F4842C",
+      color: "#C75B12",
       action: () => setScreen({ kind: "transform", sessionKey: Date.now() }),
     },
     {
       emoji: "💬",
       title: "Conversation",
       desc: L(lang, "Jawb 3la as2ila bhal l7ayat", "Answer real-life questions", "Réponds à des questions de la vraie vie"),
-      color: "#F15BB5",
+      color: "#C2187A",
       action: () => setScreen({ kind: "conversation", sessionKey: Date.now() }),
     },
     {
       emoji: "⚡",
       title: L(lang, "Défi vitesse 60s", "Speed challenge 60s", "Défi vitesse 60 s"),
       desc: L(lang, "Ch7al men verbe f 60 taniya?", "How many verbs in 60 seconds?", "Combien de verbes en 60 secondes ?"),
-      color: "#E0A800",
+      color: "#9A7200",
       action: () => setScreen({ kind: "speed", sessionKey: Date.now() }),
     },
     {
@@ -1595,7 +1595,7 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
         <button
           type="button" role="tab" aria-selected={tab === "top30"}
           onClick={() => setTab("top30")}
-          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "top30" ? "bg-[#FF595E] text-white" : "bg-paper border-2 border-ink/15"}`}
+          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "top30" ? "bg-[#C62F3B] text-white" : "bg-paper border-2 border-ink/15"}`}
         >
           ⭐ Top 30 — 3 temps
         </button>
@@ -1644,7 +1644,7 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
                     "Start today: day 1 = être, avoir, aller, faire, pouvoir. In 6 days you cover all 30, then review.",
                     "Commence aujourd'hui : jour 1 = être, avoir, aller, faire, pouvoir. En 6 jours, les 30 sont faits, puis révision.")}
                 </p>
-                <ChunkyButton className="mt-3 w-full" color="#FF595E" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
+                <ChunkyButton className="mt-3 w-full" color="#C62F3B" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
                   🚀 {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
                 </ChunkyButton>
               </>
@@ -1663,11 +1663,11 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
                     : `${L(lang, "Verbes dyal lyoum", "Today's verbs", "Les verbes du jour")} (Jour ${planDayToday}) : ${todaySet.map((v) => v.infinitive).join(" · ")}`}
                 </p>
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <ChunkyButton color="#FF595E" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
+                  <ChunkyButton color="#C62F3B" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
                     🗣️ {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
                   </ChunkyButton>
                   <ChunkyButton
-                    color="#2FBF71"
+                    color="#178A4C"
                     disabled={planDayToday > 6 || !!top30DaysDone?.[String(planDayToday)]}
                     onClick={() => todayKey && planDayToday <= 6 && onTop30DayDone?.(planDayToday, todayKey)}
                   >
@@ -1679,17 +1679,17 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-3">
-            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#2FBF71" }}>
+            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#178A4C" }}>
               <span className="text-2xl sm:text-3xl block" aria-hidden>🃏</span>
               <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">Flash Top 30</span>
               <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">{L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")}</span>
             </button>
-            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#F4842C" }}>
+            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#C75B12" }}>
               <span className="text-2xl sm:text-3xl block" aria-hidden>🗣️</span>
               <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")}</span>
               <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">Hier · Aujourd&apos;hui · Demain</span>
             </button>
-            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#E0A800" }}>
+            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#9A7200" }}>
               <span className="text-2xl sm:text-3xl block" aria-hidden>⚡</span>
               <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
               <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">60s · je + 3 temps</span>
@@ -1745,7 +1745,7 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
           )}
         </div>
         <div className="mt-3">
-          <ProgressBar value={masteredCount / total} color="#2FBF71" height={16} />
+          <ProgressBar value={masteredCount / total} color="#178A4C" height={16} />
         </div>
         <p className="mt-2 text-sm font-semibold text-ink/65 break-words">
           {L(

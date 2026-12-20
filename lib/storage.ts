@@ -54,6 +54,21 @@ export interface LearnerProfile {
   setAt: number;
 }
 
+export type SrsKind = "word" | "verb" | "adjective" | "oral" | "phrase";
+export interface SrsEntry {
+  id: string; kind: SrsKind; front: string; back: string;
+  example?: string; source?: string; // e.g. chapter title / character
+  box: number; dueAt: number; lapses: number; reviews: number;
+  enrolledAt: number; lastReviewedAt?: number; lastGrade?: "again" | "hard" | "good" | "easy";
+}
+export interface LastActivity {
+  view: string; id?: string; title: string; step?: string; at: number; done?: boolean;
+}
+export interface GuidedSessionState {
+  day: string; phase: "review" | "continue" | "speaking" | "done";
+  reviewed: number; correct: number; forgotten: number; xp: number; startedAt: number;
+}
+
 export interface ProgressState {
   xp: number;
   helpLang: HelpLang;
@@ -122,6 +137,11 @@ export interface ProgressState {
   gamesPlayed: number; // finished games, all time
   dailyGameDay: string | null; // dayKey the daily-game bonus was claimed
   bossWins: number; // Boss Battle victories
+  /* --- guided learning + unified SRS (optional in old saves) --- */
+  srs: Record<string, SrsEntry>;
+  lastActivity: LastActivity | null;
+  guidedSession: GuidedSessionState | null;
+  learnedLog: { day: string; label: string; at: number }[];
 }
 
 /** Topics a memorization notification can draw from. */
@@ -228,6 +248,10 @@ export const emptyProgress: ProgressState = {
   gamesPlayed: 0,
   dailyGameDay: null,
   bossWins: 0,
+  srs: {},
+  lastActivity: null,
+  guidedSession: null,
+  learnedLog: [],
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -296,6 +320,19 @@ export function mergeProgress(parsed: unknown): ProgressState {
   }
   if (typeof merged.dailyGameDay !== "string") merged.dailyGameDay = null;
   merged.profile = mergeProfile(merged.profile);
+  // guided learning: junk-safe SRS queue / resume pointer / session / log
+  if (!merged.srs || typeof merged.srs !== "object" || Array.isArray(merged.srs)) merged.srs = {};
+  merged.srs = Object.fromEntries(Object.entries(merged.srs).filter(([, e]) =>
+    e && typeof e === "object" && typeof e.front === "string" && typeof e.back === "string" &&
+    typeof e.dueAt === "number" && Number.isFinite(e.dueAt)));
+  if (!merged.lastActivity || typeof merged.lastActivity !== "object" ||
+      typeof merged.lastActivity.view !== "string" || typeof merged.lastActivity.title !== "string") {
+    merged.lastActivity = null;
+  }
+  if (!merged.guidedSession || typeof merged.guidedSession !== "object" ||
+      typeof merged.guidedSession.day !== "string") merged.guidedSession = null;
+  if (!Array.isArray(merged.learnedLog)) merged.learnedLog = [];
+  merged.learnedLog = merged.learnedLog.filter((e) => e && typeof e.label === "string" && typeof e.day === "string").slice(-200);
   return merged;
 }
 

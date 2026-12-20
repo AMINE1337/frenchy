@@ -2623,7 +2623,7 @@ const restaurantSeason: Season = {
   titleDarija: "Restaurant w cuisine",
   titleEn: "Restaurant & kitchen",
   emoji: "🍽️",
-  color: "#e07f00",
+  color: "#B45309",
   characters: [
     "Amine",
     "Karim (chef)",

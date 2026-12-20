@@ -58,7 +58,7 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
-    id: "pendu", emoji: "🎯", color: "#FF6B6B",
+    id: "pendu", emoji: "🎯", color: "#D63A3A",
     title: { darija: "Pendu: sauve lfox", english: "Hangman: save the fox", francais: "Le pendu : sauve le renard" },
     how: {
       darija: "Devine lkelma lettre b lettre. 3ndek 7 vies!",
@@ -67,7 +67,7 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
-    id: "anagramme", emoji: "🔀", color: "#3EC1D3",
+    id: "anagramme", emoji: "🔀", color: "#12809A",
     title: { darija: "Anagramme", english: "Anagram", francais: "Anagramme" },
     how: {
       darija: "Rakkeb les lettres bach tl9a lkelma s7i7a.",
@@ -76,7 +76,7 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
-    id: "vrai-faux", emoji: "⚡", color: "#FF9F1C",
+    id: "vrai-faux", emoji: "⚡", color: "#B45309",
     title: { darija: "Vrai ou Faux", english: "True or False", francais: "Vrai ou faux" },
     how: {
       darija: "60 secondes: gol vrai wla faux, b zerba! Streak = points kter.",
@@ -85,7 +85,7 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
-    id: "phrase-builder", emoji: "🏗️", color: "#2FBF71",
+    id: "phrase-builder", emoji: "🏗️", color: "#178A4C",
     title: { darija: "Rakkeb ljomla", english: "Sentence Builder", francais: "Fais la phrase" },
     how: {
       darija: "Ratteb les mots bach tsayyeb jomla s7i7a, 9bel ma ysali lwa9t.",
@@ -94,7 +94,7 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
-    id: "roue", emoji: "🎡", color: "#F15BB5",
+    id: "roue", emoji: "🎡", color: "#C2187A",
     title: { darija: "Roue des verbes", english: "Verb Wheel", francais: "La roue des verbes" },
     how: {
       darija: "Dawwer la roue, w kteb lverbe m3a « je » f ltemps li ja.",

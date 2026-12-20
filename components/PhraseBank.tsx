@@ -129,8 +129,8 @@ export function Flashcards({
       </div>
 
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <ChunkyButton color="#FF6B6B" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-        <ChunkyButton color="#2FBF71" onClick={() => answer(true)}>{t(lang, "iKnow")}</ChunkyButton>
+        <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
+        <ChunkyButton color="#178A4C" onClick={() => answer(true)}>{t(lang, "iKnow")}</ChunkyButton>
       </div>
     </div>
   );

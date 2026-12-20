@@ -11,7 +11,7 @@ export function GET() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#2FBF71",
+          background: "#178A4C",
           color: "#FFFFFF",
           fontSize: 320,
           fontWeight: 900,
