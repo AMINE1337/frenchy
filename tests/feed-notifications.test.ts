@@ -135,7 +135,7 @@ describe("notification content generator", () => {
       notificationSettings: {
         ...defaultNotificationSettings,
         enabled: true,
-        topics: { conversations: false, verbes: true, adjectifs: false, oral: false, lecture: false },
+        topics: { conversations: false, verbes: true, adjectifs: false, oral: false, lecture: false, histoires: false },
       },
     });
     for (let i = 0; i < 10; i++) {
@@ -152,7 +152,7 @@ describe("notification content generator", () => {
       notificationSettings: {
         ...defaultNotificationSettings,
         enabled: true,
-        topics: { conversations: false, verbes: false, adjectifs: false, oral: false, lecture: false },
+        topics: { conversations: false, verbes: false, adjectifs: false, oral: false, lecture: false, histoires: false },
       },
     });
     expect(generateNotificationItem(state, "darija", seededRng(1), NOW)).toBeNull();

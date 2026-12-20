@@ -1,4 +1,5 @@
 import type { HelpLang } from "./types";
+import type { GoalId, LearnerLevel, PathId } from "../data/seasons-types";
 
 export const STORAGE_KEY = "frenchy-a1-v1";
 
@@ -42,6 +43,15 @@ export interface Calibration {
   unsureWrong: number;
   reflection: string;
   at: number;
+}
+
+export interface LearnerProfile {
+  path: PathId;
+  level: LearnerLevel;
+  goals: GoalId[];
+  /** gloss density default derived from level, user-adjustable in player */
+  gloss: "full" | "light";
+  setAt: number;
 }
 
 export interface ProgressState {
@@ -104,6 +114,10 @@ export interface ProgressState {
   notificationSettings: NotificationSettings;
   notificationLog: NotificationLogEntry[];
   /* --- games hub (optional in old saves) --- */
+  /* --- real-life story seasons + personalization (optional in old saves) --- */
+  profile: LearnerProfile | null;
+  seasonChapters: Record<string, { best: number; done: boolean; stars?: number }>;
+  seasonVocab: Record<string, WordProgress>; // chapterId:normalizedFr -> SRS
   gameBest: Record<string, number>; // gameId -> best score (higher better)
   gamesPlayed: number; // finished games, all time
   dailyGameDay: string | null; // dayKey the daily-game bonus was claimed
@@ -111,8 +125,8 @@ export interface ProgressState {
 }
 
 /** Topics a memorization notification can draw from. */
-export type NotificationTopic = "conversations" | "verbes" | "adjectifs" | "oral" | "lecture";
-export const NOTIFICATION_TOPICS: NotificationTopic[] = ["conversations", "verbes", "adjectifs", "oral", "lecture"];
+export type NotificationTopic = "conversations" | "verbes" | "adjectifs" | "oral" | "lecture" | "histoires";
+export const NOTIFICATION_TOPICS: NotificationTopic[] = ["conversations", "verbes", "adjectifs", "oral", "lecture", "histoires"];
 
 export interface NotificationSettings {
   enabled: boolean;
@@ -139,7 +153,7 @@ export interface NotificationLogEntry {
 
 export const defaultNotificationSettings: NotificationSettings = {
   enabled: false,
-  topics: { conversations: true, verbes: true, adjectifs: true, oral: true, lecture: true },
+  topics: { conversations: true, verbes: true, adjectifs: true, oral: true, lecture: true, histoires: true },
   perDay: 2,
   times: ["09:00", "19:00", "13:00"],
   quietStart: "22:00",
@@ -207,6 +221,9 @@ export const emptyProgress: ProgressState = {
   scrollSaved: [],
   notificationSettings: { ...defaultNotificationSettings, topics: { ...defaultNotificationSettings.topics }, times: [...defaultNotificationSettings.times], sentKeys: [] },
   notificationLog: [],
+  profile: null,
+  seasonChapters: {},
+  seasonVocab: {},
   gameBest: {},
   gamesPlayed: 0,
   dailyGameDay: null,
@@ -228,7 +245,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.decoderHistory)) merged.decoderHistory = [];
   merged.decoderHistory = merged.decoderHistory.filter((w) => typeof w === "string").slice(0, 30);
   if (typeof merged.top30PlanStart !== "string") merged.top30PlanStart = null;
-  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress", "readingUnits", "readingProgress", "readingTexts", "top30DaysDone"] as const) {
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress", "readingUnits", "readingProgress", "readingTexts", "top30DaysDone", "seasonChapters", "seasonVocab"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
@@ -278,6 +295,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
     else merged[k] = Math.floor(merged[k]);
   }
   if (typeof merged.dailyGameDay !== "string") merged.dailyGameDay = null;
+  merged.profile = mergeProfile(merged.profile);
   return merged;
 }
 
@@ -311,6 +329,73 @@ export function mergeNotificationSettings(raw: unknown): NotificationSettings {
   if (isValidTime(r.quietEnd)) base.quietEnd = r.quietEnd;
   if (Array.isArray(r.sentKeys)) base.sentKeys = r.sentKeys.filter((x) => typeof x === "string").slice(0, 90);
   return base;
+}
+
+const PATH_IDS = ["emploi", "restaurant", "hotel", "retail", "logistique", "etudiant", "quotidien"] as const;
+const LEVEL_IDS = ["A1", "A2", "B1", "B2"] as const;
+const GOAL_IDS = ["travail", "parler-travail", "quotidien", "etudes", "delf", "amis"] as const;
+
+/** Validate/repair learner profile from any (old/junk) save. */
+export function mergeProfile(raw: unknown): LearnerProfile | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<LearnerProfile>;
+  if (!PATH_IDS.includes(r.path as PathId)) return null;
+  const level = LEVEL_IDS.includes(r.level as LearnerLevel) ? (r.level as LearnerLevel) : "A1";
+  const goals = Array.isArray(r.goals)
+    ? [...new Set(r.goals.filter((g): g is GoalId => GOAL_IDS.includes(g as GoalId)))]
+    : [];
+  return {
+    path: r.path as PathId,
+    level,
+    goals,
+    gloss: r.gloss === "light" || r.gloss === "full" ? r.gloss : level === "A1" || level === "A2" ? "full" : "light",
+    setAt: typeof r.setAt === "number" && Number.isFinite(r.setAt) ? r.setAt : 0,
+  };
+}
+
+export function withProfile(state: ProgressState, profile: LearnerProfile | null): ProgressState {
+  return { ...state, profile };
+}
+
+export function withSeasonChapter(state: ProgressState, chapterId: string, pct: number): ProgressState {
+  const prev = state.seasonChapters?.[chapterId];
+  return {
+    ...state,
+    seasonChapters: {
+      ...(state.seasonChapters ?? {}),
+      [chapterId]: {
+        best: Math.max(prev?.best ?? 0, pct),
+        done: true,
+        stars: Math.max(prev?.stars ?? 0, starsForScore(pct)),
+      },
+    },
+    sessionsDone: state.sessionsDone + 1,
+  };
+}
+
+/** SRS result for a chapter vocab item (key: chapterId:normalizedFr). */
+export function withSeasonVocabResult(
+  state: ProgressState,
+  key: string,
+  correct: boolean,
+  now: number = Date.now(),
+): ProgressState {
+  const prev: WordProgress = state.seasonVocab?.[key] ?? { box: 1, seen: 0, correct: 0, wrong: 0, lastSeen: 0 };
+  const newBox = correct ? Math.min(5, prev.box + 1) : 1;
+  return {
+    ...state,
+    seasonVocab: {
+      ...(state.seasonVocab ?? {}),
+      [key]: {
+        box: newBox,
+        seen: prev.seen + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+        lastSeen: now,
+        dueAt: now + srsIntervalMs(newBox, correct, prev.box),
+      },
+    },
+  };
 }
 
 export function loadProgress(): ProgressState {
@@ -653,6 +738,13 @@ achievements.push(
   { id: "game-first", emoji: "🎮", darija: "Awwel jeu tsala", english: "First game finished", test: (s) => (s.gamesPlayed ?? 0) >= 1 },
   { id: "game-boss-win", emoji: "👑", darija: "Rba7ti Boss Battle (Khaoula 🦊)", english: "Boss Battle won (Khaoula 🦊)", test: (s) => (s.bossWins ?? 0) >= 1 },
   { id: "game-10", emoji: "🕹️", darija: "10 jeux tsalaw", english: "10 games finished", test: (s) => (s.gamesPlayed ?? 0) >= 10 },
+);
+
+achievements.push(
+  { id: "season-first-chapter", emoji: "🎬", darija: "Awwel chapitre mn saison", english: "First season chapter", test: (s) => Object.values(s.seasonChapters ?? {}).some((c) => c.done) },
+  { id: "season-6-chapters", emoji: "🍿", darija: "6 chapitres kamlin (saison wa7da)", english: "6 chapters done (a full season)", test: (s) => Object.values(s.seasonChapters ?? {}).filter((c) => c.done).length >= 6 },
+  { id: "season-18-chapters", emoji: "🏆", darija: "18 chapitres — 3 saisons", english: "18 chapters — 3 seasons", test: (s) => Object.values(s.seasonChapters ?? {}).filter((c) => c.done).length >= 18 },
+  { id: "profile-set", emoji: "🧭", darija: "Khtarti tri9ek (profession + niveau)", english: "Chose your path (profession + level)", test: (s) => !!s.profile },
 );
 
 export function unlockedAchievements(state: ProgressState): Achievement[] {

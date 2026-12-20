@@ -6,6 +6,7 @@ import { wordById } from "../data/content";
 import { oralEntries } from "../data/oral";
 import { decodedById, trickyWords } from "../data/reading";
 import { stories } from "../data/stories";
+import { chapterById } from "../data/seasons";
 import { trioSentences, verbById } from "../data/verb-master";
 import {
   FEED_FILTERS,
@@ -1159,7 +1160,18 @@ function CardBody({
       };
     }
     case "story": {
-      const story = stories.find((s) => s.id === card.storyId);
+      const foundChapter = chapterById(card.storyId);
+      const story = foundChapter
+        ? {
+            emoji: foundChapter.season.emoji,
+            titleFr: foundChapter.chapter.titleFr,
+            paragraphs: foundChapter.chapter.paragraphs,
+            questions: foundChapter.chapter.questions.map((q) => ({
+              q: q.q, options: q.options, answer: q.answer,
+              whyDarija: q.whyDarija, whyEn: q.whyEn,
+            })),
+          }
+        : stories.find((s) => s.id === card.storyId);
       const question = story?.questions[card.questionIndex];
       if (!story || !question) return { main: null, know: null };
       const excerpt = story.paragraphs[0].split(". ").slice(0, 2).join(". ") + ".";

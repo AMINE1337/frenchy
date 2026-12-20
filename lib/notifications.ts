@@ -2,6 +2,8 @@ import { adjectives } from "../data/adjectives";
 import { chunks } from "../data/oral";
 import { oralEntries } from "../data/oral";
 import { trickyWords } from "../data/reading";
+import { seasons } from "../data/seasons";
+import { nextChapter } from "./seasons-logic";
 import { conjugate, masterVerbs, top30DaySet, withSubject } from "../data/verb-master";
 import { pick } from "./i18n";
 import {
@@ -320,6 +322,32 @@ function readingItem(state: ProgressState, lang: HelpLang, rng: Rng, now: number
   };
 }
 
+
+function storyItem(state: ProgressState, lang: HelpLang, rng: Rng): NotificationItem {
+  const next = nextChapter(seasons, state);
+  const chapter = next?.chapter ?? seasons[0].chapters[0];
+  const season = next?.season ?? seasons[0];
+  const phrase = chapter.keyPhrases[Math.floor(rng() * chapter.keyPhrases.length)] ?? chapter.keyPhrases[0];
+  return {
+    key: `histoires:${chapter.id}:${phrase.fr}`,
+    topic: "histoires",
+    title: pick(
+      lang,
+      `${season.emoji} Chapitre jay: ${chapter.titleFr}`,
+      `${season.emoji} Next chapter: ${chapter.titleFr}`,
+      `${season.emoji} Prochain chapitre : ${chapter.titleFr}`,
+    ),
+    body: pick(
+      lang,
+      `Phrase dyal lyoum: « ${phrase.fr} » = ${phrase.darija}. 9iss bach tkammel l'histoire!`,
+      `Phrase of the day: "${phrase.fr}" = ${phrase.english}. Tap to continue the story!`,
+      `Phrase du jour : « ${phrase.fr} ». Touche pour continuer l'histoire !`,
+    ),
+    url: buildDeepLink("stories"),
+    answer: phrase.oral ?? phrase.fr,
+  };
+}
+
 /**
  * Generate one memorization notification from enabled topics.
  * Due/weak SRS items and today's Top-30 verbs are prioritized; items
@@ -349,6 +377,7 @@ export function generateNotificationItem(
     adjectifs: 2 + dueItemCount(state.adjectiveProgress, now),
     oral: 1.5,
     lecture: 1.5 + dueItemCount(state.readingProgress, now),
+    histoires: 2,
   };
 
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -363,7 +392,9 @@ export function generateNotificationItem(
             ? conversationItem(state, lang, rng)
             : topic === "oral"
               ? oralItem(state, lang, rng)
-              : readingItem(state, lang, rng, now);
+              : topic === "histoires"
+                ? storyItem(state, lang, rng)
+                : readingItem(state, lang, rng, now);
     if (!sentToday.has(item.key) && !excludeKeys.has(item.key)) return item;
   }
   return null;

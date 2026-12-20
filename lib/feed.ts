@@ -4,6 +4,7 @@ import { dialogues } from "../data/dialogues";
 import { chunks, oralEntries } from "../data/oral";
 import { decodedWords, trickyWords } from "../data/reading";
 import { stories } from "../data/stories";
+import { seasons } from "../data/seasons";
 import { conjugate, masterVerbs, TOP30_VERB_IDS, trioSentences, withSubject } from "../data/verb-master";
 import type { ProgressState, Skill, WordProgress } from "./storage";
 import type { HelpLang } from "./types";
@@ -363,6 +364,26 @@ function storyPool(state: ProgressState): PoolItem[] {
         }),
       });
     });
+  }
+  // New connected seasons: chapter comprehension questions, weighted by path.
+  for (const season of seasons) {
+    const pathBoost = state.profile?.path === season.path ? 1.2 : 0;
+    for (const chapter of season.chapters) {
+      const done = state.seasonChapters?.[chapter.id]?.done;
+      chapter.questions.forEach((q, questionIndex) => {
+        const itemId = `${chapter.id}:${questionIndex}`;
+        items.push({
+          itemId,
+          weight: (done ? 0.9 : 1.8) + pathBoost + savedBoost(state, `story:${itemId}`),
+          make: (): FeedCard => ({
+            ...base("story", itemId, `${season.emoji} ${chapter.titleFr} — ${q.q}`),
+            kind: "story",
+            storyId: chapter.id,
+            questionIndex,
+          }),
+        });
+      });
+    }
   }
   return items;
 }

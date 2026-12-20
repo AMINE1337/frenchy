@@ -7,6 +7,7 @@ import { allWords, categories } from "../data/content";
 import { dialogues } from "../data/dialogues";
 import { grammarLessons } from "../data/grammar";
 import { stories } from "../data/stories";
+import { seasons } from "../data/seasons";
 import { theories } from "../data/lab";
 import { chunks, oralEntries } from "../data/oral";
 import { masterVerbs } from "../data/verb-master";
@@ -22,6 +23,7 @@ export type SearchTarget =
   | { kind: "dialogue"; id: string }
   | { kind: "lesson"; id: string }
   | { kind: "story"; id: string }
+  | { kind: "chapter"; id: string }
   | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" };
 
 export interface SearchResult {
@@ -96,6 +98,33 @@ function buildIndex(lang: HelpLang): Entry[] {
       target: { kind: "story", id: s.id },
       haystack: normalizeFr(`${s.titleFr} ${s.titleDarija} ${s.titleEn} ${s.glossary.map((g) => g.word).join(" ")}`),
     });
+  }
+  for (const season of seasons) {
+    entries.push({
+      id: `season-${season.id}`, emoji: season.emoji, title: season.titleFr,
+      subtitle: sub(season.titleDarija, season.titleEn, "Saison · histoires"),
+      group: sub("Saisons · histoires", "Seasons · stories", "Saisons · histoires"),
+      target: { kind: "extra", name: "stories" },
+      haystack: normalizeFr(`${season.titleFr} ${season.titleDarija} ${season.titleEn} ${season.characters.join(" ")}`),
+    });
+    for (const ch of season.chapters) {
+      entries.push({
+        id: `chapter-${ch.id}`, emoji: ch.emoji, title: ch.titleFr,
+        subtitle: sub(ch.titleDarija, ch.titleEn, ch.scene.francais),
+        group: sub("Chapitres", "Chapters", "Chapitres"),
+        target: { kind: "chapter", id: ch.id },
+        haystack: normalizeFr(`${ch.titleFr} ${ch.titleDarija} ${ch.titleEn} ${season.titleFr} ${season.characters.join(" ")} ${ch.scene.darija} ${ch.scene.english} ${ch.keyPhrases.map((k) => k.fr).join(" ")} ${ch.vocab.map((v) => v.fr).join(" ")}`),
+      });
+      for (const kp of ch.keyPhrases) {
+        entries.push({
+          id: `ckp-${ch.id}-${kp.fr}`, emoji: "💬", title: kp.fr,
+          subtitle: sub(kp.darija, kp.english, kp.fr),
+          group: sub("Phrases · chapitres", "Phrases · chapters", "Phrases · chapitres"),
+          target: { kind: "chapter", id: ch.id },
+          haystack: normalizeFr(`${kp.fr} ${kp.oral ?? ""} ${kp.darija} ${kp.english}`),
+        });
+      }
+    }
   }
   for (const t of theories) {
     entries.push({

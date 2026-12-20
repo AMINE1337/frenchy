@@ -32,6 +32,9 @@ import { stories } from "../data/stories";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueIntroFr } from "../data/dialogue-fr";
+import { seasons } from "../data/seasons";
+import { PATHS } from "../data/seasons-types";
+import { nextChapter, seasonProgress } from "../lib/seasons-logic";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 
 export function categorySeen(state: ProgressState, cat: Category): number {
@@ -367,6 +370,31 @@ export function HomeTab({
             </button>
           )}
 
+          {/* next story chapter for the chosen path */}
+          {(() => {
+            const next = nextChapter(seasons, state);
+            if (!next) return null;
+            const path = PATHS.find((pp) => pp.id === next.season.path);
+            return (
+              <button
+                type="button"
+                onClick={() => onExtra("stories")}
+                className="pressable w-full flex items-center gap-3 py-3 text-left min-h-[56px]"
+              >
+                <span className="text-2xl shrink-0" aria-hidden>{next.season.emoji}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-black truncate">
+                    {L(lang, "Chapitre jay", "Next chapter", "Prochain chapitre")} : {next.chapter.titleFr}
+                  </span>
+                  <span className="block font-semibold text-ink/65 text-sm truncate">
+                    {path ? L(lang, path.darija, path.english, path.fr) : ""} · {next.season.titleFr} · {L(lang, "tap bach tkammel", "tap to continue", "touche pour continuer")}
+                  </span>
+                </span>
+                <span className="text-xl shrink-0" aria-hidden>▶️</span>
+              </button>
+            );
+          })()}
+
           {/* français facile: mot du jour (compact, inside Today) */}
           {lang === "francais" && (
             <div className="py-3">
@@ -485,7 +513,7 @@ export function HomeTab({
         <LearnCard
           emoji="📚"
           title={L(lang, "Histoires", "Stories", "Histoires")}
-          subtitle={`${stories.length} ${L(lang, "histoires · Khaoula w aktar", "stories · Khaoula and more", "histoires · Khaoula et plus")}`}
+          subtitle={`36 ${L(lang, "chapitres · 6 saisons + Saison 1", "chapters · 6 seasons + Season 1", "chapitres · 6 saisons + Saison 1")} (${stories.length})`}
           chip="#EFE6FF"
           onClick={() => onExtra("stories")}
         />
@@ -906,6 +934,7 @@ export function ProgressTab({
   onImport,
   onExtra,
   notificationsCard,
+  profileCard,
 }: {
   categories: Category[];
   lang: HelpLang;
@@ -916,6 +945,7 @@ export function ProgressTab({
   onImport: (s: ProgressState) => void;
   onExtra?: (name: string) => void;
   notificationsCard?: React.ReactNode;
+  profileCard?: React.ReactNode;
 }) {
   const today = dayKey(new Date());
   const level = levelFromXp(state.xp);
@@ -971,6 +1001,32 @@ export function ProgressTab({
           <div className="font-bold text-ink/70 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
       </div>
+
+      {profileCard && (
+        <>
+          <h3 className="font-black text-xl mt-6 mb-3">🧭 {L(lang, "Tri9i · profil", "My path · profile", "Mon parcours · profil")}</h3>
+          {profileCard}
+          <div className="bg-paper rounded-4xl shadow-card p-4 mt-3 grid gap-2.5">
+            {seasons.map((season) => {
+              const pr = seasonProgress(season, state);
+              const path = PATHS.find((pp) => pp.id === season.path);
+              return (
+                <div key={season.id} className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xl shrink-0" aria-hidden>{season.emoji}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-black text-sm truncate">
+                      {path ? L(lang, path.darija, path.english, path.fr) : season.titleFr}
+                      {state.profile?.path === season.path ? " ⭐" : ""}
+                    </span>
+                    <ProgressBar value={pr.total ? pr.done / pr.total : 0} color={season.color} height={8} />
+                  </span>
+                  <span className="font-black text-sm shrink-0">{pr.done}/{pr.total} · ⭐{pr.stars}</span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {notificationsCard && (
         <>

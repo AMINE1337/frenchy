@@ -40,6 +40,9 @@ import {
   withDecoderHistory,
   withTop30DayDone,
   withTop30PlanStart,
+  withProfile,
+  withSeasonChapter,
+  withSeasonVocabResult,
   type ProgressState,
 } from "../lib/storage";
 import { generateQuiz, sample, shuffle } from "../lib/evaluate";
@@ -59,7 +62,6 @@ const loading = () => <SkeletonCards />;
 const OralSection = dynamic(() => import("../components/Extras").then((m) => m.OralSection), { loading });
 const PronunciationSection = dynamic(() => import("../components/Extras").then((m) => m.PronunciationSection), { loading });
 const Phrasebook = dynamic(() => import("../components/Extras").then((m) => m.Phrasebook), { loading });
-const StoriesSection = dynamic(() => import("../components/Extras").then((m) => m.StoriesSection), { loading });
 const StoryPlayer = dynamic(() => import("../components/Extras").then((m) => m.StoryPlayer), { loading });
 const MethodsSection = dynamic(() => import("../components/Extras").then((m) => m.MethodsSection), { loading });
 const PlacementTest = dynamic(() => import("../components/Extras").then((m) => m.PlacementTest), { loading });
@@ -71,6 +73,9 @@ const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").th
 const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
 const ScrollFeed = dynamic(() => import("../components/ScrollFeed").then((m) => m.ScrollFeed), { loading });
 const GamesHub = dynamic(() => import("../components/Games").then((m) => m.GamesHub), { loading });
+const SeasonsHub = dynamic(() => import("../components/Seasons").then((m) => m.SeasonsHub), { loading });
+const ChapterPlayer = dynamic(() => import("../components/Seasons").then((m) => m.ChapterPlayer), { loading });
+const ProfilePicker = dynamic(() => import("../components/Seasons").then((m) => m.ProfilePicker), { loading });
 const NotificationSettingsCard = dynamic(
   () => import("../components/Notifications").then((m) => m.NotificationSettingsCard),
   { loading },
@@ -95,7 +100,8 @@ type View =
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
   | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games"; key: number }
-  | { name: "story"; id: string; key: number };
+  | { name: "story"; id: string; key: number }
+  | { name: "chapter"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "learn" | "dialogues" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
@@ -252,7 +258,7 @@ export default function Page() {
       : view.name === "progress"
         ? "progress"
         : view.name === "dialogues" || view.name === "dialogue" || view.name === "stories" ||
-            view.name === "story" || view.name === "phrasebook"
+            view.name === "story" || view.name === "chapter" || view.name === "phrasebook"
           ? "dialogues"
           : view.name === "categories" || view.name === "category" || view.name === "learn" ||
               view.name === "quiz" || view.name === "match" || view.name === "grammar" ||
@@ -430,6 +436,7 @@ export default function Page() {
                           else if (tg.kind === "dialogue") { const d = dialogues.find((x) => x.id === tg.id); if (d) openDialogue(d, { name: "home" }); }
                           else if (tg.kind === "lesson") { const l = grammarLessons.find((x) => x.id === tg.id); if (l) openLesson(l); }
                           else if (tg.kind === "story") setView({ name: "story", id: tg.id, key: Date.now() });
+                          else if (tg.kind === "chapter") setView({ name: "chapter", id: tg.id, key: Date.now() });
                           else setView({ name: tg.name, key: Date.now() } as View);
                           window.scrollTo({ top: 0 });
                         }}
@@ -607,6 +614,13 @@ function MainView({
           onImport={(imported) => update(() => imported)}
           onExtra={goExtra}
           notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
+          profileCard={
+            <ProfilePicker
+              lang={lang}
+              initial={state.profile}
+              onSave={(profile) => update((st) => withProfile(st, profile))}
+            />
+          }
         />
       );
     case "category": {
@@ -801,11 +815,33 @@ function MainView({
       );
     case "stories":
       return (
-        <StoriesSection
+        <SeasonsHub
           lang={lang}
-          progress={state.stories}
-          onOpen={(story) => setView({ name: "story", id: story.id, key: Date.now() })}
+          state={state}
+          onOpenChapter={(chapterId) => setView({ name: "chapter", id: chapterId, key: Date.now() })}
+          onOpenOldStory={(storyId) => setView({ name: "story", id: storyId, key: Date.now() })}
+          onProfile={(profile) => update((st) => withProfile(st, profile))}
           onExit={() => setView({ name: "home" })}
+        />
+      );
+    case "chapter":
+      return (
+        <ChapterPlayer
+          key={view.key}
+          chapterId={view.id}
+          lang={lang}
+          state={state}
+          favoritePhrases={state.favoritePhrases}
+          onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
+          onVocabResult={(key, correct) => update((st) => withSeasonVocabResult(st, key, correct))}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "conversation")}
+          onOpenView={(name) => goExtra(name)}
+          onExit={() => setView({ name: "stories", key: Date.now() })}
+          onFinish={({ pct, xp }) => {
+            recordSkillPct("lecture", pct, 6);
+            recordSkillPct("conversation", pct, 6);
+            finishWith((st) => withSeasonChapter(st, view.id, pct), xp, { name: "stories", key: Date.now() });
+          }}
         />
       );
     case "story": {

@@ -78,11 +78,34 @@ Live on Vercel: https://frenchy.vercel.app
   branching choices and free-write turns where you type your own sentence.
   A searchable **phrasebook** collects 195 ready-made chunks + dialogue
   key phrases.
-- **📖 Histoires** — 12 stories from Amine's Paris life (recherche
-  d'emploi, appel du recruteur, entretien, au travail, banque,
-  associations Linkee/COP1, transports, logement, courses, amis,
-  problèmes du quotidien, aventure avec Khaoula), tap-a-word glossary,
-  comprehension questions and key phrases.
+- **🎬 Histoires — saisons real-life** — personalization first (path:
+  restaurant, hôtel, retail, logistique, étudiant/tech, recherche
+  d'emploi, vie quotidienne; level A1–B2; goals), then **6 connected
+  seasons × 6 chapters = 36 chapters** (🔍 emploi: CV → appel
+  recruteur/intérim → entretien → CDI/CDD/intérim, brut/net → documents
+  RIB/carte vitale → premier jour; 🍽️ restaurant plongeur → rush →
+  casse/excuses → fermeture; 🏨 hôtel housekeeping → linge → client →
+  contrôle → objet perdu; 🛍️ retail boulangerie → paiement →
+  réclamation/remboursement → stock → collègue absent; 📦 logistique
+  commandes → inventaire → scanner/colis → client absent → retard →
+  sécurité; 🎓 étudiant/tech + vie quotidienne: université → projet dev
+  → bug/réunion → logement → banque/RER/associations Linkee-COP1 →
+  amis/humour). Recurring characters: Khaoula, recruteuse Nadia, chef
+  Karim, Mme Leroy, manager Sophie, collègue Yassine. Every chapter:
+  decisions with consequences, typed roleplay (keyword/structure checker
+  + model formal/oral + correction), **4 tenses highlighted** (présent
+  🟢, passé composé 🟠, futur 🔵, imparfait 🟣) + tense-spotter,
+  **tap ANY word** → English + Darija + français facile + part of speech
+  (verb infinitive/tense, adjective masc/fem, noun article/gender) with
+  decoder fallback for unknown words, formal ↔ oral dialogue toggle with
+  register notes, **text shadowing** (chunked reveal, read aloud
+  yourself — honestly labelled: no native audio model), vocab
+  flashcards/SRS, grammar-in-context, 4 comprehension questions, 6 key
+  phrases. Content is A1–A2 core with a B1/B2 extension line + challenge
+  question per chapter — **not a full B1/B2 course**. The original **12
+  stories remain as Saison 1** (recherche d'emploi, appel du recruteur,
+  entretien, au travail, banque, Linkee/COP1, transports, logement,
+  courses, amis, problèmes du quotidien, aventure avec Khaoula).
 - **📐 Grammar & conjugation** — 28 mini-lessons (présent, passé composé,
   avoir ou être, futur simple, imparfait, verbes irréguliers, articles,
   partitif, possessifs, réfléchis, impératif, comparatif, superlatif,

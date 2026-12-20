@@ -41,6 +41,7 @@ const TOPIC_META: Record<NotificationTopic, { emoji: string; darija: string; eng
   adjectifs: { emoji: "🎨", darija: "Sifat", english: "Adjectives", francais: "Adjectifs" },
   oral: { emoji: "🗣️", darija: "Français oral", english: "Spoken French", francais: "Français oral" },
   lecture: { emoji: "📖", darija: "9raya", english: "Reading", francais: "Lecture" },
+  histoires: { emoji: "📚", darija: "Histoires · chapitres", english: "Stories · chapters", francais: "Histoires · chapitres" },
 };
 
 const TIME_PRESETS: { id: string; emoji: string; darija: string; english: string; francais: string; times: string[] }[] = [
