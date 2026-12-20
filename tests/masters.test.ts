@@ -103,8 +103,8 @@ describe("adjective master", () => {
 });
 
 describe("audit additions", () => {
-  it("grammar 28, dialogues 22, pronunciation 10 with new ids", () => {
-    expect(grammarLessons).toHaveLength(28);
+  it("grammar 42 (28 core + 14 level), dialogues 22, pronunciation 10 with new ids", () => {
+    expect(grammarLessons).toHaveLength(42);
     expect(dialogues).toHaveLength(22);
     expect(pronunciationLessons).toHaveLength(10);
     for (const id of ["superlatif", "pronoms-cod-coi", "y-en", "relatif", "conditionnel-politesse", "passe-recent-progressif", "modaux-infinitif", "negation-complete"]) {

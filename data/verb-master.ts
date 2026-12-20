@@ -494,6 +494,58 @@ export function conjugateAll(verb: MasterVerb): Record<Tense, VerbForms> {
   };
 }
 
+/* ---------------- B1/B2 tenses: conditionnel + subjonctif ---------------- */
+export type ExtendedTense = Tense | "conditionnel" | "subjonctif";
+export const EXTENDED_TENSE_LABELS: Record<ExtendedTense, { fr: string; darija: string; english: string; level: string }> = {
+  present: { fr: "Présent", darija: "Daba", english: "Present", level: "A1" },
+  passeCompose: { fr: "Passé composé", darija: "Hier, tsala", english: "Past (finished)", level: "A1" },
+  futurSimple: { fr: "Futur simple", darija: "Demain", english: "Future", level: "A1" },
+  imparfait: { fr: "Imparfait", darija: "Expérience / habitude", english: "Past habits", level: "A2" },
+  conditionnel: { fr: "Conditionnel", darija: "Ila… / b politesse (je voudrais)", english: "Conditional (would)", level: "B1" },
+  subjonctif: { fr: "Subjonctif", darija: "Il faut que… / bghit que…", english: "Subjunctive (il faut que…)", level: "B2" },
+};
+
+/** Full subjonctif overrides for truly irregular verbs (base forms, no reflexive). */
+const SUBJ_OVERRIDES: Record<string, VerbForms> = {
+  "être": ["sois", "sois", "soit", "soyons", "soyez", "soient"],
+  "avoir": ["aie", "aies", "ait", "ayons", "ayez", "aient"],
+  "aller": ["aille", "ailles", "aille", "allions", "alliez", "aillent"],
+  "faire": ["fasse", "fasses", "fasse", "fassions", "fassiez", "fassent"],
+  "pouvoir": ["puisse", "puisses", "puisse", "puissions", "puissiez", "puissent"],
+  "vouloir": ["veuille", "veuilles", "veuille", "voulions", "vouliez", "veuillent"],
+  "savoir": ["sache", "saches", "sache", "sachions", "sachiez", "sachent"],
+  "falloir": ["faille", "failles", "faille", "faillions", "failliez", "faillent"],
+  "pleuvoir": ["pleuve", "pleuves", "pleuve", "pleuvions", "pleuviez", "pleuvent"],
+  "valoir": ["vaille", "vailles", "vaille", "valions", "valiez", "vaillent"],
+};
+
+function subjonctifForms(verb: MasterVerb): VerbForms {
+  const override = SUBJ_OVERRIDES[verb.baseInfinitive];
+  if (override) return override;
+  const present = basePresent(verb);
+  // stem from ils/elles présent minus -ent (ils parlent -> parl-, ils finissent -> finiss-)
+  const stem = present[5].replace(/ent$/, "");
+  // nous/vous from imparfait stem (nous présent minus -ons), with spelling fixes
+  let nousStem = verb.baseInfinitive === "être" ? "soy" : present[3].replace(/ons$/, "");
+  if (nousStem.endsWith("ge")) nousStem = nousStem.slice(0, -1);
+  else if (nousStem.endsWith("ç")) nousStem = `${nousStem.slice(0, -1)}c`;
+  return [`${stem}e`, `${stem}es`, `${stem}e`, `${nousStem}ions`, `${nousStem}iez`, `${stem}ent`];
+}
+
+/** Conjugate in any of the 6 tenses (A1 trio + imparfait + conditionnel B1 + subjonctif B2). */
+export function conjugateExtended(verb: MasterVerb, tense: ExtendedTense): VerbForms {
+  if (tense !== "conditionnel" && tense !== "subjonctif") return conjugate(verb, tense);
+  let forms: VerbForms;
+  if (tense === "conditionnel") {
+    const stem = futurStemOf(verb);
+    forms = IMPARFAIT_ENDINGS.map((ending) => `${stem}${ending}`) as VerbForms;
+  } else {
+    forms = subjonctifForms(verb);
+  }
+  if (!verb.reflexive) return forms;
+  return forms.map((form, i) => withReflexive(i, form)) as VerbForms;
+}
+
 /** Which parts of this verb must be learned by heart (for highlighting). */
 export function irregularParts(verb: MasterVerb): { present: boolean; participle: boolean; futurStem: boolean } {
   const inf = verb.baseInfinitive;

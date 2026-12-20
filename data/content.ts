@@ -4,6 +4,7 @@ import { vocabB } from "./vocab-b";
 import { vocabC } from "./vocab-c";
 import { vocabD } from "./vocab-d";
 import { definitionsFr } from "./definitions-fr";
+import { levelVocab, type PackLevel } from "./vocab-levels";
 
 interface CategoryMeta {
   id: string;
@@ -59,6 +60,20 @@ export const categories: Category[] = categoryMeta.map((meta) => {
     exampleEn: t[4],
     definitionFr: definitionsFr[t[0]] ?? "",
   }));
+  // A2/B1/B2 real-life packs appended into their categories (level-tagged).
+  for (const lvl of ["A2", "B1", "B2"] as PackLevel[]) {
+    levelVocab[lvl]
+      .filter((w) => w.categoryId === meta.id)
+      .forEach((w, i) => {
+        words.push({
+          id: `lvl-${lvl.toLowerCase()}:${meta.id}:${i}`,
+          categoryId: meta.id,
+          fr: w.fr, darija: w.darija, english: w.english,
+          exampleFr: w.exampleFr, exampleEn: w.exampleEn,
+          definitionFr: w.definitionFr, level: lvl,
+        });
+      });
+  }
   return { ...meta, words };
 });
 

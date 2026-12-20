@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { HelpLang, Tense } from "../lib/types";
+import type { HelpLang } from "../lib/types";
+import { difficultyFor, type LearnerLevel } from "../lib/level";
 import { checkTyped, normalizeFr, sample, shuffle } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { ChunkyButton, GhostButton, ProgressBar, Stars } from "./ui";
@@ -9,6 +10,8 @@ import { SessionResult } from "./PhraseBank";
 import {
   PERSONS,
   conjugate,
+  conjugateExtended,
+  type ExtendedTense,
   conversationPrompts,
   familyById,
   irregularParts,
@@ -38,6 +41,7 @@ export interface VerbProgress {
 
 export interface VerbMasterProps {
   lang: HelpLang;
+  level?: LearnerLevel;
   progress: Record<string, VerbProgress>;
   mistakes?: { prompt: string; correct: string }[];
   onVerbResult: (verbId: string, correct: boolean) => void;
@@ -60,7 +64,7 @@ function meaning(verb: MasterVerb, lang: HelpLang): string {
   return L(lang, verb.darija, verb.english, verb.francais);
 }
 
-function tenseLabel(lang: HelpLang, tense: Tense): string {
+function tenseLabel(lang: HelpLang, tense: ExtendedTense): string {
   switch (tense) {
     case "present":
       return L(lang, "Présent (daba)", "Present (now)", "Présent — aujourd'hui");
@@ -70,6 +74,10 @@ function tenseLabel(lang: HelpLang, tense: Tense): string {
       return L(lang, "Futur simple (ghadda)", "Future simple (tomorrow)", "Futur simple — demain");
     case "imparfait":
       return L(lang, "Imparfait (kent kan…)", "Imparfait (I used to…)", "Imparfait — avant, souvent");
+    case "conditionnel":
+      return L(lang, "Conditionnel B1 (je voudrais…)", "Conditional B1 (I would…)", "Conditionnel B1 — je voudrais…");
+    case "subjonctif":
+      return L(lang, "Subjonctif B2 (il faut que je…)", "Subjunctive B2 (il faut que je…)", "Subjonctif B2 — il faut que je…");
   }
 }
 
@@ -126,7 +134,7 @@ function squash(s: string): string {
 }
 
 /** Render a conjugated form with its irregular part highlighted. */
-function HighlightedForm({ verb, tense, form }: { verb: MasterVerb; tense: Tense; form: string }) {
+function HighlightedForm({ verb, tense, form }: { verb: MasterVerb; tense: ExtendedTense; form: string }) {
   const parts = irregularParts(verb);
   const hl = "bg-bubble rounded px-1 font-black text-grape";
   if (tense === "present" && parts.present) {
@@ -200,8 +208,8 @@ function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb;
   );
 }
 
-function TenseTable({ verb, tense, lang }: { verb: MasterVerb; tense: Tense; lang: HelpLang }) {
-  const forms = conjugate(verb, tense);
+function TenseTable({ verb, tense, lang }: { verb: MasterVerb; tense: ExtendedTense; lang: HelpLang }) {
+  const forms = conjugateExtended(verb, tense);
   return (
     <div className="bg-paper border-2 border-ink/10 rounded-3xl p-3 sm:p-4 min-w-0">
       <h4 className="font-black text-base sm:text-lg mb-2 break-words">{tenseLabel(lang, tense)}</h4>
@@ -230,6 +238,7 @@ function TenseTable({ verb, tense, lang }: { verb: MasterVerb; tense: Tense; lan
 function VerbDetail({
   verb,
   lang,
+  level = "A1",
   progress,
   onBack,
   onOpenFamily,
@@ -237,6 +246,7 @@ function VerbDetail({
 }: {
   verb: MasterVerb;
   lang: HelpLang;
+  level?: LearnerLevel;
   progress?: VerbProgress;
   onBack: () => void;
   onOpenFamily: (id: VerbFamilyId) => void;
@@ -320,13 +330,12 @@ function VerbDetail({
       </div>
 
       <h3 className="text-lg font-black mt-6 mb-2">
-        📋 {L(lang, "Tableaux kamlin (3 temps + imparfait bonus)", "Full tables (3 tenses + bonus imparfait)", "Tableaux complets (3 temps + imparfait bonus)")}
+        📋 {L(lang, `Tableaux dyal niveau ${level}`, `Full tables for level ${level}`, `Tableaux complets — niveau ${level}`)}
       </h3>
       <div className="grid sm:grid-cols-2 gap-3">
-        <TenseTable verb={verb} tense="present" lang={lang} />
-        <TenseTable verb={verb} tense="passeCompose" lang={lang} />
-        <TenseTable verb={verb} tense="futurSimple" lang={lang} />
-        <TenseTable verb={verb} tense="imparfait" lang={lang} />
+        {(difficultyFor(level).tenses as ExtendedTense[]).map((tn) => (
+          <TenseTable key={tn} verb={verb} tense={tn} lang={lang} />
+        ))}
       </div>
 
       <ChunkyButton className="mt-6 w-full" color={family.color} onClick={() => onFlashVerb(verb)}>
@@ -1110,7 +1119,7 @@ function SpeedSession({
 
 /* ---------------- Top 30 most-used verbs ---------------- */
 
-const TOP30_TENSES: { tense: Tense; emoji: string; label: string }[] = [
+const TOP30_TENSES: { tense: ExtendedTense; emoji: string; label: string }[] = [
   { tense: "passeCompose", emoji: "🟠", label: "Hier" },
   { tense: "present", emoji: "🟢", label: "Aujourd'hui" },
   { tense: "futurSimple", emoji: "🔵", label: "Demain" },
@@ -1141,7 +1150,7 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
             <tr key={person.label}>
               <th className="text-left font-black text-ink/60 align-top pt-1.5">{person.label}</th>
               {TOP30_TENSES.map((t) => {
-                const form = conjugate(verb, t.tense)[person.idx];
+                const form = conjugateExtended(verb, t.tense)[person.idx];
                 const full =
                   person.idx === 0
                     ? withSubject(0, form)
@@ -1325,7 +1334,7 @@ type Screen =
   | { kind: "chant"; queue: string[]; sessionKey: number }
   | { kind: "speed"; sessionKey: number; top30?: boolean };
 
-export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone }: VerbMasterProps) {
+export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone }: VerbMasterProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "hub" });
   const [tab, setTab] = useState<"top30" | "all">("top30");
   const [search, setSearch] = useState("");
@@ -1357,6 +1366,7 @@ export function VerbMaster({ lang, progress, mistakes, onVerbResult, onFinish, o
         <VerbDetail
           verb={verb}
           lang={lang}
+          level={level}
           progress={progress[verb.id]}
           onBack={() => setScreen(screen.from)}
           onOpenFamily={(familyId) => setScreen({ kind: "family", familyId })}

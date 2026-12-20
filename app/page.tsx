@@ -58,6 +58,8 @@ import { pick } from "../lib/i18n";
 import { SkeletonCards } from "../components/ui";
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
+import { LevelBadge } from "../components/LevelPicker";
+import { currentLevel, difficultyFor, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { chapterById } from "../data/seasons";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
@@ -76,6 +78,7 @@ const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").th
 const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
 const ScrollFeed = dynamic(() => import("../components/ScrollFeed").then((m) => m.ScrollFeed), { loading });
 const GamesHub = dynamic(() => import("../components/Games").then((m) => m.GamesHub), { loading });
+const DarijaSection = dynamic(() => import("../components/Darija").then((m) => m.DarijaSection), { loading });
 const SeasonsHub = dynamic(() => import("../components/Seasons").then((m) => m.SeasonsHub), { loading });
 const ChapterPlayer = dynamic(() => import("../components/Seasons").then((m) => m.ChapterPlayer), { loading });
 const ProfilePicker = dynamic(() => import("../components/Seasons").then((m) => m.ProfilePicker), { loading });
@@ -102,7 +105,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll" | "games" | "darija"; key: number }
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
@@ -140,6 +143,11 @@ export default function Page() {
     } catch {
       /* private mode: theme just won't persist */
     }
+  };
+  const pickLevel = (level: LearnerLevel) => {
+    update((s) => withLevel(s, level));
+    setToast(pick(lang, `Niveau ${level} — kolchi tbdel 3la hsab niveau dyalek 🎚️`, `Level ${level} — everything now adapts to your level 🎚️`, `Niveau ${level} — tout s'adapte à ton niveau 🎚️`));
+    setTimeout(() => setToast(null), 4000);
   };
   const prevAchievements = useRef<number | null>(null);
 
@@ -274,7 +282,7 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
-      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo",
+      games: "🎮 Jeux", scroll: "📱 Scroll", oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek",
     };
     const title = titles[view.name];
     if (title) {
@@ -314,12 +322,12 @@ export default function Page() {
             <span className="hidden min-[560px]:block font-black text-xl sm:text-2xl tracking-tight truncate">
               Frenchy<span className="text-leaf">.</span>
             </span>
-            <span className="hidden md:inline bg-sun text-[#1E2A32] rounded-full px-2 py-0.5 text-xs font-black shrink-0">A1</span>
           </button>
+          <LevelBadge lang={lang} state={state} onPick={pickLevel} />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* streak + XP in ONE pill (fits 320px) */}
             <span
-              className="bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
+              className="hidden min-[470px]:inline-block bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
               aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}
             >
               🔥{currentStreak(state, today)} <span className="text-ink/70" aria-hidden>·</span> ⭐{state.xp}
@@ -414,7 +422,8 @@ export default function Page() {
             recordSkillPct={recordSkillPct}
             recordMistake={recordMistake}
             goExtra={goExtra}
-          openGuided={openGuided}
+            openGuided={openGuided}
+            onPickLevel={pickLevel}
           />
         )}
       </main>
@@ -543,6 +552,7 @@ function MainView({
   recordMistake,
   goExtra,
   openGuided,
+  onPickLevel,
 }: {
   view: View;
   lang: HelpLang;
@@ -560,14 +570,17 @@ function MainView({
   recordMistake: (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) => void;
   goExtra: (name: string) => void;
   openGuided: (view: string, id?: string) => void;
+  onPickLevel: (l: LearnerLevel) => void;
 }) {
   const sessionWords = useMemo(() => {
     if (view.name === "learn") {
       const cat = categoryById.get(view.id)!;
-      const unseen = cat.words.filter((w) => !(state.words[w.id]?.seen > 0));
-      const weak = cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0 && (state.words[w.id]?.box ?? 1) <= 2);
-      const rest = cat.words.filter((w) => !unseen.includes(w) && !weak.includes(w));
-      return [...shuffle(unseen), ...shuffle(weak), ...shuffle(rest)].slice(0, 10);
+      const lvl = currentLevel(state);
+      const band = sortByLevel(cat.words, wordLevel, lvl);
+      const unseen = band.filter((w) => !(state.words[w.id]?.seen > 0));
+      const weak = band.filter((w) => (state.words[w.id]?.seen ?? 0) > 0 && (state.words[w.id]?.box ?? 1) <= 2);
+      const rest = band.filter((w) => !unseen.includes(w) && !weak.includes(w));
+      return [...unseen, ...shuffle(weak), ...shuffle(rest)].slice(0, difficultyFor(lvl).newPerSession + 4);
     }
     return [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -576,12 +589,14 @@ function MainView({
   const quizQuestions = useMemo(() => {
     if (view.name === "quiz") {
       const cat = categoryById.get(view.id)!;
-      return generateQuiz(cat.words, cat.words, 10, lang);
+      const band = sortByLevel(cat.words, wordLevel, currentLevel(state));
+      return generateQuiz(band.slice(0, 24), band, 10, lang);
     }
     if (view.name === "daily") {
       const seen = allWords.filter((w) => (state.words[w.id]?.seen ?? 0) > 0);
-      const focus = seen.length >= 10 ? seen : categories.slice(0, 4).flatMap((c) => c.words);
-      return generateQuiz(focus, allWords, 10, lang);
+      const lvlWords = sortByLevel(allWords, wordLevel, currentLevel(state)).slice(0, 300);
+      const focus = seen.length >= 10 ? seen : lvlWords.slice(0, 80);
+      return generateQuiz(focus, lvlWords, 10, lang);
     }
     if (view.name === "review") {
       const ids = reviewWordIds(state, 12);
@@ -595,7 +610,7 @@ function MainView({
   switch (view.name) {
     case "home":
       return (
-        <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided}
+        <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided} onPickLevel={onPickLevel}
           onExplore={() => setView({ name: "explore" })} />
       );
     case "session":
@@ -639,6 +654,7 @@ function MainView({
         <DialogueList
           dialogues={dialogues}
           lang={lang}
+          level={currentLevel(state)}
           progress={state.dialogues}
           onOpen={(d) => openDialogue(d, { name: "dialogues" })}
         />
@@ -649,6 +665,7 @@ function MainView({
           lessons={grammarLessons}
           verbTables={verbTables}
           lang={lang}
+          level={currentLevel(state)}
           progress={state.grammar}
           onOpen={openLesson}
           onExtra={goExtra}
@@ -668,6 +685,7 @@ function MainView({
           onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
           onImport={(imported) => update(() => imported)}
           onExtra={goExtra}
+          onPickLevel={onPickLevel}
           notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
           profileCard={
             <ProfilePicker
@@ -737,7 +755,7 @@ function MainView({
       return (
         <MatchGame
           key={view.key}
-          words={cat.words}
+          words={sortByLevel(cat.words, wordLevel, currentLevel(state)).slice(0, 24)}
           lang={lang}
           color={cat.color}
           best={state.matchBest[cat.id]}
@@ -841,6 +859,7 @@ function MainView({
         <OralSection
           key={view.key}
           lang={lang}
+          level={currentLevel(state)}
           favoriteOral={state.favoriteOral ?? []}
           onToggleOral={(id) => update((st) => toggleFavoriteOral(st, id))}
           favoritePhrases={state.favoritePhrases}
@@ -960,7 +979,7 @@ function MainView({
           onFinish={({ correct }) => {
             const unlock = correct <= 5 ? 1 : correct <= 9 ? 6 : correct <= 12 ? 12 : 18;
             finishWith(
-              (s) => ({ ...s, placementDone: true, unlockedUpTo: Math.max(s.unlockedUpTo ?? 1, unlock), sessionsDone: s.sessionsDone + 1 }),
+              (s) => ({ ...withLevel(s, placementLevel(correct, 15)), placementDone: true, unlockedUpTo: Math.max(s.unlockedUpTo ?? 1, unlock), sessionsDone: s.sessionsDone + 1 }),
               correct * 5 + 10,
               { name: "home" },
             );
@@ -981,6 +1000,7 @@ function MainView({
         <VerbMaster
           key={view.key}
           lang={lang}
+          level={currentLevel(state)}
           progress={state.verbProgress ?? {}}
           mistakes={state.mistakes}
           onVerbResult={(verbId, correct) => update((st) => withVerbResult(st, verbId, correct))}
@@ -1022,6 +1042,16 @@ function MainView({
           onFinishUnit={(unitId, { pct, xp }) => { recordSkillPct("lecture", pct, 10); finishWith((st) => withReadingUnit(st, unitId, pct), xp, { name: "reading", key: Date.now() }); }}
           onFinishText={(textId, { pct, xp, wpm }) => { recordSkillPct("lecture", pct, 5); finishWith((st) => withReadingText(st, textId, pct, wpm ?? 0), xp, { name: "reading", key: Date.now() }); }}
           onFinishGame={(activityId, { pct, xp }) => { recordSkillPct("lecture", pct, 8); finishWith((st) => withActivity(st, activityId, pct), xp, { name: "reading", key: Date.now() }); }}
+        />
+      );
+    case "darija":
+      return (
+        <DarijaSection
+          key={view.key}
+          lang={lang}
+          state={state}
+          update={update}
+          onXp={(xp) => update((s) => withStreakTouch(withXp(s, xp, today), today))}
         />
       );
     case "scroll":

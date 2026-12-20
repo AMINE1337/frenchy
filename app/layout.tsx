@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Frenchy 🦊 Français A1 — kalemat w mohadatat",
+  title: "Frenchy 🦊 Français A1–B2 — kalemat w mohadatat",
   description:
     "T3allem lfrançais A1 b tari9a fun: categories m9adin, vocabulaire kamel, mohadatat tafa3oliya, jeux w XP. L lmagharba, b Darija w English.",
   manifest: "/manifest.webmanifest",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, title: "Frenchy", statusBarStyle: "default" },
   openGraph: {
-    title: "Frenchy 🦊 Français A1",
+    title: "Frenchy 🦊 Français A1–B2",
     description:
       "Apprends le français A1 avec des mots, des conversations, des histoires et le français facile — expliqué en Darija, en anglais ou en français simple.",
     type: "website",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "Frenchy 🦊 Français A1",
+    title: "Frenchy 🦊 Français A1–B2",
     description: "Vocabulaire, conversations, histoires et français facile. B Darija, English w français simple.",
   },
 };

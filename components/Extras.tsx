@@ -14,6 +14,7 @@ import { stories, type Story } from "../data/stories";
 import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses } from "../data/methods";
 import { generateConjugationDrill } from "../data/verbs";
 import { starsForScore, type ProgressState } from "../lib/storage";
+import { LEVEL_META, atMostLevel, chunkLevel, difficultyFor, oralLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 
 type Finish = (r: { pct: number; xp: number }) => void;
 const L = pick;
@@ -172,24 +173,28 @@ const CHUNK_GROUP_META: Record<string, { emoji: string; label: string }> = {
   association: { emoji: "🤲", label: "Association & aide" },
 };
 
-export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void }) {
+export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; level?: LearnerLevel; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void }) {
   const [tab, setTab] = useState<"entries" | "chunks">("entries");
   const [section, setSection] = useState("all");
   const [group, setGroup] = useState("all");
   const [query, setQuery] = useState("");
   const [quizKey, setQuizKey] = useState<number | null>(null);
+  const [showAllLevels, setShowAllLevels] = useState(false);
+  const allowedSections = difficultyFor(level).oralSections;
   const q = normalizeFr(query);
   const sections = useMemo(() => Array.from(new Set(oralEntries.map((e) => e.section))), []);
   const groups = useMemo(() => Array.from(new Set(chunks.map((c) => c.group))), []);
   const dayPhrase = chunks[Math.abs(Math.floor(Date.now() / 86400000)) % chunks.length];
-  const entries = oralEntries.filter((e) =>
+  const entries = sortByLevel(oralEntries.filter((e) =>
+    (showAllLevels || section !== "all" || atMostLevel(oralLevel(e), level)) &&
     (section === "all" || e.section === section || (section === "favorites" && favoriteOral.includes(e.id))) &&
-    (q.length < 2 || normalizeFr(`${e.written} ${e.oral} ${e.darija} ${e.english} ${e.francais ?? ""} ${e.example ?? ""}`).includes(q)));
-  const shownChunks = chunks.filter((c) =>
+    (q.length < 2 || normalizeFr(`${e.written} ${e.oral} ${e.darija} ${e.english} ${e.francais ?? ""} ${e.example ?? ""}`).includes(q))), oralLevel, level);
+  const shownChunks = sortByLevel(chunks.filter((c) =>
+    (showAllLevels || group !== "all" || atMostLevel(chunkLevel(c), level)) &&
     (group === "all" || c.group === group || (group === "favorites" && favoritePhrases.includes(c.fr))) &&
-    (q.length < 2 || normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? ""}`).includes(q)));
+    (q.length < 2 || normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? ""}`).includes(q))), chunkLevel, level);
   if (quizKey !== null) {
-    const questions = generateOralQuiz(12).map((qq) => ({
+    const questions = generateOralQuiz(12, Math.random, oralEntries.filter((e) => allowedSections.includes(e.section) && atMostLevel(oralLevel(e), level))).map((qq) => ({
       prompt: qq.promptKind === "oral" ? `🗣️ « ${qq.prompt} »` : `✍️ « ${qq.prompt} »`,
       sub: L(lang, "Chnou kat3ni / kifach katkteb?", "What does it mean / how is it written?", "Qu'est-ce que ça veut dire ? Comment on l'écrit ?"),
       options: qq.options,
@@ -208,6 +213,14 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
       <p className="font-semibold text-ink/70 mt-1">
         {L(lang, `${oralEntries.length} expressions dyal zan9a + ${chunks.length} jomal jahza: kifach katssme3 b sah, w imta tsta3melha.`, `${oralEntries.length} street-French entries + ${chunks.length} ready chunks: how it really sounds, and when to use it.`, `${oralEntries.length} expressions de tous les jours + ${chunks.length} phrases prêtes : comment on parle pour de vrai, et quand on peut le dire.`)}
       </p>
+      <div className="flex items-center gap-2 mt-3 flex-wrap">
+        <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[level].color }}>{level}</span>
+        <span className="font-bold text-ink/70 flex-1 text-sm">{entries.length} expressions · {shownChunks.length} chunks</span>
+        <button type="button" aria-pressed={showAllLevels} onClick={() => setShowAllLevels(!showAllLevels)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAllLevels ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAllLevels ? L(lang, `Hta ${level}`, `Up to ${level}`, `Jusqu'à ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
+        </button>
+      </div>
       {dayPhrase && (
         <div className="bg-bubble rounded-3xl shadow-card px-4 py-3 mt-4">
           <div className="font-black text-sm text-ink/70">⭐ {L(lang, "Phrase dyal lyoum", "Phrase of the day", "La phrase du jour")}</div>
@@ -248,6 +261,7 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
                   <span className="font-semibold text-ink/65 line-through decoration-coral/60 break-words">{e.written}</span>
                   <span className="text-lg">→</span>
                   <span className="font-black text-xl break-words">« {e.oral} »</span>
+                  <span className="text-[11px] font-black rounded-full text-white px-2 py-0.5" style={{ backgroundColor: LEVEL_META[oralLevel(e)].color }}>{oralLevel(e)}</span>
                   <span className={`text-xs font-black rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-sun/30" : "bg-good"}`}>
                     {e.register === "amis" ? "👯 amis" : e.register === "attention" ? "⚠️ attention" : "✅ neutre"}
                   </span>
@@ -280,7 +294,9 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
             {shownChunks.map((c) => (
               <div key={c.id} className="bg-paper rounded-3xl shadow-card px-4 py-3 flex items-start gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="font-black text-lg break-words">🇫🇷 {c.fr}</div>
+                  <div className="font-black text-lg break-words">🇫🇷 {c.fr}{" "}
+                    <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[chunkLevel(c)].color }}>{chunkLevel(c)}</span>
+                  </div>
                   <div className="font-semibold text-ink/75 break-words">{L(lang, c.darija, c.english, c.francais ?? chunkFr[c.id] ?? c.fr)}</div>
                   {(c.whenDarija || c.whenEn) && <div className="font-semibold text-ink/65 text-sm break-words">🕐 {L(lang, c.whenDarija ?? "", c.whenEn ?? "", c.francais ?? c.whenEn ?? "")}</div>}
                 </div>
@@ -1053,7 +1069,7 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
   );
 }
 
-export function ConjugationDrill({ lang, onFinish, onExit, onMistake }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void }) {
+export function ConjugationDrill({ lang, onFinish, onExit, onMistake }: { lang: HelpLang; level?: LearnerLevel; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void }) {
   const [mode, setMode] = useState<"mc" | "typing">("mc");
   const [round, setRound] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps

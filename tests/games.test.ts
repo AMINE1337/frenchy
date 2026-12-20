@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allWords, categoryById } from "../data/content";
-import { conjugate, masterVerbs, verbById } from "../data/verb-master";
+import { conjugate, conjugateExtended, masterVerbs, verbById } from "../data/verb-master";
 import { adjectiveById } from "../data/adjectives";
 import { normalizeFr } from "../lib/evaluate";
 import {
@@ -138,7 +138,7 @@ describe("anagramme", () => {
         if (round.kind === "verb") {
           const verb = verbById[round.verbId!];
           expect(verb).toBeTruthy();
-          expect(conjugate(verb, round.tense!)[0].toLowerCase()).toBe(round.answer);
+          expect(conjugateExtended(verb, round.tense!)[0].toLowerCase()).toBe(round.answer);
         } else {
           expect(hangmanAnswerOf(round.word!)).toBe(round.answer);
         }
@@ -201,7 +201,7 @@ describe("roue des verbes", () => {
     for (const round of rounds) {
       expect(masterVerbs).toContain(round.verb);
       expect(["present", "passeCompose", "futurSimple"]).toContain(round.tense);
-      expect(round.form).toBe(conjugate(round.verb, round.tense)[0]);
+      expect(round.form).toBe(conjugateExtended(round.verb, round.tense)[0]);
       expect(checkWheelAnswer(round.form, round)).toBe(true);
       expect(checkWheelAnswer(round.subjectForm, round)).toBe(true);
       // accent-tolerant
@@ -235,9 +235,9 @@ describe("bingo des mots", () => {
 });
 
 describe("boss battle", () => {
-  it.each(LANGS)("10 valid mixed questions, answer in options (%s)", (lang) => {
+  it.each(LANGS)("10 valid mixed questions at A2, answer in options (%s)", (lang) => {
     for (const seed of [6, 42]) {
-      const questions = genBoss({ lang, rng: seededRng(seed) });
+      const questions = genBoss({ lang, level: "A2", rng: seededRng(seed) });
       expect(questions).toHaveLength(10);
       const kindCounts = new Map<string, number>();
       for (const q of questions) kindCounts.set(q.kind, (kindCounts.get(q.kind) ?? 0) + 1);

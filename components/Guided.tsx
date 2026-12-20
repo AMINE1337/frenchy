@@ -11,13 +11,18 @@ import {
   recommendNext, reviewQuestion, seedPool, type Grade,
 } from "../lib/guided";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar } from "./ui";
+import { LevelBadge } from "./LevelPicker";
+import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 
 type Open = (view: string, id?: string) => void;
 
 /* ---------------- Guided home: exactly 3 cards + 1 button ---------------- */
-export function GuidedHome({ lang, state, today, onOpen, onExplore }: {
+export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel }: {
   lang: HelpLang; state: ProgressState; today: string; onOpen: Open; onExplore: () => void;
+  onPickLevel?: (l: LearnerLevel) => void;
 }) {
+  const level = currentLevel(state);
+  const diff = difficultyFor(level);
   const due = guidedDueCount(state);
   const rec = recommendNext(state);
   const last = state.lastActivity && !state.lastActivity.done ? state.lastActivity : null;
@@ -38,6 +43,12 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore }: {
         "Salam Amine! Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
         "Hi Amine! Don't wonder what to study today — I'll guide you. 👇",
         "Salut ! Ne cherche pas quoi étudier — je te guide. 👇")} />
+      <div className="flex items-center gap-2 mt-3 flex-wrap">
+        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big />}
+        <span className="font-bold text-ink/75 text-sm flex-1 min-w-[180px]">
+          {L(lang, LEVEL_META[level].canDarija, LEVEL_META[level].canEn, LEVEL_META[level].canFr)}
+        </span>
+      </div>
       <div className="flex items-center gap-2 mt-3 font-black text-sm">
         <span className="bg-paper rounded-full px-3 py-1.5 shadow-card">🔥 {streak}</span>
         <span className="bg-paper rounded-full px-3 py-1.5 shadow-card">⭐ {xpEarnedToday(state, today)}{state.dailyGoalXp ? `/${state.dailyGoalXp}` : ""} XP</span>
@@ -50,7 +61,7 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore }: {
           ? L(lang, "Kammel session dyal lyoum", "Resume today's session", "Reprendre la session du jour")
           : L(lang, "Bda session dyal lyoum", "Start Today's Session", "Commencer la session du jour")}
         <span className="block text-sm font-bold text-white/90 mt-1">
-          🔁 Review → ▶️ Continue → 🗣️ Speaking · ~15 min
+          🔁 Review ({diff.reviewCap}) → ▶️ Continue → 🗣️ Speaking ({diff.speakingExpressions}) · ~15 min · ⭐×{diff.xpMultiplier}
         </span>
       </button>
 
@@ -88,6 +99,11 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore }: {
           <div className="font-bold text-ink/70 text-xs">{L(lang, "lessons mastered", "lessons mastered", "leçons maîtrisées")}</div></div>
       </div>
 
+      <button type="button" onClick={() => onOpen("darija")}
+        className="pressable w-full rounded-3xl text-white font-black py-3.5 px-4 text-left shadow-card"
+        style={{ background: "linear-gradient(135deg,#9A3412,#C1272D)" }}>
+        🇲🇦 {L(lang, "Nta deja kat3raf français! Tomobil, biro, lconji…", "You already speak French! Tomobil, biro, lconji…", "Tu parles déjà français ! Tomobil, biro, lconji…")} →
+      </button>
       <button type="button" onClick={onExplore}
         className="pressable w-full mt-4 rounded-4xl border-[3px] border-ink/10 bg-cream font-black text-lg py-4 min-h-[60px]">
         🧭 Explore — {L(lang, "bibliothèque kamla", "the full library", "toute la bibliothèque")}
@@ -113,9 +129,10 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
   const [picked, setPicked] = useState<string | null>(null);
   const [stats, setStats] = useState({ reviewed: 0, correct: 0, forgotten: 0 });
   const entry = queue[idx];
+  const reviewLevel = currentLevel(state);
   const question = useMemo(
-    () => (entry ? reviewQuestion(entry, pool, () => 0.42) : null),
-    [entry, pool],
+    () => (entry ? reviewQuestion(entry, pool, () => 0.42, reviewLevel) : null),
+    [entry, pool, reviewLevel],
   );
 
   if (!entry || !question) {
@@ -190,7 +207,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
 }) {
   const items = useMemo(() => {
     const due = dueEntries(state).filter((e) => e.kind === "phrase" || e.kind === "oral" || e.kind === "verb");
-    return (due.length ? due : seedPool(state)).slice(0, 3);
+    return (due.length ? due : seedPool(state)).slice(0, difficultyFor(currentLevel(state)).speakingExpressions);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [idx, setIdx] = useState(0);
@@ -200,7 +217,9 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
   if (!entry) return null;
   const keywords = entry.front.toLowerCase().replace(/[.,!?«»]/g, "").split(/\s+/).filter((w) => w.length > 2);
   const used = keywords.filter((k) => text.toLowerCase().includes(k)).length;
-  const ok = used >= Math.max(1, Math.ceil(keywords.length / 2));
+  const minWords = difficultyFor(currentLevel(state)).speakingMinWords;
+  const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const ok = used >= Math.max(1, Math.ceil(keywords.length / 2)) && wordCount >= Math.min(minWords, keywords.length + 2);
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -214,7 +233,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
         "Sans audio : écris ta réponse, puis lis-la à voix haute 3 fois. C'est toi la voix.")}</p>
       <div className="bg-paper rounded-4xl shadow-card p-5 mt-3">
         <p className="font-black text-lg break-words">{contextVariant(entry, idx)}</p>
-        <p className="font-bold mt-2">{L(lang, "Sta3mel", "Use", "Utilise")} : « <span className="font-black">{entry.front}</span> » ({entry.back})</p>
+        <p className="font-bold mt-2">{L(lang, "Sta3mel", "Use", "Utilise")} : « <span className="font-black">{entry.front}</span> » ({entry.back}) · {L(lang, `jawb b ${difficultyFor(currentLevel(state)).speakingMinWords}+ kalemat`, `answer in ${difficultyFor(currentLevel(state)).speakingMinWords}+ words`, `réponds en ${difficultyFor(currentLevel(state)).speakingMinWords}+ mots`)}</p>
         {entry.source && <p className="font-bold text-ink/70 text-sm mt-1">📚 {entry.source}</p>}
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3}
           placeholder={L(lang, "Kteb b français…", "Type in French…", "Écris en français…")}
@@ -277,7 +296,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
   if (session.phase === "review") {
     return (<div>{header}
       <div className="mt-4"><GuidedReview lang={lang} state={state} update={update} onExit={onExit}
-        onDone={(r) => setPhase("continue", { reviewed: r.reviewed, correct: r.correct, forgotten: r.forgotten, xp: session.xp + r.correct * 5 })} /></div>
+        onDone={(r) => setPhase("continue", { reviewed: r.reviewed, correct: r.correct, forgotten: r.forgotten, xp: session.xp + Math.round(r.correct * 5 * difficultyFor(currentLevel(state)).xpMultiplier) })} /></div>
       <button type="button" className="w-full mt-3 font-black text-ink/70 py-3" onClick={() => setPhase("continue")}>
         {L(lang, "Skip review →", "Skip review →", "Passer la révision →")}</button>
     </div>);
@@ -300,7 +319,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
   if (session.phase === "speaking") {
     return (<div>{header}
       <div className="mt-4"><SpeakingPractice lang={lang} state={state} update={update} onExit={onExit}
-        onDone={() => setPhase("done", { xp: session.xp + 15 })} /></div>
+        onDone={() => setPhase("done", { xp: session.xp + Math.round(15 * difficultyFor(currentLevel(state)).xpMultiplier) })} /></div>
     </div>);
   }
   const tomorrow = forecast(state)[1] ?? 0;

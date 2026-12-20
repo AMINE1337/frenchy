@@ -1,6 +1,11 @@
-# Frenchy 🦊 Français A1
+# Frenchy 🦊 Français A1–B2
 
-App dyal ta3lim lfrançais **A1** l lmagharba, b tari9a fun bhal jeu:
+App dyal ta3lim lfrançais **A1–B2** l lmagharba, b tari9a fun bhal jeu.
+**🎚️ Level switcher:** click the **A1 ▾** badge (header, home or Taqaddom)
+to switch A1/A2/B1/B2 freely — vocabulary, grammar, verb tenses
+(conditionnel at B1, subjonctif at B2), stories, oral, reading, Scroll,
+games, SRS difficulty and XP all adapt. B1/B2 are focused real-life
+packs, not a full DELF course:
 categories m9adin mzyan, vocabulaire kamel, w mohadatat tafa3oliya
 t9der tdwi biha f lhayat lyawmiya.
 
@@ -24,6 +29,11 @@ writing, vocabulary and conversation patterns instead of fake voices.
   16px form fields (no iOS zoom), reduced-motion support, focus rings.
 - **PWA** — installable, offline shell, "new version — reload" toast;
   printable phrasebook.
+- **🇲🇦🇫🇷 Français f Darija dyalek** — 283 French loanwords Moroccans
+  already say daily (tomobil, biro, lconji, roubini…) + 80 Darija-ized
+  verbs (nparki, ntelefoni…) + 14 Darija⇄French dialogues with tap-a-word
+  + "Ch7al kat3raf deja?" quiz; mastered items feed the SRS queue.
+  Darija forms vary by region — authored, not native-reviewed.
 - **📱 Scroll — t3allem w nta kat scrolli** — TikTok/Reels-style full-screen
   vertical snap-scroll feed (home card), one card per screen, swipe / arrow
   keys / tap-next, filters (Kolchi, Verbes, Adjectifs, Conversations, Oral,
@@ -64,7 +74,7 @@ Live on Vercel: https://frenchy.vercel.app
 - **🗺️ Learning path** — 25 category units in a sensible order, each with
   stars and progress, plus free browsing of all categories. A placement
   test can unlock the path up to your level.
-- **📚 Vocabulary** — **852 unique A1 words** across 25 categories
+- **📚 Vocabulary** — **1,402 unique words** (852 core + A2/B1/B2 level packs) across 25 categories
   (salutations, routine, nombres, calendrier, famille, émotions,
   nourriture, restaurant, maison, technologie, ville, urgence, transport,
   shopping, quantités, vêtements, corps & santé, travail, professions,

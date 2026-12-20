@@ -37,6 +37,8 @@ import { PATHS } from "../data/seasons-types";
 import { nextChapter, seasonProgress } from "../lib/seasons-logic";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar, Stars } from "./ui";
 import { GuidedProgress } from "./Guided";
+import { LevelBadge } from "./LevelPicker";
+import { LEVEL_META, currentLevel, sortByLevel, wordLevel, type LearnerLevel } from "../lib/level";
 
 export function categorySeen(state: ProgressState, cat: Category): number {
   return cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
@@ -461,6 +463,14 @@ export function HomeTab({
           className="col-span-2 sm:col-span-1"
         />
         <HubCard
+          emoji="🇲🇦"
+          title={L(lang, "Nta deja kat3raf français!", "You already speak French!", "Tu parles déjà français !")}
+          subtitle={L(lang, "Tomobil, biro, lconji… 300+ kalemat f Darija dyalek", "Tomobil, biro, lconji… 300+ French words in your Darija", "Tomobil, biro, lconji… 300+ mots dans ta darija")}
+          color="linear-gradient(135deg, #9A3412, #C1272D)"
+          onClick={() => onExtra("darija")}
+          className="col-span-2 sm:col-span-1"
+        />
+        <HubCard
           emoji="🔍"
           title={L(lang, "Décodeur", "Decoder", "Décodeur")}
           subtitle={L(lang, "Ay kelma jdida → n9raha lik", "Any new word → read it", "Un mot nouveau → lis-le")}
@@ -681,8 +691,10 @@ export function CategoriesTab({
           normalizeFr(w.english).includes(q) ||
           normalizeFr(w.definitionFr).includes(q),
       )
-      .slice(0, 40);
+      .slice(0, 60);
   }, [q, categories]);
+  const level = currentLevel(state);
+  const sortedResults = sortByLevel(results, wordLevel, level).slice(0, 40);
 
   return (
     <div>
@@ -734,7 +746,7 @@ export function CategoriesTab({
               </button>
             </div>
           )}
-          {results.map((w) => {
+          {sortedResults.map((w) => {
             const cat = categories.find((c) => c.id === w.categoryId)!;
             return (
               <button
@@ -745,7 +757,7 @@ export function CategoriesTab({
               >
                 <span className="text-2xl">{cat.emoji}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-black">{w.fr}</span>
+                  <span className="block font-black">{w.fr} <span className="text-xs rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[wordLevel(w)].color }}>{wordLevel(w)}</span></span>
                   <span className="block font-semibold text-ink/70 truncate">
                     {meaningOf(w, lang)} · {w.exampleFr}
                   </span>
@@ -758,6 +770,7 @@ export function CategoriesTab({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pb-4">
           {categories.map((cat) => {
             const seen = categorySeen(state, cat);
+            const bandCount = cat.words.filter((w) => wordLevel(w) === level).length;
             const stars = state.units[cat.id]?.stars ?? 0;
             return (
               <button
@@ -778,7 +791,7 @@ export function CategoriesTab({
                     <div className="h-full bg-white rounded-full" style={{ width: `${(seen / cat.words.length) * 100}%` }} />
                   </div>
                   <div className="text-xs font-extrabold mt-1">
-                    {seen}/{cat.words.length} {t(lang, "words")}
+                    {seen}/{cat.words.length} {t(lang, "words")} · {level}: {bandCount}
                   </div>
                 </div>
               </button>
@@ -816,6 +829,11 @@ export function CategoryDetail({
   onToggleFavorite: (wordId: string) => void;
 }) {
   const [openWord, setOpenWord] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const level = currentLevel(state);
+  const orderedWords = sortByLevel(category.words, wordLevel, level);
+  const bandWords = orderedWords.filter((w) => wordLevel(w) === level);
+  const visibleWords = showAll || bandWords.length < 6 ? orderedWords : bandWords;
   const seen = categorySeen(state, category);
   const mastered = categoryMastered(state, category);
   const stars = state.units[category.id]?.stars ?? 0;
@@ -873,11 +891,17 @@ export function CategoryDetail({
         </button>
       )}
 
-      <h3 className="font-black text-xl mt-6 mb-3">
-        📖 {category.words.length} {t(lang, "words")}
-      </h3>
+      <div className="flex items-center gap-2 mt-6 mb-3 flex-wrap">
+        <h3 className="font-black text-xl flex-1">
+          📖 {visibleWords.length}/{category.words.length} {t(lang, "words")} · {level}
+        </h3>
+        <button type="button" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAll ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
+        </button>
+      </div>
       <div className="grid gap-2">
-        {category.words.map((w) => {
+        {visibleWords.map((w) => {
           const wp = state.words[w.id];
           const open = openWord === w.id;
           return (
@@ -889,7 +913,9 @@ export function CategoryDetail({
             >
               <span className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-black text-lg break-words">{w.fr}</span>
+                  <span className="font-black text-lg break-words">{w.fr}{" "}
+                    <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[wordLevel(w)].color }}>{wordLevel(w)}</span>
+                  </span>
                   <span className="font-semibold text-ink/65 break-words"> — {meaningOf(w, lang)}</span>
                 </span>
                 <span
@@ -936,6 +962,7 @@ export function ProgressTab({
   onExtra,
   notificationsCard,
   profileCard,
+  onPickLevel,
 }: {
   categories: Category[];
   lang: HelpLang;
@@ -947,6 +974,7 @@ export function ProgressTab({
   onExtra?: (name: string) => void;
   notificationsCard?: React.ReactNode;
   profileCard?: React.ReactNode;
+  onPickLevel?: (l: LearnerLevel) => void;
 }) {
   const today = dayKey(new Date());
   const level = levelFromXp(state.xp);
@@ -962,7 +990,10 @@ export function ProgressTab({
 
   return (
     <div className="pb-6">
-      <h2 className="text-3xl font-black">📊 {t(lang, "progress")}</h2>
+      <div className="flex items-center gap-3 flex-wrap">
+        <h2 className="text-3xl font-black flex-1">📊 {t(lang, "progress")}</h2>
+        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big />}
+      </div>
 
       <div className="bg-paper rounded-4xl shadow-card p-4 sm:p-5 mt-4 flex items-center gap-3 sm:gap-5">
         <div className="relative w-24 h-24 shrink-0">

@@ -5,6 +5,7 @@ import { adjectives } from "../data/adjectives";
 import { oralEntries } from "../data/oral";
 import { seasons, allChapters } from "../data/seasons";
 import { grammarLessons } from "../data/grammar";
+import { currentLevel, difficultyFor, grammarLevel, levelMastery, sortByLevel, wordLevel, chapterLevel, type LearnerLevel } from "./level";
 
 export const DAY_MS = 86_400_000;
 export const SRS_LADDER_DAYS = [1, 3, 7, 14, 30];
@@ -71,7 +72,8 @@ export function migratedSrs(state: ProgressState, now = Date.now()): Record<stri
   return srs;
 }
 
-export function dueEntries(state: ProgressState, now = Date.now(), cap = DAILY_REVIEW_CAP): SrsEntry[] {
+export function dueEntries(state: ProgressState, now = Date.now(), cap?: number): SrsEntry[] {
+  cap = cap ?? difficultyFor(currentLevel(state)).reviewCap;
   return Object.values(migratedSrs(state, now))
     .filter((e) => e.dueAt <= now)
     .sort((a, b) => (b.lapses - a.lapses) || (a.dueAt - b.dueAt))
@@ -119,9 +121,14 @@ export function contextVariant(e: SrsEntry, seed = 0): string {
   return CONTEXTS[Math.abs(seed + e.front.length) % CONTEXTS.length];
 }
 
-export function reviewQuestion(e: SrsEntry, pool: SrsEntry[], rng: () => number = Math.random): ReviewQuestion {
-  const types = TYPES_BY_KIND[e.kind];
-  const type = types[(e.reviews || 0) % types.length];
+export function reviewQuestion(e: SrsEntry, pool: SrsEntry[], rng: () => number = Math.random, level: LearnerLevel = "A1"): ReviewQuestion {
+  const style = difficultyFor(level).reviewStyle;
+  const all = TYPES_BY_KIND[e.kind];
+  const types = style === "recognition" ? all.filter((t) => t === "fr-en" || t === "read" || t === "accord")
+    : style === "mixed" ? all
+    : all.filter((t) => t !== "fr-en" && t !== "read"); // B1/B2: production first
+  const usable = types.length ? types : all;
+  const type = usable[(e.reviews || 0) % usable.length];
   const others = shuffle(pool.filter((p) => p.id !== e.id), rng);
   const mkChoices = (answer: string, pick: (p: SrsEntry) => string) =>
     shuffle([answer, ...others.slice(0, 3).map(pick)], rng);
@@ -159,8 +166,18 @@ export function recommendNext(state: ProgressState): Recommendation {
   const ordered = path
     ? [...seasons.filter((s) => s.path === path), ...seasons.filter((s) => s.path !== path)]
     : seasons;
+  const lvl = currentLevel(state);
+  // B1/B2: grammar of your level is part of "continue" too
+  if (lvl === "B1" || lvl === "B2") {
+    const gl = grammarLessons.find((l) => grammarLevel(l) === lvl && !state.grammar[l.id]?.done);
+    const chaptersLeft = ordered.some((se) => se.chapters.some((c) => !state.seasonChapters[c.id]?.done));
+    if (gl && (!chaptersLeft || Object.values(state.seasonChapters).filter((c) => c.done).length % 2 === 1)) {
+      return { view: "lesson", id: gl.id, title: `📐 ${gl.titleFr}`,
+        reasonDarija: `Grammaire niveau ${lvl} dyalek`, reasonEn: `Grammar for your ${lvl} level`, reasonFr: `Grammaire de ton niveau ${lvl}` };
+    }
+  }
   for (const season of ordered) {
-    const ch = season.chapters.find((c) => !state.seasonChapters[c.id]?.done);
+    const ch = sortByLevel(season.chapters, chapterLevel, lvl).find((c) => !state.seasonChapters[c.id]?.done);
     if (ch) {
       const chosen = path && season.path === path;
       return {
@@ -174,7 +191,7 @@ export function recommendNext(state: ProgressState): Recommendation {
   const weak = (Object.entries(state.skillStats) as [string, { answered: number; correct: number }][])
     .filter(([, v]) => v.answered >= 5)
     .sort((a, b) => a[1].correct / a[1].answered - b[1].correct / b[1].answered)[0];
-  const lesson = grammarLessons.find((l) => !state.grammar[l.id]?.done) ?? grammarLessons[0];
+  const lesson = sortByLevel(grammarLessons, grammarLevel, lvl).find((l) => !state.grammar[l.id]?.done) ?? grammarLessons[0];
   return {
     view: "lesson", id: lesson.id, title: `📐 ${lesson.titleFr}`,
     reasonDarija: weak ? `Hit ${weak[0]} hiya no9tat do3fek` : "Leçon jaya",
@@ -190,22 +207,15 @@ export function masteredCounts(state: ProgressState) {
   const words = Object.values(state.words).filter((w) => w.box >= 4).length;
   return { chapters, lessons, stories, words, total: chapters + lessons + stories };
 }
-/** Honest estimate: mastered content share per level band. */
+/** Real per-level mastery from tagged content (lib/level). */
 export function levelProgress(state: ProgressState): { level: string; pct: number }[] {
-  const m = masteredCounts(state);
-  const a1 = Math.min(100, Math.round((m.words / 400) * 60 + (m.total / 30) * 40));
-  const a2 = Math.min(100, Math.round((m.chapters / 36) * 70 + (m.lessons / 28) * 30));
-  return [
-    { level: "A1", pct: a1 }, { level: "A2", pct: a2 },
-    { level: "B1", pct: Math.min(60, Math.round(a2 * 0.4)) },
-    { level: "B2", pct: Math.min(30, Math.round(a2 * 0.15)) },
-  ];
+  return levelMastery(state).map(({ level, pct }) => ({ level, pct }));
 }
 export function seedPool(state: ProgressState): SrsEntry[] {
   const pool = Object.values(migratedSrs(state));
   if (pool.length >= 4) return pool;
   // brand-new learner: starter items so review/speaking always work
-  return allWords.slice(0, 12).map((w) => ({
+  return sortByLevel(allWords, wordLevel, currentLevel(state)).slice(0, 12).map((w) => ({
     id: `word:${w.id}`, kind: "word" as const, front: w.fr, back: w.english, example: w.exampleFr,
     box: 0, dueAt: Date.now(), lapses: 0, reviews: 0, enrolledAt: Date.now(),
   }));

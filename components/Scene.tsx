@@ -6,27 +6,42 @@ import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
 import { dialogueHintFr, dialogueIntroFr, dialogueKeyPhraseFr, dialogueTurnFr, dialogueWhyFr } from "../data/dialogue-fr";
 import { ChunkyButton, Confetti, GhostButton, ProgressBar, Stars } from "./ui";
+import { LEVEL_META, dialogueLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { starsForScore } from "../lib/storage";
 
 export function DialogueList({
   dialogues,
   lang,
+  level = "A1",
   progress,
   onOpen,
 }: {
   dialogues: Dialogue[];
   lang: HelpLang;
+  level?: LearnerLevel;
   progress: Record<string, { best: number; done: boolean }>;
   onOpen: (d: Dialogue) => void;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const ordered = sortByLevel(dialogues, dialogueLevel, level);
+  const band = ordered.filter((d) => dialogueLevel(d) === level);
+  const visible = showAll || band.length < 4 ? ordered : band;
   return (
     <div>
       <h2 className="text-3xl font-black">💬 {t(lang, "dialogues")}</h2>
       <p className="font-semibold text-ink/70 mt-1">
         {L(lang, "Mohadatat 7a9i9iya: khtar ljawb s7i7 w kamel lhiwar!", "Real conversations: pick the right reply and keep the chat going!", "Des conversations pour de vrai : choisis la bonne réponse et continue !")}
       </p>
-      <div className="grid sm:grid-cols-2 gap-3 mt-5">
-        {dialogues.map((d) => {
+      <div className="flex items-center gap-2 mt-4 flex-wrap">
+        <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[level].color }}>{level}</span>
+        <span className="font-bold text-ink/70 flex-1">{visible.length}/{dialogues.length}</span>
+        <button type="button" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAll ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
+        </button>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3 mt-4">
+        {visible.map((d) => {
           const p = progress[d.id];
           return (
             <button
@@ -40,7 +55,9 @@ export function DialogueList({
                 <span className="text-4xl">{d.emoji}</span>
                 {p?.done && <Stars n={starsForScore(p.best)} size="text-base" />}
               </div>
-              <div className="font-black text-lg mt-2">{d.titleFr}</div>
+              <div className="font-black text-lg mt-2">{d.titleFr}{" "}
+                <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[dialogueLevel(d)].color }}>{dialogueLevel(d)}</span>
+              </div>
               <div className="font-semibold text-ink/65 break-words">{L(lang, d.titleDarija, d.titleEn, dialogueIntroFr[d.id] ?? d.titleEn)}</div>
               {p?.done && (
                 <div className="mt-1 font-extrabold text-leafdark">

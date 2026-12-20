@@ -7,17 +7,17 @@
  * stats through the callbacks; finished games save best scores via
  * withGameResult and earn capped XP (+ daily-game bonus once per day).
  */
+import { LEVEL_META, currentLevel, difficultyFor } from "../lib/level";
 import { useEffect, useRef, useState } from "react";
 import { categoryById } from "../data/content";
 import { pick } from "../lib/i18n";
 import {
   BINGO_LINES,
   BOSS_HEARTS,
-  BOSS_HP,
+  bossParams,
   DAILY_BONUS_XP,
   GAMES,
   HANGMAN_KEYS,
-  HANGMAN_LIVES,
   bingoLinesComplete,
   bingoScore,
   checkWheelAnswer,
@@ -287,6 +287,9 @@ export function GamesHub(props: GamesHubProps) {
       <div className="flex flex-wrap gap-2">
         <StatChip>🎮 {state.gamesPlayed ?? 0} {L("jeux tsalaw", "games finished", "jeux finis")}</StatChip>
         <StatChip>👑 {state.bossWins ?? 0} {L("boss trba7", "boss wins", "boss gagnés")}</StatChip>
+        <span className="rounded-full text-white font-black px-3 py-1.5 text-sm" style={{ backgroundColor: LEVEL_META[currentLevel(state)].color }}>
+          🎚️ {currentLevel(state)} · ⏱️{difficultyFor(currentLevel(state)).gameSeconds}s · 👑{difficultyFor(currentLevel(state)).bossQuestions}Q/{difficultyFor(currentLevel(state)).bossHp}HP
+        </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -483,7 +486,8 @@ function PenduGame(props: ScreenProps) {
   const [result, setResult] = useState<FinishInfo | null>(null);
 
   const wrongLetters = [...guessed].filter((ch) => !game.answer.includes(ch));
-  const livesLeft = HANGMAN_LIVES - wrongLetters.length;
+  const totalLives = difficultyFor(currentLevel(ctx.state)).hangmanLives;
+  const livesLeft = totalLives - wrongLetters.length;
   const won = [...game.answer].every((ch) => guessed.has(ch));
   const lost = livesLeft <= 0;
   const over = won || lost;
@@ -493,7 +497,7 @@ function PenduGame(props: ScreenProps) {
     const next = new Set(guessed).add(letter);
     setGuessed(next);
     const nextWrong = [...next].filter((ch) => !game.answer.includes(ch)).length;
-    const nextLives = HANGMAN_LIVES - nextWrong;
+    const nextLives = totalLives - nextWrong;
     const nextWon = [...game.answer].every((ch) => next.has(ch));
     if (nextWon) {
       ctx.onWordResult(game.word, true);
@@ -838,7 +842,8 @@ function VraiFauxGame(props: ScreenProps) {
   const [statements] = useState(() => genVraiFaux(40, { lang, state: ctx.state }));
   const [started, setStarted] = useState(false);
   const [idx, setIdx] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(60);
+  const totalSeconds = difficultyFor(currentLevel(ctx.state)).gameSeconds;
+  const [timeLeft, setTimeLeft] = useState(totalSeconds);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -859,7 +864,7 @@ function VraiFauxGame(props: ScreenProps) {
 
   useEffect(() => {
     if (!started || result) return;
-    const end = Date.now() + 60_000;
+    const end = Date.now() + totalSeconds * 1000;
     const id = setInterval(() => {
       const left = Math.max(0, (end - Date.now()) / 1000);
       setTimeLeft(left);
@@ -869,7 +874,7 @@ function VraiFauxGame(props: ScreenProps) {
       }
     }, 100);
     return () => clearInterval(id);
-  }, [started, result]);
+  }, [started, result, totalSeconds]);
 
   const statement = statements[idx];
 
@@ -946,9 +951,9 @@ function VraiFauxGame(props: ScreenProps) {
           <div className="text-6xl" aria-hidden>⚡</div>
           <p className="font-bold text-ink">
             {L(
-              "60 secondes. Vrai wla faux? Streak dyal 3 = points ×2, ×3, ×4!",
-              "60 seconds. True or false? A 3-streak multiplies points ×2, ×3, ×4!",
-              "60 secondes. Vrai ou faux ? Une série de 3 multiplie les points ×2, ×3, ×4 !",
+              `${totalSeconds} secondes. Vrai wla faux? Streak dyal 3 = points ×2, ×3, ×4!`,
+              `${totalSeconds} seconds. True or false? A 3-streak multiplies points ×2, ×3, ×4!`,
+              `${totalSeconds} secondes. Vrai ou faux ? Une série de 3 multiplie les points ×2, ×3, ×4 !`,
             )}
           </p>
           <ChunkyButton onClick={() => setStarted(true)} color={props.meta.color}>
@@ -963,8 +968,8 @@ function VraiFauxGame(props: ScreenProps) {
             <StatChip>🔥 {streak} (×{vraiFauxMultiplier(streak)})</StatChip>
             <StatChip>✅ {correctCount}/{answered}</StatChip>
           </div>
-          <div role="progressbar" aria-valuenow={Math.round(timeLeft)} aria-valuemin={0} aria-valuemax={60}>
-            <ProgressBar value={timeLeft / 60} color={timeLeft < 10 ? "#D63A3A" : props.meta.color} height={12} />
+          <div role="progressbar" aria-valuenow={Math.round(timeLeft)} aria-valuemin={0} aria-valuemax={totalSeconds}>
+            <ProgressBar value={timeLeft / totalSeconds} color={timeLeft < 10 ? "#D63A3A" : props.meta.color} height={12} />
           </div>
           <div
             className={`rounded-3xl shadow-card p-6 text-center space-y-2 ${
@@ -1495,7 +1500,8 @@ function BossGame(props: ScreenProps) {
   const [questions] = useState(() => genBoss({ lang, state: ctx.state }));
   const [idx, setIdx] = useState(0);
   const [hearts, setHearts] = useState(BOSS_HEARTS);
-  const [bossHp, setBossHp] = useState(BOSS_HP);
+  const bossMaxHp = bossParams(currentLevel(ctx.state)).hp;
+  const [bossHp, setBossHp] = useState(bossMaxHp);
   const [streak, setStreak] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
@@ -1575,10 +1581,10 @@ function BossGame(props: ScreenProps) {
           </div>
           <div className="flex-1 min-w-0 space-y-2">
             <div className="font-extrabold text-ink">
-              Khaoula · HP {bossHp}/{BOSS_HP}
+              Khaoula · HP {bossHp}/{bossMaxHp} · {currentLevel(ctx.state)}
             </div>
-            <div role="progressbar" aria-valuenow={bossHp} aria-valuemin={0} aria-valuemax={BOSS_HP} aria-label="Boss HP">
-              <ProgressBar value={bossHp / BOSS_HP} color="#D90429" height={14} />
+            <div role="progressbar" aria-valuenow={bossHp} aria-valuemin={0} aria-valuemax={bossMaxHp} aria-label="Boss HP">
+              <ProgressBar value={bossHp / bossMaxHp} color="#D90429" height={14} />
             </div>
             <div className="font-bold text-ink" aria-label={`${hearts} ${L("9loub", "hearts", "cœurs")}`}>
               {"❤️".repeat(hearts)}

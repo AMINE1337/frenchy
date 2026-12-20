@@ -1,9 +1,11 @@
 "use client";
 
+import { LEVEL_META, currentLevel } from "../lib/level";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { adjectiveById } from "../data/adjectives";
 import { wordById } from "../data/content";
 import { oralEntries } from "../data/oral";
+import { loanwords } from "../data/darija-loanwords";
 import { decodedById, trickyWords } from "../data/reading";
 import { stories } from "../data/stories";
 import { chapterById } from "../data/seasons";
@@ -423,6 +425,7 @@ export function ScrollFeed({
           </div>
         </div>
         <div className="flex items-center gap-2 mt-1 font-extrabold text-sm">
+          <span className="rounded-full px-3 py-1 text-white font-black" style={{ backgroundColor: LEVEL_META[currentLevel(state)].color }}>🎚️ {currentLevel(state)}</span>
           <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1">📱 {sessionSeen} {L(lang, "cartes", "cards", "cartes")}</span>
           <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1">⭐ +{sessionXp} XP</span>
           {feedStreak >= 2 && (
@@ -1093,6 +1096,39 @@ function CardBody({
         know: revealed
           ? knowButtons((k) => {
               cb.onWordResult(word, k);
+              cb.onSkill("vocabulaire", k);
+              cb.onAnswer(k);
+            })
+          : null,
+      };
+    }
+    case "darija": {
+      const w = loanwords.find((x) => x.id === card.itemId);
+      if (!w) return { main: null, know: null };
+      return {
+        main: (
+          <div>
+            <h2 className={H_BIG}>{w.darija} <span dir="rtl" lang="ar">{w.arabic}</span></h2>
+            <p className="font-bold text-white/90 text-lg mt-1">{L(lang, "Katgolha kol nhar… chno hiya b français?", "You say it every day… what's it in French?", "Tu le dis chaque jour… en français ?")}</p>
+            <Panel>
+              {revealed ? (
+                <div className="anim-pop">
+                  <p className="font-black text-3xl break-words">🇫🇷 {w.french}</p>
+                  <p className="font-bold text-white/90 mt-2 break-words">🗣️ {w.pronDarija} → {w.pronFr}{w.shift !== "same" ? " · ⚠️ faux ami" : ""}</p>
+                  <p className="font-semibold text-white/90 mt-2 break-words">🇲🇦 {w.exampleDarija}</p>
+                  <p className="font-semibold text-white/90 break-words">🇫🇷 {w.exampleFr}</p>
+                </div>
+              ) : (
+                <RevealButton
+                  label={`🇲🇦 ${L(lang, "9iss bach tchouf l'asel français", "Tap to see the French origin", "Touche pour voir l'origine française")}`}
+                  onReveal={reveal}
+                />
+              )}
+            </Panel>
+          </div>
+        ),
+        know: revealed
+          ? knowButtons((k) => {
               cb.onSkill("vocabulaire", k);
               cb.onAnswer(k);
             })

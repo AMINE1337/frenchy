@@ -18,6 +18,8 @@ export interface Word {
   exampleEn: string;
   /** simple-French definition (français facile) */
   definitionFr: string;
+  /** CEFR band for level packs; absent = tagged by heuristic in lib/level */
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 export interface Category {
@@ -104,6 +106,7 @@ export interface GrammarLesson {
   blocks: { heading: string; lines: string[] }[];
   table?: { caption: string; rows: [string, string][] };
   questions: GrammarQuestion[];
+  level?: "A1" | "A2" | "B1" | "B2";
 }
 
 export interface VerbTable {

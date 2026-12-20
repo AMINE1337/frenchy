@@ -28,6 +28,7 @@ import { readingDueIds, starsForScore } from "../lib/storage";
 import type { HelpLang } from "../lib/types";
 import { ChunkyButton, Confetti, ProgressBar, Stars } from "./ui";
 import { UniversalDecoder } from "./UniversalDecoder";
+import { LEVEL_META, currentLevel, difficultyFor, passageLevel, readingUnitLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 
 export interface ReadingFinish {
   pct: number;
@@ -596,20 +597,23 @@ function UnitPlayer({
 function PassagePlayer({
   passage,
   lang,
+  level = "A1",
   onBack,
   onMistake,
   onFinish,
 }: {
   passage: ReadingPassage;
   lang: HelpLang;
+  level?: LearnerLevel;
   onBack: () => void;
   onMistake: ReadingProps["onMistake"];
   onFinish: (result: ReadingFinish) => void;
 }) {
-  const [showGroups, setShowGroups] = useState(true);
-  const [showLiaison, setShowLiaison] = useState(true);
-  const [showSilent, setShowSilent] = useState(true);
-  const [showNasal, setShowNasal] = useState(true);
+  const marks = difficultyFor(level).readingMarks;
+  const [showGroups, setShowGroups] = useState(marks === "all" || marks === "most");
+  const [showLiaison, setShowLiaison] = useState(marks === "all" || marks === "most");
+  const [showSilent, setShowSilent] = useState(marks !== "none");
+  const [showNasal, setShowNasal] = useState(marks === "all");
   const [showChunks, setShowChunks] = useState(false);
   const [selectedWord, setSelectedWord] = useState<DecodedWord | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -1263,6 +1267,7 @@ export function ReadingSection({
       <PassagePlayer
         passage={passage}
         lang={lang}
+        level={currentLevel(state)}
         onBack={() => setMode("texts")}
         onMistake={onMistake}
         onFinish={(result) => onFinishText(passage.id, result)}
@@ -1369,7 +1374,9 @@ export function ReadingSection({
                 <div className="flex items-start gap-3">
                   <span className="text-4xl shrink-0">{locked ? "🔒" : u.emoji}</span>
                   <span className="flex-1 min-w-0">
-                    <span className="block font-black text-lg break-words">{i + 1}. {u.titleFr}</span>
+                    <span className="block font-black text-lg break-words">{i + 1}. {u.titleFr}{" "}
+                      <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[readingUnitLevel(i)].color }}>{readingUnitLevel(i)}</span>
+                    </span>
                     <span className="block font-semibold text-ink/70 break-words">{L(lang, u.title)}</span>
                     <span className="block font-bold text-ink/65 text-sm mt-1">
                       {u.exercises.length} {tx(lang, "tamarin", "exercises", "exercices")}
@@ -1627,7 +1634,7 @@ export function ReadingSection({
           {tx(lang, "Textes mn hayatak: CV, RER, marché, banque, Khaoula. Nta kat9ra, l'app katwrik.", "Texts from your life: CV, RER, market, bank, Khaoula. You read, the app guides.", "Des textes de ta vie. Tu lis, l'app te guide.")}
         </p>
         <div className="grid sm:grid-cols-2 gap-3 mt-5">
-          {readingPassages.map((p) => {
+          {sortByLevel(readingPassages.map((p, i) => ({ p, i })), (x) => passageLevel(x.i), currentLevel(state)).map(({ p, i }) => {
             const progress = state.readingTexts?.[p.id];
             return (
               <button
@@ -1637,7 +1644,9 @@ export function ReadingSection({
                 className="btn-chunky text-left bg-paper rounded-3xl shadow-card p-4 min-h-[112px]"
               >
                 <span className="text-4xl">{p.emoji}</span>
-                <div className="font-black text-lg mt-2 break-words">{p.titleFr}</div>
+                <div className="font-black text-lg mt-2 break-words">{p.titleFr}{" "}
+                  <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[passageLevel(i)].color }}>{passageLevel(i)}</span>
+                </div>
                 <div className="font-semibold text-ink/70 break-words">{L(lang, p.title)}</div>
                 <div className="font-bold text-ink/65 text-sm mt-1">
                   {tx(lang, "Niveau", "Level", "Niveau")} {p.level}

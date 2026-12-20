@@ -1,6 +1,7 @@
 import type { GrammarLesson, VerbTable } from "../lib/types";
+import { levelGrammarLessons, levelGrammarLevel } from "./grammar-levels";
 
-export const grammarLessons: GrammarLesson[] = [
+const coreGrammarLessons: GrammarLesson[] = [
   {
     id: "etre-avoir",
     titleFr: "Être & avoir",
@@ -2591,6 +2592,12 @@ export const grammarLessons: GrammarLesson[] = [
       },
     ],
   },
+];
+
+/** 28 core lessons + 14 level lessons (A2/B1/B2), level-tagged. */
+export const grammarLessons: GrammarLesson[] = [
+  ...coreGrammarLessons,
+  ...levelGrammarLessons.map((l) => ({ ...l, level: levelGrammarLevel[l.id] })),
 ];
 
 export const verbTables: VerbTable[] = [

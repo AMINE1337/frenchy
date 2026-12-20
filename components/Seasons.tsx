@@ -8,6 +8,7 @@
  * shadowing. Honest limit shown in UI: no native audio model — Amine
  * reads aloud himself; roleplay checking is keyword/structure based.
  */
+import { LEVEL_META, chapterChallengeLevel, chapterLevel, currentLevel, difficultyFor } from "../lib/level";
 import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { pick as L, t } from "../lib/i18n";
@@ -209,7 +210,10 @@ export function SeasonsHub({
                       >
                         <span className="text-3xl shrink-0" aria-hidden>{ch.emoji}</span>
                         <span className="flex-1 min-w-0">
-                          <span className="block font-black leading-tight break-words">{ch.n}. {ch.titleFr}</span>
+                          <span className="block font-black leading-tight break-words">{ch.n}. {ch.titleFr}{" "}
+                              <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[chapterLevel(ch)].color }}>{chapterLevel(ch)}</span>
+                              <span className="text-[11px] rounded-full bg-ink text-cream px-2 py-0.5 align-middle">🚀 {chapterChallengeLevel(ch)}</span>
+                            </span>
                           <span className="block font-semibold text-ink/65 text-sm truncate">
                             {L(lang, ch.titleDarija, ch.titleEn, ch.scene.francais)}
                           </span>
@@ -370,8 +374,8 @@ export function ChapterPlayer({
   const tenseQs = useMemo(() => (found ? tenseSpotterQuestions(found.chapter, () => 0.42) : []), [found]);
   if (!found) return null;
   const { season, chapter: ch } = found;
-  const gloss = state.profile?.gloss ?? "full";
-  const level = state.profile?.level ?? "A1";
+  const level = currentLevel(state);
+  const gloss = difficultyFor(level).gloss;
   const phaseIdx = PHASES.indexOf(phase);
   const next = () => setPhase(PHASES[Math.min(PHASES.length - 1, phaseIdx + 1)]);
 
@@ -407,7 +411,7 @@ export function ChapterPlayer({
           }
           return seg.split(/(\s+)/).map((token, ti) => {
             if (!token.trim()) return <span key={`${si}-${ti}`}>{token}</span>;
-            const isVocab = gloss === "full" && ch.vocab.some((v) => normalizeFr(v.fr).split(" ").pop() === normalizeFr(token));
+            const isVocab = (gloss === "full" || gloss === "medium") && ch.vocab.some((v) => normalizeFr(v.fr).split(" ").pop() === normalizeFr(token));
             return (
               <button
                 key={`${si}-${ti}`}
@@ -429,7 +433,9 @@ export function ChapterPlayer({
       <button onClick={onExit} className="font-black text-ink/70 text-lg min-h-[44px]">← {season.emoji} {season.titleFr}</button>
       <div className="rounded-4xl p-5 mt-2 text-white shadow-card" style={{ backgroundColor: season.color }}>
         <span className="text-5xl" aria-hidden>{ch.emoji}</span>
-        <h2 className="font-black text-2xl sm:text-3xl mt-2 break-words">{ch.n}. {ch.titleFr}</h2>
+        <h2 className="font-black text-2xl sm:text-3xl mt-2 break-words">{ch.n}. {ch.titleFr}{" "}
+          <span className="text-xs rounded-full bg-white text-[#1E2A32] px-2.5 py-1 align-middle">{chapterLevel(ch)} · 🚀{chapterChallengeLevel(ch)}</span>
+        </h2>
         <div className="font-bold text-white/90">{L(lang, ch.titleDarija, ch.titleEn, ch.scene.francais)}</div>
         <div className="font-semibold text-white/85 text-sm mt-1">{L(lang, ch.scene.darija, ch.scene.english, ch.scene.francais)}</div>
       </div>
@@ -482,11 +488,15 @@ export function ChapterPlayer({
           )}
         </div>
         {(level === "B1" || level === "B2") && (
-          <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 border-l-8" style={{ borderLeftColor: season.color }}>
-            <h3 className="font-black">🚀 {level} — {L(lang, "Extension", "Extension", "Extension")}</h3>
+          <div className="bg-paper rounded-3xl shadow-card p-4 mt-3 border-l-8" style={{ borderLeftColor: LEVEL_META[level].color }}>
+            <h3 className="font-black text-lg">🚀 {level} — {L(lang, "Défi principal dyal chapitre", "Main challenge of this chapter", "Défi principal du chapitre")}</h3>
             <p className="font-semibold mt-1 italic">« {ch.extension.line} »</p>
-            <p className="font-bold mt-2">{ch.extension.question}</p>
+            <p className="font-bold mt-2">1. {ch.extension.question}</p>
             <p className="font-semibold text-ink/65 text-sm">{L(lang, ch.extension.answerHint.darija, ch.extension.answerHint.english, ch.extension.answerHint.francais)}</p>
+            <p className="font-bold mt-2">2. {L(lang, "3awed gol l'idée b kalimat okhrin (formel → oral wla l3aks).", "Reformulate the idea in other words (formal → spoken, or the reverse).", "Reformule l'idée avec d'autres mots (formel → oral, ou l'inverse).")}</p>
+            <p className="font-bold mt-1">3. {level === "B2"
+              ? L(lang, "Nna9ech: chnou ra2yek? Sta3mel cependant, en revanche, par conséquent.", "Argue: what's your opinion? Use cependant, en revanche, par conséquent.", "Argumente : quel est ton avis ? Utilise cependant, en revanche, par conséquent.")
+              : L(lang, "Fassar tajribtek: avant je… , maintenant je… , demain je…", "Explain your experience: avant je…, maintenant je…, demain je…", "Explique ton expérience : avant je…, maintenant je…, demain je…")}</p>
           </div>
         )}
         {continueBtn(`💬 ${L(lang, "Dialogue", "Dialogue", "Dialogue")} →`)}
@@ -581,7 +591,8 @@ export function ChapterPlayer({
           <div className="font-black text-ink/60 text-sm">🎭 Roleplay — {rp.npc}</div>
           <p className="font-black text-xl mt-1 break-words">« {rp.npcLine} »</p>
           <p className="font-semibold text-ink/70 mt-2">{L(lang, rp.prompt.darija, rp.prompt.english, rp.prompt.francais)}</p>
-          <p className="font-semibold text-ink/55 text-xs mt-2">
+          <p className="font-bold text-sm mt-2">🎚️ {level} · {L(lang, `jawb b ${difficultyFor(level).speakingMinWords}+ kalemat`, `answer in ${difficultyFor(level).speakingMinWords}+ words`, `réponds en ${difficultyFor(level).speakingMinWords}+ mots`)}</p>
+          <p className="font-semibold text-ink/65 text-xs mt-1">
             {L(lang,
               "Kteb jawbek b français. L'app katchecki les mots importants w tu/vous — machu prof, walakin ghadi t3awnek.",
               "Type your reply in French. The app checks key words and tu/vous — not a teacher, but it helps.",

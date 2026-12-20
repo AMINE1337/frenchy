@@ -833,8 +833,9 @@ function normalizeForQuiz(text: string): string {
 export function generateOralQuiz(
   count: number,
   rng: () => number = Math.random,
+  source: OralEntry[] = oralEntries,
 ): OralQuizQuestion[] {
-  const pool = oralEntries.filter(
+  const pool = (source.length >= 8 ? source : oralEntries).filter(
     (e) => normalizeForQuiz(e.written) !== normalizeForQuiz(e.oral),
   );
   const questions: OralQuizQuestion[] = [];

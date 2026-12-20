@@ -5,7 +5,9 @@ import { chunks, oralEntries } from "../data/oral";
 import { decodedWords, trickyWords } from "../data/reading";
 import { stories } from "../data/stories";
 import { seasons } from "../data/seasons";
-import { conjugate, masterVerbs, TOP30_VERB_IDS, trioSentences, withSubject } from "../data/verb-master";
+import { loanwords } from "../data/darija-loanwords";
+import { conjugateExtended, masterVerbs, TOP30_VERB_IDS, trioSentences, withSubject, type ExtendedTense } from "../data/verb-master";
+import { chapterLevel, chunkLevel, currentLevel, dialogueLevel, difficultyFor, levelIndex, oralLevel, wordLevel, type LearnerLevel } from "./level";
 import type { ProgressState, Skill, WordProgress } from "./storage";
 import type { HelpLang } from "./types";
 
@@ -19,7 +21,7 @@ import type { HelpLang } from "./types";
  */
 
 export type FeedFilter = "all" | "verbs" | "adjectives" | "conversations" | "oral" | "reading" | "words";
-export type FeedCardKind = "verb" | "adjective" | "conversation" | "oral" | "word" | "reading" | "story" | "quiz";
+export type FeedCardKind = "verb" | "adjective" | "conversation" | "oral" | "word" | "reading" | "story" | "quiz" | "darija";
 
 export const FEED_FILTERS: { id: FeedFilter; emoji: string; darija: string; english: string; francais: string }[] = [
   { id: "all", emoji: "✨", darija: "Kolchi", english: "All", francais: "Tout" },
@@ -40,6 +42,7 @@ export const CARD_GRADIENTS: Record<FeedCardKind, [string, string]> = {
   reading: ["#0F766E", "#047857"],
   story: ["#8338EC", "#C2185B"],
   quiz: ["#9A7200", "#C75B12"],
+  darija: ["#9A3412", "#C1272D"],
 };
 
 export const CARD_EMOJI: Record<FeedCardKind, string> = {
@@ -51,6 +54,7 @@ export const CARD_EMOJI: Record<FeedCardKind, string> = {
   reading: "📖",
   story: "🦊",
   quiz: "🎯",
+  darija: "🇲🇦",
 };
 
 interface FeedCardBase {
@@ -86,6 +90,7 @@ export interface ConversationFeedCard extends FeedCardBase {
   whyEn: string;
 }
 export interface OralFeedCard extends FeedCardBase { kind: "oral" }
+export interface DarijaFeedCard extends FeedCardBase { kind: "darija" }
 export interface WordFeedCard extends FeedCardBase { kind: "word" }
 export interface ReadingFeedCard extends FeedCardBase {
   kind: "reading";
@@ -121,7 +126,8 @@ export type FeedCard =
   | WordFeedCard
   | ReadingFeedCard
   | StoryFeedCard
-  | QuizFeedCard;
+  | QuizFeedCard
+  | DarijaFeedCard;
 
 type Rng = () => number;
 
@@ -173,6 +179,11 @@ function base(kind: FeedCardKind, itemId: string, shareText: string): FeedCardBa
   };
 }
 
+/** Level fit: same band resurfaces hard, below rests a bit, above is rare discovery. */
+export function levelBoost(item: LearnerLevel, current: LearnerLevel): number {
+  const d = levelIndex(item) - levelIndex(current);
+  return d === 0 ? 6 : d === -1 ? 1.5 : d < -1 ? 0.5 : d === 1 ? -0.8 : -1;
+}
 function savedBoost(state: ProgressState, cardId: string): number {
   let boost = 0;
   if ((state.scrollSaved ?? []).includes(cardId)) boost += 2.5;
@@ -238,7 +249,7 @@ function conversationPool(state: ProgressState, rng: Rng): PoolItem[] {
       const itemId = `${dialogue.id}:${turnIndex}`;
       items.push({
         itemId,
-        weight: (done ? 1 : 2.2) + savedBoost(state, `conversation:${itemId}`),
+        weight: Math.max(0.15, (done ? 1 : 2.2) + levelBoost(dialogueLevel(dialogue), currentLevel(state)) + savedBoost(state, `conversation:${itemId}`)),
         make: (): FeedCard => ({
           ...base("conversation", itemId, `💬 ${dialogue.titleFr} — « ${correct.text} »`),
           kind: "conversation",
@@ -263,7 +274,7 @@ function conversationPool(state: ProgressState, rng: Rng): PoolItem[] {
     const favorite = state.favoritePhrases.includes(chunk.fr);
     items.push({
       itemId,
-      weight: 1.4 + (favorite ? 2.5 : 0) + savedBoost(state, `conversation:${itemId}`),
+      weight: Math.max(0.15, 1.4 + levelBoost(chunkLevel(chunk), currentLevel(state)) + (favorite ? 2.5 : 0) + savedBoost(state, `conversation:${itemId}`)),
       make: (): FeedCard => {
         const others = shuffle(chunks.filter((c) => c.group === chunk.group && c.fr !== chunk.fr), rng)
           .slice(0, 2)
@@ -291,10 +302,10 @@ function conversationPool(state: ProgressState, rng: Rng): PoolItem[] {
 function oralPool(state: ProgressState): PoolItem[] {
   return oralEntries.map((entry) => ({
     itemId: entry.id,
-    weight:
-      1.2 +
+    weight: Math.max(0.15,
+      1.2 + levelBoost(oralLevel(entry), currentLevel(state)) +
       ((state.favoriteOral ?? []).includes(entry.id) ? 2.5 : 0) +
-      savedBoost(state, `oral:${entry.id}`),
+      savedBoost(state, `oral:${entry.id}`)),
     make: (): FeedCard => ({
       ...base("oral", entry.id, `🗣️ ${entry.written} → « ${entry.oral} » — ${entry.darija}`),
       kind: "oral",
@@ -305,12 +316,25 @@ function oralPool(state: ProgressState): PoolItem[] {
 function wordPool(state: ProgressState, now: number): PoolItem[] {
   return allWords.map((word) => ({
     itemId: word.id,
-    weight:
+    weight: Math.max(0.1,
       itemWeight(state.words[word.id], state.favorites.includes(word.id), now) +
-      savedBoost(state, `word:${word.id}`),
+      levelBoost(wordLevel(word), currentLevel(state)) +
+      savedBoost(state, `word:${word.id}`)),
     make: (): FeedCard => ({
       ...base("word", word.id, `📚 ${word.fr} — ${word.darija} · ${word.exampleFr}`),
       kind: "word",
+    }),
+  }));
+}
+
+function darijaPool(state: ProgressState): PoolItem[] {
+  const lvl = currentLevel(state);
+  return loanwords.map((w) => ({
+    itemId: w.id,
+    weight: Math.max(0.15, 1.6 + levelBoost(w.level, lvl) + savedBoost(state, `darija:${w.id}`)),
+    make: (): FeedCard => ({
+      ...base("darija", w.id, `🇲🇦 ${w.darija} ${w.arabic} → 🇫🇷 ${w.french} — ${w.exampleFr}`),
+      kind: "darija",
     }),
   }));
 }
@@ -374,7 +398,7 @@ function storyPool(state: ProgressState): PoolItem[] {
         const itemId = `${chapter.id}:${questionIndex}`;
         items.push({
           itemId,
-          weight: (done ? 0.9 : 1.8) + pathBoost + savedBoost(state, `story:${itemId}`),
+          weight: Math.max(0.15, (done ? 0.9 : 1.8) + pathBoost + levelBoost(chapterLevel(chapter), currentLevel(state)) + savedBoost(state, `story:${itemId}`)),
           make: (): FeedCard => ({
             ...base("story", itemId, `${season.emoji} ${chapter.titleFr} — ${q.q}`),
             kind: "story",
@@ -394,18 +418,21 @@ function makeQuizCard(state: ProgressState, rng: Rng, now: number): QuizFeedCard
   const quizKind = pick(["verb", "adjective", "word", "oral"] as const, rng);
   if (quizKind === "verb") {
     const verb = pick(masterVerbs, rng);
-    const tense = pick(["passeCompose", "present", "futurSimple"] as const, rng);
-    const marker = tense === "passeCompose" ? "Hier" : tense === "present" ? "Aujourd'hui" : "Demain";
-    const answer = withSubject(0, conjugate(verb, tense)[0]);
-    const otherTenses = (["passeCompose", "present", "futurSimple"] as const)
+    const lvlTenses = difficultyFor(currentLevel(state)).tenses as ExtendedTense[];
+    const tense = pick(lvlTenses, rng);
+    const marker = tense === "passeCompose" ? "Hier" : tense === "present" ? "Aujourd'hui"
+      : tense === "imparfait" ? "Avant, chaque jour," : tense === "conditionnel" ? "Si je pouvais,"
+      : tense === "subjonctif" ? "Il faut que je" : "Demain";
+    const answer = tense === "subjonctif" ? conjugateExtended(verb, tense)[0] : withSubject(0, conjugateExtended(verb, tense)[0]);
+    const otherTenses = lvlTenses
       .filter((t) => t !== tense)
-      .map((t) => withSubject(0, conjugate(verb, t)[0]));
+      .map((t) => (t === "subjonctif" ? conjugateExtended(verb, t)[0] : withSubject(0, conjugateExtended(verb, t)[0])));
     const options = shuffle([...new Set([answer, ...otherTenses])], rng);
     return {
       ...base("quiz", `verb:${verb.id}:${tense}`, `🎯 ${marker}, je ___ (${verb.infinitive}) → ${answer}`),
       kind: "quiz",
       quizKind,
-      prompt: `${marker}, je ___ ${verb.complement} (${verb.infinitive})`.replace(/\s+/g, " ").trim(),
+      prompt: (tense === "subjonctif" ? `${marker} ___ ${verb.complement} (${verb.infinitive})` : `${marker}, je ___ ${verb.complement} (${verb.infinitive})`).replace(/\s+/g, " ").trim(),
       subDarija: "Khtar lforme s7i7a dyal lverbe",
       subEn: "Choose the correct verb form",
       subFr: "Choisis la bonne forme du verbe",
@@ -439,7 +466,8 @@ function makeQuizCard(state: ProgressState, rng: Rng, now: number): QuizFeedCard
     };
   }
   if (quizKind === "oral") {
-    const entry = pick(oralEntries, rng);
+    const oralPoolLvl = oralEntries.filter((e) => difficultyFor(currentLevel(state)).oralSections.includes(e.section));
+    const entry = pick(oralPoolLvl.length ? oralPoolLvl : oralEntries, rng);
     const others = shuffle(oralEntries.filter((e) => e.section === entry.section && e.id !== entry.id), rng)
       .slice(0, 2)
       .map((e) => e.darija);
@@ -517,6 +545,7 @@ function poolsFor(state: ProgressState, rng: Rng, now: number): Record<FeedCardK
     reading: readingPool(state, now),
     story: storyPool(state),
     quiz: [],
+    darija: darijaPool(state),
   };
 }
 
@@ -570,7 +599,7 @@ export function generateFeed(
   }
 
   // Kind sequence: shuffled bags of the 7 content kinds, adjacency-safe.
-  const contentKinds: FeedCardKind[] = ["verb", "adjective", "conversation", "oral", "word", "reading", "story"];
+  const contentKinds: FeedCardKind[] = ["verb", "adjective", "conversation", "oral", "word", "reading", "story", "darija"];
   const sequence: FeedCardKind[] = [];
   while (sequence.length < count) {
     const bag = shuffle(contentKinds, rng);
@@ -620,6 +649,7 @@ export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
     reading: ["📖 9raya", "📖 Reading", "📖 Lecture"],
     story: ["🦊 Histoire", "🦊 Story", "🦊 Histoire"],
     quiz: ["🎯 Micro-quiz", "🎯 Micro-quiz", "🎯 Micro-quiz"],
+    darija: ["🇲🇦 Français f Darija", "🇲🇦 French in your Darija", "🇲🇦 Le français dans ta darija"],
   };
   const [darija, english, francais] = labels[kind];
   return lang === "darija" ? darija : lang === "francais" ? francais : english;

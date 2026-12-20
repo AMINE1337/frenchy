@@ -1,9 +1,11 @@
+import { grammarLevelsFr } from "./grammar-levels";
 /**
  * Explications en français facile (A1) : phrases courtes, mots simples.
  * Les clés sont les ids des autres fichiers de données.
  */
 
 export const grammarFr: Record<string, string> = {
+  ...grammarLevelsFr,
   "etre-avoir":
     "Avec être, tu dis qui tu es : je suis Amine, elle est fatiguée. Avec avoir, tu dis ce que tu as : j'ai un frère, tu as un stylo. Pour l'âge, dis j'ai vingt ans, pas je suis vingt ans.",
   pronoms:

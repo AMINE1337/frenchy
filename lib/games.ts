@@ -6,7 +6,9 @@
  */
 import { allWords, categoryById } from "../data/content";
 import {
-  conjugate,
+  conjugateExtended,
+  EXTENDED_TENSE_LABELS,
+  type ExtendedTense,
   masterVerbs,
   top30Verbs,
   trioSentences,
@@ -27,7 +29,9 @@ import {
 } from "./evaluate";
 import { pick } from "./i18n";
 import type { ProgressState, Skill, WordProgress } from "./storage";
-import type { HelpLang, Tense, Word } from "./types";
+import type { HelpLang, Word } from "./types";
+import { atMostLevel, chunkLevel, currentLevel, difficultyFor, levelIndex, oralLevel, wordLevel, type LearnerLevel } from "./level";
+import { oralEntries } from "../data/oral";
 
 export type GameId =
   | "memory"
@@ -150,6 +154,14 @@ export interface GameGenOpts {
   lang?: HelpLang;
   state?: ProgressState;
   now?: number;
+  level?: LearnerLevel;
+}
+export function gameLevel(opts: GameGenOpts): LearnerLevel {
+  return opts.level ?? (opts.state ? currentLevel(opts.state) : "A1");
+}
+export function bossParams(level: LearnerLevel) {
+  const d = difficultyFor(level);
+  return { questions: d.bossQuestions, hp: d.bossHp, hearts: 3, seconds: d.gameSeconds, hangmanLives: d.hangmanLives };
 }
 
 /* ---------------- weighting: weak / due items come back more ---------------- */
@@ -185,9 +197,16 @@ function adjectiveMeaning(adj: Adjective, lang: HelpLang): string {
   return lang === "darija" ? adj.darija : lang === "francais" ? adj.francais : adj.english;
 }
 
-export function tenseLabel(tense: Tense, lang: HelpLang): string {
+export function tenseLabel(tense: ExtendedTense, lang: HelpLang): string {
+  if (tense === "conditionnel" || tense === "subjonctif") {
+    const l = EXTENDED_TENSE_LABELS[tense];
+    return lang === "darija" ? l.darija : lang === "francais" ? l.fr : l.english;
+  }
   const label = TENSE_LABELS[tense];
   return lang === "darija" ? label.darija : lang === "francais" ? label.fr : label.english;
+}
+export function gameTenses(opts: GameGenOpts): ExtendedTense[] {
+  return difficultyFor(gameLevel(opts)).tenses as ExtendedTense[];
 }
 
 /**
@@ -203,7 +222,14 @@ function pickDistinctWords(
   const rng = opts.rng ?? Math.random;
   const now = opts.now ?? Date.now();
   const pool = allWords.filter((w) => gameMeaning(w, lang).trim().length > 0 && filter(w));
-  const ordered = weightedOrder(pool, (w) => progressWeight(opts.state?.words[w.id], now), rng);
+  const lvl = gameLevel(opts); const diff = difficultyFor(lvl);
+  const ordered = weightedOrder(pool, (w) => {
+    const d = levelIndex(wordLevel(w)) - levelIndex(lvl);
+    const len = w.fr.replace(/^(le|la|les|l'|un|une)\s+/i, "").length;
+    const lenFit = len >= diff.wordMinLen && len <= diff.wordMaxLen ? 1.6 : 0.7;
+    const pw = progressWeight(opts.state?.words[w.id], now);
+    return pw * pw * (d === 0 ? 5 : d === -1 ? 1.5 : d < -1 ? 0.8 : 0.15) * lenFit;
+  }, rng);
   const seenFr = new Set<string>();
   const seenMeaning = new Set<string>();
   const out: Word[] = [];
@@ -351,7 +377,7 @@ export interface AnagramRound {
   hint: string;
   word?: Word;
   verbId?: string;
-  tense?: Tense;
+  tense?: ExtendedTense;
 }
 
 const SINGLE_TOKEN = /^[a-zàâäéèêëîïôöùûüçœæ]+$/;
@@ -371,17 +397,17 @@ export function genAnagram(opts: GameGenOpts = {}): AnagramRound {
   const rng = opts.rng ?? Math.random;
   if (rng() < 0.5) {
     const verb = pickVerbs(1, opts, (v) =>
-      (["present", "futurSimple"] as Tense[]).some((t) => {
-        const form = conjugate(v, t)[0].toLowerCase();
+      gameTenses(opts).some((t) => {
+        const form = conjugateExtended(v, t)[0].toLowerCase();
         return form.length >= 3 && form.length <= 10 && SINGLE_TOKEN.test(form);
       }),
     )[0];
-    const tenses = (["present", "futurSimple"] as Tense[]).filter((t) => {
-      const form = conjugate(verb, t)[0].toLowerCase();
+    const tenses = gameTenses(opts).filter((t) => {
+      const form = conjugateExtended(verb, t)[0].toLowerCase();
       return form.length >= 3 && form.length <= 10 && SINGLE_TOKEN.test(form);
     });
     const tense = pickOne(tenses, rng);
-    const answer = conjugate(verb, tense)[0].toLowerCase();
+    const answer = conjugateExtended(verb, tense)[0].toLowerCase();
     return {
       id: `verb:${verb.id}:${tense}`,
       kind: "verb",
@@ -458,7 +484,7 @@ function replaceToken(tokens: string[], index: number, replacement: string): str
   return copy.join(" ");
 }
 
-const GAME_TENSES: Tense[] = ["present", "passeCompose", "futurSimple"];
+
 
 function genVraiFauxOne(kind: VraiFauxStatement["kind"], opts: GameGenOpts, seq: number): VraiFauxStatement {
   const lang = opts.lang ?? "darija";
@@ -500,13 +526,13 @@ function genVraiFauxOne(kind: VraiFauxStatement["kind"], opts: GameGenOpts, seq:
   }
 
   const verb = pickVerbs(1, opts)[0];
-  const tense = pickOne(GAME_TENSES, rng);
+  const tense = pickOne(gameTenses(opts), rng);
   const person = Math.floor(rng() * 6);
-  const forms = conjugate(verb, tense);
+  const forms = conjugateExtended(verb, tense);
   const correctForm = forms[person];
   const wrongCandidates = [
     ...forms.filter((_, i) => i !== person),
-    ...GAME_TENSES.filter((t) => t !== tense).map((t) => conjugate(verb, t)[person]),
+    ...gameTenses(opts).filter((t) => t !== tense).map((t) => conjugateExtended(verb, t)[person]),
   ].filter((f) => normalizeFr(f) !== normalizeFr(correctForm));
   const shownForm = isTrue ? correctForm : pickOne(wrongCandidates, rng);
   return {
@@ -582,10 +608,14 @@ export function genPhraseBuilder(count = 5, opts: GameGenOpts = {}): BuilderRoun
     guard++;
     const source = sources[rounds.length] ?? "chunk";
     if (source === "chunk") {
-      const pool = chunks.filter((c) => {
+      const lvl = gameLevel(opts);
+      const maxTok = lvl === "A1" ? 6 : lvl === "A2" ? 8 : lvl === "B1" ? 10 : 12;
+      const poolAll = chunks.filter((c) => {
         const tokens = sentenceTokens(c.fr);
-        return tokens.length >= 3 && tokens.length <= 8 && !/[…/()]/.test(c.fr);
+        return tokens.length >= 3 && tokens.length <= maxTok && !/[…/()]/.test(c.fr);
       });
+      const poolLvl = poolAll.filter((c) => atMostLevel(chunkLevel(c), lvl));
+      const pool = poolLvl.length >= 8 ? poolLvl : poolAll;
       const chunk = pickOne(pool, rng);
       if (seen.has(chunk.id)) continue;
       seen.add(chunk.id);
@@ -625,7 +655,7 @@ export function genPhraseBuilder(count = 5, opts: GameGenOpts = {}): BuilderRoun
 
 export interface WheelRound {
   verb: MasterVerb;
-  tense: Tense;
+  tense: ExtendedTense;
   /** je form, without subject (reflexive pronoun included) */
   form: string;
   /** full « je … » / « j'… » version */
@@ -635,8 +665,8 @@ export interface WheelRound {
 export function genWheel(count = 5, opts: GameGenOpts = {}): WheelRound[] {
   const rng = opts.rng ?? Math.random;
   return pickVerbs(count, opts).map((verb) => {
-    const tense = pickOne(GAME_TENSES, rng);
-    const form = conjugate(verb, tense)[0];
+    const tense = pickOne(gameTenses(opts), rng);
+    const form = conjugateExtended(verb, tense)[0];
     return { verb, tense, form, subjectForm: withSubject(0, form) };
   });
 }
@@ -721,14 +751,14 @@ function bossVerb(opts: GameGenOpts, usedVerbIds: Set<string>): BossQuestion {
   const rng = opts.rng ?? Math.random;
   const verb = pickVerbs(1, opts, (v) => !usedVerbIds.has(v.id))[0];
   usedVerbIds.add(verb.id);
-  const tense = pickOne(GAME_TENSES, rng);
+  const tense = pickOne(gameTenses(opts), rng);
   const person = Math.floor(rng() * 6);
-  const forms = conjugate(verb, tense);
+  const forms = conjugateExtended(verb, tense);
   const answer = forms[person];
   const candidates = shuffle(
     [
       ...forms.filter((_, i) => i !== person),
-      ...GAME_TENSES.filter((t) => t !== tense).map((t) => conjugate(verb, t)[person]),
+      ...gameTenses(opts).filter((t) => t !== tense).map((t) => conjugateExtended(verb, t)[person]),
     ].filter((f) => normalizeFr(f) !== normalizeFr(answer)),
     rng,
   );
@@ -778,7 +808,7 @@ function bossOral(opts: GameGenOpts, usedPrompts: Set<string>): BossQuestion | n
   const lang = opts.lang ?? "darija";
   const rng = opts.rng ?? Math.random;
   for (let i = 0; i < 12; i++) {
-    const [q] = generateOralQuiz(1, rng);
+    const [q] = generateOralQuiz(1, rng, oralEntries.filter((e) => difficultyFor(gameLevel(opts)).oralSections.includes(e.section) && atMostLevel(oralLevel(e), gameLevel(opts))));
     if (!q || usedPrompts.has(q.prompt)) continue;
     usedPrompts.add(q.prompt);
     return {
@@ -834,13 +864,15 @@ export const BOSS_QUESTIONS = 10;
 export const BOSS_HP = 10;
 export const BOSS_HEARTS = 3;
 
-/** 10 mixed questions: 2 each of vocab / verb / adjective / oral / reading. */
+/** Mixed questions scaled by level: A1 8 · A2 10 · B1 12 · B2 15. */
 export function genBoss(opts: GameGenOpts = {}): BossQuestion[] {
   const rng = opts.rng ?? Math.random;
   const kinds: BossKind[] = ["vocab", "verb", "adjective", "oral", "reading"];
-  let order = shuffle([...kinds, ...kinds], rng);
-  for (let i = 0; i < 12 && order.some((k, idx) => idx > 0 && order[idx - 1] === k); i++) {
-    order = shuffle([...kinds, ...kinds], rng);
+  const total = bossParams(gameLevel(opts)).questions;
+  const bag: BossKind[] = Array.from({ length: total }, (_, i) => kinds[i % kinds.length]);
+  let order = shuffle(bag, rng);
+  for (let i = 0; i < 24 && order.some((k, idx) => idx > 0 && order[idx - 1] === k); i++) {
+    order = shuffle(bag, rng);
   }
   const usedWordIds = new Set<string>();
   const usedVerbIds = new Set<string>();

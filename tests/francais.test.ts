@@ -26,13 +26,13 @@ import { mergeProgress } from "../lib/storage";
 import { searchAll } from "../lib/search";
 
 describe("français facile definitions", () => {
-  it("covers every vocabulary word (852/852), non-empty, not just the word", () => {
-    expect(allWords.length).toBe(852);
+  it("covers every vocabulary word (852 core + 550 level packs), non-empty", () => {
+    expect(allWords.length).toBe(1402);
     for (const w of allWords) {
       expect(w.definitionFr, w.fr).toBeTruthy();
       expect(w.definitionFr.trim().length, w.fr).toBeGreaterThan(8);
       expect(normalizeFr(w.definitionFr), w.fr).not.toBe(normalizeFr(w.fr));
-      expect(definitionsFr[w.fr]).toBe(w.definitionFr);
+      if (!w.level) expect(definitionsFr[w.fr]).toBe(w.definitionFr);
     }
     expect(Object.keys(definitionsFr).length).toBe(852);
   });
@@ -69,7 +69,7 @@ describe("i18n completeness", () => {
 
 describe("français facile explanations coverage", () => {
   it("grammar, pronunciation, theories, oral, chunks all covered", () => {
-    expect(grammarLessons).toHaveLength(28);
+    expect(grammarLessons).toHaveLength(42);
     for (const l of grammarLessons) expect(grammarFr[l.id], l.id).toBeTruthy();
     expect(pronunciationLessons).toHaveLength(10);
     for (const l of pronunciationLessons) expect(pronunciationFr[l.id], l.id).toBeTruthy();

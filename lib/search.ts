@@ -16,6 +16,7 @@ import { decodedWords, homophoneGroups, readingPassages, readingSounds, readingU
 import { chunkFr, oralFr } from "../data/fr-explain";
 import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { normalizeFr } from "./evaluate";
+import { loanVerbs, loanwords } from "../data/darija-loanwords";
 import type { HelpLang } from "./types";
 
 export type SearchTarget =
@@ -24,7 +25,7 @@ export type SearchTarget =
   | { kind: "lesson"; id: string }
   | { kind: "story"; id: string }
   | { kind: "chapter"; id: string }
-  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" };
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" };
 
 export interface SearchResult {
   id: string;
@@ -223,6 +224,24 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("Lire à voix haute", "Read aloud", "Lire à voix haute"),
       target: { kind: "extra", name: "reading" },
       haystack: normalizeFr(`${passage.titleFr} ${passage.title.darija} ${passage.title.english} ${passage.title.francais} ${passage.body}`),
+    });
+  }
+  for (const w of loanwords) {
+    entries.push({
+      id: `loan-${w.id}`, emoji: "🇲🇦", title: `${w.darija} ${w.arabic} → ${w.french}`,
+      subtitle: sub(w.noteDarija, w.noteEn, w.exampleFr),
+      group: sub("Français f Darija", "French in your Darija", "Le français dans ta darija"),
+      target: { kind: "extra", name: "darija" },
+      haystack: normalizeFr(`${w.darija} ${w.french} ${w.english} ${w.exampleDarija}`),
+    });
+  }
+  for (const v of loanVerbs) {
+    entries.push({
+      id: `loanverb-${v.id}`, emoji: "🇲🇦", title: `${v.darija} → ${v.french}`,
+      subtitle: sub(v.exampleDarija, v.english, v.exampleFr),
+      group: sub("Français f Darija", "French in your Darija", "Le français dans ta darija"),
+      target: { kind: "extra", name: "darija" },
+      haystack: normalizeFr(`${v.darija} ${v.french} ${v.english}`),
     });
   }
   return entries;

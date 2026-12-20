@@ -784,6 +784,12 @@ achievements.push(
   { id: "profile-set", emoji: "🧭", darija: "Khtarti tri9ek (profession + niveau)", english: "Chose your path (profession + level)", test: (s) => !!s.profile },
 );
 
+achievements.push(
+  { id: "darija-10", emoji: "🇲🇦", darija: "10 kalemat français f Darija dyalek", english: "10 French words hiding in your Darija", test: (s) => Object.keys(s.srs ?? {}).filter((k) => k.startsWith("loan:") || k.startsWith("loanverb:")).length >= 10 },
+  { id: "darija-50", emoji: "🇲🇦🇫🇷", darija: "50 kalemat — nta deja kat3raf français!", english: "50 loanwords — you already speak French!", test: (s) => Object.keys(s.srs ?? {}).filter((k) => k.startsWith("loan:") || k.startsWith("loanverb:")).length >= 50 },
+  { id: "darija-mastered-25", emoji: "🏆", darija: "25 kalemat darija-français t7afdou", english: "25 Darija-French words mastered", test: (s) => Object.values(s.srs ?? {}).filter((e) => (e.id.startsWith("loan:") || e.id.startsWith("loanverb:")) && e.box >= 3).length >= 25 },
+);
+
 export function unlockedAchievements(state: ProgressState): Achievement[] {
   return achievements.filter((a) => a.test(state));
 }

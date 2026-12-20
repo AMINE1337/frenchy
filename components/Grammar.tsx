@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { GrammarLesson, HelpLang, Tense, VerbTable } from "../lib/types";
+import type { GrammarLesson, HelpLang, VerbTable } from "../lib/types";
+import { LEVEL_META, difficultyFor, grammarLevel, sortByLevel, type LearnerLevel } from "../lib/level";
+import { conjugateExtended, masterVerbs, EXTENDED_TENSE_LABELS, type ExtendedTense } from "../data/verb-master";
 import { verbConjugations } from "../data/verbs";
 import { pick as L, t } from "../lib/i18n";
 import { grammarFr } from "../data/fr-explain";
@@ -16,6 +18,7 @@ export function GrammarList({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   verbTables: _verbTables, // legacy present-tense tables, superseded by verbConjugations
   lang,
+  level = "A1",
   progress,
   onOpen,
   onExtra,
@@ -23,26 +26,36 @@ export function GrammarList({
   lessons: GrammarLesson[];
   verbTables: VerbTable[];
   lang: HelpLang;
+  level?: LearnerLevel;
   progress: Record<string, { best: number; done: boolean }>;
   onOpen: (l: GrammarLesson) => void;
   onExtra: (name: string) => void;
 }) {
   const [openVerb, setOpenVerb] = useState<string | null>(null);
-  const [tense, setTense] = useState<Tense>("present");
-  const TENSES: { id: Tense; label: string }[] = [
-    { id: "present", label: "Présent" },
-    { id: "passeCompose", label: "Passé composé" },
-    { id: "futurSimple", label: "Futur simple" },
-    { id: "imparfait", label: "Imparfait" },
-  ];
+  const [tense, setTense] = useState<ExtendedTense>("present");
+  const [showAll, setShowAll] = useState(false);
+  const TENSES = (difficultyFor(level).tenses as ExtendedTense[]).map((id) => ({
+    id, label: `${EXTENDED_TENSE_LABELS[id].fr} · ${EXTENDED_TENSE_LABELS[id].level}`,
+  }));
+  const ordered = sortByLevel(lessons, grammarLevel, level);
+  const band = ordered.filter((l) => grammarLevel(l) === level);
+  const visible = showAll || band.length < 4 ? ordered : band;
   return (
     <div>
       <h2 className="text-3xl font-black">📐 {t(lang, "grammar")}</h2>
       <p className="font-semibold text-ink/70 mt-1">
         {L(lang, "Dourous sghar w sahlin, b amtila w tamarin sghar.", "Short, friendly lessons with examples and quick practice.", "Des leçons courtes et simples, avec des exemples et des petits exercices.")}
       </p>
-      <div className="grid sm:grid-cols-2 gap-3 mt-5">
-        {lessons.map((l, i) => {
+      <div className="flex items-center gap-2 mt-4 flex-wrap">
+        <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[level].color }}>{level}</span>
+        <span className="font-bold text-ink/70 flex-1">{visible.length}/{lessons.length} {L(lang, "leçons", "lessons", "leçons")}</span>
+        <button type="button" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAll ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
+        </button>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3 mt-4">
+        {visible.map((l, i) => {
           const p = progress[l.id];
           return (
             <button
@@ -59,7 +72,9 @@ export function GrammarList({
                   <span className="font-black text-ink/70">#{i + 1}</span>
                 )}
               </div>
-              <div className="font-black text-lg mt-2">{l.titleFr}</div>
+              <div className="font-black text-lg mt-2">{l.titleFr}{" "}
+                <span className="text-[11px] rounded-full text-white px-2 py-0.5 align-middle" style={{ backgroundColor: LEVEL_META[grammarLevel(l)].color }}>{grammarLevel(l)}</span>
+              </div>
               <div className="font-semibold text-ink/65 break-words">{L(lang, l.titleDarija, l.titleEn, grammarFr[l.id] ?? l.titleEn)}</div>
             </button>
           );
@@ -80,7 +95,7 @@ export function GrammarList({
       <button type="button" onClick={() => onExtra("reading")} className="btn-chunky w-full mt-3 rounded-3xl bg-[#118AB2] text-white font-black py-4 px-3 break-words">
         📖 {L(lang, "Apprendre à lire · Nt3allem n9ra (sons, décodeur, mots pièges)", "Learn to read French (sounds, decoder, tricky words)", "Apprendre à lire (sons, décodeur, mots pièges)")}
       </button>
-      <h3 className="font-black text-2xl mt-8">🔤 {L(lang, `Les verbes li kaytsta3mlou bzaf (${verbConjugations.length}) — 4 azmina`, `Most-used verbs (${verbConjugations.length}) — 4 tenses`, `Les verbes les plus utilisés (${verbConjugations.length}) — 4 temps`)}</h3>
+      <h3 className="font-black text-2xl mt-8">🔤 {L(lang, `Les verbes (${verbConjugations.length}) — temps dyal ${level}`, `Most-used verbs (${verbConjugations.length}) — ${level} tenses`, `Les verbes les plus utilisés (${verbConjugations.length}) — temps ${level}`)}</h3>
       <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
         {TENSES.map((tn) => (
           <button key={tn.id} type="button" onClick={() => setTense(tn.id)} className={`shrink-0 rounded-full px-4 py-2 font-extrabold ${tense === tn.id ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"}`}>
@@ -105,7 +120,7 @@ export function GrammarList({
               </button>
               {open && (
                 <div className="px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2 anim-slide-up">
-                  {v.forms[tense].map((form, i) => (
+                  {((tense === 'conditionnel' || tense === 'subjonctif') ? conjugateExtended(masterVerbs.find((m) => m.infinitive === v.verb) ?? masterVerbs[0], tense) : v.forms[tense]).map((form: string, i: number) => (
                     <div key={i} className="bg-bubble rounded-2xl px-3 py-2 text-center">
                       <div className="text-xs font-extrabold uppercase tracking-wide text-ink/70">{PRONOUNS[i]}</div>
                       <div className="font-black text-base sm:text-lg break-words">{form}</div>

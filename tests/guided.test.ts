@@ -70,7 +70,7 @@ describe("unified SRS", () => {
       entry({ id: "p4", front: "Bonne journée", back: "Have a nice day" })];
     const types = new Set<string>();
     for (let r = 0; r < 4; r++) {
-      const q = reviewQuestion(entry({ reviews: r }), pool, () => 0.3);
+      const q = reviewQuestion(entry({ reviews: r }), pool, () => 0.3, "A2");
       types.add(q.type);
       expect(q.choices).toContain(q.answer);
       expect(q.prompt.length).toBeGreaterThan(3);
