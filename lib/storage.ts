@@ -94,7 +94,53 @@ export interface ProgressState {
   decoderHistory: string[]; // recently decoded words/phrases, newest first
   top30PlanStart: string | null; // dayKey the 5-per-day plan started
   top30DaysDone: Record<string, string>; // plan day "1".."6" -> dayKey completed
+  /* --- scroll feed + notifications (optional in old saves) --- */
+  scrollDay: string | null; // dayKey of scrollSeenToday counters
+  scrollSeenToday: number;
+  scrollCorrectToday: number;
+  scrollTotal: number; // cards seen, all time
+  scrollLiked: string[]; // feed card ids (double-tap ❤️)
+  scrollSaved: string[]; // feed card ids (⭐ save)
+  notificationSettings: NotificationSettings;
+  notificationLog: NotificationLogEntry[];
 }
+
+/** Topics a memorization notification can draw from. */
+export type NotificationTopic = "conversations" | "verbes" | "adjectifs" | "oral" | "lecture";
+export const NOTIFICATION_TOPICS: NotificationTopic[] = ["conversations", "verbes", "adjectifs", "oral", "lecture"];
+
+export interface NotificationSettings {
+  enabled: boolean;
+  topics: Record<NotificationTopic, boolean>;
+  /** 1, 2 or 3 notifications per day (hard cap, no spam). */
+  perDay: 1 | 2 | 3;
+  /** Local "HH:MM" times; the first `perDay` are used. */
+  times: string[];
+  quietStart: string; // "HH:MM" — no notifications at/after this…
+  quietEnd: string; // …until this time next morning
+  /** Dedupe: "dayKey|itemKey" pairs already notified (capped). */
+  sentKeys: string[];
+}
+
+export interface NotificationLogEntry {
+  id: string;
+  day: string;
+  topic: NotificationTopic | "streak";
+  title: string;
+  body: string;
+  url: string;
+  at: number;
+}
+
+export const defaultNotificationSettings: NotificationSettings = {
+  enabled: false,
+  topics: { conversations: true, verbes: true, adjectifs: true, oral: true, lecture: true },
+  perDay: 2,
+  times: ["09:00", "19:00", "13:00"],
+  quietStart: "22:00",
+  quietEnd: "08:00",
+  sentKeys: [],
+};
 
 export const emptyProgress: ProgressState = {
   xp: 0,
@@ -148,6 +194,14 @@ export const emptyProgress: ProgressState = {
   decoderHistory: [],
   top30PlanStart: null,
   top30DaysDone: {},
+  scrollDay: null,
+  scrollSeenToday: 0,
+  scrollCorrectToday: 0,
+  scrollTotal: 0,
+  scrollLiked: [],
+  scrollSaved: [],
+  notificationSettings: { ...defaultNotificationSettings, topics: { ...defaultNotificationSettings.topics }, times: [...defaultNotificationSettings.times], sentKeys: [] },
+  notificationLog: [],
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -189,7 +243,53 @@ export function mergeProgress(parsed: unknown): ProgressState {
   }
   if (typeof merged.xp !== "number" || Number.isNaN(merged.xp)) merged.xp = 0;
   if (merged.helpLang !== "darija" && merged.helpLang !== "english" && merged.helpLang !== "francais") merged.helpLang = "darija";
+  // scroll feed counters / likes / saves
+  if (typeof merged.scrollDay !== "string") merged.scrollDay = null;
+  for (const k of ["scrollSeenToday", "scrollCorrectToday", "scrollTotal"] as const) {
+    if (typeof merged[k] !== "number" || Number.isNaN(merged[k]) || merged[k] < 0) merged[k] = 0;
+  }
+  if (!Array.isArray(merged.scrollLiked)) merged.scrollLiked = [];
+  if (!Array.isArray(merged.scrollSaved)) merged.scrollSaved = [];
+  merged.scrollLiked = merged.scrollLiked.filter((x) => typeof x === "string").slice(0, 300);
+  merged.scrollSaved = merged.scrollSaved.filter((x) => typeof x === "string").slice(0, 300);
+  merged.notificationSettings = mergeNotificationSettings(merged.notificationSettings);
+  if (!Array.isArray(merged.notificationLog)) merged.notificationLog = [];
+  merged.notificationLog = merged.notificationLog
+    .filter((e) => e && typeof e === "object" && typeof e.title === "string" && typeof e.at === "number")
+    .slice(0, 30);
   return merged;
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function isValidTime(value: unknown): value is string {
+  return typeof value === "string" && TIME_RE.test(value);
+}
+
+/** Validate/repair notification settings from any (old/junk) save. */
+export function mergeNotificationSettings(raw: unknown): NotificationSettings {
+  const base: NotificationSettings = {
+    ...defaultNotificationSettings,
+    topics: { ...defaultNotificationSettings.topics },
+    times: [...defaultNotificationSettings.times],
+    sentKeys: [],
+  };
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Partial<NotificationSettings>;
+  base.enabled = r.enabled === true;
+  if (r.topics && typeof r.topics === "object") {
+    for (const topic of NOTIFICATION_TOPICS) {
+      if (typeof r.topics[topic] === "boolean") base.topics[topic] = r.topics[topic];
+    }
+  }
+  if (r.perDay === 1 || r.perDay === 2 || r.perDay === 3) base.perDay = r.perDay;
+  if (Array.isArray(r.times)) {
+    const times = r.times.filter(isValidTime).slice(0, 3);
+    if (times.length > 0) base.times = [...times, ...base.times].slice(0, 3);
+  }
+  if (isValidTime(r.quietStart)) base.quietStart = r.quietStart;
+  if (isValidTime(r.quietEnd)) base.quietEnd = r.quietEnd;
+  if (Array.isArray(r.sentKeys)) base.sentKeys = r.sentKeys.filter((x) => typeof x === "string").slice(0, 90);
+  return base;
 }
 
 export function loadProgress(): ProgressState {
@@ -523,6 +623,9 @@ achievements.push(
   { id: "reading-texts-5", emoji: "🗣️", darija: "5 textes t9raw b sout 3ali", english: "5 texts read aloud", test: (s) => Object.values(s.readingTexts ?? {}).filter((u) => u.done).length >= 5 },
   { id: "decoder-10", emoji: "🔍", darija: "10 kalemat jdad tdecodaw", english: "10 new words decoded", test: (s) => (s.decoderHistory ?? []).length >= 10 },
   { id: "top30-plan", emoji: "⭐", darija: "Plan Top 30: 6 iyam kamlin", english: "Top-30 plan: all 6 days done", test: (s) => Object.keys(s.top30DaysDone ?? {}).length >= 6 },
+  { id: "scroll-20", emoji: "📱", darija: "Scroll: 20 cartes", english: "Scroll: 20 cards", test: (s) => (s.scrollTotal ?? 0) >= 20 },
+  { id: "scroll-100", emoji: "🔥", darija: "Scroll: 100 cartes", english: "Scroll: 100 cards", test: (s) => (s.scrollTotal ?? 0) >= 100 },
+  { id: "scroll-saved-10", emoji: "⭐", darija: "10 cartes scroll saved", english: "10 saved scroll cards", test: (s) => (s.scrollSaved ?? []).length >= 10 },
 );
 
 export function unlockedAchievements(state: ProgressState): Achievement[] {
@@ -767,5 +870,76 @@ export function withTop30DayDone(state: ProgressState, planDay: number, day: str
     ...state,
     top30PlanStart: state.top30PlanStart ?? day,
     top30DaysDone: { ...(state.top30DaysDone ?? {}), [String(planDay)]: day },
+  };
+}
+
+/* ---------- scroll feed + notifications ---------- */
+
+/** Daily scroll goal: cards to see today for the goal ring. */
+export const SCROLL_DAILY_GOAL = 20;
+
+export function scrollSeenToday(state: ProgressState, today: string): number {
+  return state.scrollDay === today ? state.scrollSeenToday ?? 0 : 0;
+}
+
+export function withScrollSeen(state: ProgressState, today: string, correct?: boolean): ProgressState {
+  const sameDay = state.scrollDay === today;
+  return {
+    ...state,
+    scrollDay: today,
+    scrollSeenToday: (sameDay ? state.scrollSeenToday ?? 0 : 0) + 1,
+    scrollCorrectToday: (sameDay ? state.scrollCorrectToday ?? 0 : 0) + (correct ? 1 : 0),
+    scrollTotal: (state.scrollTotal ?? 0) + 1,
+  };
+}
+
+export function withScrollCorrect(state: ProgressState, today: string): ProgressState {
+  const sameDay = state.scrollDay === today;
+  return {
+    ...state,
+    scrollDay: today,
+    scrollSeenToday: sameDay ? state.scrollSeenToday ?? 0 : 0,
+    scrollCorrectToday: (sameDay ? state.scrollCorrectToday ?? 0 : 0) + 1,
+  };
+}
+
+export function toggleScrollLiked(state: ProgressState, cardId: string): ProgressState {
+  const list = state.scrollLiked ?? [];
+  return { ...state, scrollLiked: list.includes(cardId) ? list.filter((id) => id !== cardId) : [cardId, ...list].slice(0, 300) };
+}
+
+export function toggleScrollSaved(state: ProgressState, cardId: string): ProgressState {
+  const list = state.scrollSaved ?? [];
+  return { ...state, scrollSaved: list.includes(cardId) ? list.filter((id) => id !== cardId) : [cardId, ...list].slice(0, 300) };
+}
+
+export function withNotificationSettings(
+  state: ProgressState,
+  patch: Partial<NotificationSettings>,
+): ProgressState {
+  return {
+    ...state,
+    notificationSettings: mergeNotificationSettings({ ...(state.notificationSettings ?? defaultNotificationSettings), ...patch }),
+  };
+}
+
+/** Record a fired notification: log (capped) + dedupe key for that day/item. */
+export function withNotificationSent(
+  state: ProgressState,
+  entry: Omit<NotificationLogEntry, "id">,
+  itemKey: string,
+): ProgressState {
+  const settings = mergeNotificationSettings(state.notificationSettings);
+  const sentKey = `${entry.day}|${itemKey}`;
+  return {
+    ...state,
+    notificationSettings: {
+      ...settings,
+      sentKeys: [sentKey, ...settings.sentKeys.filter((k) => k !== sentKey)].slice(0, 90),
+    },
+    notificationLog: [
+      { ...entry, id: `${entry.at}-${itemKey}` },
+      ...(state.notificationLog ?? []),
+    ].slice(0, 30),
   };
 }

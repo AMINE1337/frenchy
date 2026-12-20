@@ -88,6 +88,15 @@ body {
 @keyframes bounce-soft { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.05); } }
 .anim-bounce-soft { animation: bounce-soft 1s ease-in-out infinite; }
 
+/* Scroll feed double-tap heart */
+@keyframes heart-burst {
+  0% { transform: scale(.3); opacity: 0; }
+  35% { transform: scale(1.25); opacity: 1; }
+  60% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.15) translateY(-24px); opacity: 0; }
+}
+.anim-heart-burst { animation: heart-burst .8s ease both; display: inline-block; }
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
@@ -101,7 +110,7 @@ input, textarea, select { font-size: 16px; }
 :focus-visible { outline: 3px solid #2FBF71; outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .anim-pop, .anim-slide-up, .anim-shake, .anim-float, .anim-wiggle, .anim-bounce-soft,
-  .confetti-piece { animation: none !important; }
+  .anim-heart-burst, .confetti-piece { animation: none !important; }
   .flip-inner { transition: none; }
   html { scroll-behavior: auto; }
 }

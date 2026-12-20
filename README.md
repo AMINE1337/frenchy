@@ -24,6 +24,35 @@ writing, vocabulary and conversation patterns instead of fake voices.
   16px form fields (no iOS zoom), reduced-motion support, focus rings.
 - **PWA** — installable, offline shell, "new version — reload" toast;
   printable phrasebook.
+- **📱 Scroll — t3allem w nta kat scrolli** — TikTok/Reels-style full-screen
+  vertical snap-scroll feed (home card), one card per screen, swipe / arrow
+  keys / tap-next, filters (Kolchi, Verbes, Adjectifs, Conversations, Oral,
+  Lecture, Kalemat), daily goal ring (20 cards), session summary every 20
+  cards, infinite reshuffle without immediate repeats, window-rendered and
+  lazy-loaded. 8 interleaved card types (never 2 of a kind in a row): verb
+  trio (je → flip tu/on), adjective accord choice, conversation reply
+  choice, oral written→spoken reveal, word flip, reading decode reveal,
+  story/Khaoula mini-scene, micro-quiz every 5 cards with streak flame.
+  Double-tap ❤️, ⭐ save, share/copy; liked/saved/favorite/weak/SRS-due
+  items resurface. Seen +1 XP, correct +5 XP, results update the existing
+  SRS, mistakes go to the notebook.
+- **🔔 Notifications bach t7fad** — settings in Taqaddom (Progress): topics
+  (conversations, verbes, adjectifs, oral, lecture), 1/2/3 per day,
+  morning/afternoon/evening presets + custom times, quiet hours, test
+  button, next-notification time, recent log. Each notification is one
+  memorization question (e.g. "🏃 Demain, je ___ au marché (aller)"),
+  tapping opens a deep link (`?go=verbs|adjectives|dialogues|scroll|…`).
+  SRS-due/weak items and Top-30 day verbs come first; evening streak-risk
+  reminder only if the daily goal is not done; never more than the chosen
+  number per day, never the same item twice in a day. **No server push:
+  there is no backend and no push subscription is stored — everything is
+  generated on this device.** Honest tiers: (1) app open/background tab —
+  in-app timers at the chosen times; (2) installed PWA on Chrome/Android —
+  service-worker notifications + Periodic Background Sync if granted, but
+  the browser chooses the real wake-up interval (often 12h+), so times are
+  approximate; (3) iOS — installed PWA + permission only, no periodic
+  sync, reminders arrive on open/background. The settings card shows the
+  note for your platform.
 
 ## Try it
 
@@ -169,11 +198,12 @@ Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS.
 Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
 `grammar.ts`, `verbs.ts`, `verb-master.ts`, `adjectives.ts`, `oral.ts`,
 `pronunciation.ts`, `methods.ts`, `lab.ts`, `reading.ts`), game logic in `lib/`
-(`evaluate.ts`, `storage.ts`, `lab.ts`, `search.ts`), UI in `components/`
+(`evaluate.ts`, `storage.ts`, `lab.ts`, `search.ts`, `decoder.ts`, `feed.ts`, `notifications.ts`), UI in `components/`
 (`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`,
-`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`, `Reading.tsx`). Tests: 76 vitest cases
+`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`, `Reading.tsx`, `UniversalDecoder.tsx`, `ScrollFeed.tsx`, `Notifications.tsx`). Tests: 113 vitest cases
 (`tests/evaluate.test.ts`, `tests/lab.test.ts`, `tests/francais.test.ts`,
-`tests/masters.test.ts`, `tests/reading.test.ts`).
+`tests/masters.test.ts`, `tests/reading.test.ts`, `tests/decoder.test.ts`,
+`tests/top30.test.ts`, `tests/feed-notifications.test.ts`).
 PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
 
 ## Roadmap

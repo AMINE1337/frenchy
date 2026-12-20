@@ -121,6 +121,24 @@ export function HomeTab({
         </button>
       </div>
 
+      <button
+        type="button"
+        onClick={() => onExtra("scroll")}
+        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
+        style={{ background: "linear-gradient(135deg, #8338EC, #FF595E)" }}
+      >
+        <div className="text-3xl">📱</div>
+        <div className="font-black text-xl leading-tight mt-1 break-words">
+          Scroll — {L(lang, "t3allem w nta kat scrolli", "learn while you scroll", "apprends en scrollant")}
+        </div>
+        <div className="font-bold text-white/90 text-sm break-words">
+          {L(lang,
+            `Verbes, adjectifs, mohadatat, oral, 9raya… carte b carte, bhal TikTok walakin kat7fad!${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cartes tchafou` : ""}`,
+            `Verbs, adjectives, conversations, spoken French, reading… card by card, like TikTok but you memorize!${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cards seen` : ""}`,
+            `Verbes, adjectifs, conversations, oral, lecture… carte par carte, comme TikTok mais tu mémorises !${(state.scrollTotal ?? 0) > 0 ? ` · ${state.scrollTotal} cartes vues` : ""}`)}
+        </div>
+      </button>
+
       {lang === "francais" && (
         <div className="bg-bubble rounded-4xl shadow-card p-5 mt-5 anim-pop">
           <h2 className="font-black text-xl">🇫🇷 Français facile</h2>
@@ -606,6 +624,7 @@ export function ProgressTab({
   onToggleFavorite,
   onImport,
   onExtra,
+  notificationsCard,
 }: {
   categories: Category[];
   lang: HelpLang;
@@ -615,6 +634,7 @@ export function ProgressTab({
   onToggleFavorite: (wordId: string) => void;
   onImport: (s: ProgressState) => void;
   onExtra?: (name: string) => void;
+  notificationsCard?: React.ReactNode;
 }) {
   const today = dayKey(new Date());
   const level = levelFromXp(state.xp);
@@ -670,6 +690,13 @@ export function ProgressTab({
           <div className="font-bold text-ink/70 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
       </div>
+
+      {notificationsCard && (
+        <>
+          <h3 className="font-black text-xl mt-6 mb-3">🔔 {L(lang, "Notifications", "Notifications", "Notifications")}</h3>
+          {notificationsCard}
+        </>
+      )}
 
       <h3 className="font-black text-xl mt-6 mb-3">🧪 {L(lang, "Labo des méthodes · analytics", "Methods Lab · analytics", "Labo des méthodes · tes résultats")}</h3>
       <div className="bg-paper rounded-4xl shadow-card p-5">

@@ -68,6 +68,15 @@ const MethodsLab = dynamic(() => import("../components/Lab").then((m) => m.Metho
 const VerbMaster = dynamic(() => import("../components/VerbMaster").then((m) => m.VerbMaster), { loading });
 const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").then((m) => m.AdjectiveMaster), { loading });
 const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
+const ScrollFeed = dynamic(() => import("../components/ScrollFeed").then((m) => m.ScrollFeed), { loading });
+const NotificationSettingsCard = dynamic(
+  () => import("../components/Notifications").then((m) => m.NotificationSettingsCard),
+  { loading },
+);
+const NotificationScheduler = dynamic(
+  () => import("../components/Notifications").then((m) => m.NotificationScheduler),
+  { ssr: false },
+);
 
 type View =
   | { name: "home" }
@@ -83,7 +92,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "scroll"; key: number }
   | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
@@ -124,6 +133,19 @@ export default function Page() {
   useEffect(() => {
     setState(loadProgress());
     setReady(true);
+    // Notification deep links: /?go=verbs|adjectives|dialogues|scroll|…
+    import("../lib/notifications")
+      .then(({ parseDeepLink }) => {
+        const target = parseDeepLink(window.location.search + window.location.hash);
+        if (!target || target === "home") return;
+        if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
+          setView({ name: target } as View);
+        } else {
+          setView({ name: target, key: Date.now() } as View);
+        }
+        window.history.replaceState(null, "", window.location.pathname);
+      })
+      .catch(() => {});
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js")
@@ -285,6 +307,8 @@ export default function Page() {
           ))}
         </nav>
       </header>
+
+      {ready && <NotificationScheduler state={state} update={update} />}
 
       {toast && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
@@ -521,6 +545,7 @@ function MainView({
           onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
           onImport={(imported) => update(() => imported)}
           onExtra={(name) => setView({ name: name as "lab", key: Date.now() })}
+          notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
         />
       );
     case "category": {
@@ -834,6 +859,24 @@ function MainView({
           onFinishUnit={(unitId, { pct, xp }) => { recordSkillPct("lecture", pct, 10); finishWith((st) => withReadingUnit(st, unitId, pct), xp, { name: "reading", key: Date.now() }); }}
           onFinishText={(textId, { pct, xp, wpm }) => { recordSkillPct("lecture", pct, 5); finishWith((st) => withReadingText(st, textId, pct, wpm ?? 0), xp, { name: "reading", key: Date.now() }); }}
           onFinishGame={(activityId, { pct, xp }) => { recordSkillPct("lecture", pct, 8); finishWith((st) => withActivity(st, activityId, pct), xp, { name: "reading", key: Date.now() }); }}
+        />
+      );
+    case "scroll":
+      return (
+        <ScrollFeed
+          key={view.key}
+          lang={lang}
+          state={state}
+          today={today}
+          update={update}
+          onExit={() => setView({ name: "home" })}
+          onVerbResult={(verbId, correct) => update((st) => withVerbResult(st, verbId, correct))}
+          onAdjectiveResult={(id, correct) => update((st) => withAdjectiveResult(st, id, correct))}
+          onWordResult={recordWord}
+          onReadingResult={(id, correct) => update((st) => withReadingResult(st, id, correct))}
+          onMistake={recordMistake}
+          onSkill={(skill, correct) => update((st) => withSkillResult(st, skill, correct ? 1 : 0, 1))}
+          onEarnXp={(xp) => update((st) => withStreakTouch(withXp(st, xp, today), today))}
         />
       );
     case "lab":
