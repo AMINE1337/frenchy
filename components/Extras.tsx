@@ -300,7 +300,7 @@ export function OralSection({ lang, onFinish, onExit, onMistake, favoriteOral = 
 
 /* ---------------- Pronunciation (written) ---------------- */
 
-export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onOpenReading?: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [quizId, setQuizId] = useState<string | null>(null);
   const [readIdx, setReadIdx] = useState(0);
@@ -362,6 +362,13 @@ export function PronunciationSection({ lang, onFinish, onExit }: { lang: HelpLan
       <p className="font-semibold text-ink/70 mt-1">
         {L(lang, "Bla sout: guide maktoub b les sons, les liaisons w les lettres muettes.", "No audio: a written guide to sounds, liaisons and silent letters.", "Sans son : un guide écrit des sons, des liaisons et des lettres muettes.")}
       </p>
+      {onOpenReading && (
+        <button type="button" onClick={onOpenReading} className="btn-chunky w-full mt-5 rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#118AB2" }}>
+          <div className="text-3xl">📖</div>
+          <div className="font-black text-lg mt-1">{L(lang, "Apprendre à lire · Nt3allem n9ra", "Learn to read French", "Apprendre à lire")}</div>
+          <div className="font-bold text-white/85 text-sm">{L(lang, "Carte des sons, décodeur, mots pièges, homophones w textes b soutek.", "Sound map, decoder, tricky words, homophones and read-aloud texts.", "Carte des sons, décodeur, mots pièges, homophones et textes à voix haute.")}</div>
+        </button>
+      )}
       <div className="grid sm:grid-cols-2 gap-3 mt-5">
         {pronunciationLessons.map((l) => (
           <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="btn-chunky text-left bg-paper rounded-3xl p-4 shadow-card">

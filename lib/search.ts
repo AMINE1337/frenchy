@@ -11,6 +11,7 @@ import { theories } from "../data/lab";
 import { chunks, oralEntries } from "../data/oral";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
+import { decodedWords, homophoneGroups, readingPassages, readingSounds, readingUnits, trickyWords } from "../data/reading";
 import { chunkFr, oralFr } from "../data/fr-explain";
 import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { normalizeFr } from "./evaluate";
@@ -21,7 +22,7 @@ export type SearchTarget =
   | { kind: "dialogue"; id: string }
   | { kind: "lesson"; id: string }
   | { kind: "story"; id: string }
-  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" };
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" };
 
 export interface SearchResult {
   id: string;
@@ -139,6 +140,60 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("Adjectifs", "Adjectives", "Adjectifs"),
       target: { kind: "extra", name: "adjectives" },
       haystack: normalizeFr(`${a.masc} ${a.fem} ${a.mascPlural} ${a.femPlural} ${a.darija} ${a.english} ${a.francais}`),
+    });
+  }
+  for (const sound of readingSounds) {
+    entries.push({
+      id: `reading-sound-${sound.id}`, emoji: "🎵", title: `${sound.ipa} ${sound.label}`,
+      subtitle: sub(sound.respelling.darija, sound.respelling.english, sound.respelling.francais),
+      group: sub("Apprendre à lire", "Learn to read", "Apprendre à lire"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${sound.ipa} ${sound.label} ${sound.spellings.map((x) => `${x.spelling} ${x.examples.join(" ")}`).join(" ")} ${sound.respelling.darija} ${sound.respelling.english} ${sound.respelling.francais}`),
+    });
+  }
+  for (const word of trickyWords) {
+    entries.push({
+      id: `reading-tricky-${word.id}`, emoji: "🪤", title: word.word,
+      subtitle: sub(word.meaning.darija, word.meaning.english, word.meaning.francais),
+      group: sub("Mots pièges", "Tricky words", "Mots pièges"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${word.word} ${word.ipa} ${word.meaning.darija} ${word.meaning.english} ${word.meaning.francais} ${word.why.darija} ${word.why.english} ${word.why.francais}`),
+    });
+  }
+  for (const group of homophoneGroups) {
+    entries.push({
+      id: `reading-homophone-${group.id}`, emoji: "👯", title: group.forms.map((f) => f.word).join(" / "),
+      subtitle: sub(group.note.darija, group.note.english, group.note.francais),
+      group: sub("Homophones", "Homophones", "Homophones"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${group.forms.map((f) => `${f.word} ${f.meaning.darija} ${f.meaning.english} ${f.meaning.francais}`).join(" ")} ${group.ipa}`),
+    });
+  }
+  for (const word of decodedWords) {
+    entries.push({
+      id: `reading-decoded-${word.id}`, emoji: "🔎", title: word.word,
+      subtitle: sub(word.meaning.darija, word.meaning.english, word.meaning.francais),
+      group: sub("Décodeur", "Word decoder", "Décodeur"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${word.word} ${word.chunks.join(" ")} ${word.meaning.darija} ${word.meaning.english} ${word.meaning.francais}`),
+    });
+  }
+  for (const unit of readingUnits) {
+    entries.push({
+      id: `reading-unit-${unit.id}`, emoji: unit.emoji, title: unit.titleFr,
+      subtitle: sub(unit.title.darija, unit.title.english, unit.title.francais),
+      group: sub("Apprendre à lire", "Learn to read", "Apprendre à lire"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${unit.titleFr} ${unit.title.darija} ${unit.title.english} ${unit.title.francais}`),
+    });
+  }
+  for (const passage of readingPassages) {
+    entries.push({
+      id: `reading-passage-${passage.id}`, emoji: passage.emoji, title: passage.titleFr,
+      subtitle: sub(passage.title.darija, passage.title.english, passage.title.francais),
+      group: sub("Lire à voix haute", "Read aloud", "Lire à voix haute"),
+      target: { kind: "extra", name: "reading" },
+      haystack: normalizeFr(`${passage.titleFr} ${passage.title.darija} ${passage.title.english} ${passage.title.francais} ${passage.body}`),
     });
   }
   return entries;

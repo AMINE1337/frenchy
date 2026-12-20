@@ -208,6 +208,24 @@ export function HomeTab({
         </div>
       </button>
 
+      <button
+        type="button"
+        onClick={() => onExtra("reading")}
+        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
+        style={{ backgroundColor: "#118AB2" }}
+      >
+        <div className="text-3xl">📖</div>
+        <div className="font-black text-lg leading-tight mt-1">
+          {L(lang, "Apprendre à lire · Nt3allem n9ra", "Learn to read French", "Apprendre à lire")}
+        </div>
+        <div className="font-bold text-white/85 text-sm">
+          {L(lang,
+            `Carte des sons, décodeur, mots pièges w 12 unités${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 unités` : ""}`,
+            `Sound map, word decoder, tricky words and 12 units${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 units` : ""}`,
+            `Carte des sons, décodeur, mots pièges et 12 unités${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length ? ` · ${Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12 unités` : ""}`)}
+        </div>
+      </button>
+
       <div className="grid grid-cols-2 gap-3 mt-3">
         <button type="button" onClick={() => onExtra("verbs")} className="btn-chunky rounded-3xl p-4 text-left text-white" style={{ backgroundColor: "#FF595E" }}>
           <div className="text-3xl">🔤</div>
@@ -700,6 +718,37 @@ export function ProgressTab({
             style={{ backgroundColor: "#118AB2" }}
           >
             🧪 {L(lang, "Dkhol l Labo des méthodes", "Open the Methods Lab", "Ouvrir le Labo des méthodes")}
+          </button>
+        )}
+      </div>
+
+      <h3 className="font-black text-xl mt-6 mb-3">📖 {L(lang, "Apprendre à lire", "Learn to read", "Apprendre à lire")}</h3>
+      <div className="bg-paper rounded-4xl shadow-card p-5">
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">{Object.values(state.readingUnits ?? {}).filter((u) => u.done).length}/12</div>
+            <div className="font-bold text-ink/70 text-xs">{L(lang, "unités", "units", "unités")}</div>
+          </div>
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">{Object.values(state.readingTexts ?? {}).filter((u) => u.done).length}/12</div>
+            <div className="font-bold text-ink/70 text-xs">{L(lang, "textes", "texts", "textes")}</div>
+          </div>
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">⭐ {(state.favoriteReading ?? []).length}</div>
+            <div className="font-bold text-ink/70 text-xs">{L(lang, "kalemat s3iba", "tricky words", "mots difficiles")}</div>
+          </div>
+        </div>
+        <div className="mt-4">
+          <ProgressBar value={Object.values(state.readingUnits ?? {}).filter((u) => u.done).length / 12} color="#118AB2" height={12} />
+        </div>
+        {onExtra && (
+          <button
+            type="button"
+            onClick={() => onExtra("reading")}
+            className="btn-chunky w-full mt-4 rounded-2xl py-3.5 font-black text-white"
+            style={{ backgroundColor: "#118AB2" }}
+          >
+            📖 {L(lang, "Kammel l9raya", "Continue reading", "Continuer la lecture")}
           </button>
         )}
       </div>

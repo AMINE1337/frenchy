@@ -82,6 +82,29 @@ Live on Vercel: https://frenchy.vercel.app
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,
   quizzes and chunk-by-chunk read-aloud practice. No fake voices.
+- **📖 Apprendre à lire / Nt3allem n9ra** — a visual French decoding
+  course for reading difficulty: **45 sounds & rules** in a sound map
+  (vowels, nasals, semi-vowels, consonants, c/g/s rules, silent finals,
+  h muet/aspiré, -ent, -er, x, w) with **110 spellings** and **440
+  highlighted examples**, mouth tips and respelling aids in Darija,
+  English and Français facile; **32 homophone groups** (verre/vert/vers,
+  mer/mère/maire, pain/pin…), **20 minimal pairs** (dessus/dessous,
+  poisson/poison, tu/tout…), **84 mots pièges** (femme, oignon,
+  monsieur, plus, tous, fils…), and a **word decoder with 178 words**
+  split into grapheme chunks and syllables (silent letters greyed,
+  nasal groups underlined, last-syllable stress). A **12-unit reading
+  path** (letters → ou/u/eu → é/è/ai/ei → o/au/eau → nasals → oi/oin/ui
+  → ill/gn/ch/j → c/g/s → silent letters → liaisons → pièges/homophones
+  → sentences) has 11 mixed exercises per unit (choose the sound, sort
+  by sound, tap silent letters, syllable split, spelling choice,
+  homophone meaning, odd-one-out). **12 read-aloud texts** from Amine's
+  life (CV, RER, marché, banque, logement, association, Khaoula) have
+  toggleable breath-group slashes, liaison ‿, silent/nasal/chunk marks,
+  tap-a-word decoding, timer + words-per-minute and a comprehension
+  question. Fluency games: 1-second flash word, odd-one-out sound,
+  minimal pairs. Starred tricky words feed an SRS review queue and
+  mistakes go to the mistake notebook. Still no audio by design: Amine
+  reads aloud himself; the app guides visually.
 - **🧠 Méthodes** — technique des trois temps (40 sentence triples),
   text shadowing, daily immersion missions.
 - **🧪 Labo des méthodes / مختبر الطرق** — 16 learning-science theories
@@ -123,12 +146,12 @@ npm run lint    # eslint
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS.
 Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
 `grammar.ts`, `verbs.ts`, `verb-master.ts`, `adjectives.ts`, `oral.ts`,
-`pronunciation.ts`, `methods.ts`, `lab.ts`), game logic in `lib/`
+`pronunciation.ts`, `methods.ts`, `lab.ts`, `reading.ts`), game logic in `lib/`
 (`evaluate.ts`, `storage.ts`, `lab.ts`, `search.ts`), UI in `components/`
 (`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`,
-`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`). Tests: 69 vitest cases
+`Lab.tsx`, `VerbMaster.tsx`, `AdjectiveMaster.tsx`, `Reading.tsx`). Tests: 76 vitest cases
 (`tests/evaluate.test.ts`, `tests/lab.test.ts`, `tests/francais.test.ts`,
-`tests/masters.test.ts`).
+`tests/masters.test.ts`, `tests/reading.test.ts`).
 PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
 
 ## Roadmap

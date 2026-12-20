@@ -77,6 +77,9 @@ export function GrammarList({
         <button type="button" onClick={() => onExtra("adjectives")} className="btn-chunky rounded-3xl bg-[#7C5CBF] text-white font-black py-4 px-2 break-words">🎨<br />{L(lang, "Adjectifs (100+)", "Adjectives (100+)", "Adjectifs (100+)")}</button>
       </div>
 
+      <button type="button" onClick={() => onExtra("reading")} className="btn-chunky w-full mt-3 rounded-3xl bg-[#118AB2] text-white font-black py-4 px-3 break-words">
+        📖 {L(lang, "Apprendre à lire · Nt3allem n9ra (sons, décodeur, mots pièges)", "Learn to read French (sounds, decoder, tricky words)", "Apprendre à lire (sons, décodeur, mots pièges)")}
+      </button>
       <h3 className="font-black text-2xl mt-8">🔤 {L(lang, `Les verbes li kaytsta3mlou bzaf (${verbConjugations.length}) — 4 azmina`, `Most-used verbs (${verbConjugations.length}) — 4 tenses`, `Les verbes les plus utilisés (${verbConjugations.length}) — 4 temps`)}</h3>
       <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
         {TENSES.map((tn) => (

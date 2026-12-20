@@ -85,6 +85,11 @@ export interface ProgressState {
   verbProgress: Record<string, WordProgress>;
   adjectiveProgress: Record<string, WordProgress>;
   favoriteOral: string[]; // oral entry ids
+  /* --- apprendre à lire fields (all optional in old saves) --- */
+  readingUnits: Record<string, { best: number; done: boolean; stars?: number }>;
+  readingProgress: Record<string, WordProgress>;
+  favoriteReading: string[]; // decoded/tricky word ids
+  readingTexts: Record<string, { best: number; done: boolean; bestWpm?: number }>;
 }
 
 export const emptyProgress: ProgressState = {
@@ -132,6 +137,10 @@ export const emptyProgress: ProgressState = {
   verbProgress: {},
   adjectiveProgress: {},
   favoriteOral: [],
+  readingUnits: {},
+  readingProgress: {},
+  favoriteReading: [],
+  readingTexts: {},
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -145,7 +154,8 @@ export function mergeProgress(parsed: unknown): ProgressState {
   if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
   if (!Array.isArray(merged.diary)) merged.diary = [];
   if (!Array.isArray(merged.favoriteOral)) merged.favoriteOral = [];
-  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress"] as const) {
+  if (!Array.isArray(merged.favoriteReading)) merged.favoriteReading = [];
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory", "verbProgress", "adjectiveProgress", "readingUnits", "readingProgress", "readingTexts"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
@@ -496,6 +506,13 @@ achievements.push(
   { id: "oral-fav-10", emoji: "🗣️", darija: "10 expressions orales favorites", english: "10 favorite spoken expressions", test: (s) => (s.favoriteOral ?? []).length >= 10 },
 );
 
+achievements.push(
+  { id: "reading-first-unit", emoji: "📖", darija: "Awwel unité dyal l9raya", english: "First reading unit", test: (s) => Object.values(s.readingUnits ?? {}).some((u) => u.done) },
+  { id: "reading-6-units", emoji: "🔎", darija: "6 unités dyal décodage", english: "6 decoding units", test: (s) => Object.values(s.readingUnits ?? {}).filter((u) => u.done).length >= 6 },
+  { id: "reading-12-units", emoji: "👑", darija: "12 unités dyal l9raya kamlin", english: "All 12 reading units", test: (s) => Object.values(s.readingUnits ?? {}).filter((u) => u.done).length >= 12 },
+  { id: "reading-texts-5", emoji: "🗣️", darija: "5 textes t9raw b sout 3ali", english: "5 texts read aloud", test: (s) => Object.values(s.readingTexts ?? {}).filter((u) => u.done).length >= 5 },
+);
+
 export function unlockedAchievements(state: ProgressState): Achievement[] {
   return achievements.filter((a) => a.test(state));
 }
@@ -666,4 +683,56 @@ export function dueItemCount(record: Record<string, WordProgress> | undefined, n
 export function toggleFavoriteOral(state: ProgressState, oralId: string): ProgressState {
   const list = state.favoriteOral ?? [];
   return { ...state, favoriteOral: list.includes(oralId) ? list.filter((id) => id !== oralId) : [...list, oralId] };
+}
+
+
+/* ---------- apprendre à lire ---------- */
+
+export function withReadingUnit(state: ProgressState, unitId: string, pct: number): ProgressState {
+  const prev = state.readingUnits?.[unitId];
+  return {
+    ...state,
+    readingUnits: {
+      ...(state.readingUnits ?? {}),
+      [unitId]: { best: Math.max(prev?.best ?? 0, pct), done: true, stars: Math.max(prev?.stars ?? 0, starsForScore(pct)) },
+    },
+    sessionsDone: state.sessionsDone + 1,
+  };
+}
+
+export function withReadingText(state: ProgressState, textId: string, pct: number, wpm = 0): ProgressState {
+  const prev = state.readingTexts?.[textId];
+  return {
+    ...state,
+    readingTexts: {
+      ...(state.readingTexts ?? {}),
+      [textId]: {
+        best: Math.max(prev?.best ?? 0, pct),
+        done: true,
+        bestWpm: Math.max(prev?.bestWpm ?? 0, Math.round(wpm)),
+      },
+    },
+    sessionsDone: state.sessionsDone + 1,
+  };
+}
+
+export function withReadingResult(state: ProgressState, wordId: string, correct: boolean, now: number = Date.now()): ProgressState {
+  return {
+    ...state,
+    readingProgress: withItemResult(state.readingProgress ?? {}, wordId, correct, now),
+    totalAnswered: state.totalAnswered + 1,
+    totalCorrect: state.totalCorrect + (correct ? 1 : 0),
+  };
+}
+
+export function toggleFavoriteReading(state: ProgressState, wordId: string): ProgressState {
+  const list = state.favoriteReading ?? [];
+  return { ...state, favoriteReading: list.includes(wordId) ? list.filter((id) => id !== wordId) : [...list, wordId] };
+}
+
+export function readingDueIds(state: ProgressState, now: number = Date.now()): string[] {
+  return Object.entries(state.readingProgress ?? {})
+    .filter(([, w]) => w.seen > 0 && typeof w.dueAt === "number" && w.dueAt <= now)
+    .sort((a, b) => (a[1].dueAt ?? 0) - (b[1].dueAt ?? 0) || a[1].box - b[1].box)
+    .map(([id]) => id);
 }

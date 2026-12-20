@@ -32,6 +32,10 @@ import {
   withXp,
   withVerbResult,
   withAdjectiveResult,
+  withReadingResult,
+  withReadingText,
+  withReadingUnit,
+  toggleFavoriteReading,
   toggleFavoriteOral,
   type ProgressState,
 } from "../lib/storage";
@@ -60,6 +64,7 @@ const ConjugationDrill = dynamic(() => import("../components/Extras").then((m) =
 const MethodsLab = dynamic(() => import("../components/Lab").then((m) => m.MethodsLab), { loading });
 const VerbMaster = dynamic(() => import("../components/VerbMaster").then((m) => m.VerbMaster), { loading });
 const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").then((m) => m.AdjectiveMaster), { loading });
+const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
 
 type View =
   | { name: "home" }
@@ -75,7 +80,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading"; key: number }
   | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
@@ -208,7 +213,7 @@ export default function Page() {
       ? "categories"
       : view.name === "dialogue"
         ? "dialogues"
-        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives"
+        : view.name === "lesson" || view.name === "drill" || view.name === "oral" || view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" || view.name === "reading"
           ? "grammar"
           : view.name === "stories" || view.name === "story" || view.name === "phrasebook"
             ? "dialogues"
@@ -690,6 +695,7 @@ function MainView({
         <PronunciationSection
           key={view.key}
           lang={lang}
+          onOpenReading={() => setView({ name: "reading", key: Date.now() })}
           onExit={() => setView({ name: "home" })}
           onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "pronunciation", pct), xp, { name: "home" }); }}
         />
@@ -802,6 +808,21 @@ function MainView({
           onExit={() => setView({ name: "grammar" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
           onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "adjective-master", pct), xp, { name: "adjectives", key: Date.now() }); }}
+        />
+      );
+    case "reading":
+      return (
+        <ReadingSection
+          key={view.key}
+          lang={lang}
+          state={state}
+          onExit={() => setView({ name: "home" })}
+          onToggleFavorite={(id) => update((st) => toggleFavoriteReading(st, id))}
+          onReadingResult={(id, correct) => update((st) => withReadingResult(st, id, correct))}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "lecture")}
+          onFinishUnit={(unitId, { pct, xp }) => { recordSkillPct("lecture", pct, 10); finishWith((st) => withReadingUnit(st, unitId, pct), xp, { name: "reading", key: Date.now() }); }}
+          onFinishText={(textId, { pct, xp, wpm }) => { recordSkillPct("lecture", pct, 5); finishWith((st) => withReadingText(st, textId, pct, wpm ?? 0), xp, { name: "reading", key: Date.now() }); }}
+          onFinishGame={(activityId, { pct, xp }) => { recordSkillPct("lecture", pct, 8); finishWith((st) => withActivity(st, activityId, pct), xp, { name: "reading", key: Date.now() }); }}
         />
       );
     case "lab":
