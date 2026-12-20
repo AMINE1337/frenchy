@@ -55,7 +55,7 @@ import { stories } from "../data/stories";
 import dynamic from "next/dynamic";
 import type { SearchResult } from "../lib/search";
 import { pick } from "../lib/i18n";
-import { SkeletonCards } from "../components/ui";
+import { Btn, CountPill, Empty, Heading, Row, Segmented, Sheet, SkeletonCards } from "../components/ui";
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
 import { LevelBadge } from "../components/LevelPicker";
@@ -314,84 +314,68 @@ export default function Page() {
   const isScroll = view.name === "scroll";
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* header — hidden in Scroll (full-screen feed owns the screen) */}
       {!isScroll && (
-      <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b-2 border-ink/5 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 bg-canvas border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="mx-auto max-w-3xl lg:max-w-4xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
           <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 shrink-0 rounded-full">
             <span className="text-[22px] min-[400px]:text-2xl sm:text-3xl anim-wiggle leading-none shrink-0" aria-hidden>🦊</span>
-            <span className="hidden min-[700px]:block font-black text-xl sm:text-2xl tracking-tight whitespace-nowrap">
-              Frenchy<span className="text-leaf">.</span>
+            <span className="hidden min-[700px]:block font-semibold text-xl sm:text-2xl tracking-tight whitespace-nowrap">
+              Frenchy<span aria-hidden>.</span>
             </span>
           </button>
           <LevelBadge lang={lang} state={state} onPick={pickLevel} onOpenCurriculum={() => goExtra("curriculum")} />
           <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
             {/* streak + XP in ONE pill (fits 320px) */}
-            <span
-              className="hidden sm:inline-block bg-paper text-ink rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
-              aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}
-            >
-              🔥{currentStreak(state, today)} <span className="text-ink/70" aria-hidden>·</span> ⭐{state.xp}
+            <span className="hidden sm:inline-block" aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}>
+              <CountPill>🔥{currentStreak(state, today)} · ⭐{state.xp}</CountPill>
             </span>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
-              className="pressable bg-paper text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
+              className="pressable bg-control text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-medium text-base leading-none shrink-0"
             >
               🔎
             </button>
-            <div className="flex bg-paper text-ink rounded-full p-0.5 sm:p-1 shadow-card font-black text-[11px] min-[400px]:text-xs sm:text-sm shrink-0" role="group" aria-label="Help language">
-              {(["darija", "english", "francais"] as HelpLang[]).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-pressed={lang === l}
-                  aria-label={l === "darija" ? "Darija" : l === "english" ? "English" : "Français facile"}
-                  onClick={() => update((s) => ({ ...s, helpLang: l }))}
-                  className={`pressable rounded-full px-1 min-[400px]:px-2 sm:px-2.5 py-1.5 min-h-[40px] whitespace-nowrap ${lang === l ? "bg-leaf text-white" : "text-ink/70"}`}
-                >
-                  {l === "darija" ? (
-                    <>
-                      <span className="min-[400px]:hidden">Da</span>
-                      <span className="hidden min-[400px]:inline">Darija</span>
-                    </>
-                  ) : l === "english" ? (
-                    "EN"
-                  ) : (
-                    <>
-                      🇫🇷<span className="hidden min-[400px]:inline"> FR</span>
-                    </>
-                  )}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              ariaLabel="Help language"
+              value={lang}
+              onChange={(l) => update((s) => ({ ...s, helpLang: l as HelpLang }))}
+              options={[
+                { value: "darija", label: (<><span className="min-[400px]:hidden">Da</span><span className="hidden min-[400px]:inline">Darija</span></>) },
+                { value: "english", label: "EN" },
+                { value: "francais", label: (<>🇫🇷<span className="hidden min-[400px]:inline"> FR</span></>) },
+              ]}
+            />
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={dark ? "Light mode" : "Dark mode"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="pressable bg-paper text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
+              className="pressable bg-control text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-medium text-base leading-none shrink-0"
             >
               {dark ? "☀️" : "🌙"}
             </button>
           </div>
         </div>
-        <nav className="hidden md:flex mx-auto max-w-3xl lg:max-w-4xl px-4 pb-3 gap-2" aria-label="Main">
-          {NAV.map((item) => (
-            <button
-              key={item.name}
-              type="button"
-              onClick={() => goTab(item.name)}
-              aria-current={activeTab === item.name ? "page" : undefined}
-              className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold ${
-                activeTab === item.name ? "bg-ink text-cream" : "bg-paper text-ink/70 shadow-card"
-              }`}
-            >
-              {item.emoji} {t(lang, item.labelKey)}
-            </button>
-          ))}
+        <nav className="hidden md:flex mx-auto max-w-3xl lg:max-w-4xl px-4 gap-1 border-t border-line" aria-label="Main">
+          {NAV.map((item) => {
+            const active = activeTab === item.name;
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => goTab(item.name)}
+                aria-current={active ? "page" : undefined}
+                className={`pressable relative px-4 py-2.5 min-h-[44px] ${active ? "text-ink font-semibold" : "text-muted font-medium"}`}
+              >
+                {active && <span aria-hidden className="absolute top-0 left-3 right-3 h-0.5 bg-ink rounded-full" />}
+                {item.emoji} {t(lang, item.labelKey)}
+              </button>
+            );
+          })}
         </nav>
       </header>
       )}
@@ -401,46 +385,48 @@ export default function Page() {
       {(toast || updateReady) && (
         <div className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-auto md:top-[7.75rem]">
           {toast && (
-            <div role="status" aria-live="polite" className="pointer-events-none bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
+            <div role="status" aria-live="polite" className="pointer-events-none bg-surface text-ink border border-line font-medium rounded-[var(--r-xl)] px-5 py-3 shadow-float anim-pop max-w-[92vw] text-center">
               🏅 {toast}
             </div>
           )}
           {updateReady && (
-            <div role="status" className="pointer-events-none bg-ink text-cream font-black rounded-3xl px-4 py-3 shadow-card anim-pop max-w-[92vw] flex items-center gap-3">
+            <div role="status" className="pointer-events-none bg-surface text-ink border border-line font-medium rounded-[var(--r-xl)] px-4 py-3 shadow-float anim-pop max-w-[92vw] flex items-center gap-3">
               <span className="text-sm sm:text-base">✨ {pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
-              <button type="button" className="pointer-events-auto bg-leaf text-white rounded-full px-3 py-1.5 min-h-[36px] shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
+              <Btn variant="secondary" className="pointer-events-auto shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
                 {pick(lang, "Recharger", "Reload", "Recharger")}
-              </button>
+              </Btn>
               <button type="button" aria-label={pick(lang, "Sedd", "Dismiss update", "Ignorer")} className="pointer-events-auto shrink-0 min-w-[36px] min-h-[36px] px-1" onClick={() => setUpdateReady(null)}>✕</button>
             </div>
           )}
         </div>
       )}
 
-      <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 pt-5 pb-28 md:pb-12 min-w-0"}>
-        {!ready ? (
-          <SkeletonCards />
-        ) : (
-          <MainView
-            view={view}
-            lang={lang}
-            state={state}
-            today={today}
-            recordWord={recordWord}
-            seenWord={seenWord}
-            finishWith={finishWith}
-            openCategory={openCategory}
-            openDialogue={openDialogue}
-            openLesson={openLesson}
-            setView={setView}
-            update={update}
-            recordSkillPct={recordSkillPct}
-            recordMistake={recordMistake}
-            goExtra={goExtra}
-            openGuided={openGuided}
-            onPickLevel={pickLevel}
-          />
-        )}
+      <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-4xl min-w-0"}>
+        <Sheet className={isScroll ? "" : "px-3 sm:px-4 pt-5 pb-28 md:pb-12"}>
+          {!ready ? (
+            <SkeletonCards />
+          ) : (
+            <MainView
+              view={view}
+              lang={lang}
+              state={state}
+              today={today}
+              recordWord={recordWord}
+              seenWord={seenWord}
+              finishWith={finishWith}
+              openCategory={openCategory}
+              openDialogue={openDialogue}
+              openLesson={openLesson}
+              setView={setView}
+              update={update}
+              recordSkillPct={recordSkillPct}
+              recordMistake={recordMistake}
+              goExtra={goExtra}
+              openGuided={openGuided}
+              onPickLevel={pickLevel}
+            />
+          )}
+        </Sheet>
       </main>
 
 
@@ -457,26 +443,28 @@ export default function Page() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={pick(lang, "9alleb: kelma, phrase, leçon, histoire…", "Search: word, phrase, lesson, story…", "Chercher : mot, phrase, leçon, histoire…")}
               aria-label={pick(lang, "9alleb", "Search", "Chercher")}
-              className="w-full min-w-0 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 font-bold text-ink"
+              className="w-full min-w-0 rounded-[var(--r)] border border-line bg-surface2 px-4 py-3 font-medium text-ink outline-none"
             />
           }
         >
               {searchQuery.trim().length < 2 ? (
-                <p className="font-semibold text-ink/70 py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al 🦊", "Type at least two letters 🦊", "Écris au moins deux lettres 🦊")}</p>
+                <p className="text-muted py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al 🦊", "Type at least two letters 🦊", "Écris au moins deux lettres 🦊")}</p>
               ) : (searchFn ? searchFn(searchQuery, lang) : []).length === 0 ? (
-                <div className="py-4 text-center">
-                  <p className="font-semibold text-ink/70">{pick(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}</p>
-                  <button type="button" onClick={() => setSearchQuery("")} className="btn-chunky mt-3 rounded-2xl px-5 py-2.5 min-h-[44px] font-extrabold text-white bg-leaf">
-                    {pick(lang, "Msa7 w 3awed", "Clear and retry", "Effacer et réessayer")}
-                  </button>
-                </div>
+                <Empty icon="🦊" title={pick(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}
+                  action={(
+                    <Btn variant="secondary" onClick={() => setSearchQuery("")}>
+                      {pick(lang, "Msa7 w 3awed", "Clear and retry", "Effacer et réessayer")}
+                    </Btn>
+                  )} />
               ) : (
-                <ul className="divide-y divide-ink/5">
+                <ul className="divide-y divide-line">
                   {(searchFn ? searchFn(searchQuery, lang) : []).map((r: SearchResult) => (
                     <li key={r.id}>
-                      <button
-                        type="button"
-                        className="w-full text-left py-3 px-2 rounded-2xl hover:bg-cream flex items-center gap-3 min-h-[52px]"
+                      <Row
+                        leading={<span className="text-2xl">{r.emoji}</span>}
+                        title={r.title}
+                        meta={r.subtitle}
+                        trailing={<span className="text-xs font-medium text-muted">{r.group}</span>}
                         onClick={() => {
                           setSearchOpen(false);
                           setSearchQuery("");
@@ -489,14 +477,7 @@ export default function Page() {
                           else setView({ name: tg.name, key: Date.now() } as View);
                           window.scrollTo({ top: 0 });
                         }}
-                      >
-                        <span className="text-2xl shrink-0">{r.emoji}</span>
-                        <span className="flex-1 min-w-0">
-                          <span className="block font-black break-words">{r.title}</span>
-                          <span className="block font-semibold text-ink/70 text-sm break-words">{r.subtitle}</span>
-                        </span>
-                        <span className="text-xs font-black text-ink/70 shrink-0">{r.group}</span>
-                      </button>
+                      />
                     </li>
                   ))}
                 </ul>
@@ -506,8 +487,8 @@ export default function Page() {
 
       {/* bottom nav (mobile) — hidden in Scroll, feed has its own exit */}
       {!isScroll && (
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-paper/95 backdrop-blur border-t-2 border-ink/5 pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5 px-1 pt-1">
+      <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas border-t border-line pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-5 px-1">
           {NAV.map((item) => {
             const active = activeTab === item.name;
             return (
@@ -516,19 +497,12 @@ export default function Page() {
                 type="button"
                 onClick={() => goTab(item.name)}
                 aria-current={active ? "page" : undefined}
-                className={`pressable min-h-[56px] px-0.5 py-1 flex items-center justify-center min-w-0 rounded-full ${
-                  active ? "text-leafdark" : "text-ink/70"
-                }`}
+                className={`pressable relative min-h-[56px] px-0.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 ${active ? "text-ink" : "text-muted"}`}
               >
-                <span
-                  className={`flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 min-w-0 max-w-full ${
-                    active ? "bg-leaf/15" : ""
-                  }`}
-                >
-                  <span className={`text-xl min-[380px]:text-2xl leading-none ${active ? "anim-wiggle" : ""}`} aria-hidden>{item.emoji}</span>
-                  <span className="max-w-full truncate leading-tight font-extrabold text-[10px] min-[380px]:text-[11px]">
-                    {t(lang, item.labelKey)}
-                  </span>
+                {active && <span aria-hidden className="absolute -top-px left-1/2 -translate-x-1/2 w-8 h-0.5 bg-ink rounded-full" />}
+                <span className="text-xl min-[380px]:text-2xl leading-none" aria-hidden>{item.emoji}</span>
+                <span className={`max-w-full truncate leading-tight text-[10px] min-[380px]:text-[11px] ${active ? "font-semibold" : "font-medium"}`}>
+                  {t(lang, item.labelKey)}
                 </span>
               </button>
             );
@@ -784,12 +758,12 @@ function MainView({
     case "daily":
       return (
         <div>
-          <h2 className="text-2xl font-black mb-4">🎯 {t(lang, "daily")}</h2>
+          <Heading className="mb-4" title={<>🎯 {t(lang, "daily")}</>} />
           <QuizSession
             key={view.key}
             questions={quizQuestions}
             lang={lang}
-            color="#C75B12"
+            color="rgb(var(--ink))"
             bonusXp={50}
             onWord={recordWord}
             onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
@@ -807,27 +781,22 @@ function MainView({
     case "review": {
       if (quizQuestions.length === 0) {
         return (
-          <div className="text-center py-14">
-            <div className="text-8xl anim-float">🦊</div>
-            <p className="font-black text-xl mt-4">{t(lang, "nothingReview")}</p>
-            <button
-              type="button"
-              onClick={() => setView({ name: "categories" })}
-              className="btn-chunky mt-6 rounded-2xl px-6 py-3 font-extrabold text-white bg-leaf"
-            >
-              🗂️ {t(lang, "categories")}
-            </button>
-          </div>
+          <Empty icon="🦊" title={t(lang, "nothingReview")}
+            action={(
+              <Btn variant="secondary" onClick={() => setView({ name: "categories" })}>
+                🗂️ {t(lang, "categories")}
+              </Btn>
+            )} />
         );
       }
       return (
         <div>
-          <h2 className="text-2xl font-black mb-4">↺ {t(lang, "review")}</h2>
+          <Heading className="mb-4" title={<>↺ {t(lang, "review")}</>} />
           <QuizSession
             key={view.key}
             questions={quizQuestions}
             lang={lang}
-            color="#7C5CBF"
+            color="rgb(var(--ink))"
             onWord={recordWord}
             onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
             onExit={() => setView({ name: "home" })}

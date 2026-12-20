@@ -12,19 +12,20 @@ import { allWords } from "../data/content";
 import { normalizeFr } from "../lib/evaluate";
 import { pick } from "../lib/i18n";
 import type { HelpLang } from "../lib/types";
-import { ChunkyButton, ProgressBar } from "./ui";
+import { Btn, Field, Panel, PanelTitle, Pill, Progress } from "./ui";
 
 const tx = (lang: HelpLang, darija: string, english: string, francais: string) =>
   pick(lang, darija, english, francais);
 const loc = (lang: HelpLang, t: { darija: string; english: string; francais: string }) =>
   pick(lang, t.darija, t.english, t.francais);
 
+// Decoder chunk colors: state-like reading marks, kept per design rules.
 const CHUNK_COLORS = ["#C62F3B", "#118AB2", "#178A4C", "#C75B12", "#7C5CBF", "#C2187A", "#0F766E"];
 
 const CONFIDENCE: Record<DecoderConfidence, { emoji: string; darija: string; english: string; francais: string; cls: string }> = {
   sure: { emoji: "✅", darija: "Règle sûre", english: "Sure rule", francais: "Règle sûre", cls: "bg-good" },
-  probable: { emoji: "🟡", darija: "Probable — chouf contexte", english: "Probable — check context", francais: "Probable — regarde le contexte", cls: "bg-bubble" },
-  exception: { emoji: "⭐", darija: "Exception — t7fedha kima hiya", english: "Exception — learn it as it is", francais: "Exception — apprends-la comme elle est", cls: "bg-bubble" },
+  probable: { emoji: "🟡", darija: "Probable — chouf contexte", english: "Probable — check context", francais: "Probable — regarde le contexte", cls: "bg-surface2" },
+  exception: { emoji: "⭐", darija: "Exception — t7fedha kima hiya", english: "Exception — learn it as it is", francais: "Exception — apprends-la comme elle est", cls: "bg-surface2" },
   ambiguous: { emoji: "🤔", darija: "Ambigu — 2 tari9at, contexte kay9arrar", english: "Ambiguous — 2 ways, context decides", francais: "Ambigu — 2 lectures, le contexte décide", cls: "bg-bad" },
 };
 
@@ -49,49 +50,49 @@ export function DecodeResult({
   const meaning = meaningFor(decode.word);
   return (
     <div className="min-w-0">
-      <div className={`flex flex-wrap items-end gap-x-1 gap-y-2 ${large ? "text-4xl sm:text-5xl" : "text-2xl sm:text-3xl"} font-black leading-none`}>
+      <div className={`flex flex-wrap items-end gap-x-1 gap-y-2 ${large ? "text-4xl sm:text-5xl" : "text-2xl sm:text-3xl"} font-semibold leading-none`}>
         {decode.chunks.map((chunk, i) => (
           <span key={`${chunk.text}-${i}`} className="inline-flex items-end gap-1">
             <span
-              className={`chunk-ink ${chunk.silent ? "text-ink/60 line-through decoration-2" : ""} ${chunk.nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
+              className={`chunk-ink ${chunk.silent ? "text-muted line-through decoration-2" : ""} ${chunk.nasal ? "underline decoration-wavy decoration-[#8338EC] underline-offset-4" : ""}`}
               style={chunk.silent ? undefined : { color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}
               title={chunk.silent ? tx(lang, "skat", "silent", "muet") : `[${chunk.ipa}]`}
             >
               {chunk.text}
             </span>
-            {i < decode.chunks.length - 1 && <span className="text-ink/60 text-xl">·</span>}
+            {i < decode.chunks.length - 1 && <span className="text-muted text-xl">·</span>}
           </span>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="bg-ink text-cream rounded-full px-3 py-1 font-black break-words">[{decode.ipa}]</span>
-        <span className="bg-bubble rounded-full px-3 py-1 font-extrabold break-words">🗣️ {decode.respelling}</span>
-        <span className={`${conf.cls} rounded-full px-3 py-1 font-extrabold text-sm`}>
+        <Pill tone="accent">[{decode.ipa}]</Pill>
+        <Pill>🗣️ {decode.respelling}</Pill>
+        <span className={`${conf.cls} rounded-full px-3 py-1 font-semibold text-sm`}>
           {conf.emoji} {tx(lang, conf.darija, conf.english, conf.francais)}
         </span>
       </div>
-      <p className="mt-2 font-extrabold text-ink/80 break-words">
+      <p className="mt-2 font-semibold text-ink2 break-words">
         {decode.syllables.map((s, i) => (
           <span key={`${s}-${i}`}>
-            <span className={i === decode.syllables.length - 1 ? "underline decoration-leaf decoration-4 underline-offset-4" : ""}>{s}</span>
-            {i < decode.syllables.length - 1 && <span className="text-ink/70">-</span>}
+            <span className={i === decode.syllables.length - 1 ? "underline decoration-leaf decoration-2 underline-offset-4" : ""}>{s}</span>
+            {i < decode.syllables.length - 1 && <span className="text-muted">-</span>}
           </span>
         ))}
-        <span className="text-sm font-bold text-ink/60">
+        <span className="text-sm font-semibold text-muted">
           {" "}· {tx(lang, "l'accent dima f syllabe lakhra", "stress always on the last syllable", "l'accent toujours sur la dernière syllabe")}
         </span>
       </p>
       {meaning && (
-        <p className="mt-2 font-semibold text-ink/80 break-words">
+        <p className="mt-2 font-semibold text-ink2 break-words">
           💡 {tx(lang, meaning.darija, meaning.english, meaning.definitionFr || meaning.english)}
-          <span className="block italic text-ink/65">« {meaning.exampleFr} »</span>
+          <span className="block italic text-muted">« {meaning.exampleFr} »</span>
         </p>
       )}
       {decode.exceptionNote && (
-        <p className="mt-2 bg-bubble rounded-2xl px-3 py-2 font-bold break-words">⭐ {loc(lang, decode.exceptionNote)}</p>
+        <p className="mt-2 bg-surface2 rounded-2xl px-3 py-2 font-semibold break-words">⭐ {loc(lang, decode.exceptionNote)}</p>
       )}
       {decode.alternatives && decode.alternatives.length > 0 && (
-        <div className="mt-2 bg-bad rounded-2xl px-3 py-2 font-bold">
+        <div className="mt-2 bg-bad rounded-2xl px-3 py-2 font-semibold">
           {decode.alternatives.map((alt, i) => (
             <p key={i} className="break-words">🤔 [{alt.ipa}] — {loc(lang, alt.note)}</p>
           ))}
@@ -99,9 +100,9 @@ export function DecodeResult({
       )}
       <ol className="mt-3 space-y-1.5">
         {decode.chunks.map((chunk, i) => (
-          <li key={`why-${i}`} className="flex gap-2 font-semibold text-ink/80 break-words">
+          <li key={`why-${i}`} className="flex gap-2 font-semibold text-ink2 break-words">
             <span
-              className="chunk-ink shrink-0 font-black rounded-lg px-1.5"
+              className="chunk-ink shrink-0 font-semibold rounded-lg px-1.5"
               style={chunk.silent ? undefined : { color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}
             >
               {chunk.text}
@@ -132,57 +133,49 @@ function MethodStepper({ lang }: { lang: HelpLang }) {
   const [step, setStep] = useState(0);
   const decode = useMemo(() => decodeWord(word), [word]);
   return (
-    <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5 mt-4">
-      <h3 className="font-black text-xl break-words">
-        🪜 {tx(lang, "La méthode f 5 étapes — ay kelma jdida", "The 5-step method — any new word", "La méthode en 5 étapes — tous les mots nouveaux")}
-      </h3>
+    <Panel className="mt-4">
+      <PanelTitle>🪜 {tx(lang, "La méthode f 5 étapes — ay kelma jdida", "The 5-step method — any new word", "La méthode en 5 étapes — tous les mots nouveaux")}</PanelTitle>
       <div className="flex flex-wrap gap-2 mt-3">
         {METHOD_EXAMPLES.map((w) => (
-          <button
-            key={w}
-            type="button"
-            aria-pressed={word === w}
-            onClick={() => { setWord(w); setStep(0); }}
-            className={`btn-chunky min-h-[44px] rounded-full px-4 py-2 font-extrabold ${word === w ? "bg-ink text-cream" : "bg-bubble"}`}
-          >
+          <Btn key={w} variant={word === w ? "primary" : "secondary"} onClick={() => { setWord(w); setStep(0); }}>
             {w}
-          </button>
+          </Btn>
         ))}
       </div>
-      <div className="mt-4 bg-bubble rounded-3xl p-4">
-        <div className="font-black text-lg break-words">
+      <div className="mt-4 bg-surface2 rounded-2xl p-4">
+        <div className="font-semibold text-lg break-words">
           {METHOD_STEPS[step].emoji} {tx(lang, "Étape", "Step", "Étape")} {step + 1}/5
         </div>
-        <p className="font-semibold text-ink/80 mt-1 break-words">{tx(lang, METHOD_STEPS[step].darija, METHOD_STEPS[step].english, METHOD_STEPS[step].francais)}</p>
+        <p className="font-semibold text-ink2 mt-1 break-words">{tx(lang, METHOD_STEPS[step].darija, METHOD_STEPS[step].english, METHOD_STEPS[step].francais)}</p>
         <div className="mt-3">
           {step === 0 && (
-            <div className="text-3xl sm:text-4xl font-black flex flex-wrap gap-x-1">
+            <div className="text-3xl sm:text-4xl font-semibold flex flex-wrap gap-x-1">
               {decode.chunks.map((c, i) => (
                 <span key={i} style={{ color: CHUNK_COLORS[i % CHUNK_COLORS.length] }}>
-                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/60">·</span>}
+                  {c.text}{i < decode.chunks.length - 1 && <span className="text-muted">·</span>}
                 </span>
               ))}
             </div>
           )}
           {step === 1 && (
-            <div className="text-3xl sm:text-4xl font-black flex flex-wrap gap-x-1">
+            <div className="text-3xl sm:text-4xl font-semibold flex flex-wrap gap-x-1">
               {decode.chunks.map((c, i) => (
-                <span key={i} className={c.silent ? "text-ink/60 line-through decoration-2" : ""}>
-                  {c.text}{i < decode.chunks.length - 1 && <span className="text-ink/60">·</span>}
+                <span key={i} className={c.silent ? "text-muted line-through decoration-2" : ""}>
+                  {c.text}{i < decode.chunks.length - 1 && <span className="text-muted">·</span>}
                 </span>
               ))}
-              <span className="text-base font-bold text-ink/65 w-full mt-1">
+              <span className="text-base font-semibold text-muted w-full mt-1">
                 {decode.chunks.some((c) => c.silent)
                   ? `🤫 ${decode.chunks.filter((c) => c.silent).map((c) => c.text).join(", ")} = ${tx(lang, "skat", "silent", "muet")}`
                   : tx(lang, "Ma kayn hta harf skat f had lkelma", "No silent letter in this word", "Aucune lettre muette ici")}
               </span>
             </div>
           )}
-          {step === 2 && <div className="text-3xl sm:text-4xl font-black break-words">{decode.syllables.join(" · ")}</div>}
+          {step === 2 && <div className="text-3xl sm:text-4xl font-semibold break-words">{decode.syllables.join(" · ")}</div>}
           {step === 3 && (
-            <div className="text-3xl sm:text-4xl font-black break-words">
+            <div className="text-3xl sm:text-4xl font-semibold break-words">
               {decode.syllables.map((s, i) => (
-                <span key={i} className={i === decode.syllables.length - 1 ? "underline decoration-leaf decoration-4 underline-offset-4 uppercase" : ""}>
+                <span key={i} className={i === decode.syllables.length - 1 ? "underline decoration-leaf decoration-2 underline-offset-4" : ""}>
                   {s}{i < decode.syllables.length - 1 ? "-" : ""}
                 </span>
               ))}
@@ -192,14 +185,14 @@ function MethodStepper({ lang }: { lang: HelpLang }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)} className="btn-chunky min-h-[48px] rounded-3xl bg-paper border-2 border-ink/15 font-black disabled:opacity-40">
+        <Btn variant="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>
           ← {tx(lang, "9bel", "Back", "Avant")}
-        </button>
-        <button type="button" disabled={step === 4} onClick={() => setStep(step + 1)} className="btn-chunky min-h-[48px] rounded-3xl bg-leaf text-white font-black disabled:opacity-40">
+        </Btn>
+        <Btn variant="primary" disabled={step === 4} onClick={() => setStep(step + 1)}>
           {tx(lang, "Étape jaya", "Next step", "Étape suivante")} →
-        </button>
+        </Btn>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -256,23 +249,23 @@ function DecoderPractice({
     } else setIdx(idx + 1);
   };
   return (
-    <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5 mt-4">
+    <Panel className="mt-4">
       <div className="flex items-center gap-3">
-        <h3 className="font-black text-xl flex-1 min-w-0 break-words">
+        <h3 className="font-semibold text-xl flex-1 min-w-0 break-words">
           🎯 {tx(lang, "Jarrab nta lwel: kelma jdida!", "You try first: a new word!", "À toi d'abord : un mot nouveau !")}
         </h3>
-        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{words.length}</span>
+        <span className="font-semibold text-muted shrink-0">{idx + 1}/{words.length}</span>
       </div>
-      <div className="mt-2"><ProgressBar value={idx / words.length} color="#118AB2" /></div>
-      <div className="text-4xl sm:text-5xl font-black text-center py-5 break-words">{word}</div>
+      <div className="mt-2"><Progress value={idx / words.length} /></div>
+      <div className="text-4xl sm:text-5xl font-semibold text-center py-5 break-words">{word}</div>
       {phase === "try" ? (
         <>
-          <p className="font-bold text-ink/75 text-center break-words">
+          <p className="font-semibold text-muted text-center break-words">
             {tx(lang, "Sta3mel 5 étapes f rassek, men ba3d khtar ssout s7i7:", "Use the 5 steps in your head, then choose the right sound:", "Utilise les 5 étapes, puis choisis le bon son :")}
           </p>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 mt-3">
             {options.map((ipa) => (
-              <button key={ipa} type="button" onClick={() => choose(ipa)} className="btn-chunky min-h-[52px] rounded-3xl bg-bubble font-black text-lg px-3 py-3 break-words">
+              <button key={ipa} type="button" onClick={() => choose(ipa)} className="min-h-[52px] rounded-xl bg-surface2 border border-line font-semibold text-lg px-3 py-3 break-words">
                 [{ipa}]
               </button>
             ))}
@@ -280,18 +273,18 @@ function DecoderPractice({
         </>
       ) : (
         <div className="anim-pop">
-          <p className={`rounded-2xl px-4 py-2.5 font-extrabold break-words ${picked === decode.ipa ? "bg-good" : "bg-bad"}`} role="status">
+          <p className={`rounded-2xl px-4 py-2.5 font-semibold break-words ${picked === decode.ipa ? "bg-good" : "bg-bad"}`} role="status">
             {picked === decode.ipa
               ? `🎉 ${tx(lang, "S7i7! 9riti kelma jdida bla ghalat", "Correct! You read a new word with no mistake", "Bravo ! Mot nouveau lu sans erreur")}`
               : `🦊 ${tx(lang, "Chouf les étapes:", "Look at the steps:", "Regarde les étapes :")}`}
           </p>
           <div className="mt-3"><DecodeResult decode={decode} lang={lang} /></div>
-          <ChunkyButton className="mt-4 w-full" color="#118AB2" onClick={next}>
+          <Btn variant="primary" className="mt-4 w-full" onClick={next}>
             {idx + 1 >= words.length ? tx(lang, "Sali w khod XP", "Finish & get XP", "Terminer") : `${tx(lang, "Kelma jaya", "Next word", "Mot suivant")} →`}
-          </ChunkyButton>
+          </Btn>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -334,11 +327,11 @@ export function UniversalDecoder({
 
   return (
     <div className="min-w-0">
-      <div className="rounded-4xl p-4 sm:p-5 text-white" style={{ backgroundColor: "#118AB2" }}>
-        <h3 className="font-black text-2xl sm:text-3xl break-words">
+      <Panel>
+        <h3 className="font-semibold text-2xl sm:text-3xl break-words">
           🔍 {tx(lang, "Kteb ay kelma jdida → n9raha lik", "Type any new word → read it for you", "Écris un mot nouveau → je te le lis")}
         </h3>
-        <p className="font-bold text-white/90 mt-1 break-words">
+        <p className="font-semibold text-ink2 mt-1 break-words">
           {tx(lang,
             "Kelma wla phrase kamla. Ghadi nwrik les groupes, les lettres muettes, les syllabes w 3lach koul groupe kaytnata9 hakda.",
             "A word or a whole phrase. I'll show the groups, silent letters, syllables and why each group sounds that way.",
@@ -348,9 +341,7 @@ export function UniversalDecoder({
           className="mt-4 flex flex-col min-[420px]:flex-row gap-2"
           onSubmit={(e) => { e.preventDefault(); submit(input); }}
         >
-          <label className="sr-only" htmlFor="universal-decoder-input">
-            {tx(lang, "Kelma jdida", "New word", "Mot nouveau")}
-          </label>
+          <Field label={tx(lang, "Kelma jdida", "New word", "Mot nouveau")} className="flex-1 min-w-0">
           <input
             id="universal-decoder-input"
             value={input}
@@ -359,11 +350,12 @@ export function UniversalDecoder({
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="off"
-            className="flex-1 min-w-0 rounded-2xl border-[3px] border-white/40 bg-paper px-4 py-3.5 text-base font-bold text-ink outline-none focus:border-sun"
+            className="w-full min-w-0 rounded-xl border border-line bg-surface2 px-4 py-3.5 text-base font-semibold text-ink outline-none focus:border-muted"
           />
-          <button type="submit" disabled={!input.trim()} className="btn-chunky min-h-[52px] rounded-2xl bg-ink text-cream font-black px-6 py-3 disabled:opacity-50">
+          </Field>
+          <Btn variant="primary" type="submit" disabled={!input.trim()} className="self-end">
             📖 {tx(lang, "9raha liya", "Read it", "Lis-le")}
-          </button>
+          </Btn>
         </form>
         <div className="flex flex-wrap gap-1.5 mt-3">
           {["beaucoup", "grenouille", "travaillent", "oignon", "les enfants", "vous avez"].map((w) => (
@@ -371,16 +363,16 @@ export function UniversalDecoder({
               key={w}
               type="button"
               onClick={() => { setInput(w); submit(w); }}
-              className="min-h-[40px] rounded-full bg-white/20 px-3 py-1.5 font-extrabold text-sm"
+              className="min-h-[40px] rounded-full bg-control text-ink2 px-3 py-1.5 font-semibold text-sm"
             >
               {w}
             </button>
           ))}
         </div>
-      </div>
+      </Panel>
 
       {wordDecode && (
-        <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5 mt-4 anim-pop">
+        <Panel className="mt-4 anim-pop">
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <DecodeResult decode={wordDecode} lang={lang} />
@@ -395,28 +387,26 @@ export function UniversalDecoder({
               ⭐
             </button>
           </div>
-          <p className="mt-3 font-bold text-ink/75 break-words">
+          <p className="mt-3 font-semibold text-muted break-words">
             🔊 {tx(lang, "Daba 9raha b soutek 3 marrat, syllabe b syllabe, men ba3d kamla.", "Now read it aloud 3 times, syllable by syllable, then whole.", "Maintenant lis-le à voix haute 3 fois, syllabe par syllabe, puis en entier.")}
           </p>
-        </div>
+        </Panel>
       )}
 
       {phraseDecode && (
-        <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5 mt-4 anim-pop">
-          <h4 className="font-black text-lg break-words">
-            🗣️ {tx(lang, "Phrase b phrase: groupes w liaisons", "Phrase reading: groups and liaisons", "Lecture de phrase : groupes et liaisons")}
-          </h4>
+        <Panel className="mt-4 anim-pop">
+          <PanelTitle>🗣️ {tx(lang, "Phrase b phrase: groupes w liaisons", "Phrase reading: groups and liaisons", "Lecture de phrase : groupes et liaisons")}</PanelTitle>
           {phraseDecode.breathGroups.length > 0 && (
-            <p className="mt-2 bg-bubble rounded-2xl px-3 py-2 font-extrabold break-words">
+            <p className="mt-2 bg-surface2 rounded-2xl px-3 py-2 font-semibold break-words">
               {phraseDecode.breathGroups.join("  /  ")}
             </p>
           )}
           <div className="space-y-4 mt-4">
             {phraseDecode.words.map((pw, i) => (
-              <div key={`${pw.raw}-${i}`} className="border-b-2 border-ink/5 pb-3 last:border-0">
+              <div key={`${pw.raw}-${i}`} className="border-b border-line pb-3 last:border-0">
                 <DecodeResult decode={pw.decode} lang={lang} large={false} />
                 {pw.liaisonAfter && (
-                  <p className={`mt-2 rounded-2xl px-3 py-2 font-bold break-words ${pw.liaisonAfter.kind === "forbidden" ? "bg-bad" : "bg-good"}`}>
+                  <p className={`mt-2 rounded-2xl px-3 py-2 font-semibold break-words ${pw.liaisonAfter.kind === "forbidden" ? "bg-bad" : "bg-good"}`}>
                     {pw.liaisonAfter.kind === "forbidden" ? "🚫" : "‿"} [{pw.liaisonAfter.sound}] ·{" "}
                     {pw.liaisonAfter.kind === "obligatory"
                       ? tx(lang, "liaison wajib", "obligatory liaison", "liaison obligatoire")
@@ -429,19 +419,19 @@ export function UniversalDecoder({
               </div>
             ))}
           </div>
-        </div>
+        </Panel>
       )}
 
       {history.length > 0 && (
         <div className="mt-4">
-          <h4 className="font-black">🕘 {tx(lang, "Kalemat li decoditi", "Words you decoded", "Mots décodés")}</h4>
+          <h4 className="font-semibold">🕘 {tx(lang, "Kalemat li decoditi", "Words you decoded", "Mots décodés")}</h4>
           <div className="flex flex-wrap gap-1.5 mt-2">
             {history.slice(0, 15).map((h) => (
               <button
                 key={h}
                 type="button"
                 onClick={() => { setInput(h); submit(h); }}
-                className="btn-chunky min-h-[40px] bg-paper shadow-card rounded-full px-3 py-1.5 font-extrabold break-words"
+                className="min-h-[40px] bg-control text-ink2 rounded-full px-3 py-1.5 font-semibold break-words"
               >
                 {h}
               </button>
@@ -456,7 +446,7 @@ export function UniversalDecoder({
         onMistake={onMistake}
         onFinish={(r) => onFinishGame("reading-universal-decoder", r)}
       />
-      <p className="mt-4 text-sm font-semibold text-ink/60 break-words">
+      <p className="mt-4 text-sm font-semibold text-muted break-words">
         {tx(lang,
           "B saraha: les règles kayghataw akter lkalemat, walakin lfrançais fiha exceptions. Daba 3ndek badge dyal thi9a: ✅ règle sûre, 🟡 probable, ⭐ exception, 🤔 ambigu.",
           "Honestly: rules cover most words, but French has exceptions. That's why you get a confidence badge: ✅ sure, 🟡 probable, ⭐ exception, 🤔 ambiguous.",

@@ -81,14 +81,14 @@ describe("level sheet", () => {
     expect(levelPicker).toContain("onOpenCurriculum?: () => void");
     expect(levelPicker).toContain("🗺️ Parcours par niveau");
     expect(levelPicker).toContain("footer={onOpenCurriculum ?");
-    // footer button: explicit white text on explicit green bg
-    expect(levelPicker).toContain("bg-leaf text-white");
+    // footer button: neutral secondary Btn (Orbit chrome)
+    expect(levelPicker).toContain('variant="secondary"');
   });
 
-  it("header really is the filtered ancestor that trapped the sheet", () => {
-    // Documents the root cause: if this backdrop-blur ever moves, the
-    // portal is still correct — but the regression story stays pinned.
-    expect(page).toMatch(/<header className="sticky top-0 z-30[^"]*backdrop-blur/);
+  it("header is neutral canvas, no backdrop filter trap", () => {
+    // Orbit redesign removed backdrop-blur from header; portal remains.
+    expect(page).toMatch(/<header className="sticky top-0 z-30 bg-canvas/);
+    expect(page).not.toMatch(/<header[^"]*backdrop-blur/);
     expect(page).toContain("<LevelBadge");
   });
 });
@@ -111,7 +111,7 @@ describe("search + toasts in app/page.tsx", () => {
   });
 
   it("update toast is dismissible and only its buttons take clicks", () => {
-    expect(page).toContain("pointer-events-auto bg-leaf text-white");
+    expect(page).toContain('variant="secondary" className="pointer-events-auto');
     expect(page).toContain("onClick={() => setUpdateReady(null)}");
     expect(page).toContain("SKIP_WAITING");
   });
@@ -138,8 +138,9 @@ describe("other sheets use the same Modal rules", () => {
 });
 
 describe("primary button text stays visible", () => {
-  it("Guided session button has a label with explicit white on green", () => {
-    expect(guided).toContain("bg-leaf text-white");
+  it("Guided session button is the one primary Btn with label", () => {
+    expect(guided).toContain('<Btn variant="primary"');
+    expect((guided.match(/variant="primary"/g) ?? []).length).toBeGreaterThanOrEqual(1);
     expect(guided).toContain("Start Today's Session");
   });
 

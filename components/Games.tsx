@@ -7,7 +7,7 @@
  * stats through the callbacks; finished games save best scores via
  * withGameResult and earn capped XP (+ daily-game bonus once per day).
  */
-import { LEVEL_META, currentLevel, difficultyFor } from "../lib/level";
+import { currentLevel, difficultyFor } from "../lib/level";
 import { useEffect, useRef, useState } from "react";
 import { categoryById } from "../data/content";
 import { pick } from "../lib/i18n";
@@ -42,7 +42,7 @@ import {
 } from "../lib/games";
 import { withGameResult, type ProgressState, type Skill } from "../lib/storage";
 import type { HelpLang, Word } from "../lib/types";
-import { ChunkyButton, Confetti, GhostButton, ProgressBar } from "./ui";
+import { Btn, Card, Confetti, CountPill, Heading, Meta, Pill, Progress } from "./ui";
 
 export interface GamesHubProps {
   lang: HelpLang;
@@ -118,18 +118,18 @@ function GameShell({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <GhostButton onClick={onBack} className="!px-3 !py-2 text-sm shrink-0">
+        <Btn variant="small" onClick={onBack} className="!px-3 !py-2 text-sm shrink-0">
           ← {L("Jeux", "Games", "Jeux")}
-        </GhostButton>
-        <h2 className="flex-1 min-w-0 text-xl sm:text-2xl font-extrabold text-ink break-words">
+        </Btn>
+        <h2 className="flex-1 min-w-0 text-xl sm:text-2xl font-semibold text-ink break-words">
           {meta.emoji} {meta.title[lang]}
           {isDaily && <span className="ml-2 text-base align-middle">⭐</span>}
         </h2>
-        <GhostButton onClick={ctx.onExit} className="!px-3 !py-2 text-sm shrink-0" >
+        <Btn variant="small" onClick={ctx.onExit} className="!px-3 !py-2 text-sm shrink-0" >
           ✕
-        </GhostButton>
+        </Btn>
       </div>
-      <p className="text-ink/70 font-semibold break-words">{meta.how[lang]}</p>
+      <Meta>{meta.how[lang]}</Meta>
       {children}
     </div>
   );
@@ -155,15 +155,16 @@ function ResultPanel({
   onBack: () => void;
 }) {
   const { L } = ctx;
+  // Moment result card; shadow kept (floating).
   return (
-    <div className="relative bg-paper rounded-3xl shadow-card p-5 text-center space-y-3 anim-pop">
+    <Card className="relative shadow-float p-5 text-center space-y-3 anim-pop">
       {celebrate && <Confetti pieces={50} />}
       <div className="text-6xl" aria-hidden>{emoji}</div>
-      <div className="text-2xl font-extrabold text-ink break-words">{title}</div>
-      {detail && <p className="text-ink/75 font-semibold break-words">{detail}</p>}
-      <div className="flex flex-wrap justify-center gap-2 font-extrabold">
-        <span className="bg-bubble text-ink rounded-full px-3 py-1">🏆 {info.score}</span>
-        <span className="bg-bubble text-ink rounded-full px-3 py-1">
+      <div className="text-2xl font-semibold text-ink break-words">{title}</div>
+      {detail && <p className="text-ink2 font-semibold break-words">{detail}</p>}
+      <div className="flex flex-wrap justify-center gap-2 font-semibold">
+        <span className="bg-surface2 text-ink rounded-full px-3 py-1">🏆 {info.score}</span>
+        <span className="bg-surface2 text-ink rounded-full px-3 py-1">
           ⭐ +{info.xp + info.bonus} XP
         </span>
         {info.bonus > 0 && (
@@ -178,19 +179,15 @@ function ResultPanel({
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-2 pt-1">
-        <ChunkyButton onClick={onReplay}>↻ {L("3awed l3ab", "Play again", "Rejouer")}</ChunkyButton>
-        <GhostButton onClick={onBack}>← {L("Jeux", "Games", "Jeux")}</GhostButton>
+        <Btn variant="primary" onClick={onReplay}>↻ {L("3awed l3ab", "Play again", "Rejouer")}</Btn>
+        <Btn variant="secondary" onClick={onBack}>← {L("Jeux", "Games", "Jeux")}</Btn>
       </div>
-    </div>
+    </Card>
   );
 }
 
 function StatChip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="bg-bubble text-ink rounded-full px-3 py-1 font-extrabold text-sm whitespace-nowrap">
-      {children}
-    </span>
-  );
+  return <Pill className="whitespace-nowrap">{children}</Pill>;
 }
 
 /* ================= hub ================= */
@@ -249,14 +246,12 @@ export function GamesHub(props: GamesHubProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <GhostButton onClick={props.onExit} className="!px-3 !py-2 text-sm shrink-0">
+        <Btn variant="small" onClick={props.onExit} className="!px-3 !py-2 text-sm shrink-0">
           ← {L("Accueil", "Home", "Accueil")}
-        </GhostButton>
-        <h2 className="flex-1 min-w-0 text-2xl font-extrabold text-ink">
-          🎮 {L("Les Jeux", "Games", "Les jeux")}
-        </h2>
+        </Btn>
+        <Heading className="flex-1 min-w-0" title={<>🎮 {L("Les Jeux", "Games", "Les jeux")}</>} />
       </div>
-      <p className="text-ink/70 font-semibold">
+      <p className="text-muted font-semibold">
         {L(
           "L3ab, rba7 XP, w lkalemat li s3ab ghadi yrj3ou kter. Bla sout, ghir b 3inik w sba3ek!",
           "Play, earn XP, and your weak words come back more often. No audio — just your eyes and fingers!",
@@ -264,32 +259,24 @@ export function GamesHub(props: GamesHubProps) {
         )}
       </p>
 
-      <button
-        type="button"
+      <Card
         onClick={() => setScreen(dailyId)}
-        className="w-full text-left bg-bubble rounded-3xl shadow-card p-4 btn-chunky"
-      >
-        <div className="font-extrabold text-ink text-lg break-words">
-          ⭐ {L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {dailyMeta.emoji}{" "}
-          {dailyMeta.title[lang]}
-        </div>
-        <div className="text-ink/75 font-semibold break-words">
-          {dailyClaimed
-            ? L("Bonus dyal lyoum tkhad ✓ Rje3 ghadda!", "Today's bonus claimed ✓ Come back tomorrow!", "Bonus du jour pris ✓ Reviens demain !")
-            : L(
-                `Salih lyoum w khod +${DAILY_BONUS_XP} XP bonus!`,
-                `Finish it today for a +${DAILY_BONUS_XP} XP bonus!`,
-                `Finis-le aujourd'hui pour +${DAILY_BONUS_XP} XP bonus !`,
-              )}
-        </div>
-      </button>
+        title={<>⭐ {L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {dailyMeta.emoji}{" "}{dailyMeta.title[lang]}</>}
+        meta={dailyClaimed
+          ? L("Bonus dyal lyoum tkhad ✓ Rje3 ghadda!", "Today's bonus claimed ✓ Come back tomorrow!", "Bonus du jour pris ✓ Reviens demain !")
+          : L(
+              `Salih lyoum w khod +${DAILY_BONUS_XP} XP bonus!`,
+              `Finish it today for a +${DAILY_BONUS_XP} XP bonus!`,
+              `Finis-le aujourd'hui pour +${DAILY_BONUS_XP} XP bonus !`,
+            )}
+      />
 
       <div className="flex flex-wrap gap-2">
         <StatChip>🎮 {state.gamesPlayed ?? 0} {L("jeux tsalaw", "games finished", "jeux finis")}</StatChip>
         <StatChip>👑 {state.bossWins ?? 0} {L("boss trba7", "boss wins", "boss gagnés")}</StatChip>
-        <span className="rounded-full text-white font-black px-3 py-1.5 text-sm" style={{ backgroundColor: LEVEL_META[currentLevel(state)].color }}>
+        <Pill>
           🎚️ {currentLevel(state)} · ⏱️{difficultyFor(currentLevel(state)).gameSeconds}s · 👑{difficultyFor(currentLevel(state)).bossQuestions}Q/{difficultyFor(currentLevel(state)).bossHp}HP
-        </span>
+        </Pill>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -297,47 +284,43 @@ export function GamesHub(props: GamesHubProps) {
           const best = state.gameBest?.[meta.id] ?? 0;
           const isDaily = meta.id === dailyId;
           return (
-            <button
+            <Card
               key={meta.id}
-              type="button"
               onClick={() => setScreen(meta.id)}
-              className="relative text-left bg-paper rounded-3xl shadow-card p-4 min-h-[148px] btn-chunky flex flex-col gap-1"
+              className="relative min-h-[148px]"
+              icon={<span className="text-4xl">{meta.emoji}</span>}
+              title={meta.title[lang]}
+              meta={meta.how[lang]}
+              pill={
+                isDaily ? (
+                  <span className="text-lg" aria-label={L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")}>⭐</span>
+                ) : undefined
+              }
             >
-              {isDaily && (
-                <span className="absolute top-2 right-2 text-lg" aria-label={L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")}>
-                  ⭐
-                </span>
-              )}
-              <span className="text-4xl" aria-hidden>{meta.emoji}</span>
-              <span className="font-extrabold text-ink break-words leading-tight">{meta.title[lang]}</span>
-              <span className="text-ink/65 font-semibold text-sm break-words line-clamp-2">{meta.how[lang]}</span>
               {best > 0 && (
-                <span className="mt-auto text-sm font-extrabold text-ink/80">
-                  🏆 {L("A7sen score", "Best", "Record")} : {best}
+                <span className="block mt-2">
+                  <CountPill>🏆 {L("A7sen score", "Best", "Record")} : {best}</CountPill>
                 </span>
               )}
-            </button>
+            </Card>
           );
         })}
 
-        <button
-          type="button"
+        <Card
           onClick={props.onOpenCategories}
-          className="relative text-left bg-paper rounded-3xl shadow-card p-4 min-h-[148px] btn-chunky flex flex-col gap-1"
+          className="relative min-h-[148px]"
+          icon={<span className="text-4xl">🔗</span>}
+          title="Match"
+          meta={L(
+            "Match kayn f Categories: rabt kol kelma b lma3na dyalha b zerba.",
+            "Match lives in Categories: link each word to its meaning, fast.",
+            "Match est dans les Catégories : relie chaque mot à son sens, vite.",
+          )}
         >
-          <span className="text-4xl" aria-hidden>🔗</span>
-          <span className="font-extrabold text-ink break-words leading-tight">Match</span>
-          <span className="text-ink/65 font-semibold text-sm break-words line-clamp-2">
-            {L(
-              "Match kayn f Categories: rabt kol kelma b lma3na dyalha b zerba.",
-              "Match lives in Categories: link each word to its meaning, fast.",
-              "Match est dans les Catégories : relie chaque mot à son sens, vite.",
-            )}
-          </span>
-          <span className="mt-auto text-sm font-extrabold text-ink/80">
+          <span className="block mt-2 text-sm font-semibold text-ink2">
             {L("Fta7 Categories →", "Open Categories →", "Ouvrir les Catégories →")}
           </span>
-        </button>
+        </Card>
       </div>
     </div>
   );
@@ -420,20 +403,20 @@ function MemoryGame(props: ScreenProps) {
               onClick={() => tap(card.id, card.wordId)}
               aria-label={faceUp ? card.text : L("Carte msdoda", "Hidden card", "Carte cachée")}
               aria-pressed={faceUp}
-              className={`min-h-[96px] rounded-2xl shadow-card p-2 font-bold text-sm break-words btn-chunky ${
+              className={`min-h-[96px] rounded-2xl shadow-float p-2 font-bold text-sm break-words btn-chunky ${
                 isMatched
                   ? "bg-good text-ink"
                   : faceUp
                     ? card.kind === "fr"
-                      ? "bg-paper text-ink border-2 border-ink/15 text-base"
-                      : "bg-bubble text-ink"
+                      ? "bg-surface text-ink border border-line text-base"
+                      : "bg-surface2 text-ink"
                     : "text-white text-3xl"
               }`}
               style={!faceUp ? { backgroundColor: props.meta.color } : undefined}
             >
               {faceUp ? (
                 <>
-                  <span className="block text-[11px] uppercase tracking-wide opacity-60">
+                  <span className="block text-[11px] opacity-60">
                     {card.kind === "fr" ? "🇫🇷" : L("ma3na", "meaning", "sens")}
                   </span>
                   {card.text}
@@ -520,7 +503,7 @@ function PenduGame(props: ScreenProps) {
 
   return (
     <GameShell {...props}>
-      <div className="bg-paper rounded-3xl shadow-card p-4 space-y-3">
+      <div className="bg-surface rounded-2xl p-4 space-y-3">
         <div className="flex items-start gap-3">
           <pre aria-hidden className="font-mono text-sm leading-snug text-ink shrink-0">{foxArt(wrongLetters.length)}</pre>
           <div className="min-w-0 space-y-1">
@@ -529,7 +512,7 @@ function PenduGame(props: ScreenProps) {
               {"❤️".repeat(Math.max(0, livesLeft))}
               {"🖤".repeat(wrongLetters.length)}
             </div>
-            <div className="font-bold text-ink/75 break-words">
+            <div className="font-bold text-ink2 break-words">
               {game.categoryEmoji} {game.categoryTitle}
             </div>
           </div>
@@ -541,12 +524,12 @@ function PenduGame(props: ScreenProps) {
           {[...game.answer].map((ch, i) => (
             <span
               key={i}
-              className={`w-8 h-11 flex items-center justify-center rounded-lg font-extrabold text-xl border-b-4 ${
+              className={`w-8 h-11 flex items-center justify-center rounded-lg font-semibold text-xl border-b-4 ${
                 guessed.has(ch) || over
                   ? lost && !guessed.has(ch)
-                    ? "bg-bad text-bad border-ink/20"
-                    : "bg-good text-ink border-ink/20"
-                  : "bg-bubble text-transparent border-ink/30"
+                    ? "bg-bad text-bad border-line"
+                    : "bg-good text-ink border-line"
+                  : "bg-surface2 text-transparent border-line"
               }`}
             >
               {guessed.has(ch) || over ? ch.toUpperCase() : "·"}
@@ -556,7 +539,7 @@ function PenduGame(props: ScreenProps) {
         {over && (
           <p className="text-center font-bold text-ink break-words" role="status">
             « {game.word.fr} » = {gameMeaning(game.word, lang)}
-            <span className="block text-ink/70 font-semibold">{game.word.exampleFr}</span>
+            <span className="block text-muted font-semibold">{game.word.exampleFr}</span>
           </p>
         )}
       </div>
@@ -569,7 +552,7 @@ function PenduGame(props: ScreenProps) {
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5 justify-center items-center">
-            <span className="text-sm font-bold text-ink/60 mr-1">accents :</span>
+            <span className="text-sm font-bold text-muted mr-1">accents :</span>
             {HANGMAN_KEYS.slice(26).map((letter) => (
               <HangmanKey key={letter} letter={letter} guessed={guessed} answer={game.answer} onGuess={guess} />
             ))}
@@ -616,12 +599,12 @@ function HangmanKey({
       disabled={used}
       onClick={() => onGuess(letter)}
       aria-label={letter.toUpperCase()}
-      className={`w-9 h-11 rounded-xl font-extrabold text-base btn-chunky ${
+      className={`w-9 h-11 rounded-xl font-semibold text-base ${
         correct
           ? "bg-good text-ink"
           : used
             ? "bg-bad text-bad opacity-60"
-            : "bg-paper text-ink border-2 border-ink/10"
+            : "bg-surface text-ink border border-line"
       }`}
     >
       {letter.toUpperCase()}
@@ -729,7 +712,7 @@ function AnagramGame(props: ScreenProps) {
         <StatChip>🏆 {score}</StatChip>
         <StatChip>✅ {correctCount}</StatChip>
       </div>
-      <div className="bg-paper rounded-3xl shadow-card p-4 space-y-4">
+      <div className="bg-surface rounded-2xl p-4 space-y-4">
         <p className="font-bold text-ink break-words text-center">
           {round.kind === "verb"
             ? `🔤 ${promptPart}`
@@ -740,14 +723,14 @@ function AnagramGame(props: ScreenProps) {
           {[...round.answer].map((_, i) => (
             <span
               key={i}
-              className={`w-10 h-12 flex items-center justify-center rounded-xl font-extrabold text-xl border-b-4 ${
+              className={`w-10 h-12 flex items-center justify-center rounded-xl font-semibold text-xl border-b-4 ${
                 feedback === "right"
-                  ? "bg-good text-ink border-ink/20"
+                  ? "bg-good text-ink border-line"
                   : feedback === "revealed"
-                    ? "bg-bad text-bad border-ink/20"
+                    ? "bg-bad text-bad border-line"
                     : built[i] !== undefined
-                      ? "bg-bubble text-ink border-ink/30"
-                      : "bg-bubble/50 text-transparent border-ink/20"
+                      ? "bg-surface2 text-ink border-line"
+                      : "bg-surface2/50 text-transparent border-line"
               }`}
             >
               {feedback ? round.answer[i].toUpperCase() : built[i] !== undefined ? round.letters[built[i]].toUpperCase() : "·"}
@@ -764,7 +747,7 @@ function AnagramGame(props: ScreenProps) {
                 disabled={built.includes(i)}
                 onClick={() => setBuilt([...built, i])}
                 aria-label={letter.toUpperCase()}
-                className="w-11 h-12 rounded-xl font-extrabold text-xl bg-paper text-ink border-2 border-ink/15 btn-chunky disabled:opacity-25"
+                className="w-11 h-12 rounded-xl font-semibold text-xl bg-surface text-ink border border-line disabled:opacity-25"
               >
                 {letter.toUpperCase()}
               </button>
@@ -779,7 +762,7 @@ function AnagramGame(props: ScreenProps) {
           </p>
         )}
         {feedback === "right" && (
-          <p className="text-center font-extrabold text-ink" role="status">
+          <p className="text-center font-semibold text-ink" role="status">
             🎉 {L("S7i7! Bravo!", "Correct! Bravo!", "Correct ! Bravo !")} « {round.answer} »
           </p>
         )}
@@ -792,14 +775,14 @@ function AnagramGame(props: ScreenProps) {
         <div className="flex flex-wrap justify-center gap-2">
           {!feedback ? (
             <>
-              <GhostButton onClick={() => setBuilt(built.slice(0, -1))} className="!px-3 !py-2 text-sm">
+              <Btn variant="small" onClick={() => setBuilt(built.slice(0, -1))} className="!px-3 !py-2 text-sm">
                 ⌫
-              </GhostButton>
-              <GhostButton onClick={() => setBuilt([])} className="!px-3 !py-2 text-sm">
+              </Btn>
+              <Btn variant="small" onClick={() => setBuilt([])} className="!px-3 !py-2 text-sm">
                 {L("Msa7", "Clear", "Effacer")}
-              </GhostButton>
+              </Btn>
               {!hintShown && (
-                <GhostButton
+                <Btn variant="small"
                   onClick={() => {
                     setHintShown(true);
                     setHintsUsed((h) => h + 1);
@@ -807,26 +790,25 @@ function AnagramGame(props: ScreenProps) {
                   className="!px-3 !py-2 text-sm"
                 >
                   💡 {L("Indice (-XP)", "Hint (-XP)", "Indice (-XP)")}
-                </GhostButton>
+                </Btn>
               )}
-              <ChunkyButton
+              <Btn variant="primary"
                 onClick={check}
-                color={props.meta.color}
                 className="!px-4 !py-2 text-base"
                 disabled={builtText.length !== round.answer.length}
               >
                 {L("T2akked", "Check", "Vérifier")}
-              </ChunkyButton>
-              <GhostButton onClick={() => reveal(builtText)} className="!px-3 !py-2 text-sm">
+              </Btn>
+              <Btn variant="small" onClick={() => reveal(builtText)} className="!px-3 !py-2 text-sm">
                 {L("Ma 3reftch", "Give up", "Je ne sais pas")}
-              </GhostButton>
+              </Btn>
             </>
           ) : (
-            <ChunkyButton onClick={next} color={props.meta.color}>
+            <Btn variant="primary" onClick={next}>
               {idx + 1 >= rounds.length
                 ? L("Chouf résultat", "See result", "Voir le résultat")
                 : L("Kammel →", "Next →", "Suivant →")}
-            </ChunkyButton>
+            </Btn>
           )}
         </div>
       </div>
@@ -928,14 +910,14 @@ function VraiFauxGame(props: ScreenProps) {
           onBack={props.onBack}
         />
         {misses.length > 0 && (
-          <div className="bg-paper rounded-3xl shadow-card p-4 space-y-2">
-            <h3 className="font-extrabold text-ink">
+          <div className="bg-surface rounded-2xl p-4 space-y-2">
+            <h3 className="font-semibold text-ink">
               📝 {L("Raje3 lghalat dyalek", "Review your mistakes", "Revois tes erreurs")}
             </h3>
             {misses.map((miss, i) => (
               <div key={i} className="bg-bad rounded-2xl px-3 py-2 font-semibold text-ink break-words">
                 {miss.text}
-                <span className="block text-ink/75">✓ {miss.correction}</span>
+                <span className="block text-ink2">✓ {miss.correction}</span>
               </div>
             ))}
           </div>
@@ -947,7 +929,7 @@ function VraiFauxGame(props: ScreenProps) {
   return (
     <GameShell {...props}>
       {!started ? (
-        <div className="bg-paper rounded-3xl shadow-card p-6 text-center space-y-4">
+        <div className="bg-surface rounded-2xl p-6 text-center space-y-4">
           <div className="text-6xl" aria-hidden>⚡</div>
           <p className="font-bold text-ink">
             {L(
@@ -956,9 +938,9 @@ function VraiFauxGame(props: ScreenProps) {
               `${totalSeconds} secondes. Vrai ou faux ? Une série de 3 multiplie les points ×2, ×3, ×4 !`,
             )}
           </p>
-          <ChunkyButton onClick={() => setStarted(true)} color={props.meta.color}>
+          <Btn variant="primary" onClick={() => setStarted(true)}>
             {L("Bda! ▶", "Start! ▶", "Commencer ! ▶")}
-          </ChunkyButton>
+          </Btn>
         </div>
       ) : (
         <>
@@ -969,27 +951,27 @@ function VraiFauxGame(props: ScreenProps) {
             <StatChip>✅ {correctCount}/{answered}</StatChip>
           </div>
           <div role="progressbar" aria-valuenow={Math.round(timeLeft)} aria-valuemin={0} aria-valuemax={totalSeconds}>
-            <ProgressBar value={timeLeft / totalSeconds} color={timeLeft < 10 ? "#D63A3A" : props.meta.color} height={12} />
+            <Progress value={timeLeft / totalSeconds} color={timeLeft < 10 ? "#D63A3A" : props.meta.color} height={12} />
           </div>
           <div
-            className={`rounded-3xl shadow-card p-6 text-center space-y-2 ${
-              lastFeedback ? (lastFeedback.ok ? "bg-good" : "bg-bad") : "bg-paper"
+            className={`rounded-2xl p-6 text-center space-y-2 ${
+              lastFeedback ? (lastFeedback.ok ? "bg-good" : "bg-bad") : "bg-surface"
             }`}
           >
-            <p className="text-xl sm:text-2xl font-extrabold text-ink break-words">{statement.text}</p>
+            <p className="text-xl sm:text-2xl font-semibold text-ink break-words">{statement.text}</p>
             {lastFeedback && (
-              <p className="font-semibold text-ink/80 break-words" role="status">
+              <p className="font-semibold text-ink2 break-words" role="status">
                 {lastFeedback.ok ? "🎉" : "🦊"} {lastFeedback.correction}
               </p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <ChunkyButton onClick={() => answer(true)} color="#178A4C" className="!py-4 text-xl">
+            <Btn onClick={() => answer(true)} color="#178A4C" className="!py-4 text-xl">
               ✅ Vrai
-            </ChunkyButton>
-            <ChunkyButton onClick={() => answer(false)} color="#D63A3A" className="!py-4 text-xl">
+            </Btn>
+            <Btn onClick={() => answer(false)} color="#D63A3A" className="!py-4 text-xl">
               ❌ Faux
-            </ChunkyButton>
+            </Btn>
           </div>
         </>
       )}
@@ -1073,7 +1055,7 @@ function PhraseBuilderGame(props: ScreenProps) {
   return (
     <GameShell {...props}>
       {!started ? (
-        <div className="bg-paper rounded-3xl shadow-card p-6 text-center space-y-4">
+        <div className="bg-surface rounded-2xl p-6 text-center space-y-4">
           <div className="text-6xl" aria-hidden>🏗️</div>
           <p className="font-bold text-ink">
             {L(
@@ -1082,15 +1064,14 @@ function PhraseBuilderGame(props: ScreenProps) {
               "5 phrases. Touche les mots dans le bon ordre, vite ! Le temps court ⏱️",
             )}
           </p>
-          <ChunkyButton
+          <Btn variant="primary"
             onClick={() => {
               setStarted(true);
               roundStartRef.current = Date.now();
             }}
-            color={props.meta.color}
           >
             {L("Bda! ▶", "Start! ▶", "Commencer ! ▶")}
-          </ChunkyButton>
+          </Btn>
         </div>
       ) : (
         <>
@@ -1100,24 +1081,24 @@ function PhraseBuilderGame(props: ScreenProps) {
             <StatChip>🏆 {score}</StatChip>
             <StatChip>{round.source === "verb" ? "🔤 verbe" : "💬 chunk"}</StatChip>
           </div>
-          <div className="bg-paper rounded-3xl shadow-card p-4 space-y-4">
+          <div className="bg-surface rounded-2xl p-4 space-y-4">
             <p className="font-semibold text-ink break-words text-center">
               💡 {round.hint}
             </p>
-            <div className="min-h-[56px] bg-bubble rounded-2xl p-3 flex flex-wrap gap-1.5 items-center justify-center">
+            <div className="min-h-[56px] bg-surface2 rounded-2xl p-3 flex flex-wrap gap-1.5 items-center justify-center">
               {built.length === 0 ? (
-                <span className="text-ink/70 font-bold">
+                <span className="text-muted font-bold">
                   {L("Jomla dyalek hna…", "Your sentence here…", "Ta phrase ici…")}
                 </span>
               ) : (
                 built.map((tileIndex, i) => (
-                  <span key={i} className="bg-good text-ink font-extrabold rounded-xl px-3 py-2 break-words">
+                  <span key={i} className="bg-good text-ink font-semibold rounded-xl px-3 py-2 break-words">
                     {round.tiles[tileIndex]}
                   </span>
                 ))
               )}
               {built.length < round.answerTokens.length && (
-                <span className="text-ink/70 font-extrabold">___</span>
+                <span className="text-muted font-semibold">___</span>
               )}
             </div>
             <div className="flex flex-wrap gap-2 justify-center">
@@ -1127,7 +1108,7 @@ function PhraseBuilderGame(props: ScreenProps) {
                   type="button"
                   disabled={built.includes(tileIndex)}
                   onClick={() => tapTile(tileIndex)}
-                  className={`bg-paper text-ink border-2 border-ink/15 font-extrabold rounded-2xl px-3 py-3 min-h-[48px] break-words btn-chunky disabled:opacity-25 ${
+                  className={`bg-surface text-ink border border-line font-semibold rounded-2xl px-3 py-3 min-h-[48px] break-words disabled:opacity-25 ${
                     shakeTile?.tile === tileIndex ? "anim-shake !bg-bad" : ""
                   }`}
                 >
@@ -1144,6 +1125,7 @@ function PhraseBuilderGame(props: ScreenProps) {
 
 /* ================= 6. Roue des verbes ================= */
 
+// Moment colors only: wheel play surface segments.
 const WHEEL_COLORS = ["#D63A3A", "#9A7200", "#178A4C", "#12809A", "#7C5CBF", "#C2187A", "#B45309", "#4361EE"];
 
 function WheelGame(props: ScreenProps) {
@@ -1234,11 +1216,11 @@ function WheelGame(props: ScreenProps) {
         <StatChip>{idx + 1}/5</StatChip>
         <StatChip>✅ {correctCount}</StatChip>
       </div>
-      <div className="bg-paper rounded-3xl shadow-card p-4 space-y-4 text-center">
+      <div className="bg-surface rounded-2xl p-4 space-y-4 text-center">
         <div className="relative mx-auto w-[168px] h-[168px]" aria-hidden>
           <div className="absolute -top-1 left-1/2 -translate-x-1/2 text-2xl z-10">▼</div>
           <div
-            className="w-full h-full rounded-full border-4 border-ink/15 flex items-center justify-center"
+            className="w-full h-full rounded-full border-4 border-line flex items-center justify-center"
             style={{
               background: `conic-gradient(${WHEEL_COLORS.map(
                 (c, i) => `${c} ${(i * 360) / WHEEL_COLORS.length}deg ${((i + 1) * 360) / WHEEL_COLORS.length}deg`,
@@ -1247,30 +1229,30 @@ function WheelGame(props: ScreenProps) {
               transition: reducedMotion ? "none" : "transform 0.95s cubic-bezier(.15,.9,.25,1)",
             }}
           >
-            <span className="bg-paper rounded-full w-16 h-16 flex items-center justify-center text-4xl shadow-card">
+            <span className="bg-surface rounded-full w-16 h-16 flex items-center justify-center text-4xl shadow-float">
               🦊
             </span>
           </div>
         </div>
 
         {phase === "idle" && (
-          <ChunkyButton onClick={spin} color={props.meta.color} className="!px-6 !py-4 text-xl">
+          <Btn variant="primary" onClick={spin} className="!px-6 !py-4 text-xl">
             🎡 {L("Dawwer la roue!", "Spin the wheel!", "Tourne la roue !")}
-          </ChunkyButton>
+          </Btn>
         )}
         {phase === "spinning" && (
-          <p className="font-extrabold text-ink text-lg" role="status">
+          <p className="font-semibold text-ink text-lg" role="status">
             🎡 {L("Katdour…", "Spinning…", "Ça tourne…")}
           </p>
         )}
         {(phase === "answering" || phase === "feedback") && (
           <div className="space-y-3">
-            <p className="font-extrabold text-ink text-xl break-words" role="status">
+            <p className="font-semibold text-ink text-xl break-words" role="status">
               🔤 {round.verb.infinitive}
-              <span className="block text-base text-ink/70 font-bold">
+              <span className="block text-base text-muted font-bold">
                 {lang === "darija" ? round.verb.darija : lang === "francais" ? round.verb.francais : round.verb.english}
               </span>
-              <span className="inline-block mt-1 bg-bubble rounded-full px-3 py-1 text-base">
+              <span className="inline-block mt-1 bg-surface2 rounded-full px-3 py-1 text-base">
                 ⏳ {tenseLabel(round.tense, lang)}
               </span>
             </p>
@@ -1289,15 +1271,15 @@ function WheelGame(props: ScreenProps) {
                 aria-label={L("Lverbe m3a je", "Verb with je", "Le verbe avec je")}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="min-w-0 flex-1 max-w-[240px] rounded-2xl border-2 border-ink/15 bg-bubble/40 text-ink font-bold px-4 py-3 text-center"
+                className="min-w-0 flex-1 max-w-[240px] rounded-2xl border border-line bg-surface2/40 text-ink font-bold px-4 py-3 text-center"
               />
               {phase === "answering" && (
-                <ChunkyButton onClick={check} color={props.meta.color} disabled={!input.trim()}>
+                <Btn variant="primary" onClick={check} disabled={!input.trim()}>
                   {L("T2akked", "Check", "Vérifier")}
-                </ChunkyButton>
+                </Btn>
               )}
             </div>
-            <p className="text-sm font-semibold text-ink/60">
+            <p className="text-sm font-semibold text-muted">
               {L(
                 "Les accents ma darouriyinch, walakin t3allemhom!",
                 "Accents are optional here, but learn them!",
@@ -1314,11 +1296,11 @@ function WheelGame(props: ScreenProps) {
               </div>
             )}
             {phase === "feedback" && (
-              <ChunkyButton onClick={next} color={props.meta.color}>
+              <Btn variant="primary" onClick={next}>
                 {idx + 1 >= rounds.length
                   ? L("Chouf résultat", "See result", "Voir le résultat")
                   : `🎡 ${L("Dawwer tani →", "Spin again →", "Tourner encore →")}`}
-              </ChunkyButton>
+              </Btn>
             )}
           </div>
         )}
@@ -1408,11 +1390,11 @@ function BingoGameScreen(props: ScreenProps) {
       </div>
 
       {phase !== "done" && prompt && (
-        <div className="bg-bubble rounded-3xl shadow-card p-4 text-center space-y-1">
-          <div className="text-sm font-bold text-ink/60">
+        <div className="bg-surface2 rounded-2xl p-4 text-center space-y-1">
+          <div className="text-sm font-bold text-muted">
             {promptCategory?.emoji} {L("L9a lkelma li kat3ni", "Find the word that means", "Trouve le mot qui veut dire")} :
           </div>
-          <div className="text-xl font-extrabold text-ink break-words" role="status">
+          <div className="text-xl font-semibold text-ink break-words" role="status">
             « {gameMeaning(prompt, lang)} »
           </div>
         </div>
@@ -1429,12 +1411,12 @@ function BingoGameScreen(props: ScreenProps) {
               disabled={isMarked || phase !== "playing"}
               onClick={() => tap(cell)}
               aria-pressed={isMarked}
-              className={`min-h-[84px] rounded-2xl shadow-card p-2 font-extrabold break-words btn-chunky ${
+              className={`min-h-[84px] rounded-2xl shadow-float p-2 font-semibold break-words btn-chunky ${
                 isMarked
                   ? inLine
                     ? "bg-good text-ink ring-4 ring-leaf"
                     : "bg-good text-ink"
-                  : "bg-paper text-ink border-2 border-ink/10"
+                  : "bg-surface text-ink border border-line"
               } ${shakeCell?.cell === cell ? "anim-shake !bg-bad" : ""}`}
             >
               {word.fr}
@@ -1445,9 +1427,9 @@ function BingoGameScreen(props: ScreenProps) {
       </div>
 
       {phase === "line-choice" && (
-        <div className="bg-paper rounded-3xl shadow-card p-4 text-center space-y-3 anim-pop" role="status">
+        <div className="bg-surface rounded-2xl p-4 text-center space-y-3 anim-pop" role="status">
           <div className="text-4xl" aria-hidden>🎉🃏</div>
-          <p className="font-extrabold text-ink">
+          <p className="font-semibold text-ink">
             {L(
               "Bingo! Kamelti ligne! Trba7 daba, wla kammel bach t3ammer lcarte kamla (bonus kbir)?",
               "Bingo! You completed a line! Win now, or keep going for the full card (big bonus)?",
@@ -1455,17 +1437,17 @@ function BingoGameScreen(props: ScreenProps) {
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <ChunkyButton onClick={() => finishBingo(marked, mistakes)} color="#178A4C">
+            <Btn variant="primary" onClick={() => finishBingo(marked, mistakes)}>
               🏆 {L("Rba7 daba", "Win now", "Gagner maintenant")}
-            </ChunkyButton>
-            <GhostButton
+            </Btn>
+            <Btn variant="secondary"
               onClick={() => {
                 setPhase("playing");
                 setPromptIdx(promptIdx + 1);
               }}
             >
               {L("Kammel l full card →", "Go for full card →", "Continuer →")}
-            </GhostButton>
+            </Btn>
           </div>
         </div>
       )}
@@ -1574,31 +1556,31 @@ function BossGame(props: ScreenProps) {
 
   return (
     <GameShell {...props}>
-      <div className="bg-paper rounded-3xl shadow-card p-4 space-y-3">
+      <div className="bg-surface rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-3">
           <div className={`text-6xl ${won ? "opacity-50 grayscale" : "anim-float"}`} aria-hidden>
             🦊👑
           </div>
           <div className="flex-1 min-w-0 space-y-2">
-            <div className="font-extrabold text-ink">
+            <div className="font-semibold text-ink">
               Khaoula · HP {bossHp}/{bossMaxHp} · {currentLevel(ctx.state)}
             </div>
             <div role="progressbar" aria-valuenow={bossHp} aria-valuemin={0} aria-valuemax={bossMaxHp} aria-label="Boss HP">
-              <ProgressBar value={bossHp / bossMaxHp} color="#D90429" height={14} />
+              <Progress value={bossHp / bossMaxHp} color="#D90429" height={14} />
             </div>
             <div className="font-bold text-ink" aria-label={`${hearts} ${L("9loub", "hearts", "cœurs")}`}>
               {"❤️".repeat(hearts)}
               {"🖤".repeat(BOSS_HEARTS - hearts)}
-              <span className="ml-2 text-ink/70">
+              <span className="ml-2 text-muted">
                 {Math.min(idx + 1, questions.length)}/{questions.length} · 🔥 {streak}
               </span>
             </div>
           </div>
         </div>
-        <p className="bg-bubble rounded-2xl rounded-bl-md px-4 py-2 font-bold text-ink break-words">
+        <p className="bg-surface2 rounded-2xl rounded-bl-md px-4 py-2 font-bold text-ink break-words">
           {taunt}
         </p>
-        <p className="text-sm font-semibold text-ink/60">
+        <p className="text-sm font-semibold text-muted">
           {L(
             "Jawb s7i7 = -1 HP. Streak dyal 3 = coup critique -2 HP! 💥",
             "Correct answer = -1 HP. A 3-streak = critical hit -2 HP! 💥",
@@ -1608,8 +1590,8 @@ function BossGame(props: ScreenProps) {
       </div>
 
       {!result && (
-        <div className="bg-paper rounded-3xl shadow-card p-4 space-y-3">
-          <p className="text-lg sm:text-xl font-extrabold text-ink break-words">{question.prompt}</p>
+        <div className="bg-surface rounded-2xl p-4 space-y-3">
+          <p className="text-lg sm:text-xl font-semibold text-ink break-words">{question.prompt}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {question.options.map((option) => {
               const isAnswer = option === question.answer;
@@ -1621,12 +1603,12 @@ function BossGame(props: ScreenProps) {
                   disabled={answered}
                   onClick={() => choose(option)}
                   aria-pressed={isSelected}
-                  className={`min-h-[52px] rounded-2xl px-4 py-3 font-extrabold text-left break-words btn-chunky ${
+                  className={`min-h-[52px] rounded-2xl px-4 py-3 font-semibold text-left break-words ${
                     answered && isAnswer
                       ? "bg-good text-ink ring-2 ring-leaf"
                       : answered && isSelected
                         ? "bg-bad text-bad"
-                        : "bg-bubble/60 text-ink border-2 border-ink/10"
+                        : "bg-surface2/60 text-ink border border-line"
                   }`}
                 >
                   {option}
@@ -1643,15 +1625,15 @@ function BossGame(props: ScreenProps) {
                   ? `💥 ${L("Coup critique! -2 HP!", "Critical hit! -2 HP!", "Coup critique ! -2 HP !")}`
                   : `🎉 ${L("S7i7! -1 HP l Khaoula", "Correct! -1 HP to Khaoula", "Correct ! -1 HP pour Khaoula")}`
                 : `🦊 ${L("Ghalat! -1 ❤️", "Wrong! -1 ❤️", "Faux ! -1 ❤️")}`}
-              <span className="block font-semibold text-ink/80">{question.explanation}</span>
+              <span className="block font-semibold text-ink2">{question.explanation}</span>
             </div>
           )}
           {answered && (
-            <ChunkyButton onClick={next} color={props.meta.color} className="w-full">
+            <Btn variant="primary" onClick={next} className="w-full">
               {bossHp <= 0 || hearts <= 0 || idx + 1 >= questions.length
                 ? L("Chouf résultat", "See result", "Voir le résultat")
                 : L("Kammel →", "Next →", "Suivant →")}
-            </ChunkyButton>
+            </Btn>
           )}
         </div>
       )}
@@ -1675,15 +1657,15 @@ function BossGame(props: ScreenProps) {
             onBack={props.onBack}
           />
           {misses.length > 0 && (
-            <div className="bg-paper rounded-3xl shadow-card p-4 space-y-2">
-              <h3 className="font-extrabold text-ink">
+            <div className="bg-surface rounded-2xl p-4 space-y-2">
+              <h3 className="font-semibold text-ink">
                 📝 {L("Raje3 lghalat 9bel ma t3awed", "Review your mistakes before retrying", "Revois tes erreurs avant de réessayer")}
               </h3>
               {misses.map((miss, i) => (
                 <div key={i} className="bg-bad rounded-2xl px-3 py-2 font-semibold text-ink break-words">
                   {miss.prompt}
                   <span className="block">✗ {miss.your} → ✓ {miss.correct}</span>
-                  <span className="block text-ink/75">{miss.explanation}</span>
+                  <span className="block text-ink2">{miss.explanation}</span>
                 </div>
               ))}
             </div>

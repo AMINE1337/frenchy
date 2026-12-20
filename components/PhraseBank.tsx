@@ -5,7 +5,7 @@ import type { HelpLang, Word } from "../lib/types";
 import type { Question } from "../lib/evaluate";
 import { checkTyped, meaningOf, normalizeFr, sample, shuffle } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
-import { ChunkyButton, Confetti, FeedbackBanner, GhostButton, Mascot, ProgressBar } from "./ui";
+import { Btn, Confetti, FeedbackBanner, Figure, Mascot, Progress } from "./ui";
 
 /* ---------------- shared result ---------------- */
 
@@ -32,18 +32,18 @@ export function SessionResult({
     <div className="anim-pop text-center py-6">
       {celebrate && <Confetti />}
       <div className="text-8xl anim-bounce-soft">{emoji}</div>
-      <h2 className="text-3xl font-black mt-4">{title}</h2>
-      <div className="mt-4 space-y-1 text-lg font-bold text-ink/80">
+      <h2 className="text-3xl font-semibold mt-4">{title}</h2>
+      <div className="mt-4 space-y-1 text-lg font-bold text-ink2">
         {lines.map((l, i) => (
           <p key={i}>{l}</p>
         ))}
       </div>
-      <div className="inline-block mt-5 bg-sun/30 border-2 border-sun rounded-3xl px-6 py-3 text-2xl font-black">
-        +{xp} XP ⭐
+      <div className="inline-block mt-5 bg-surface2 border border-line rounded-2xl px-6 py-3">
+        <Figure>+{xp} XP ⭐</Figure>
       </div>
       <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-        {onAgain && <GhostButton onClick={onAgain}>🔁 {t(lang, "playAgain")}</GhostButton>}
-        <ChunkyButton onClick={onDone}>{t(lang, "continue")} →</ChunkyButton>
+        {onAgain && <Btn variant="secondary" onClick={onAgain}>🔁 {t(lang, "playAgain")}</Btn>}
+        <Btn variant="primary" onClick={onDone}>{t(lang, "continue")} →</Btn>
       </div>
     </div>
   );
@@ -102,35 +102,35 @@ export function Flashcards({
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={idx / words.length} color={color} /></div>
-        <span className="font-extrabold text-ink/70">{idx + 1}/{words.length}</span>
+        <button onClick={onExit} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
+        <div className="flex-1"><Progress value={idx / words.length} /></div>
+        <span className="font-semibold text-muted">{idx + 1}/{words.length}</span>
       </div>
 
       <div className="flip-wrap h-80 max-h-[70dvh] cursor-pointer select-none" role="button" tabIndex={0} aria-label={t(lang, "tapToFlip")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped((f) => !f); } }} onClick={() => setFlipped((f) => !f)}>
         <div className={`flip-inner h-full ${flipped ? "flipped" : ""}`}>
           <div
-            className="flip-face rounded-4xl shadow-card flex flex-col items-center justify-center p-6 text-white"
+            className="flip-face rounded-2xl shadow-float flex flex-col items-center justify-center p-6 text-white" /* moment: flashcard face, shadow kept */
             style={{ backgroundColor: color }}
           >
-            <div className="text-sm font-extrabold uppercase tracking-widest opacity-80">Français</div>
+            <div className="text-sm font-semibold opacity-80">Français</div>
             <div className="text-3xl sm:text-5xl font-black text-center mt-3 break-words max-w-full">{word.fr}</div>
             <div className="mt-6 bg-white/25 rounded-full px-4 py-1 font-bold">👆 {t(lang, "tapToFlip")}</div>
           </div>
-          <div className="flip-face flip-back rounded-4xl shadow-card bg-paper flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
-            <div className="text-2xl sm:text-3xl font-black break-words">{meaningOf(word, lang)}</div>
-            <div className="text-ink/65 font-bold mt-1 break-words">{lang === "francais" ? "🇫🇷 en français facile" : lang === "darija" ? word.english : word.darija}</div>
-            <div className="mt-5 bg-bubble rounded-2xl px-4 py-3">
-              <div className="font-extrabold text-lg">🇫🇷 {word.exampleFr}</div>
-              <div className="text-ink/70 font-semibold">{word.exampleEn}</div>
+          <div className="flip-face flip-back rounded-2xl shadow-float bg-surface flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
+            <div className="text-2xl sm:text-3xl font-semibold break-words">{meaningOf(word, lang)}</div>
+            <div className="text-muted font-bold mt-1 break-words">{lang === "francais" ? "🇫🇷 en français facile" : lang === "darija" ? word.english : word.darija}</div>
+            <div className="mt-5 bg-surface2 rounded-2xl px-4 py-3">
+              <div className="font-semibold text-lg">🇫🇷 {word.exampleFr}</div>
+              <div className="text-muted font-semibold">{word.exampleEn}</div>
             </div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-        <ChunkyButton color="#178A4C" onClick={() => answer(true)}>{t(lang, "iKnow")}</ChunkyButton>
+        <Btn color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</Btn>
+        <Btn color="#178A4C" onClick={() => answer(true)}>{t(lang, "iKnow")}</Btn>
       </div>
     </div>
   );
@@ -146,7 +146,6 @@ interface Feedback {
 export function QuizSession({
   questions,
   lang,
-  color,
   bonusXp = 0,
   onWord,
   onMistake,
@@ -217,25 +216,25 @@ export function QuizSession({
   };
 
   const optionClass = (opt: string, answer: string) => {
-    if (!feedback) return selected === opt ? "border-sky2 bg-sky2/10" : "border-ink/10 bg-paper hover:border-sky2";
+    if (!feedback) return selected === opt ? "border-ink bg-surface2" : "border-line bg-surface hover:border-ink2";
     if (opt === answer) return "border-leaf bg-good";
     if (opt === selected) return "border-coral bg-bad anim-shake";
-    return "border-ink/10 bg-paper opacity-60";
+    return "border-line bg-surface opacity-60";
   };
 
   return (
     <div className="pb-28">
       <div className="flex items-center gap-3 mb-5">
-        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={idx / total} color={color} /></div>
-        <span className="font-extrabold">❤️ {Math.max(0, 3 - (idx - correct))}</span>
-        <span className="font-extrabold text-ink/70">{idx + 1}/{total}</span>
+        <button onClick={onExit} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
+        <div className="flex-1"><Progress value={idx / total} /></div>
+        <span className="font-semibold">❤️ {Math.max(0, 3 - (idx - correct))}</span>
+        <span className="font-semibold text-muted">{idx + 1}/{total}</span>
       </div>
 
       <div key={idx} className="anim-slide-up">
         {q.kind === "mc" && (
           <>
-            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">
+            <p className="font-semibold text-muted text-sm">
               {q.promptFr ? t(lang, "whatMeans") : t(lang, "howSay")}
             </p>
             <h3 className="text-2xl sm:text-4xl font-black mt-2 break-words">{q.promptFr ?? q.promptMeaning}</h3>
@@ -249,7 +248,7 @@ export function QuizSession({
                     setSelected(opt);
                     submit(opt === q.answer, opt === q.answer ? "" : `${t(lang, "correctAnswer")}: ${q.answer}`, opt);
                   }}
-                  className={`text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg transition ${optionClass(opt, q.answer)}`}
+                  className={`text-left rounded-2xl border-[3px] px-5 py-4 font-semibold text-lg transition ${optionClass(opt, q.answer)}`}
                 >
                   {opt}
                 </button>
@@ -260,9 +259,9 @@ export function QuizSession({
 
         {q.kind === "typing" && (
           <>
-            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "howSay")}</p>
+            <p className="font-semibold text-muted text-sm">{t(lang, "howSay")}</p>
             <h3 className="text-2xl sm:text-4xl font-black mt-2 break-words">{q.promptMeaning}</h3>
-            <p className="mt-2 font-semibold text-ink/70">
+            <p className="mt-2 font-semibold text-muted">
               {L(lang, "Bla accents? Ma chi mouchkil, ghadi nwerrik lktaba s7i7a.", "No accents? No problem, we'll show the correct spelling.", "Sans accents ? Pas de problème, on te montre la bonne écriture.")}
             </p>
             <input
@@ -277,12 +276,11 @@ export function QuizSession({
               placeholder={t(lang, "typeFrench")}
               autoCapitalize="none"
               autoCorrect="off"
-              className="mt-6 w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-5 py-4 text-xl font-extrabold outline-none focus:border-sky2"
+              className="mt-6 w-full rounded-2xl border border-line bg-surface px-5 py-4 text-xl font-semibold outline-none focus:border-ink"
             />
             {!feedback && (
-              <ChunkyButton
+              <Btn variant="primary"
                 className="mt-4 w-full"
-                color={color}
                 disabled={!typed.trim()}
                 onClick={() => {
                   const r = checkTyped(typed, q.word.fr);
@@ -290,16 +288,16 @@ export function QuizSession({
                 }}
               >
                 {t(lang, "check")}
-              </ChunkyButton>
+              </Btn>
             )}
           </>
         )}
 
         {q.kind === "blank" && (
           <>
-            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "fillBlank")}</p>
-            <h3 className="text-2xl sm:text-3xl font-black mt-3 leading-snug">{q.sentence}</h3>
-            <p className="mt-2 font-semibold text-ink/65">{lang === "francais" ? q.word.definitionFr : q.word.exampleEn}</p>
+            <p className="font-semibold text-muted text-sm">{t(lang, "fillBlank")}</p>
+            <h3 className="text-2xl sm:text-3xl font-semibold mt-3 leading-snug">{q.sentence}</h3>
+            <p className="mt-2 font-semibold text-muted">{lang === "francais" ? q.word.definitionFr : q.word.exampleEn}</p>
             <div className="grid grid-cols-2 gap-3 mt-6">
               {q.options.map((opt) => (
                 <button
@@ -310,7 +308,7 @@ export function QuizSession({
                     setSelected(opt);
                     submit(opt === q.answer, opt === q.answer ? q.word.exampleFr : `${t(lang, "correctAnswer")}: ${q.word.exampleFr}`, opt);
                   }}
-                  className={`rounded-2xl border-[3px] px-4 py-4 font-extrabold text-lg transition ${optionClass(opt, q.answer)}`}
+                  className={`rounded-2xl border-[3px] px-4 py-4 font-semibold text-lg transition ${optionClass(opt, q.answer)}`}
                 >
                   {opt}
                 </button>
@@ -321,22 +319,22 @@ export function QuizSession({
 
         {q.kind === "build" && (
           <>
-            <p className="font-extrabold text-ink/70 uppercase tracking-wide text-sm">{t(lang, "buildSentence")}</p>
-            <h3 className="text-2xl font-black mt-2">“{q.hintEn}”</h3>
-            <div className="mt-5 min-h-[64px] rounded-2xl border-[3px] border-dashed border-ink/20 bg-paper/60 p-3 flex flex-wrap gap-2 items-start">
+            <p className="font-semibold text-muted text-sm">{t(lang, "buildSentence")}</p>
+            <h3 className="text-2xl font-semibold mt-2">“{q.hintEn}”</h3>
+            <div className="mt-5 min-h-[64px] rounded-2xl border-[3px] border-dashed border-line bg-surface/60 p-3 flex flex-wrap gap-2 items-start">
               {built.map((tile, i) => (
                 <button
                   key={`${tile}-${i}`}
                   type="button"
                   disabled={!!feedback}
                   onClick={() => setBuilt(built.filter((_, j) => j !== i))}
-                  className="btn-chunky bg-sky2 text-white font-extrabold rounded-xl px-3 py-2"
+                  className="bg-primary text-onPrimary font-semibold rounded-xl px-3 py-2 min-h-[44px]"
                 >
                   {tile}
                 </button>
               ))}
               {built.length === 0 && (
-                <span className="text-ink/70 font-bold px-2 py-2">
+                <span className="text-muted font-bold px-2 py-2">
                   {L(lang, "9iss lkalemat b tartib…", "Tap the words in order…", "Touche les mots dans l'ordre…")}
                 </span>
               )}
@@ -353,8 +351,8 @@ export function QuizSession({
                     type="button"
                     disabled={used || !!feedback}
                     onClick={() => setBuilt([...built, tile])}
-                    className={`btn-chunky font-extrabold rounded-xl px-3 py-2 border-2 ${
-                      used ? "bg-ink/10 text-transparent border-transparent" : "bg-paper border-ink/15"
+                    className={`btn-chunky font-semibold rounded-xl px-3 py-2 border-2 ${
+                      used ? "bg-ink/10 text-transparent border-transparent" : "bg-surface border-line"
                     }`}
                   >
                     {tile}
@@ -363,9 +361,8 @@ export function QuizSession({
               })}
             </div>
             {!feedback && (
-              <ChunkyButton
+              <Btn variant="primary"
                 className="mt-5 w-full"
-                color={color}
                 disabled={built.length === 0}
                 onClick={() => {
                   const ok = normalizeFr(built.join(" ")) === normalizeFr(q.answer);
@@ -373,7 +370,7 @@ export function QuizSession({
                 }}
               >
                 {t(lang, "check")}
-              </ChunkyButton>
+              </Btn>
             )}
           </>
         )}
@@ -492,10 +489,10 @@ export function MatchGame({
   return (
     <div>
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onExit} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
-        <div className="flex-1"><ProgressBar value={matched.size / pairs.length} color={color} /></div>
-        <span className="font-extrabold">⏱️ {seconds}s</span>
-        {best !== undefined && <span className="font-bold text-ink/70">{t(lang, "bestTime")} {best}s</span>}
+        <button onClick={onExit} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px]" aria-label="Exit">✕</button>
+        <div className="flex-1"><Progress value={matched.size / pairs.length} /></div>
+        <span className="font-semibold">⏱️ {seconds}s</span>
+        {best !== undefined && <span className="font-bold text-muted">{t(lang, "bestTime")} {best}s</span>}
       </div>
       <Mascot lang={lang} line={L(lang, "L9a lkalma w tarjamatha! ⚡", "Match each word with its meaning! ⚡", "Trouve le mot et son explication simple ! ⚡")} size="text-5xl" />
       <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2 sm:gap-2.5 mt-5">
@@ -509,14 +506,14 @@ export function MatchGame({
               disabled={isMatched}
               onClick={() => tap(tile)}
               style={isSelected ? { backgroundColor: color } : undefined}
-              className={`min-h-[76px] rounded-2xl border-[3px] px-2 py-3 font-extrabold text-sm sm:text-base leading-tight transition ${
+              className={`min-h-[76px] rounded-2xl border-[3px] px-2 py-3 font-semibold text-sm sm:text-base leading-tight transition ${
                 isMatched
                   ? "bg-good border-leaf text-leafdark opacity-70 scale-95"
                   : isSelected
                     ? "text-white border-transparent"
                     : tile.side === "fr"
-                      ? "bg-paper border-ink/15"
-                      : "bg-bubble border-sun/60"
+                      ? "bg-surface border-line"
+                      : "bg-surface2 border-line"
               } ${wrongKey === tile.key ? "anim-shake border-coral bg-bad" : ""}`}
             >
               {isMatched ? "✓ " : ""}{tile.label}

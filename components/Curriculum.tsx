@@ -14,6 +14,7 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { withUnitResult, type ProgressState } from "../lib/storage";
 import { currentLevel, type LearnerLevel } from "../lib/level";
+import { Btn, Figure, Heading, Meta, Panel, Pill, Progress, Row, Tabs } from "./ui";
 import {
   CURRICULUM_LEVELS, LEVEL_CURRICULUM_META, SPIRAL_NOTE,
   currentUnit, doneCountForLevel, unitsForLevel,
@@ -38,61 +39,58 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
   const doneCount = doneCountForLevel(state.unitProgress, level);
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-3 sm:px-4 pb-10">
-      <h2 className="font-black text-2xl sm:text-3xl break-words">
-        🗺️ {L(lang, "Kharita dyal les niveaux", "Level curriculum map", "Carte des niveaux")}
-      </h2>
-      <p className="mt-2 text-base opacity-80 break-words">{tri(lang, SPIRAL_NOTE)}</p>
+    <div className="w-full max-w-2xl mx-auto pb-10">
+      <Heading
+        title={<>🗺️ {L(lang, "Kharita dyal les niveaux", "Level curriculum map", "Carte des niveaux")}</>}
+        subtitle={tri(lang, SPIRAL_NOTE)}
+      />
 
-      {/* level tabs */}
-      <div className="mt-4 grid grid-cols-4 gap-2" role="tablist"
-        aria-label={L(lang, "Khtar niveau", "Choose a level", "Choisis un niveau")}>
-        {CURRICULUM_LEVELS.map((lv) => {
-          const m = LEVEL_CURRICULUM_META[lv];
-          const active = lv === level;
-          const done = doneCountForLevel(state.unitProgress, lv);
-          return (
-            <button key={lv} type="button" role="tab" aria-selected={active}
-              onClick={() => setLevel(lv)}
-              className="pressable rounded-2xl px-1 py-2 min-h-[52px] font-black text-sm sm:text-base border-2 break-words"
-              style={active
-                ? { backgroundColor: m.color, color: "#FFFFFF", borderColor: m.color }
-                : { backgroundColor: "rgb(var(--paper))", color: "rgb(var(--ink))", borderColor: "rgb(var(--ink) / 0.15)" }}>
-              <span aria-hidden>{m.emoji}</span> {lv}
-              <span className="block text-xs font-bold opacity-80">{done}/8 ✓</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* level tabs: plain words on a hairline, ink bar on the open one */}
+      <Tabs
+        className="mt-4"
+        ariaLabel={L(lang, "Khtar niveau", "Choose a level", "Choisis un niveau")}
+        value={level}
+        onChange={(lv) => setLevel(lv as LearnerLevel)}
+        items={CURRICULUM_LEVELS.map((lv) => ({
+          id: lv,
+          label: <>{LEVEL_CURRICULUM_META[lv].emoji} {lv}</>,
+          count: `${doneCountForLevel(state.unitProgress, lv)}/8 ✓`,
+        }))}
+      />
 
-      <div className="mt-4 rounded-3xl p-4 text-white shadow-card break-words" style={{ backgroundColor: meta.color }}>
-        <p className="font-black text-lg sm:text-xl">{meta.emoji} {level} — {tri(lang, meta.title)}</p>
-        <p className="mt-1 font-bold text-sm sm:text-base opacity-95">
-          📚 {tri(lang, meta.vocabNote)} · {doneCount}/8 {L(lang, "unités salaw", "units done", "unités terminées")}
-        </p>
+      <Panel className="mt-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* level color lives only in this small dot */}
+          <span aria-hidden className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+          <p className="font-semibold text-lg flex-1 min-w-0 truncate">{meta.emoji} {level} — {tri(lang, meta.title)}</p>
+          <Figure value={`${doneCount}/8`} label={L(lang, "unités salaw", "units done", "unités terminées")} />
+        </div>
+        <div className="mt-3"><Progress value={doneCount / 8} /></div>
+        <Meta className="truncate mt-2">📚 {tri(lang, meta.vocabNote)}</Meta>
         {recommended ? (
-          <p className="mt-1 text-sm sm:text-base opacity-95">
-            ⭐ {L(lang, "Bda hna", "Start here", "Commence ici")} : {recommended.emoji} {tri(lang, recommended.title)}
+          <p className="mt-2 flex items-center gap-2 flex-wrap">
+            <Pill tone="warning">⭐ {L(lang, "Bda hna", "Start here", "Commence ici")}</Pill>
+            <span className="min-w-0 truncate">{recommended.emoji} {tri(lang, recommended.title)}</span>
           </p>
         ) : (
-          <p className="mt-1 text-sm sm:text-base opacity-95">
-            🏆 {L(lang, "Saliti had niveau kamel, bravo!", "Whole level done, bravo!", "Niveau terminé, bravo !")}
+          <p className="mt-2">
+            <Pill tone="ok">🏆 {L(lang, "Saliti had niveau kamel, bravo!", "Whole level done, bravo!", "Niveau terminé, bravo !")}</Pill>
           </p>
         )}
-        <p className="mt-1 text-xs sm:text-sm opacity-85">
+        <Meta className="mt-2">
           {L(lang,
             "T9der tferrej f koulchi b horriya — tartib ghir recommandation.",
             "Browse everything freely — the order is only a recommendation.",
             "Regarde tout librement — l'ordre est seulement une recommandation.")}
-        </p>
-      </div>
+        </Meta>
+      </Panel>
 
-      <div className="mt-4 flex flex-col gap-4">
+      <Panel className="mt-4" bodyClassName="divide-y divide-line">
         {units.map((u) => (
           <UnitCard key={u.id} lang={lang} unit={u} state={state} update={update}
             onOpen={onOpen} recommended={recommended?.id === u.id} />
         ))}
-      </div>
+      </Panel>
     </div>
   );
 }
@@ -105,58 +103,49 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
   onOpen: CurriculumOpen;
   recommended: boolean;
 }) {
-  const meta = LEVEL_CURRICULUM_META[u.level];
   const progress = state.unitProgress?.[u.id];
   const done = progress?.done === true;
   const isChallengeChapter = u.level === "B1" || u.level === "B2";
 
   return (
-    <section
-      className="rounded-3xl bg-paper text-ink shadow-card p-4 border-2 break-words"
-      style={{ borderColor: recommended ? meta.color : "rgb(var(--ink) / 0.08)" }}
-      aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
-      <div className="flex items-start gap-3">
-        <span className="text-3xl shrink-0" aria-hidden>{u.emoji}</span>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-black text-lg leading-snug">
-            {u.level} · {u.n}. {tri(lang, u.title)}
-            {done && <span className="ml-2" aria-label={L(lang, "sala", "done", "terminé")}>✅</span>}
-          </h3>
-          <p className="text-sm opacity-75 mt-0.5">{tri(lang, u.situation)}</p>
-        </div>
-        {recommended && !done && (
-          <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-black text-white"
-            style={{ backgroundColor: meta.color }}>
-            ⭐ {L(lang, "Bda hna", "Start here", "Commence ici")}
-          </span>
-        )}
-      </div>
+    <section className="py-4 first:pt-0 last:pb-0 break-words" aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
+      <Row
+        className="py-0"
+        leading={<span className="text-3xl">{u.emoji}</span>}
+        title={<>{u.level} · {u.n}. {tri(lang, u.title)}{done && <span aria-label={L(lang, "sala", "done", "terminé")}> ✅</span>}</>}
+        meta={tri(lang, u.situation)}
+        trailing={recommended && !done
+          ? <Pill tone="warning">⭐ {L(lang, "Bda hna", "Start here", "Commence ici")}</Pill>
+          : done
+            ? <Pill tone="ok">✓ {L(lang, "sala", "done", "terminé")}</Pill>
+            : undefined}
+      />
 
-      <p className="mt-3 rounded-2xl bg-cream p-3 font-bold text-sm sm:text-base">
+      <p className="mt-3 text-ink2">
         🎯 {L(lang, "Ghadi t9der", "You will be able to", "Tu pourras")} : {tri(lang, u.canDo)}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-1.5 text-xs sm:text-sm font-bold">
-        <span className="rounded-full border border-ink/15 px-2.5 py-1">🧩 {u.grammarFocus.label}</span>
-        <span className="rounded-full border border-ink/15 px-2.5 py-1">
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <Pill>🧩 {u.grammarFocus.label}</Pill>
+        <Pill>
           📚 +{u.vocabTarget.count} {L(lang, "kelma", "words", "mots")} · {tri(lang, u.vocabTarget.theme)}
-        </span>
-        <span className="rounded-full border border-ink/15 px-2.5 py-1">
+        </Pill>
+        <Pill>
           🗓️ ≈{u.estimatedDays} {L(lang, "iyam", "days", "jours")}
-        </span>
+        </Pill>
         {progress && progress.best > 0 && (
-          <span className="rounded-full border border-ink/15 px-2.5 py-1">
+          <Pill>
             🏁 {L(lang, "A7sen score", "Best score", "Meilleur score")} : {progress.best}/5
-          </span>
+          </Pill>
         )}
       </div>
 
       {/* links into existing content */}
       <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
-        <LinkButton color={meta.color} onClick={() => onOpen("chapter", u.links.chapterId)}>
+        <LinkButton onClick={() => onOpen("chapter", u.links.chapterId)}>
           📖 {L(lang, "Chapitre (histoire)", "Chapter (story)", "Chapitre (histoire)")}
           {isChallengeChapter && (
-            <span className="block text-xs font-bold opacity-90">
+            <span className="block text-xs font-normal text-muted">
               {L(lang,
                 "Chapitre A1/A2 core — l3bou ka défi B",
                 "A1/A2 core chapter — replay it as a B challenge",
@@ -164,14 +153,14 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
             </span>
           )}
         </LinkButton>
-        <LinkButton color={meta.color} onClick={() => onOpen("dialogue", u.links.dialogueId)}>
+        <LinkButton onClick={() => onOpen("dialogue", u.links.dialogueId)}>
           💬 {L(lang, "Conversation", "Conversation", "Conversation")}
         </LinkButton>
-        <LinkButton color={meta.color} onClick={() => onOpen("lesson", u.grammarFocus.lessonId)}>
+        <LinkButton onClick={() => onOpen("lesson", u.grammarFocus.lessonId)}>
           🧩 {L(lang, "Grammaire", "Grammar", "Grammaire")} : {u.grammarFocus.label}
         </LinkButton>
         {(u.links.chunkGroup ?? u.links.oralSection) && (
-          <LinkButton color={meta.color}
+          <LinkButton
             onClick={() => onOpen("oral", (u.links.chunkGroup ?? u.links.oralSection) as string)}>
             🗣️ {u.links.chunkGroup
               ? L(lang, "Phrases orales (chunks)", "Spoken chunks", "Phrases orales")
@@ -179,41 +168,38 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
           </LinkButton>
         )}
         {(u.grammarFocus.extraLessonIds ?? []).map((id) => (
-          <LinkButton key={id} color={meta.color} onClick={() => onOpen("lesson", id)}>
+          <LinkButton key={id} onClick={() => onOpen("lesson", id)}>
             🧩 + {id}
           </LinkButton>
         ))}
       </div>
 
-      <p className="mt-3 rounded-2xl bg-cream p-3 text-sm sm:text-base">
-        <span className="font-black">🎤 {L(lang, "Tkallem", "Speaking task", "À toi de parler")} : </span>
+      <p className="mt-3 text-ink2">
+        <span className="font-semibold">🎤 {L(lang, "Tkallem", "Speaking task", "À toi de parler")} : </span>
         {tri(lang, u.speakingTask)}
       </p>
 
-      <ExitCheck lang={lang} unit={u} done={done} update={update} color={meta.color} />
+      <ExitCheck lang={lang} unit={u} done={done} update={update} />
     </section>
   );
 }
 
-function LinkButton({ children, onClick, color }: {
-  children: React.ReactNode; onClick: () => void; color: string;
+function LinkButton({ children, onClick }: {
+  children: React.ReactNode; onClick: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick}
-      className="pressable rounded-2xl px-3 py-2.5 min-h-[48px] font-extrabold text-sm sm:text-base text-left text-white break-words"
-      style={{ backgroundColor: color }}>
-      {children}
-    </button>
+    <Btn variant="outline" onClick={onClick} className="justify-start text-left text-sm sm:text-base">
+      <span className="min-w-0">{children}</span>
+    </Btn>
   );
 }
 
 /** Inline 5-question exit check; answering the last question saves the result. */
-function ExitCheck({ lang, unit: u, done, update, color }: {
+function ExitCheck({ lang, unit: u, done, update }: {
   lang: HelpLang;
   unit: CurriculumUnit;
   done: boolean;
   update: (fn: (s: ProgressState) => ProgressState) => void;
-  color: string;
 }) {
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
@@ -245,48 +231,43 @@ function ExitCheck({ lang, unit: u, done, update, color }: {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => { restart(); setOpen(true); }}
-        className="pressable mt-3 w-full rounded-2xl px-4 py-3 min-h-[52px] font-black text-base border-2 break-words"
-        style={{ borderColor: color, color: "rgb(var(--ink))", backgroundColor: "rgb(var(--cream))" }}>
+      <Btn variant="secondary" className="mt-3 w-full" onClick={() => { restart(); setOpen(true); }}>
         🏁 {L(lang, "Exit check — 5 questions", "Exit check — 5 questions", "Test de sortie — 5 questions")}
         {done ? " ✅" : ` (${L(lang, "khass 4/5 bach tsali", "need 4/5 to finish", "il faut 4/5 pour terminer")})`}
-      </button>
+      </Btn>
     );
   }
 
   if (finished) {
     const passed = correct >= 4;
     return (
-      <div className="mt-3 rounded-2xl bg-cream p-4 text-center break-words" role="status">
-        <p className="font-black text-xl">
+      <div className="mt-3 rounded-lg bg-surface2 p-4 text-center break-words" role="status">
+        <p className="font-semibold text-xl">
           {passed ? "🎉" : "💪"} {correct}/{total}
         </p>
-        <p className="mt-1 font-bold">
+        <p className="mt-1">
           {passed
             ? L(lang, "Bravo! Had l'unité salat ✓", "Bravo! This unit is done ✓", "Bravo ! Cette unité est terminée ✓")
             : L(lang, "9rib! Raj3 lchapitre w 3awed — khass 4/5.", "Close! Review the chapter and retry — you need 4/5.", "Presque ! Revois le chapitre et réessaie — il faut 4/5.")}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={restart}
-            className="pressable rounded-2xl px-4 py-2.5 min-h-[48px] font-extrabold text-white"
-            style={{ backgroundColor: color }}>
+          <Btn variant="secondary" onClick={restart}>
             ↺ {L(lang, "3awed", "Retry", "Réessayer")}
-          </button>
-          <button type="button" onClick={() => setOpen(false)}
-            className="pressable rounded-2xl px-4 py-2.5 min-h-[48px] font-extrabold bg-paper text-ink border-2 border-ink/15">
+          </Btn>
+          <Btn variant="outline" onClick={() => setOpen(false)}>
             {L(lang, "Sedd", "Close", "Fermer")}
-          </button>
+          </Btn>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mt-3 rounded-2xl bg-cream p-4 break-words">
-      <p className="text-xs font-black opacity-70">
+    <div className="mt-3 rounded-lg bg-surface2 p-4 break-words">
+      <Meta>
         🏁 {idx + 1}/{total} · ✓ {correct}
-      </p>
-      <p className="mt-1 font-black text-base sm:text-lg">{q.prompt}</p>
+      </Meta>
+      <p className="mt-1 font-medium text-base sm:text-lg">{q.prompt}</p>
       <div className="mt-3 flex flex-col gap-2">
         {q.choices.map((choice) => {
           const isPicked = picked === choice;
@@ -296,10 +277,10 @@ function ExitCheck({ lang, unit: u, done, update, color }: {
             <button key={choice} type="button" disabled={revealed}
               onClick={() => pickChoice(choice)}
               aria-pressed={isPicked}
-              className={`pressable rounded-2xl px-4 py-3 min-h-[52px] font-bold text-left text-base border-2 break-words ${
-                revealed && isAnswer ? "bg-good border-transparent"
-                : revealed && isPicked ? "bg-bad text-bad border-transparent"
-                : "bg-paper text-ink border-ink/15"}`}>
+              className={`pressable rounded-[var(--r)] px-4 py-3 min-h-[52px] font-medium text-left text-base border break-words ${
+                revealed && isAnswer ? "bg-good border-line"
+                : revealed && isPicked ? "bg-bad text-bad border-line"
+                : "bg-surface text-ink border-line"}`}>
               {choice}
               {revealed && isAnswer ? " ✓" : revealed && isPicked ? " ✗" : ""}
             </button>
@@ -307,13 +288,11 @@ function ExitCheck({ lang, unit: u, done, update, color }: {
         })}
       </div>
       {picked !== null && (
-        <button type="button" onClick={next}
-          className="pressable mt-3 w-full rounded-2xl px-4 py-3 min-h-[52px] font-black text-base text-white"
-          style={{ backgroundColor: color }}>
+        <Btn variant="secondary" className="mt-3 w-full" onClick={next}>
           {idx === total - 1
             ? L(lang, "Chouf natija", "See result", "Voir le résultat")
             : L(lang, "Suivant →", "Next →", "Suivant →")}
-        </button>
+        </Btn>
       )}
     </div>
   );

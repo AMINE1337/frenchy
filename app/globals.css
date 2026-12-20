@@ -4,68 +4,174 @@
 
 html { -webkit-tap-highlight-color: transparent; }
 
-/* Theme variables (RGB triplets so Tailwind opacity modifiers work) */
+/*
+ * Frenchy design tokens — Orbit-adapted (see DESIGN-SYSTEM.md).
+ * Quiet neutral chrome, rich moments: surfaces/borders/text stay neutral;
+ * color is reserved for the accent, states, and moments (Scroll, Games,
+ * mascot, confetti, tense highlights, story colors).
+ *
+ * Color tokens are RGB triplets so Tailwind opacity modifiers work
+ * (rgb(var(--ink) / <alpha-value>)). Depth comes from surface steps,
+ * not shadows: canvas -> surface -> surface-2 -> control.
+ * Spacing is multiples of 4 only: 4 8 12 16 20 24 32 40 48
+ * (--space-1 .. --space-9 below; Tailwind's 1/2/3/4/5/6/8/10/12 match).
+ */
 :root {
-  --cream: 255 246 229;
-  --paper: 255 255 255;
-  --ink: 30 42 50;
-  --bubble: 255 241 214;
-  --leafdark: 20 113 62;
+  /* surfaces, in steps */
+  --canvas: 242 242 244;        /* #f2f2f4 page */
+  --surface: 255 255 255;       /* panels, phone sheet, cards on canvas */
+  --surface-2: 242 242 244;     /* #f2f2f4 cards/inputs inside a panel */
+  --control: 232 232 236;       /* #e8e8ec secondary buttons, icon buttons */
+  --control-hover: 222 222 227;
+  --line: 224 224 230;          /* hairlines */
+  /* text: three roles, no others */
+  --ink: 23 23 26;              /* titles */
+  --ink-2: 63 63 70;            /* secondary */
+  --muted: 95 95 104;           /* meta (>= 4.5:1 on surface and surface-2) */
+  /* the one main action of a view */
+  --primary: 23 23 26;
+  --on-primary: 242 242 244;
+  /* accent: links, selection, progress without a state */
+  --accent: 47 111 237;
+  --accent-ink: 30 79 216;      /* accent as text */
+  /* states: -dot fills/dots, -tint pill/banner backgrounds, bare = text */
+  --ok: 20 113 62;
+  --ok-dot: 23 138 76;
+  --ok-tint: 220 242 228;
+  --warn: 138 90 0;
+  --warn-dot: 217 119 6;
+  --warn-tint: 251 238 205;
+  --bad: 180 35 46;
+  --bad-dot: 214 58 58;
+  --bad-tint: 253 227 227;
+  --sky: 14 107 132;
+  --sky-dot: 18 128 154;
+  --sky-tint: 220 240 245;
+  /* legacy aliases: existing classes keep working while screens migrate */
+  --cream: var(--canvas);
+  --paper: var(--surface);
+  --bubble: var(--surface-2);
+  --leafdark: var(--ok);
+  /* radius */
+  --r-sm: 12px;
+  --r: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-sheet: 28px;
+  --pill: 999px;
+  /* spacing, multiples of 4 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
   color-scheme: light;
 }
 .dark {
-  --cream: 16 22 29;
-  --paper: 28 38 48;
-  --ink: 242 245 247;
-  --bubble: 43 54 66;
-  --leafdark: 74 222 128;
+  --canvas: 14 14 16;           /* #0e0e10 */
+  --surface: 22 22 24;          /* #161618 */
+  --surface-2: 32 32 35;        /* #202023 */
+  --control: 38 38 42;          /* #26262a */
+  --control-hover: 48 48 53;
+  --line: 44 44 49;
+  --ink: 242 242 244;           /* #f2f2f4 */
+  --ink-2: 201 201 207;
+  --muted: 168 168 178;         /* >= 4.5:1 on surface and surface-2 */
+  --primary: 242 242 244;
+  --on-primary: 20 20 22;
+  --accent: 110 168 255;
+  --accent-ink: 158 194 255;
+  --ok: 111 220 156;
+  --ok-dot: 47 191 113;
+  --ok-tint: 20 48 31;
+  --warn: 242 193 78;
+  --warn-dot: 232 161 58;
+  --warn-tint: 56 42 16;
+  --bad: 255 157 176;
+  --bad-dot: 229 72 77;
+  --bad-tint: 61 26 32;
+  --sky: 127 209 232;
+  --sky-dot: 56 165 196;
+  --sky-tint: 16 42 52;
+  --cream: var(--canvas);
+  --paper: var(--surface);
+  --bubble: var(--surface-2);
+  --leafdark: var(--ok);
   color-scheme: dark;
 }
 
 body {
-  background:
-    radial-gradient(600px 300px at 15% -5%, rgba(255,201,60,.35), transparent 60%),
-    radial-gradient(700px 340px at 95% 0%, rgba(62,193,211,.28), transparent 60%),
-    rgb(var(--cream));
+  background: rgb(var(--canvas));
   color: rgb(var(--ink));
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
   transition: background-color .25s ease, color .25s ease;
 }
-.dark body {
-  background:
-    radial-gradient(600px 300px at 15% -5%, rgba(255,201,60,.14), transparent 60%),
-    radial-gradient(700px 340px at 95% 0%, rgba(62,193,211,.12), transparent 60%),
-    rgb(var(--cream));
+
+/* Type scale: hierarchy from size and color, weights capped at 600. */
+@layer components {
+  .t-page { font-size: 28px; line-height: 1.15; font-weight: 600; color: rgb(var(--ink)); }
+  .t-panel { font-size: 16px; line-height: 1.3; font-weight: 500; color: rgb(var(--ink)); }
+  .t-row { font-size: 15px; line-height: 1.35; font-weight: 500; color: rgb(var(--ink)); }
+  .t-body { font-size: 14px; line-height: 1.5; font-weight: 400; color: rgb(var(--ink-2)); }
+  .t-meta { font-size: 12.5px; line-height: 1.4; font-weight: 400; color: rgb(var(--muted)); }
+  .t-figure { font-size: 28px; line-height: 1.1; font-weight: 600; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; }
+  @media (max-width: 639px) {
+    .t-page { font-size: 30px; }
+    .t-panel { font-size: 20px; font-weight: 600; }
+    .t-row { font-size: 16px; }
+  }
 }
 
-/* Feedback surfaces (correct / wrong) */
-.bg-good { background-color: #D9F7E3; }
-.bg-bad { background-color: #FFE0E0; }
-.text-bad { color: #C92C52; }
-.dark .bg-good { background-color: #14402A; }
-.dark .bg-bad { background-color: #4A2129; }
-.dark .text-bad { color: #FF9DB0; }
+/* Tone scopes for pills/bars: .tone-* sets --tone / --tone-dot / --tone-tint. */
+.tone-ok { --tone: rgb(var(--ok)); --tone-dot: rgb(var(--ok-dot)); --tone-tint: rgb(var(--ok-tint)); }
+.tone-warning { --tone: rgb(var(--warn)); --tone-dot: rgb(var(--warn-dot)); --tone-tint: rgb(var(--warn-tint)); }
+.tone-error { --tone: rgb(var(--bad)); --tone-dot: rgb(var(--bad-dot)); --tone-tint: rgb(var(--bad-tint)); }
+.tone-neutral { --tone: rgb(var(--ink-2)); --tone-dot: rgb(var(--muted)); --tone-tint: rgb(var(--control)); }
+.tone-sky { --tone: rgb(var(--sky)); --tone-dot: rgb(var(--sky-dot)); --tone-tint: rgb(var(--sky-tint)); }
+.tone-accent { --tone: rgb(var(--accent-ink)); --tone-dot: rgb(var(--accent)); --tone-tint: rgb(var(--accent) / .14); }
 
-/* Chunky game button press effect.
+/* Feedback surfaces (correct / wrong) — state tints, both themes. */
+.bg-good { background-color: rgb(var(--ok-tint)); }
+.bg-bad { background-color: rgb(var(--bad-tint)); }
+.text-good { color: rgb(var(--ok)); }
+.text-bad { color: rgb(var(--bad)); }
+
+/* Buttons are pills, filled, weight 600, no shadow (depth = surface steps).
    color:inherit lives in @layer components ON PURPOSE: the unlayered
    .btn-chunky rules below come after Tailwind's utilities in the built
    CSS, so an unlayered `color: inherit` here would override utilities
    like text-white (same specificity, later wins) and blank the label
-   of every green/coral primary button. Layered, it only applies when
-   no text-* utility is set — explicit bg keeps explicit text. */
+   of every moment/state-colored primary button. Layered, it only applies
+   when no text-* utility is set — explicit bg keeps explicit text.
+   border-radius is layered for the same migration reason: a card-button
+   that still carries rounded-3xl keeps its corners until it migrates to
+   Card; a plain .btn-chunky button is a pill. */
 @layer components {
   .btn-chunky { color: inherit; }
+  .btn-chunky { border-radius: var(--pill); }
 }
 .btn-chunky {
-  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
-  box-shadow: 0 4px 0 rgba(30,42,50,.28);
+  font-weight: 600;
+  box-shadow: none;
+  transition: transform .12s ease, filter .15s ease, background-color .15s ease;
 }
 .btn-chunky:hover { filter: brightness(1.05); }
-.btn-chunky:active { transform: translateY(3px) scale(.98); box-shadow: 0 1px 0 rgba(30,42,50,.28); }
+.btn-chunky:active { transform: scale(.98); box-shadow: none; }
 .btn-chunky:disabled { opacity: .45; pointer-events: none; }
 
-/* Pressed state for paper cards / rows / chips (layout redesign) */
+/* Weights stay at 400/500/600: cap legacy extrabold/black/bold utilities
+   (including responsive variants) instead of editing every screen. */
+.font-bold, .font-extrabold, .font-black,
+[class*="font-bold"], [class*="font-extrabold"], [class*="font-black"] {
+  font-weight: 600 !important;
+}
+
+/* Pressed state for cards / rows / chips */
 .pressable { transition: transform .12s ease, filter .15s ease; }
 .pressable:hover { filter: brightness(1.03); }
 .pressable:active { transform: scale(.98); }
@@ -123,8 +229,8 @@ body { overflow-wrap: break-word; }
 img, svg, video { max-width: 100%; }
 /* iOS zoom prevention: form fields at least 16px */
 input, textarea, select { font-size: 16px; }
-/* visible keyboard focus */
-:focus-visible { outline: 3px solid #2FBF71; outline-offset: 2px; border-radius: 8px; }
+/* visible keyboard focus: accent ring */
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .anim-pop, .anim-slide-up, .anim-shake, .anim-float, .anim-wiggle, .anim-bounce-soft,
   .anim-heart-burst, .confetti-piece, .animate-pulse { animation: none !important; }
@@ -145,7 +251,7 @@ input, textarea, select { font-size: 16px; }
 
 /* ---------- contrast fixes (dark mode audit) ---------- */
 /* placeholders readable in both modes (default gray vanishes on dark paper) */
-input::placeholder, textarea::placeholder { color: rgb(var(--ink) / .58); opacity: 1; }
+input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1; }
 /* decoder chunk colors + tense highlights are tuned for light paper;
    brighten them on dark surfaces instead of duplicating palettes */
 .dark .chunk-ink, .dark .tense-hl { filter: brightness(1.55) saturate(.92); }

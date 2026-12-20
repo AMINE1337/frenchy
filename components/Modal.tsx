@@ -20,6 +20,8 @@
  *   z-[60]      toasts (achievement / update) + confetti
  *   z-[70]      Modal (this component) — always above toasts
  * i.e. modal > toast > feed > header/nav.
+ * Floating, so it is one of the few things that cast shadow-float;
+ * surface/radius come from the design tokens (DESIGN-SYSTEM.md).
  *
  * Behaviour: Esc + backdrop click close, body scroll lock (restores the
  * previous value, ref-counted for nested modals), focus moves to the
@@ -63,7 +65,7 @@ export function Modal({
   children,
   placement = "sheet",
   maxWidthClass = "max-w-xl",
-  surfaceClassName = "bg-paper text-ink",
+  surfaceClassName = "bg-surface text-ink",
   panelClassName = "",
   bodyClassName = "",
   backdropClassName = "bg-black/60 backdrop-blur-sm",
@@ -154,7 +156,7 @@ export function Modal({
         ? "items-center p-3 sm:p-6"
         : "items-end sm:items-center p-0 sm:p-6";
   const radiusClass =
-    placement === "sheet" ? "rounded-t-4xl sm:rounded-4xl" : "rounded-4xl";
+    placement === "sheet" ? "rounded-t-sheet sm:rounded-sheet" : "rounded-sheet";
 
   return createPortal(
     <div
@@ -170,17 +172,17 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} max-h-[92dvh] flex flex-col shadow-card anim-pop outline-none ${radiusClass} ${surfaceClassName} ${panelClassName}`}
+        className={`w-full ${maxWidthClass} max-h-[92dvh] flex flex-col shadow-float anim-pop outline-none ${radiusClass} ${surfaceClassName} ${panelClassName}`}
       >
         {/* Sticky header: title/custom slot + always-visible ✕. It sits
             outside the scrollable body, so it can never scroll away. */}
         <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="flex-1 min-w-0">{header ?? title}</div>
+          <div className="flex-1 min-w-0 t-panel">{header ?? title}</div>
           <button
             type="button"
             aria-label={closeLabel}
             onClick={onClose}
-            className="w-11 h-11 rounded-full bg-cream text-ink font-black shrink-0 pressable"
+            className="w-11 h-11 rounded-pill bg-control hover:bg-controlHover text-ink font-semibold shrink-0 pressable"
           >
             ✕
           </button>
@@ -193,7 +195,7 @@ export function Modal({
           {children}
         </div>
         {footer && (
-          <div className="shrink-0 border-t-2 border-ink/10 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t border-line px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

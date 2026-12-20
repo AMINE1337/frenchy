@@ -5,7 +5,7 @@ import type { HelpLang } from "../lib/types";
 import { difficultyFor, type LearnerLevel } from "../lib/level";
 import { checkTyped, normalizeFr, sample, shuffle } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
-import { ChunkyButton, GhostButton, ProgressBar, Stars } from "./ui";
+import { Btn, Card, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import {
   PERSONS,
@@ -136,7 +136,8 @@ function squash(s: string): string {
 /** Render a conjugated form with its irregular part highlighted. */
 function HighlightedForm({ verb, tense, form }: { verb: MasterVerb; tense: ExtendedTense; form: string }) {
   const parts = irregularParts(verb);
-  const hl = "bg-bubble rounded px-1 font-black text-grape";
+  // Irregular-part highlight (copy below calls it purple): content state, not chrome.
+  const hl = "bg-surface2 rounded px-1 font-semibold text-grape";
   if (tense === "present" && parts.present) {
     return <span className={hl}>{form}</span>;
   }
@@ -173,11 +174,11 @@ function BackBar({ title, onBack, lang }: { title: string; onBack: () => void; l
         type="button"
         onClick={onBack}
         aria-label={L(lang, "Rje3", "Back", "Retour")}
-        className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+        className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
       >
         ←
       </button>
-      <h2 className="text-xl sm:text-2xl font-black break-words min-w-0">{title}</h2>
+      <h2 className="text-xl sm:text-2xl font-semibold break-words min-w-0">{title}</h2>
     </div>
   );
 }
@@ -189,18 +190,19 @@ function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb;
     "Aujourd'hui": L(lang, "Aujourd'hui (lyoum)", "Aujourd'hui (today)", "Aujourd'hui"),
     Demain: L(lang, "Demain (ghadda)", "Demain (tomorrow)", "Demain"),
   };
+  // Moment/state colors only: hier / aujourd'hui / demain tense trio.
   const colors = ["#C75B12", "#178A4C", "#4361EE"];
   return (
     <div className="space-y-2">
       {trio.map((row, i) => (
-        <div key={row.tense} className="flex items-start gap-2 sm:gap-3 bg-paper border-2 border-ink/10 rounded-2xl px-3 sm:px-4 py-3">
+        <div key={row.tense} className="flex items-start gap-2 sm:gap-3 bg-surface border border-line rounded-2xl px-3 sm:px-4 py-3">
           <span
-            className="shrink-0 text-white text-xs sm:text-sm font-extrabold rounded-full px-2.5 py-1 mt-0.5"
+            className="shrink-0 text-white text-xs sm:text-sm font-semibold rounded-full px-2.5 py-1 mt-0.5"
             style={{ backgroundColor: colors[i] }}
           >
             {markers[row.marker]}
           </span>
-          <p className={`font-extrabold break-words min-w-0 ${big ? "text-lg sm:text-xl" : "text-base"}`}>{row.sentence}</p>
+          <p className={`font-semibold break-words min-w-0 ${big ? "text-lg sm:text-xl" : "text-base"}`}>{row.sentence}</p>
         </div>
       ))}
       <span className="sr-only">{tenseLabel(lang, "present")}</span>
@@ -211,17 +213,17 @@ function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb;
 function TenseTable({ verb, tense, lang }: { verb: MasterVerb; tense: ExtendedTense; lang: HelpLang }) {
   const forms = conjugateExtended(verb, tense);
   return (
-    <div className="bg-paper border-2 border-ink/10 rounded-3xl p-3 sm:p-4 min-w-0">
-      <h4 className="font-black text-base sm:text-lg mb-2 break-words">{tenseLabel(lang, tense)}</h4>
+    <div className="bg-surface border border-line rounded-2xl p-3 sm:p-4 min-w-0">
+      <h4 className="font-semibold text-base sm:text-lg mb-2 break-words">{tenseLabel(lang, tense)}</h4>
       <ul className="space-y-1">
         {PERSONS.map((person, i) => {
           const focus = i === 0 || i === 1 || i === 3; // je / tu / nous
           return (
             <li
               key={person}
-              className={`flex flex-wrap gap-x-2 rounded-xl px-2 py-1 ${focus ? "bg-bubble font-extrabold" : "font-semibold text-ink/80"}`}
+              className={`flex flex-wrap gap-x-2 rounded-xl px-2 py-1 ${focus ? "bg-surface2 font-semibold" : "font-semibold text-ink2"}`}
             >
-              <span className="text-ink/60 min-w-[64px]">{person}</span>
+              <span className="text-muted min-w-[64px]">{person}</span>
               <span className="break-words min-w-0">
                 <HighlightedForm verb={verb} tense={tense} form={forms[i]} />
               </span>
@@ -258,51 +260,46 @@ function VerbDetail({
     <div className="anim-slide-up">
       <BackBar title={verb.infinitive} onBack={onBack} lang={lang} />
 
-      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6">
+      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-3xl sm:text-4xl font-black break-words">{verb.infinitive}</span>
           {isIrregular(verb) && (
-            <span className="bg-bubble rounded-full px-3 py-1 font-extrabold text-sm">
+            <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm">
               ⭐ {L(lang, "irrégulier", "irregular", "irrégulier")}
             </span>
           )}
           {progress?.seen ? (
-            <span className="bg-bubble rounded-full px-3 py-1 font-extrabold text-sm">
+            <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm">
               {L(lang, "Boîte", "Box", "Boîte")} {progress.box} <Stars n={Math.min(3, progress.box)} size="text-sm" />
             </span>
           ) : null}
         </div>
 
         <div className="mt-4 space-y-1.5 font-semibold break-words">
-          <p>🇲🇦 <span className="text-ink/60 font-bold">Darija :</span> {verb.darija}</p>
-          <p>🇬🇧 <span className="text-ink/60 font-bold">English :</span> {verb.english}</p>
-          <p>🇫🇷 <span className="text-ink/60 font-bold">Français facile :</span> {verb.francais}</p>
+          <p>🇲🇦 <span className="text-muted font-bold">Darija :</span> {verb.darija}</p>
+          <p>🇬🇧 <span className="text-muted font-bold">English :</span> {verb.english}</p>
+          <p>🇫🇷 <span className="text-muted font-bold">Français facile :</span> {verb.francais}</p>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenFamily(verb.family)}
-            className="btn-chunky min-h-[44px] rounded-full px-4 py-2 font-extrabold text-white break-words"
-            style={{ backgroundColor: family.color }}
-          >
+          <Btn variant="outline" onClick={() => onOpenFamily(verb.family)}>
             {family.emoji} {family.titleFr} →
-          </button>
-          <span className="bg-bubble rounded-full px-4 py-2 font-extrabold min-h-[44px] inline-flex items-center">
+          </Btn>
+          <span className="bg-surface2 rounded-full px-4 py-2 font-semibold min-h-[44px] inline-flex items-center">
             {L(lang, "Passé composé b", "Passé composé with", "Passé composé avec")} {verb.auxiliary} +{" "}
-            <span className={parts.participle ? "bg-paper rounded px-1 font-black text-grape ml-1" : "ml-1"}>{verb.participle}</span>
+            <span className={parts.participle ? "bg-surface rounded px-1 font-semibold text-grape ml-1" : "ml-1"}>{verb.participle}</span>
           </span>
           {verb.futurStem && (
-            <span className="bg-bubble rounded-full px-4 py-2 font-extrabold min-h-[44px] inline-flex items-center">
+            <span className="bg-surface2 rounded-full px-4 py-2 font-semibold min-h-[44px] inline-flex items-center">
               {L(lang, "Futur :", "Future stem:", "Futur :")}{" "}
-              <span className="bg-paper rounded px-1 font-black text-grape ml-1">{verb.futurStem}-</span>
+              <span className="bg-surface rounded px-1 font-semibold text-grape ml-1">{verb.futurStem}-</span>
               <span className="ml-1">+ ai/as/a…</span>
             </span>
           )}
         </div>
 
         {(parts.present || parts.participle || parts.futurStem) && (
-          <p className="mt-3 text-sm font-semibold text-ink/70 break-words">
+          <p className="mt-3 text-sm font-semibold text-muted break-words">
             🟪 {L(
               lang,
               "Lajza2 b loun grape khasshom yt7afdou: présent / participe / racine futur irréguliers.",
@@ -313,23 +310,23 @@ function VerbDetail({
         )}
       </div>
 
-      <h3 className="text-lg font-black mt-6 mb-2">
+      <h3 className="text-lg font-semibold mt-6 mb-2">
         🕐 {L(lang, "Lbar7 / Lyoum / Ghadda (je)", "Yesterday / Today / Tomorrow (je)", "Hier / Aujourd'hui / Demain (je)")}
       </h3>
       <TrioCards verb={verb} personIndex={0} lang={lang} big />
 
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
-        <div className="rounded-3xl ring-2 ring-sun bg-cream/60 p-2">
-          <p className="font-black px-2 py-1">👉 tu</p>
+        <div className="rounded-2xl border border-line bg-surface p-2">
+          <p className="font-semibold px-2 py-1">👉 tu</p>
           <TrioCards verb={verb} personIndex={1} lang={lang} />
         </div>
-        <div className="rounded-3xl ring-2 ring-sun bg-cream/60 p-2">
-          <p className="font-black px-2 py-1">👉 nous</p>
+        <div className="rounded-2xl border border-line bg-surface p-2">
+          <p className="font-semibold px-2 py-1">👉 nous</p>
           <TrioCards verb={verb} personIndex={3} lang={lang} />
         </div>
       </div>
 
-      <h3 className="text-lg font-black mt-6 mb-2">
+      <h3 className="text-lg font-semibold mt-6 mb-2">
         📋 {L(lang, `Tableaux dyal niveau ${level}`, `Full tables for level ${level}`, `Tableaux complets — niveau ${level}`)}
       </h3>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -338,9 +335,9 @@ function VerbDetail({
         ))}
       </div>
 
-      <ChunkyButton className="mt-6 w-full" color={family.color} onClick={() => onFlashVerb(verb)}>
+      <Btn variant="primary" className="mt-6 w-full" onClick={() => onFlashVerb(verb)}>
         🃏 {L(lang, "Tdarrab 3la had lverbe (Flash)", "Practise this verb (Flash)", "S'entraîner sur ce verbe (Flash)")}
-      </ChunkyButton>
+      </Btn>
     </div>
   );
 }
@@ -369,26 +366,26 @@ function FamilyDetail({
     <div className="anim-slide-up">
       <BackBar title={`${family.emoji} ${family.titleFr}`} onBack={onBack} lang={lang} />
 
-      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6 space-y-4">
         <div>
-          <h3 className="font-black text-lg">🧩 {L(lang, "L9a3ida", "The pattern", "La règle")}</h3>
-          <p className="font-semibold text-ink/85 mt-1 break-words">
+          <h3 className="font-semibold text-lg">🧩 {L(lang, "L9a3ida", "The pattern", "La règle")}</h3>
+          <p className="font-semibold text-ink2 mt-1 break-words">
             {L(lang, family.patternDarija, family.patternEnglish, family.patternFrancais)}
           </p>
         </div>
-        <div className="bg-bubble rounded-3xl px-4 py-3">
-          <h3 className="font-black">💡 {L(lang, "Trick bach ma tnsach", "Memory trick", "Astuce pour ne pas oublier")}</h3>
+        <div className="bg-surface2 rounded-2xl px-4 py-3">
+          <h3 className="font-semibold">💡 {L(lang, "Trick bach ma tnsach", "Memory trick", "Astuce pour ne pas oublier")}</h3>
           <p className="font-semibold mt-1 break-words">{L(lang, family.trickDarija, family.trickEnglish, family.trickFrancais)}</p>
         </div>
 
         <div>
-          <h3 className="font-black text-lg mb-2">
+          <h3 className="font-semibold text-lg mb-2">
             📋 {L(lang, "Mital", "Example", "Exemple")} : {example.infinitive}
           </h3>
-          <div className="overflow-x-auto rounded-2xl border-2 border-ink/10">
+          <div className="overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-left font-semibold min-w-[320px]">
               <thead>
-                <tr className="bg-bubble">
+                <tr className="bg-surface2">
                   <th className="px-3 py-2"></th>
                   <th className="px-3 py-2">{tenseLabel(lang, "present")}</th>
                   <th className="px-3 py-2">{tenseLabel(lang, "passeCompose")}</th>
@@ -397,8 +394,8 @@ function FamilyDetail({
               </thead>
               <tbody>
                 {family.pattern.map((row) => (
-                  <tr key={row.person} className="border-t border-ink/10">
-                    <td className="px-3 py-2 text-ink/60 font-bold">{row.person}</td>
+                  <tr key={row.person} className="border-t border-line">
+                    <td className="px-3 py-2 text-muted font-bold">{row.person}</td>
                     <td className="px-3 py-2 break-words">{row.present}</td>
                     <td className="px-3 py-2 break-words">{row.passeCompose}</td>
                     <td className="px-3 py-2 break-words">{row.futurSimple}</td>
@@ -409,12 +406,12 @@ function FamilyDetail({
           </div>
         </div>
 
-        <ChunkyButton className="w-full" color={family.color} onClick={() => onFlashFamily(familyId)}>
+        <Btn variant="primary" className="w-full" onClick={() => onFlashFamily(familyId)}>
           🃏 {L(lang, "Flash dyal had famille", "Flash this family", "Flash de cette famille")} ({Math.min(12, verbs.length)})
-        </ChunkyButton>
+        </Btn>
       </div>
 
-      <h3 className="text-lg font-black mt-6 mb-2">
+      <h3 className="text-lg font-semibold mt-6 mb-2">
         {verbs.length} {L(lang, "verbes f had famille", "verbs in this family", "verbes dans cette famille")}
       </h3>
       <VerbList verbs={verbs} lang={lang} progress={progress} onOpenVerb={onOpenVerb} />
@@ -436,50 +433,45 @@ function VerbList({
   const now = Date.now();
   if (verbs.length === 0) {
     return (
-      <p className="bg-paper border-2 border-ink/10 rounded-3xl px-4 py-6 text-center font-bold text-ink/70">
+      <Empty>
         {L(lang, "Ma l9ina walo b had lfiltres. Jarrab kelma khra!", "No verbs match these filters. Try another word!", "Aucun verbe avec ces filtres. Essaie un autre mot !")}
-      </p>
+      </Empty>
     );
   }
   return (
-    <ul className="space-y-2">
-      {verbs.map((verb) => {
-        const p = progress[verb.id];
-        const family = familyById[verb.family];
-        return (
-          <li key={verb.id}>
-            <button
-              type="button"
-              onClick={() => onOpenVerb(verb)}
-              className="w-full min-h-[56px] text-left bg-paper border-2 border-ink/10 rounded-2xl px-3 sm:px-4 py-3 flex items-center gap-3 hover:border-ink/25 transition"
-            >
-              <span aria-hidden className="text-xl shrink-0">{family.emoji}</span>
-              <span className="flex-1 min-w-0">
-                <span className="block font-extrabold break-words">
-                  {verb.infinitive}
-                  {isIrregular(verb) ? " ⭐" : ""}
-                </span>
-                <span className="block text-sm font-semibold text-ink/65 break-words">{meaning(verb, lang)}</span>
-              </span>
-              <span className="flex flex-col items-end gap-1 shrink-0">
-                <span className={`text-xs font-extrabold rounded-full px-2 py-0.5 ${verb.auxiliary === "être" ? "bg-bad" : "bg-good"}`}>
-                  {verb.auxiliary}
-                </span>
-                {isDue(p, now) ? (
-                  <span className="text-xs font-extrabold">⏰ {L(lang, "due", "due", "à réviser")}</span>
-                ) : isMastered(p) ? (
-                  <span className="text-xs font-extrabold">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
-                ) : p?.seen ? (
-                  <span className="text-xs font-bold text-ink/60">
-                    {L(lang, "boîte", "box", "boîte")} {p.box}
+    <Panel className="py-1">
+      <ul>
+        {verbs.map((verb) => {
+          const p = progress[verb.id];
+          const family = familyById[verb.family];
+          return (
+            <li key={verb.id}>
+              <Row
+                divider
+                onClick={() => onOpenVerb(verb)}
+                leading={<span className="text-xl">{family.emoji}</span>}
+                title={<>{verb.infinitive}{isIrregular(verb) ? " ⭐" : ""}</>}
+                meta={meaning(verb, lang)}
+                trailing={
+                  <span className="flex flex-col items-end gap-1">
+                    <Pill>{verb.auxiliary}</Pill>
+                    {isDue(p, now) ? (
+                      <span className="text-xs font-semibold">⏰ {L(lang, "due", "due", "à réviser")}</span>
+                    ) : isMastered(p) ? (
+                      <span className="text-xs font-semibold">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
+                    ) : p?.seen ? (
+                      <span className="text-xs font-bold text-muted">
+                        {L(lang, "boîte", "box", "boîte")} {p.box}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+                }
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }
 
@@ -542,14 +534,15 @@ function FlashSession({
   return (
     <div className="anim-slide-up">
       <div className="flex items-center gap-3 mb-4">
-        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0">✕</button>
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color={family.color} /></div>
-        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
+        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0">✕</button>
+        <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
+        <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
       </div>
-      <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm break-words">{title}</p>
+      <p className="font-semibold text-muted text-sm break-words">{title}</p>
 
-      <div className="mt-3 rounded-4xl shadow-card p-5 sm:p-7 text-white text-center" style={{ backgroundColor: family.color }}>
-        <div className="text-sm font-extrabold uppercase tracking-widest opacity-85">
+      {/* moment: flash card in family color; shadow kept on the floating card */}
+      <div className="mt-3 rounded-2xl shadow-float p-5 sm:p-7 text-white text-center" style={{ backgroundColor: family.color }}>
+        <div className="text-sm font-semibold opacity-85">
           {family.emoji} {family.titleFr} · {verb.auxiliary}
         </div>
         <div className="text-3xl sm:text-5xl font-black mt-2 break-words">{verb.infinitive}</div>
@@ -557,8 +550,8 @@ function FlashSession({
       </div>
 
       {!revealed ? (
-        <div className="mt-5 bg-paper border-2 border-ink/10 rounded-3xl p-4 sm:p-5">
-          <p className="font-extrabold break-words">
+        <div className="mt-5 bg-surface border border-line rounded-2xl p-4 sm:p-5">
+          <p className="font-semibold break-words">
             🧠 {L(
               lang,
               "Fakkar f 3 jomal b « je »: Hier… / Aujourd'hui… / Demain…",
@@ -566,26 +559,26 @@ function FlashSession({
               "Rappelle-toi les 3 phrases avec « je » : Hier… / Aujourd'hui… / Demain…",
             )}
           </p>
-          <ul className="mt-3 space-y-1.5 font-bold text-ink/70">
+          <ul className="mt-3 space-y-1.5 font-bold text-muted">
             <li>🟠 Hier, je …</li>
             <li>🟢 Aujourd&apos;hui, je …</li>
             <li>🔵 Demain, je …</li>
           </ul>
-          <ChunkyButton className="mt-5 w-full" color={family.color} onClick={() => setRevealed(true)}>
+          <Btn variant="primary" className="mt-5 w-full" onClick={() => setRevealed(true)}>
             👀 {L(lang, "Werini ljawab", "Show the answer", "Voir la réponse")}
-          </ChunkyButton>
+          </Btn>
         </div>
       ) : (
         <div className="mt-5 anim-pop">
           <TrioCards verb={verb} personIndex={0} lang={lang} big />
-          <p className="mt-3 bg-bubble rounded-2xl px-4 py-3 font-bold break-words">
+          <p className="mt-3 bg-surface2 rounded-2xl px-4 py-3 font-bold break-words">
             👉 tu : {sentenceFor(verb, "present", 1)} · nous : {sentenceFor(verb, "present", 3)}
           </p>
           <div className="grid grid-cols-2 gap-3 mt-5">
-            <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-            <ChunkyButton color="#178A4C" onClick={() => answer(true)}>
+            <Btn color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</Btn>
+            <Btn color="#178A4C" onClick={() => answer(true)}>
               {L(lang, "Kan3refha ✓", "I know it ✓", "Je sais ✓")}
-            </ChunkyButton>
+            </Btn>
           </div>
         </div>
       )}
@@ -685,23 +678,23 @@ function TransformSession({
   return (
     <div className="anim-slide-up">
       <div className="flex items-center gap-3 mb-4">
-        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0">✕</button>
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C75B12" /></div>
-        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
+        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0">✕</button>
+        <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
+        <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
       </div>
 
-      <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm">
+      <p className="font-semibold text-muted text-sm">
         🔄 Transformer · {verb.infinitive} ({meaning(verb, lang)})
       </p>
-      <div className="mt-3 bg-paper border-2 border-ink/10 rounded-3xl p-4 sm:p-5">
-        <p className="text-lg sm:text-2xl font-black break-words">🟢 {presentSentence}</p>
-        <p className="mt-3 font-extrabold break-words">
+      <div className="mt-3 bg-surface border border-line rounded-2xl p-4 sm:p-5">
+        <p className="text-lg sm:text-2xl font-semibold break-words">🟢 {presentSentence}</p>
+        <p className="mt-3 font-semibold break-words">
           {target === "passeCompose" ? "🟠" : "🔵"} {marker}, je … ?{" "}
-          <span className="text-ink/65 font-bold">
+          <span className="text-muted font-bold">
             ({tenseLabel(lang, target)})
           </span>
         </p>
-        <p className="mt-1 text-sm font-semibold text-ink/65 break-words">
+        <p className="mt-1 text-sm font-semibold text-muted break-words">
           {L(
             lang,
             "Kteb ghir lverbe (j'ai mangé) wla ljomla kamla. Bla accents ma chi mouchkil.",
@@ -724,21 +717,21 @@ function TransformSession({
           autoCapitalize="none"
           autoCorrect="off"
           disabled={!!feedback}
-          className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/50 px-4 py-3.5 text-base font-extrabold outline-none focus:border-sky2 disabled:opacity-70"
+          className="mt-4 w-full rounded-2xl border border-line bg-surface2 px-4 py-3.5 text-base font-semibold outline-none focus:border-ink disabled:opacity-70"
         />
         {!feedback ? (
-          <ChunkyButton className="mt-4 w-full" color="#C75B12" disabled={!input.trim()} onClick={check}>
+          <Btn variant="primary" className="mt-4 w-full" disabled={!input.trim()} onClick={check}>
             {t(lang, "check")}
-          </ChunkyButton>
+          </Btn>
         ) : (
           <div className={`mt-4 rounded-2xl px-4 py-3 ${feedback.ok ? "bg-good" : "bg-bad"}`} role="status">
-            <p className="font-black text-lg">{feedback.ok ? t(lang, "correct") : t(lang, "wrong")}</p>
-            <p className="font-extrabold break-words mt-1">
+            <p className="font-semibold text-lg">{feedback.ok ? t(lang, "correct") : t(lang, "wrong")}</p>
+            <p className="font-semibold break-words mt-1">
               {t(lang, "correctAnswer")} : {feedback.model}
             </p>
-            <ChunkyButton className="mt-3 w-full" color={feedback.ok ? "#178A4C" : "#D63A3A"} onClick={next}>
+            <Btn variant="primary" className="mt-3 w-full" onClick={next}>
               {t(lang, "continue")} →
-            </ChunkyButton>
+            </Btn>
           </div>
         )}
       </div>
@@ -838,17 +831,17 @@ function ConversationSession({
   return (
     <div className="anim-slide-up">
       <div className="flex items-center gap-3 mb-4">
-        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0">✕</button>
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C2187A" /></div>
-        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
+        <button type="button" onClick={onBack} aria-label={L(lang, "Khrej", "Exit", "Quitter")} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0">✕</button>
+        <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
+        <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
       </div>
 
-      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6">
-        <span className="inline-block bg-bubble rounded-full px-3 py-1 text-sm font-extrabold">
+      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6">
+        <span className="inline-block bg-surface2 rounded-full px-3 py-1 text-sm font-semibold">
           🎯 {tenseLabel(lang, prompt.targetTense)}
         </span>
-        <h3 className="text-2xl sm:text-3xl font-black mt-3 break-words">💬 {prompt.questionFr}</h3>
-        <p className="mt-1 font-semibold text-ink/70 break-words">
+        <h3 className="text-2xl sm:text-3xl font-semibold mt-3 break-words">💬 {prompt.questionFr}</h3>
+        <p className="mt-1 font-semibold text-muted break-words">
           {L(lang, prompt.darija, prompt.english, prompt.francais)}
         </p>
 
@@ -857,7 +850,7 @@ function ConversationSession({
             const verb = verbById[id];
             if (!verb) return null;
             return (
-              <span key={id} className="bg-bubble rounded-full px-3 py-1.5 font-extrabold text-sm break-words">
+              <span key={id} className="bg-surface2 rounded-full px-3 py-1.5 font-semibold text-sm break-words">
                 {verb.infinitive}
                 {showHint ? ` → ${withSubject(0, conjugate(verb, prompt.targetTense)[0])}` : ""}
               </span>
@@ -867,13 +860,13 @@ function ConversationSession({
             <button
               type="button"
               onClick={() => setShowHint(true)}
-              className="btn-chunky min-h-[44px] bg-paper border-2 border-ink/15 rounded-full px-3 py-1.5 font-extrabold text-sm"
+              className="min-h-[44px] bg-surface border border-line rounded-full px-3 py-1.5 font-semibold text-sm"
             >
               💡 {L(lang, "Werini les formes", "Show me the forms", "Voir les formes")}
             </button>
           )}
         </div>
-        <p className="mt-2 text-sm font-semibold text-ink/65 break-words">
+        <p className="mt-2 text-sm font-semibold text-muted break-words">
           {L(lang, prompt.hintDarija, prompt.hintEnglish, prompt.hintFrancais)}
         </p>
 
@@ -886,17 +879,17 @@ function ConversationSession({
           rows={3}
           autoCapitalize="sentences"
           disabled={!!check}
-          className="mt-4 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/50 px-4 py-3.5 text-base font-bold outline-none focus:border-sky2 disabled:opacity-70 resize-y"
+          className="mt-4 w-full rounded-2xl border border-line bg-surface2 px-4 py-3.5 text-base font-bold outline-none focus:border-ink disabled:opacity-70 resize-y"
         />
 
         {!check ? (
-          <ChunkyButton className="mt-4 w-full" color="#C2187A" disabled={!text.trim()} onClick={doCheck}>
+          <Btn variant="primary" className="mt-4 w-full" disabled={!text.trim()} onClick={doCheck}>
             {t(lang, "check")}
-          </ChunkyButton>
+          </Btn>
         ) : (
           <div className="mt-4 anim-pop" role="status">
             <div className={`rounded-2xl px-4 py-3 ${check.score >= 0.6 ? "bg-good" : "bg-bad"}`}>
-              <p className="font-black text-lg">
+              <p className="font-semibold text-lg">
                 {check.score >= 0.8
                   ? L(lang, "Bravo! Jawb kamel 🎉", "Bravo! Complete answer 🎉", "Bravo ! Réponse complète 🎉")
                   : check.score >= 0.6
@@ -912,15 +905,15 @@ function ConversationSession({
                 ))}
               </ul>
             </div>
-            <div className="mt-3 bg-bubble rounded-2xl px-4 py-3">
-              <p className="text-sm font-extrabold text-ink/65 uppercase tracking-wide">
+            <div className="mt-3 bg-surface2 rounded-2xl px-4 py-3">
+              <p className="text-sm font-semibold text-muted">
                 {L(lang, "Mital dyal jawb", "Model answer", "Exemple de réponse")}
               </p>
-              <p className="font-extrabold text-lg break-words mt-0.5">{prompt.modelAnswer}</p>
+              <p className="font-semibold text-lg break-words mt-0.5">{prompt.modelAnswer}</p>
             </div>
-            <ChunkyButton className="mt-4 w-full" color="#C2187A" onClick={next}>
+            <Btn variant="primary" className="mt-4 w-full" onClick={next}>
               {t(lang, "continue")} →
-            </ChunkyButton>
+            </Btn>
           </div>
         )}
       </div>
@@ -1051,7 +1044,7 @@ function SpeedSession({
       <BackBar title={`⚡ ${L(lang, "Défi vitesse 60s", "60-second speed challenge", "Défi vitesse 60 s")}`} onBack={onBack} lang={lang} />
 
       {phase === "idle" ? (
-        <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-5 sm:p-7 text-center">
+        <div className="bg-surface border border-line rounded-2xl p-5 sm:p-7 text-center">
           <div className="text-7xl anim-bounce-soft" aria-hidden>⚡</div>
           <p className="mt-4 font-bold text-lg break-words">
             {L(
@@ -1062,29 +1055,29 @@ function SpeedSession({
             )}
           </p>
           {best > 0 && (
-            <p className="mt-3 inline-block bg-bubble rounded-full px-4 py-1.5 font-extrabold">
+            <p className="mt-3 inline-block bg-surface2 rounded-full px-4 py-1.5 font-semibold">
               🏅 {L(lang, "A7sen score", "Best score", "Meilleur score")} : {best}
             </p>
           )}
-          <ChunkyButton className="mt-6 w-full" color="#9A7200" onClick={start}>
+          <Btn variant="primary" className="mt-6 w-full" onClick={start}>
             🚀 {t(lang, "start")}
-          </ChunkyButton>
+          </Btn>
         </div>
       ) : (
         <div>
           <div className="flex items-center gap-3 mb-4">
-            <span className={`text-2xl font-black shrink-0 ${timeLeft <= 10 ? "text-bad" : ""}`}>⏱️ {timeLeft}s</span>
-            <div className="flex-1 min-w-0"><ProgressBar value={timeLeft / 60} color={timeLeft <= 10 ? "#D63A3A" : "#9A7200"} /></div>
-            <span className="font-extrabold shrink-0">✅ {correct}</span>
-            {streak >= 3 && <span className="font-extrabold shrink-0">🔥 {streak}</span>}
+            <span className={`text-2xl font-semibold shrink-0 ${timeLeft <= 10 ? "text-bad" : ""}`}>⏱️ {timeLeft}s</span>
+            <div className="flex-1 min-w-0"><Progress value={timeLeft / 60} /></div>
+            <span className="font-semibold shrink-0">✅ {correct}</span>
+            {streak >= 3 && <span className="font-semibold shrink-0">🔥 {streak}</span>}
           </div>
 
-          <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-5 sm:p-7 text-center">
-            <p className="font-extrabold text-ink/60 uppercase tracking-wide text-sm break-words">
+          <div className="bg-surface border border-line rounded-2xl p-5 sm:p-7 text-center">
+            <p className="font-semibold text-muted text-sm break-words">
               je + {tenseLabel(lang, item.tense)}
             </p>
             <p className="text-3xl sm:text-5xl font-black mt-2 break-words">{item.verb.infinitive}</p>
-            <p className="mt-1 font-bold text-ink/65 break-words">{meaning(item.verb, lang)}</p>
+            <p className="mt-1 font-bold text-muted break-words">{meaning(item.verb, lang)}</p>
 
             <label className="sr-only" htmlFor="speed-input">je + {item.verb.infinitive}</label>
             <input
@@ -1098,14 +1091,14 @@ function SpeedSession({
               placeholder="je … / j'…"
               autoCapitalize="none"
               autoCorrect="off"
-              className="mt-5 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/50 px-4 py-3.5 text-base font-extrabold text-center outline-none focus:border-sky2"
+              className="mt-5 w-full rounded-2xl border border-line bg-surface2 px-4 py-3.5 text-base font-semibold text-center outline-none focus:border-ink"
             />
-            <ChunkyButton className="mt-4 w-full" color="#9A7200" disabled={!input.trim()} onClick={submit}>
+            <Btn variant="primary" className="mt-4 w-full" disabled={!input.trim()} onClick={submit}>
               OK →
-            </ChunkyButton>
+            </Btn>
 
             {last && (
-              <p className={`mt-4 rounded-2xl px-4 py-2.5 font-extrabold break-words ${last.ok ? "bg-good" : "bg-bad"}`} role="status">
+              <p className={`mt-4 rounded-2xl px-4 py-2.5 font-semibold break-words ${last.ok ? "bg-good" : "bg-bad"}`} role="status">
                 {last.ok ? "✅" : "❌"} {last.infinitive} → {last.expected}
               </p>
             )}
@@ -1137,9 +1130,9 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
       <table className="w-full border-separate" style={{ borderSpacing: 4 }}>
         <thead>
           <tr>
-            <th className="text-left text-xs font-black text-ink/60 w-8" aria-label="personne" />
+            <th className="text-left text-xs font-semibold text-muted w-8" aria-label="personne" />
             {TOP30_TENSES.map((t) => (
-              <th key={t.tense} className="text-left text-xs sm:text-sm font-black text-ink/70 break-words">
+              <th key={t.tense} className="text-left text-xs sm:text-sm font-semibold text-muted break-words">
                 {t.emoji} {t.label}
               </th>
             ))}
@@ -1148,7 +1141,7 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
         <tbody>
           {persons.map((person) => (
             <tr key={person.label}>
-              <th className="text-left font-black text-ink/60 align-top pt-1.5">{person.label}</th>
+              <th className="text-left font-semibold text-muted align-top pt-1.5">{person.label}</th>
               {TOP30_TENSES.map((t) => {
                 const form = conjugateExtended(verb, t.tense)[person.idx];
                 const full =
@@ -1156,8 +1149,8 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
                     ? withSubject(0, form)
                     : `${person.subject} ${form}`;
                 return (
-                  <td key={t.tense} className="bg-bubble rounded-xl px-2 py-1.5 align-top">
-                    <span className="font-extrabold text-[13px] sm:text-base break-words leading-snug">
+                  <td key={t.tense} className="bg-surface2 rounded-xl px-2 py-1.5 align-top">
+                    <span className="font-semibold text-[13px] sm:text-base break-words leading-snug">
                       {person.idx === 0 ? (
                         full
                       ) : (
@@ -1194,22 +1187,22 @@ function Top30Card({
 }) {
   const now = Date.now();
   return (
-    <li className="bg-paper border-2 border-ink/10 rounded-3xl shadow-card p-3 sm:p-4 min-w-0">
+    <li className="bg-surface border border-line rounded-2xl p-3 sm:p-4 min-w-0">
       <button type="button" onClick={() => onOpen(verb)} className="w-full text-left min-h-[44px]">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="bg-ink text-cream rounded-full px-2 py-0.5 text-xs font-black shrink-0">#{rank}</span>
-          <span className="font-black text-xl sm:text-2xl break-words">{verb.infinitive}</span>
+          <span className="bg-primary text-onPrimary rounded-full px-2 py-0.5 text-xs font-semibold shrink-0">#{rank}</span>
+          <span className="font-semibold text-xl sm:text-2xl break-words">{verb.infinitive}</span>
           {isIrregular(verb) && <span aria-label="irrégulier">⭐</span>}
           {isMastered(progress) ? (
-            <span className="text-xs font-extrabold bg-good rounded-full px-2 py-0.5">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
+            <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
           ) : isDue(progress, now) ? (
-            <span className="text-xs font-extrabold bg-bad rounded-full px-2 py-0.5">⏰ {L(lang, "due", "due", "à réviser")}</span>
+            <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">⏰ {L(lang, "due", "due", "à réviser")}</span>
           ) : progress?.seen ? (
-            <span className="text-xs font-bold text-ink/60">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
+            <span className="text-xs font-bold text-muted">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
           ) : null}
-          <span className="ml-auto text-ink/70 font-black" aria-hidden>›</span>
+          <span className="ml-auto text-muted font-semibold" aria-hidden>›</span>
         </span>
-        <span className="block font-semibold text-ink/70 break-words mt-0.5">{meaning(verb, lang)}</span>
+        <span className="block font-semibold text-muted break-words mt-0.5">{meaning(verb, lang)}</span>
       </button>
       <div className="mt-1">
         <Top30TrioTable verb={verb} lang={lang} />
@@ -1223,17 +1216,17 @@ function MasteryRing({ value, total }: { value: number; total: number }) {
   const c = 2 * Math.PI * r;
   const frac = total ? value / total : 0;
   return (
-    <div className="relative w-[84px] h-[84px] shrink-0" role="img" aria-label={`${value}/${total}`}>
+    <div className="relative w-[84px] h-[84px] shrink-0 text-ink" role="img" aria-label={`${value}/${total}`}>
       <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90">
         <circle cx="42" cy="42" r={r} fill="none" strokeWidth="10" className="stroke-ink/10" />
         <circle
-          cx="42" cy="42" r={r} fill="none" stroke="#C62F3B" strokeWidth="10" strokeLinecap="round"
+          cx="42" cy="42" r={r} fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-black text-xl leading-none">{value}/{total}</span>
-        <span className="text-[10px] font-extrabold text-ink/60">⭐ TOP 30</span>
+        <span className="font-semibold text-xl leading-none">{value}/{total}</span>
+        <span className="text-[10px] font-semibold text-muted">⭐ TOP 30</span>
       </div>
     </div>
   );
@@ -1268,13 +1261,13 @@ function ChantSession({
     <div className="anim-slide-up">
       <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Hier / Aujourd'hui / Demain", "Read aloud: Hier / Aujourd'hui / Demain", "Lis à voix haute : Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
       <div className="flex items-center gap-3 mb-4">
-        <div className="flex-1 min-w-0"><ProgressBar value={idx / total} color="#C62F3B" /></div>
-        <span className="font-extrabold text-ink/70 shrink-0">{idx + 1}/{total}</span>
+        <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
+        <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
       </div>
-      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-6">
+      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6">
         <div className="font-black text-3xl sm:text-4xl break-words">{verb.infinitive}</div>
-        <p className="font-semibold text-ink/70 break-words">{meaning(verb, lang)}</p>
-        <p className="mt-3 font-bold text-ink/75 break-words">
+        <p className="font-semibold text-muted break-words">{meaning(verb, lang)}</p>
+        <p className="mt-3 font-bold text-ink2 break-words">
           🔊 {L(lang, "9ra l 3 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 3 sentences out loud, with rhythm: HIER… AUJOURD'HUI… DEMAIN…", "Lis les 3 phrases à voix haute, avec le rythme : HIER… AUJOURD'HUI… DEMAIN…")}
         </p>
         <div className="mt-3">
@@ -1285,10 +1278,10 @@ function ChantSession({
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 mt-5">
-        <ChunkyButton color="#D63A3A" onClick={() => next(false)}>{t(lang, "reviewAgain")}</ChunkyButton>
-        <ChunkyButton color="#178A4C" onClick={() => next(true)}>
+        <Btn color="#D63A3A" onClick={() => next(false)}>{t(lang, "reviewAgain")}</Btn>
+        <Btn color="#178A4C" onClick={() => next(true)}>
           {L(lang, "9ritha mzyan ✓", "I read it well ✓", "Bien lu ✓")}
-        </ChunkyButton>
+        </Btn>
       </div>
     </div>
   );
@@ -1313,8 +1306,8 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`btn-chunky min-h-[44px] rounded-full px-3.5 py-2 font-extrabold text-sm break-words ${
-        active ? "bg-ink text-cream" : "bg-paper text-ink border-2 border-ink/15"
+      className={`min-h-[44px] rounded-full px-3.5 py-2 font-semibold text-sm break-words ${
+        active ? "bg-primary text-onPrimary" : "bg-surface text-ink border border-line"
       }`}
     >
       {children}
@@ -1400,7 +1393,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       return (
         <div className="anim-slide-up">
           <BackBar title={`💪 ${L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles")}`} onBack={backToHub} lang={lang} />
-          <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-6 text-center">
+          <div className="bg-surface border border-line rounded-2xl p-6 text-center">
             <div className="text-7xl" aria-hidden>🌟</div>
             <p className="mt-4 font-bold text-lg break-words">
               {L(
@@ -1410,15 +1403,15 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                 "Aucun verbe faible pour le moment — bravo ! Entraîne-toi avec Flash pour découvrir de nouveaux verbes.",
               )}
             </p>
-            <ChunkyButton
+            <Btn variant="primary"
               className="mt-6 w-full"
               onClick={() => startFlash(buildSmartQueue(progress), `🃏 Flash 3 temps`, "smart")}
             >
               🃏 Flash 3 temps
-            </ChunkyButton>
-            <GhostButton className="mt-3 w-full" onClick={backToHub}>
+            </Btn>
+            <Btn variant="secondary" className="mt-3 w-full" onClick={backToHub}>
               ← {L(lang, "Rje3", "Back", "Retour")}
-            </GhostButton>
+            </Btn>
           </div>
         </div>
       );
@@ -1524,33 +1517,29 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
   })();
   const todaySet = top30DaySet(Math.min(planDayToday, 6) - 1);
 
-  const modes: { emoji: string; title: string; desc: string; color: string; action: () => void }[] = [
+  const modes: { emoji: string; title: string; desc: string; action: () => void }[] = [
     {
       emoji: "🃏",
       title: "Flash 3 temps",
       desc: L(lang, "12 verbes: due w da3fin lwel", "12 verbs: due & weak first", "12 verbes : à réviser d'abord"),
-      color: "#178A4C",
       action: () => startFlash(buildSmartQueue(progress), "🃏 Flash 3 temps", "smart"),
     },
     {
       emoji: "🔄",
       title: "Transformer",
       desc: L(lang, "Présent → passé wla futur, kteb!", "Present → past or future, type it!", "Présent → passé ou futur, écris !"),
-      color: "#C75B12",
       action: () => setScreen({ kind: "transform", sessionKey: Date.now() }),
     },
     {
       emoji: "💬",
       title: "Conversation",
       desc: L(lang, "Jawb 3la as2ila bhal l7ayat", "Answer real-life questions", "Réponds à des questions de la vraie vie"),
-      color: "#C2187A",
       action: () => setScreen({ kind: "conversation", sessionKey: Date.now() }),
     },
     {
       emoji: "⚡",
       title: L(lang, "Défi vitesse 60s", "Speed challenge 60s", "Défi vitesse 60 s"),
       desc: L(lang, "Ch7al men verbe f 60 taniya?", "How many verbs in 60 seconds?", "Combien de verbes en 60 secondes ?"),
-      color: "#9A7200",
       action: () => setScreen({ kind: "speed", sessionKey: Date.now() }),
     },
     {
@@ -1560,7 +1549,6 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         weakIds.length > 0
           ? L(lang, `${weakIds.length} verbes khasshom khdma`, `${weakIds.length} verbs need work`, `${weakIds.length} verbes à travailler`)
           : L(lang, "Walo da3if daba 🌟", "Nothing weak right now 🌟", "Rien de faible pour le moment 🌟"),
-      color: "#E63946",
       action: () =>
         startFlash(
           weakIds.slice(0, 12),
@@ -1572,7 +1560,6 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       emoji: "🧩",
       title: L(lang, "Apprendre par famille", "Learn by family", "Apprendre par famille"),
       desc: L(lang, "8 familles, 8 tricks 💡", "8 families, 8 memory tricks 💡", "8 familles, 8 astuces 💡"),
-      color: "#4361EE",
       action: () => document.getElementById("verb-families")?.scrollIntoView({ behavior: "smooth" }),
     },
   ];
@@ -1584,13 +1571,13 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           type="button"
           onClick={onExit}
           aria-label={L(lang, "Khrej", "Exit", "Quitter")}
-          className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+          className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
         >
           ✕
         </button>
         <div className="min-w-0">
-          <h2 className="text-2xl sm:text-3xl font-black break-words">🕐 Les verbes en 3 temps</h2>
-          <p className="font-semibold text-ink/70 break-words">
+          <Heading title="🕐 Les verbes en 3 temps" />
+          <p className="font-semibold text-muted break-words">
             {L(
               lang,
               "Hier / Aujourd'hui / Demain — t3allem les verbes b 3 jomal!",
@@ -1601,113 +1588,106 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 mt-1 mb-4" role="tablist" aria-label="Top 30 / Tous les verbes">
-        <button
-          type="button" role="tab" aria-selected={tab === "top30"}
-          onClick={() => setTab("top30")}
-          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "top30" ? "bg-[#C62F3B] text-white" : "bg-paper border-2 border-ink/15"}`}
-        >
-          ⭐ Top 30 — 3 temps
-        </button>
-        <button
-          type="button" role="tab" aria-selected={tab === "all"}
-          onClick={() => setTab("all")}
-          className={`btn-chunky min-h-[52px] rounded-3xl px-3 py-2 font-black text-base sm:text-lg break-words ${tab === "all" ? "bg-ink text-cream" : "bg-paper border-2 border-ink/15"}`}
-        >
-          📚 {L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}
-        </button>
-      </div>
+      <Segmented
+        className="mt-1 mb-4"
+        ariaLabel="Top 30 / Tous les verbes"
+        value={tab}
+        onChange={(v) => setTab(v as "top30" | "all")}
+        options={[
+          { value: "top30", label: "⭐ Top 30 — 3 temps" },
+          { value: "all", label: <>📚 {L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
+        ]}
+      />
 
       {tab === "top30" ? (
         <div>
-          <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5">
+          <Panel>
             <div className="flex items-center gap-4">
               <MasteryRing value={top30Mastered} total={30} />
               <div className="flex-1 min-w-0">
-                <h3 className="font-black text-xl sm:text-2xl break-words">
+                <h3 className="font-semibold text-xl sm:text-2xl break-words">
                   ⭐ {L(lang, "Les 30 verbes li kaytsta3mlou bzaf", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
                 </h3>
-                <p className="font-semibold text-ink/70 break-words mt-1">
+                <p className="font-semibold text-muted break-words mt-1">
                   {L(lang,
                     "Hado homa les verbes dyal l7ayat lyawmiya. 7fedhom b 3 jomal: Hier / Aujourd'hui / Demain, w ghadi t9der tdwi.",
                     "These are the verbs of daily life. Learn each as 3 sentences — Hier / Aujourd'hui / Demain — and you can talk.",
                     "Ce sont les verbes de la vie de tous les jours. Apprends-les en 3 phrases : Hier / Aujourd'hui / Demain.")}
                 </p>
                 {top30Due > 0 && (
-                  <span className="inline-block mt-2 bg-bad rounded-full px-3 py-1 font-extrabold text-sm">
+                  <Pill tone="error" className="mt-2">
                     ⏰ {top30Due} {L(lang, "due l moraja3a", "due for review", "à réviser")}
-                  </span>
+                  </Pill>
                 )}
               </div>
             </div>
-          </div>
+          </Panel>
 
-          <div className="bg-bubble rounded-4xl shadow-card p-4 sm:p-5 mt-3">
-            <h3 className="font-black text-lg break-words">
+          <Panel className="mt-3">
+            <h3 className="font-semibold text-lg break-words">
               📅 {L(lang, "Plan: 5 verbes f nhar × 6 iyam", "Plan: 5 verbs a day × 6 days", "Plan : 5 verbes par jour × 6 jours")}
             </h3>
             {!top30PlanStart ? (
               <>
-                <p className="font-semibold text-ink/75 break-words mt-1">
+                <p className="font-semibold text-ink2 break-words mt-1">
                   {L(lang,
                     "Bda lyoum: nhar 1 = être, avoir, aller, faire, pouvoir. F 6 iyam ghadi tsali Top 30 kamel, men ba3d moraja3a.",
                     "Start today: day 1 = être, avoir, aller, faire, pouvoir. In 6 days you cover all 30, then review.",
                     "Commence aujourd'hui : jour 1 = être, avoir, aller, faire, pouvoir. En 6 jours, les 30 sont faits, puis révision.")}
                 </p>
-                <ChunkyButton className="mt-3 w-full" color="#C62F3B" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
+                <Btn variant="primary" className="mt-3 w-full" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
                   🚀 {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
-                </ChunkyButton>
+                </Btn>
               </>
             ) : (
               <>
                 <div className="flex flex-wrap gap-1.5 mt-3" aria-label="plan days">
                   {[1, 2, 3, 4, 5, 6].map((d) => (
-                    <span key={d} className={`rounded-full px-3 py-1.5 font-extrabold text-sm ${top30DaysDone?.[String(d)] ? "bg-good" : d === planDayToday ? "bg-ink text-cream" : "bg-paper"}`}>
+                    <span key={d} className={`rounded-full px-3 py-1.5 font-semibold text-sm ${top30DaysDone?.[String(d)] ? "bg-good" : d === planDayToday ? "bg-primary text-onPrimary" : "bg-surface"}`}>
                       {top30DaysDone?.[String(d)] ? "✅" : d === planDayToday ? "👉" : "○"} {L(lang, "Nhar", "Day", "Jour")} {d}
                     </span>
                   ))}
                 </div>
-                <p className="font-bold text-ink/80 break-words mt-3">
+                <p className="font-bold text-ink2 break-words mt-3">
                   {planDayToday > 6
                     ? L(lang, "🎉 Saliti 6 iyam! Daba moraja3a: Flash Top 30 koul nhar chwiya.", "🎉 6 days done! Now review: a little Top-30 Flash every day.", "🎉 6 jours finis ! Maintenant, révision : un peu de Flash Top 30 chaque jour.")
                     : `${L(lang, "Verbes dyal lyoum", "Today's verbs", "Les verbes du jour")} (Jour ${planDayToday}) : ${todaySet.map((v) => v.infinitive).join(" · ")}`}
                 </p>
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <ChunkyButton color="#C62F3B" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
+                  <Btn variant="primary" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
                     🗣️ {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
-                  </ChunkyButton>
-                  <ChunkyButton
-                    color="#178A4C"
+                  </Btn>
+                  <Btn variant="secondary"
                     disabled={planDayToday > 6 || !!top30DaysDone?.[String(planDayToday)]}
                     onClick={() => todayKey && planDayToday <= 6 && onTop30DayDone?.(planDayToday, todayKey)}
                   >
                     {top30DaysDone?.[String(planDayToday)] ? "✅" : "✓"} {L(lang, "Salit lyoum", "Done today", "Fait aujourd'hui")}
-                  </ChunkyButton>
+                  </Btn>
                 </div>
               </>
             )}
-          </div>
+          </Panel>
 
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-3">
-            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#178A4C" }}>
+            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
               <span className="text-2xl sm:text-3xl block" aria-hidden>🃏</span>
-              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">Flash Top 30</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">{L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")}</span>
+              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">Flash Top 30</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">{L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")}</span>
             </button>
-            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#C75B12" }}>
+            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
               <span className="text-2xl sm:text-3xl block" aria-hidden>🗣️</span>
-              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">Hier · Aujourd&apos;hui · Demain</span>
+              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">Hier · Aujourd&apos;hui · Demain</span>
             </button>
-            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left text-white" style={{ backgroundColor: "#9A7200" }}>
+            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
               <span className="text-2xl sm:text-3xl block" aria-hidden>⚡</span>
-              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90">60s · je + 3 temps</span>
+              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">60s · je + 3 temps</span>
             </button>
-            <button type="button" onClick={() => window.print()} className="btn-chunky min-h-[88px] rounded-3xl p-3 sm:p-4 text-left bg-paper border-2 border-ink/15">
+            <button type="button" onClick={() => window.print()} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line">
               <span className="text-2xl sm:text-3xl block" aria-hidden>🖨️</span>
-              <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-ink/65">{L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")}</span>
+              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")}</span>
+              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">{L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")}</span>
             </button>
           </div>
 
@@ -1723,7 +1703,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
               />
             ))}
           </ol>
-          <p className="mt-4 text-sm font-semibold text-ink/60 break-words">
+          <p className="mt-4 text-sm font-semibold text-muted break-words">
             {L(lang,
               "Tartib ta9ribi 3la hsab l'isti3mal lyawmi — machi classement 3ilmi b dabt. ⭐ = irrégulier, khasso ythfed.",
               "Approximate everyday-frequency order, not an exact corpus ranking. ⭐ = irregular, learn it by heart.",
@@ -1732,32 +1712,32 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         </div>
       ) : (
         <>
-      <div className="bg-paper border-2 border-ink/10 rounded-4xl shadow-card p-4 sm:p-5">
+      <Panel>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xl sm:text-2xl font-black">
+          <span className="text-xl sm:text-2xl font-semibold">
             🏆 {masteredCount}/{total}{" "}
-            <span className="text-base font-extrabold text-ink/70">
+            <span className="text-base font-semibold text-muted">
               {L(lang, "verbes t7afdou", "verbs mastered", "verbes appris")}
             </span>
           </span>
-          <span className="bg-bubble rounded-full px-3 py-1 font-extrabold text-sm">
+          <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm">
             {Math.round((masteredCount / total) * 100)}%
           </span>
           {dueCount > 0 && (
-            <span className="bg-bad rounded-full px-3 py-1 font-extrabold text-sm">
+            <Pill tone="error">
               ⏰ {dueCount} {L(lang, "due l moraja3a", "due for review", "à réviser")}
-            </span>
+            </Pill>
           )}
           {weakIds.length > 0 && (
-            <span className="bg-bubble rounded-full px-3 py-1 font-extrabold text-sm">
+            <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm">
               💪 {weakIds.length} {L(lang, "da3fin", "weak", "faibles")}
             </span>
           )}
         </div>
         <div className="mt-3">
-          <ProgressBar value={masteredCount / total} color="#178A4C" height={16} />
+          <Progress value={masteredCount / total} />
         </div>
-        <p className="mt-2 text-sm font-semibold text-ink/65 break-words">
+        <p className="mt-2 text-sm font-semibold text-muted break-words">
           {L(
             lang,
             `« T7afdat » = boîte ${MASTERED_BOX}+. Jawb s7i7 kaytala3 lboîte, lghalat kaynazzalha.`,
@@ -1765,25 +1745,22 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             `« Appris » = boîte ${MASTERED_BOX}+. Une bonne réponse fait monter le verbe, une erreur le fait descendre.`,
           )}
         </p>
-      </div>
+      </Panel>
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-4">
         {modes.map((mode) => (
-          <button
+          <Card
             key={mode.title}
-            type="button"
             onClick={mode.action}
-            className="btn-chunky min-h-[96px] rounded-3xl p-3 sm:p-4 text-left text-white"
-            style={{ backgroundColor: mode.color }}
-          >
-            <span className="text-2xl sm:text-3xl block" aria-hidden>{mode.emoji}</span>
-            <span className="font-black text-base sm:text-lg block mt-1 break-words leading-tight">{mode.title}</span>
-            <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words opacity-90 leading-snug">{mode.desc}</span>
-          </button>
+            className="min-h-[96px]"
+            icon={<span className="text-2xl sm:text-3xl">{mode.emoji}</span>}
+            title={mode.title}
+            meta={mode.desc}
+          />
         ))}
       </div>
 
-      <h3 id="verb-families" className="text-lg font-black mt-7 mb-2 scroll-mt-4">
+      <h3 id="verb-families" className="text-lg font-semibold mt-7 mb-2 scroll-mt-4">
         🧩 {L(lang, "Les familles", "The families", "Les familles")}
       </h3>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -1791,36 +1768,33 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           const verbs = verbsInFamily(family.id);
           const done = verbs.filter((v) => isMastered(progress[v.id])).length;
           return (
-            <button
+            <Card
               key={family.id}
-              type="button"
               onClick={() => setScreen({ kind: "family", familyId: family.id })}
-              className="btn-chunky min-h-[88px] bg-paper border-2 border-ink/10 rounded-3xl p-3 text-left"
-              style={{ borderTop: `6px solid ${family.color}` }}
-            >
-              <span className="text-2xl block" aria-hidden>{family.emoji}</span>
-              <span className="font-black block mt-1 break-words leading-tight">{family.titleFr}</span>
-              <span className="text-sm font-bold text-ink/65 block mt-0.5">
-                {done}/{verbs.length} ✅
-              </span>
-            </button>
+              className="min-h-[88px] p-3"
+              icon={<span className="text-2xl">{family.emoji}</span>}
+              title={family.titleFr}
+              pill={<CountPill>{done}/{verbs.length} ✅</CountPill>}
+            />
           );
         })}
       </div>
 
-      <h3 className="text-lg font-black mt-7 mb-2">
+      <h3 className="text-lg font-semibold mt-7 mb-2">
         📚 {L(lang, "Kol les verbes", "All the verbs", "Tous les verbes")} ({filtered.length}/{total})
       </h3>
-      <label className="sr-only" htmlFor="verb-search">{t(lang, "searchWords")}</label>
-      <input
+      <Field>
+        <span className="sr-only">{t(lang, "searchWords")}</span>
+        <input
         id="verb-search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder={`🔎 ${L(lang, "9alleb 3la verbe… (manger, kla, eat)", "Search a verb… (manger, eat)", "Chercher un verbe… (manger)")}`}
         autoCapitalize="none"
         autoCorrect="off"
-        className="w-full rounded-2xl border-[3px] border-ink/15 bg-paper px-4 py-3.5 text-base font-bold outline-none focus:border-sky2"
-      />
+        className="w-full rounded-xl border border-line bg-surface2 px-4 py-3.5 text-base font-bold outline-none focus:border-ink"
+        />
+      </Field>
 
       <div className="flex flex-wrap gap-2 mt-3" role="group" aria-label={L(lang, "Famille", "Family", "Famille")}>
         <FilterChip active={familyFilter === "all"} onClick={() => setFamilyFilter("all")}>

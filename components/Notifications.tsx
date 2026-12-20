@@ -27,6 +27,7 @@ import {
   type ProgressState,
 } from "../lib/storage";
 import type { HelpLang } from "../lib/types";
+import { Btn, Field, Panel, PanelTitle, Row, Segmented } from "./ui";
 
 /**
  * 🔔 Notifications settings + in-app scheduler.
@@ -168,14 +169,13 @@ export function NotificationSettingsCard({
   };
 
   return (
-    <div className="bg-paper rounded-4xl shadow-card p-4 sm:p-5">
+    <Panel>
       <div className="flex items-start gap-3">
-        <span className="text-4xl" aria-hidden>🔔</span>
         <div className="flex-1 min-w-0">
-          <h3 className="font-black text-xl break-words">
+          <PanelTitle icon="🔔">
             {L(lang, "Notifications bach t7fad", "Notifications to memorize", "Notifications pour mémoriser")}
-          </h3>
-          <p className="font-semibold text-ink/70 text-sm break-words">
+          </PanelTitle>
+          <p className="text-ink2 text-sm break-words mt-1">
             {L(lang,
               "Soual sghir koul nhar: verbe, adjectif, mohadata… bach ma tnsach. Bla serveur — ghir mn telephonek.",
               "One small question a day: a verb, an adjective, a conversation… so you don't forget. No server — only from your phone.",
@@ -189,72 +189,66 @@ export function NotificationSettingsCard({
           aria-label={L(lang, "Cha3el notifications", "Enable notifications", "Activer les notifications")}
           disabled={busy}
           onClick={toggleEnabled}
-          className={`shrink-0 w-16 h-10 rounded-full p-1 transition-colors ${settings.enabled ? "bg-leaf" : "bg-ink/20"}`}
+          className={`shrink-0 w-16 h-10 rounded-full p-1 transition-colors ${settings.enabled ? "bg-primary" : "bg-control"}`}
         >
-          <span className={`block w-8 h-8 rounded-full bg-white shadow transition-transform ${settings.enabled ? "translate-x-6" : ""}`} />
+          <span className={`block w-8 h-8 rounded-full transition-transform ${settings.enabled ? "translate-x-6 bg-onPrimary" : "bg-surface"}`} />
         </button>
       </div>
 
-      <p className="font-semibold text-sm bg-bubble rounded-2xl px-3 py-2.5 mt-3 break-words">
+      <p className="text-sm text-ink2 bg-surface2 rounded-lg px-3 py-2.5 mt-3 break-words">
         {platformNote(platform, lang)}
       </p>
       {permission === "denied" && (
-        <p className="font-bold text-sm text-bad mt-2 break-words">
+        <p className="text-sm text-bad mt-2 break-words">
           🚫 {L(lang, "L'autorisation mrfouda daba f navigateur.", "Permission is currently denied in the browser.", "La permission est refusée dans le navigateur.")}
         </p>
       )}
 
-      <p className="font-black mt-4 mb-2">{L(lang, "Chnou bghiti t7fad?", "What do you want to memorize?", "Qu'est-ce que tu veux mémoriser ?")}</p>
+      <PanelTitle className="mt-5 mb-2">{L(lang, "Chnou bghiti t7fad?", "What do you want to memorize?", "Qu'est-ce que tu veux mémoriser ?")}</PanelTitle>
       <div className="flex flex-wrap gap-2">
         {NOTIFICATION_TOPICS.map((topic) => {
           const meta = TOPIC_META[topic];
           const on = settings.topics[topic];
           return (
-            <button
+            <Btn
               key={topic}
-              type="button"
-              aria-pressed={on}
+              variant="small"
               onClick={() => setSettings({ topics: { ...settings.topics, [topic]: !on } })}
-              className={`rounded-full px-3.5 py-2.5 min-h-[44px] font-extrabold text-sm ${on ? "bg-leaf text-white" : "bg-cream text-ink/70"}`}
+              className={`min-h-[44px] ${on ? "bg-primary text-onPrimary" : "text-muted"}`}
             >
               {on ? "☑" : "☐"} {meta.emoji} {L(lang, meta.darija, meta.english, meta.francais)}
-            </button>
+            </Btn>
           );
         })}
       </div>
 
-      <p className="font-black mt-4 mb-2">{L(lang, "Chhal mn marra f nhar?", "How many times a day?", "Combien de fois par jour ?")}</p>
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Per day">
-        {([1, 2, 3] as const).map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={settings.perDay === n}
-            onClick={() => setSettings({ perDay: n })}
-            className={`rounded-2xl py-3 min-h-[48px] font-black ${settings.perDay === n ? "bg-ink text-cream" : "bg-cream text-ink/70"}`}
-          >
-            {n}× / {L(lang, "nhar", "day", "jour")}
-          </button>
-        ))}
-      </div>
+      <PanelTitle className="mt-5 mb-2">{L(lang, "Chhal mn marra f nhar?", "How many times a day?", "Combien de fois par jour ?")}</PanelTitle>
+      <Segmented
+        ariaLabel="Per day"
+        value={String(settings.perDay)}
+        onChange={(v) => setSettings({ perDay: Number(v) as 1 | 2 | 3 })}
+        options={([1, 2, 3] as const).map((n) => ({
+          value: String(n),
+          label: <>{n}× / {L(lang, "nhar", "day", "jour")}</>,
+        }))}
+      />
 
-      <p className="font-black mt-4 mb-2">{L(lang, "Imta?", "When?", "Quand ?")}</p>
+      <PanelTitle className="mt-5 mb-2">{L(lang, "Imta?", "When?", "Quand ?")}</PanelTitle>
       <div className="flex flex-wrap gap-2">
         {TIME_PRESETS.map((preset) => (
-          <button
+          <Btn
             key={preset.id}
-            type="button"
+            variant="small"
             onClick={() => setSettings({ times: preset.times })}
-            className="rounded-full px-3.5 py-2.5 min-h-[44px] font-extrabold text-sm bg-cream"
+            className="min-h-[44px]"
           >
             {preset.emoji} {L(lang, preset.darija, preset.english, preset.francais)}
-          </button>
+          </Btn>
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2 mt-2">
         {[0, 1, 2].map((i) => (
-          <label key={i} className={`block ${i >= settings.perDay ? "opacity-40" : ""}`}>
-            <span className="font-bold text-ink/70 text-xs">⏰ {i + 1}</span>
+          <Field key={i} label={<>⏰ {i + 1}</>} className={i >= settings.perDay ? "opacity-40" : ""}>
             <input
               type="time"
               value={settings.times[i] ?? "09:00"}
@@ -265,68 +259,57 @@ export function NotificationSettingsCard({
                 times[i] = e.target.value;
                 setSettings({ times });
               }}
-              className="w-full rounded-2xl border-2 border-ink/10 bg-cream px-2 py-2.5 font-bold text-ink"
+              className="w-full min-h-[48px] rounded-[var(--r)] border border-line bg-surface2 px-2 py-2.5 text-ink outline-none"
             />
-          </label>
+          </Field>
         ))}
       </div>
 
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <label className="block">
-          <span className="font-bold text-ink/70 text-xs">🌙 {L(lang, "Skout mn", "Quiet from", "Silence dès")}</span>
+        <Field label={<>🌙 {L(lang, "Skout mn", "Quiet from", "Silence dès")}</>}>
           <input
             type="time"
             value={settings.quietStart}
             aria-label="Quiet hours start"
             onChange={(e) => setSettings({ quietStart: e.target.value })}
-            className="w-full rounded-2xl border-2 border-ink/10 bg-cream px-2 py-2.5 font-bold text-ink"
+            className="w-full min-h-[48px] rounded-[var(--r)] border border-line bg-surface2 px-2 py-2.5 text-ink outline-none"
           />
-        </label>
-        <label className="block">
-          <span className="font-bold text-ink/70 text-xs">🌅 {L(lang, "Hta", "Until", "Jusqu'à")}</span>
+        </Field>
+        <Field label={<>🌅 {L(lang, "Hta", "Until", "Jusqu'à")}</>}>
           <input
             type="time"
             value={settings.quietEnd}
             aria-label="Quiet hours end"
             onChange={(e) => setSettings({ quietEnd: e.target.value })}
-            className="w-full rounded-2xl border-2 border-ink/10 bg-cream px-2 py-2.5 font-bold text-ink"
+            className="w-full min-h-[48px] rounded-[var(--r)] border border-line bg-surface2 px-2 py-2.5 text-ink outline-none"
           />
-        </label>
+        </Field>
       </div>
 
       {settings.enabled && nextAt && (
-        <p className="font-bold text-sm mt-3">
+        <p className="text-sm mt-3 flex items-center gap-2 flex-wrap">
           ⏭️ {L(lang, "Notification jaya", "Next notification", "Prochaine notification")} :{" "}
           {nextAt.toLocaleString(lang === "english" ? "en-GB" : "fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}
         </p>
       )}
 
-      <button
-        type="button"
-        disabled={busy}
-        onClick={testNotification}
-        className="btn-chunky w-full mt-4 rounded-2xl py-3.5 min-h-[52px] font-black text-white bg-grape disabled:opacity-60"
-      >
+      <Btn variant="secondary" disabled={busy} onClick={testNotification} className="w-full mt-4 min-h-[52px]">
         🔔 {L(lang, "Jarreb notification daba", "Test a notification now", "Tester une notification maintenant")}
-      </button>
-      {message && <p className="font-bold text-sm mt-3 whitespace-pre-line break-words" role="status">{message}</p>}
+      </Btn>
+      {message && <p className="text-sm mt-3 whitespace-pre-line break-words" role="status">{message}</p>}
 
       {(state.notificationLog ?? []).length > 0 && (
         <div className="mt-4">
-          <p className="font-black text-sm mb-1.5">🕘 {L(lang, "Akhir notifications", "Recent notifications", "Notifications récentes")}</p>
-          <ul className="grid gap-1.5">
+          <PanelTitle className="mb-1">🕘 {L(lang, "Akhir notifications", "Recent notifications", "Notifications récentes")}</PanelTitle>
+          <div className="divide-y divide-line">
             {(state.notificationLog ?? []).slice(0, 5).map((entry) => (
-              <li key={entry.id} className="bg-cream/70 rounded-2xl px-3 py-2 text-sm">
-                <span className="font-extrabold break-words">{entry.title}</span>
-                <span className="block font-semibold text-ink/65 text-xs">
-                  {new Date(entry.at).toLocaleString(lang === "english" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                </span>
-              </li>
+              <Row key={entry.id} className="py-2" title={entry.title}
+                meta={new Date(entry.at).toLocaleString(lang === "english" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} />
             ))}
-          </ul>
+          </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
 

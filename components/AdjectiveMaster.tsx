@@ -13,7 +13,7 @@ import {
   type Adjective,
   type AdjectiveGroupId,
 } from "../data/adjectives";
-import { ChunkyButton, FeedbackBanner, GhostButton, ProgressBar } from "./ui";
+import { Btn, Card, CountPill, Empty, FeedbackBanner, Field, Figure, Heading, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { SessionResult } from "./PhraseBank";
 
 export interface AdjectiveProgressEntry {
@@ -45,8 +45,6 @@ interface McQuestion {
   answer: string;
   explanation: string;
 }
-
-const COLOR = "#7C5CBF";
 
 function meaning(lang: HelpLang, adj: Adjective): string {
   return L(lang, adj.darija, adj.english, adj.francais);
@@ -287,9 +285,9 @@ function McSession({
           onAgain={onAgain}
         />
         <div className="text-center">
-          <GhostButton onClick={onHub}>
+          <Btn variant="secondary" onClick={onHub}>
             🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
-          </GhostButton>
+          </Btn>
         </div>
       </div>
     );
@@ -319,23 +317,23 @@ function McSession({
         <button
           type="button"
           onClick={onHub}
-          className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+          className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
           aria-label={L(lang, "Khrej", "Exit", "Quitter")}
         >
           ✕
         </button>
         <div className="flex-1 min-w-0">
-          <ProgressBar value={idx / total} color={COLOR} />
+          <Progress value={idx / total} />
         </div>
-        <span className="font-extrabold text-ink/70 shrink-0">
+        <span className="font-semibold text-muted shrink-0">
           {idx + 1}/{total}
         </span>
       </div>
 
-      <div className="bg-paper text-ink rounded-4xl shadow-card p-5 sm:p-6 text-center">
-        <div className="text-sm font-extrabold uppercase tracking-wide text-ink/60 break-words">{title}</div>
+      <div className="bg-surface text-ink rounded-2xl p-5 sm:p-6 text-center">
+        <div className="text-sm font-semibold text-muted break-words">{title}</div>
         <div className="text-2xl sm:text-4xl font-black mt-3 break-words">{q.prompt}</div>
-        {q.sub && <div className="mt-2 font-bold text-ink/70 break-words">{q.sub}</div>}
+        {q.sub && <div className="mt-2 font-bold text-muted break-words">{q.sub}</div>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
@@ -343,18 +341,18 @@ function McSession({
           const isAnswer = option === q.answer;
           const isSelected = option === selected;
           const cls = !answered
-            ? "border-ink/10 bg-paper text-ink hover:border-grape"
+            ? "border-line bg-surface text-ink hover:border-ink2"
             : isAnswer
               ? "border-leaf bg-good text-ink"
               : isSelected
                 ? "border-coral bg-bad text-ink"
-                : "border-ink/10 bg-paper text-ink opacity-60";
+                : "border-line bg-surface text-ink opacity-60";
           return (
             <button
               key={option}
               type="button"
               onClick={() => choose(option)}
-              className={`rounded-2xl border-2 px-4 py-3 min-h-[52px] font-extrabold text-base break-words min-w-0 ${cls}`}
+              className={`rounded-2xl border-2 px-4 py-3 min-h-[52px] font-semibold text-base break-words min-w-0 ${cls}`}
             >
               {option}
               {answered && isAnswer ? " ✓" : answered && isSelected ? " ✗" : ""}
@@ -426,9 +424,9 @@ function FlashcardsSession({
           onAgain={onAgain}
         />
         <div className="text-center">
-          <GhostButton onClick={onHub}>
+          <Btn variant="secondary" onClick={onHub}>
             🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
-          </GhostButton>
+          </Btn>
         </div>
       </div>
     );
@@ -450,24 +448,24 @@ function FlashcardsSession({
         <button
           type="button"
           onClick={onHub}
-          className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+          className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
           aria-label={L(lang, "Khrej", "Exit", "Quitter")}
         >
           ✕
         </button>
         <div className="flex-1 min-w-0">
-          <ProgressBar value={idx / total} color={COLOR} />
+          <Progress value={idx / total} />
         </div>
-        <span className="font-extrabold text-ink/70 shrink-0">
+        <span className="font-semibold text-muted shrink-0">
           {idx + 1}/{total}
         </span>
       </div>
 
-      <div className="bg-paper text-ink rounded-4xl shadow-card p-5 sm:p-6 text-center">
+      <div className="bg-surface text-ink rounded-2xl p-5 sm:p-6 text-center">
         <div className="text-6xl" aria-hidden>{adj.emoji}</div>
         <div className="text-3xl sm:text-5xl font-black mt-3 break-words">{adj.masc}</div>
-        <div className="mt-2 font-bold text-ink/70 break-words">{meaning(lang, adj)}</div>
-        <div className="mt-4 font-extrabold break-words">
+        <div className="mt-2 font-bold text-muted break-words">{meaning(lang, adj)}</div>
+        <div className="mt-4 font-semibold break-words">
           {L(
             lang,
             "Chno howa féminin w pluriel dyalha? 🤔",
@@ -485,20 +483,20 @@ function FlashcardsSession({
                 [L(lang, "Masculin pluriel", "Masculine plural", "Masculin pluriel"), adj.mascPlural],
                 [L(lang, "Féminin pluriel", "Feminine plural", "Féminin pluriel"), adj.femPlural],
               ].map(([label, form]) => (
-                <div key={label} className="bg-bubble rounded-2xl px-3 py-2 min-w-0">
-                  <div className="text-xs font-extrabold uppercase tracking-wide text-ink/60 break-words">{label}</div>
-                  <div className="font-black break-words">{form}</div>
+                <div key={label} className="bg-surface2 rounded-2xl px-3 py-2 min-w-0">
+                  <div className="text-xs font-semibold text-muted break-words">{label}</div>
+                  <div className="font-semibold break-words">{form}</div>
                 </div>
               ))}
             </div>
-            <div className="mt-3 bg-cream rounded-2xl px-4 py-3 font-bold break-words">
+            <div className="mt-3 bg-surface2 rounded-2xl px-4 py-3 font-bold break-words">
               🇫🇷 {adj.example}
-              <span className="block text-ink/70">
+              <span className="block text-muted">
                 {placementLabel(lang, adj)}
                 {opposite ? ` · ↔ ${opposite.masc}` : ""}
               </span>
               {adj.note && (
-                <span className="block text-ink/70 mt-1">
+                <span className="block text-muted mt-1">
                   💡 {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
                 </span>
               )}
@@ -506,21 +504,21 @@ function FlashcardsSession({
           </div>
         ) : (
           <div className="mt-5">
-            <ChunkyButton color={COLOR} onClick={() => setRevealed(true)}>
+            <Btn variant="primary" onClick={() => setRevealed(true)}>
               👀 {L(lang, "Chouf ljawb", "Reveal", "Voir la réponse")}
-            </ChunkyButton>
+            </Btn>
           </div>
         )}
       </div>
 
       {revealed && (
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <ChunkyButton color="#D63A3A" onClick={() => answer(false)}>
+          <Btn color="#D63A3A" onClick={() => answer(false)}>
             {L(lang, "À revoir ↺", "Review again ↺", "À revoir ↺")}
-          </ChunkyButton>
-          <ChunkyButton color="#178A4C" onClick={() => answer(true)}>
+          </Btn>
+          <Btn color="#178A4C" onClick={() => answer(true)}>
             {L(lang, "Kan3refha ✓", "I know it ✓", "Je connais ✓")}
-          </ChunkyButton>
+          </Btn>
         </div>
       )}
     </div>
@@ -573,9 +571,9 @@ function DescribeSession({
           onAgain={onAgain}
         />
         <div className="text-center">
-          <GhostButton onClick={onHub}>
+          <Btn variant="secondary" onClick={onHub}>
             🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
-          </GhostButton>
+          </Btn>
         </div>
       </div>
     );
@@ -619,28 +617,28 @@ function DescribeSession({
         <button
           type="button"
           onClick={onHub}
-          className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+          className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
           aria-label={L(lang, "Khrej", "Exit", "Quitter")}
         >
           ✕
         </button>
         <div className="flex-1 min-w-0">
-          <ProgressBar value={idx / total} color={COLOR} />
+          <Progress value={idx / total} />
         </div>
-        <span className="font-extrabold text-ink/70 shrink-0">
+        <span className="font-semibold text-muted shrink-0">
           {idx + 1}/{total}
         </span>
       </div>
 
-      <div className="bg-paper text-ink rounded-4xl shadow-card p-5 sm:p-6 text-center">
+      <div className="bg-surface text-ink rounded-2xl p-5 sm:p-6 text-center">
         <div className="text-6xl" aria-hidden>{adj.emoji}</div>
         <div className="text-2xl sm:text-4xl font-black mt-3 break-words">
           {gender === "f" ? "une" : "un"} {noun} + {adj.masc}
         </div>
-        <div className="mt-2 font-bold text-ink/70 break-words">
+        <div className="mt-2 font-bold text-muted break-words">
           {meaning(lang, adj)} · {placementLabel(lang, adj)}
         </div>
-        <div className="mt-3 font-extrabold break-words">
+        <div className="mt-3 font-semibold break-words">
           {L(
             lang,
             "Kteb ljomla kamla, b7al: une grande maison ✍️",
@@ -662,12 +660,12 @@ function DescribeSession({
           aria-label={L(lang, "Ljawb dyalek", "Your answer", "Ta réponse")}
           autoCapitalize="off"
           autoCorrect="off"
-          className="flex-1 min-w-0 w-full rounded-2xl border-2 border-ink/15 bg-paper text-ink px-4 py-3 text-base font-bold"
+          className="flex-1 min-w-0 w-full rounded-2xl border border-line bg-surface text-ink px-4 py-3 text-base font-bold"
         />
         {!feedback && (
-          <ChunkyButton color={COLOR} onClick={check} disabled={!typed.trim()}>
+          <Btn variant="primary" onClick={check} disabled={!typed.trim()}>
             {L(lang, "T2akked", "Check", "Vérifier")}
-          </ChunkyButton>
+          </Btn>
         )}
       </div>
 
@@ -820,33 +818,33 @@ export function AdjectiveMaster({
         <button
           type="button"
           onClick={goHub}
-          className="font-extrabold text-ink/70 min-h-[44px] break-words"
+          className="font-semibold text-muted min-h-[44px] break-words"
         >
           ← {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
         </button>
 
-        <div className="bg-paper text-ink rounded-4xl shadow-card p-5 sm:p-6 mt-2">
+        <div className="bg-surface text-ink rounded-2xl p-5 sm:p-6 mt-2">
           <div className="text-center">
             <div className="text-6xl" aria-hidden>{adj.emoji}</div>
             <div className="text-3xl sm:text-5xl font-black mt-3 break-words">
-              {adj.masc} <span className="text-ink/70">/</span> {adj.fem}
+              {adj.masc} <span className="text-muted">/</span> {adj.fem}
             </div>
-            <div className="mt-2 font-bold text-ink/70 break-words">{meaning(lang, adj)}</div>
-            <div className="mt-1 text-ink/60 font-semibold break-words">
+            <div className="mt-2 font-bold text-muted break-words">{meaning(lang, adj)}</div>
+            <div className="mt-1 text-muted font-semibold break-words">
               {lang === "darija" ? adj.english : adj.darija}
               {lang !== "francais" ? ` · 🇫🇷 ${adj.francais}` : ""}
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <span className="bg-bubble rounded-full px-3 py-1 font-extrabold text-sm break-words">
+              <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm break-words">
                 {placementLabel(lang, adj)}
               </span>
               {group && (
-                <span className="bg-cream rounded-full px-3 py-1 font-extrabold text-sm break-words">
+                <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm break-words">
                   {group.emoji} {group.titleFr}
                 </span>
               )}
               {p && p.seen > 0 && (
-                <span className="bg-cream rounded-full px-3 py-1 font-extrabold text-sm break-words">
+                <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm break-words">
                   📦 {L(lang, "Box", "Box", "Boîte")} {p.box}/5 · ✓ {p.correct} · ✗ {p.wrong}
                 </span>
               )}
@@ -860,17 +858,17 @@ export function AdjectiveMaster({
               [L(lang, "Masculin pluriel", "Masculine plural", "Masculin pluriel"), adj.mascPlural],
               [L(lang, "Féminin pluriel", "Feminine plural", "Féminin pluriel"), adj.femPlural],
             ].map(([label, form]) => (
-              <div key={label} className="bg-bubble rounded-2xl px-3 py-2 min-w-0">
-                <div className="text-xs font-extrabold uppercase tracking-wide text-ink/60 break-words">{label}</div>
-                <div className="font-black text-lg break-words">{form}</div>
+              <div key={label} className="bg-surface2 rounded-2xl px-3 py-2 min-w-0">
+                <div className="text-xs font-semibold text-muted break-words">{label}</div>
+                <div className="font-semibold text-lg break-words">{form}</div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 bg-cream rounded-2xl px-4 py-3 font-bold break-words">
+          <div className="mt-4 bg-surface2 rounded-2xl px-4 py-3 font-bold break-words">
             🇫🇷 {adj.example}
             {adj.note && (
-              <span className="block text-ink/70 mt-1">
+              <span className="block text-muted mt-1">
                 💡 {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
               </span>
             )}
@@ -880,7 +878,7 @@ export function AdjectiveMaster({
             <button
               type="button"
               onClick={() => setSelectedId(opposite.id)}
-              className="mt-4 w-full rounded-2xl border-2 border-ink/10 bg-paper text-ink px-4 py-3 min-h-[52px] font-extrabold break-words"
+              className="mt-4 w-full rounded-2xl border border-line bg-surface text-ink px-4 py-3 min-h-[52px] font-semibold break-words"
             >
               ↔ {L(lang, "L3aks dyalha", "Opposite", "Contraire")} : {opposite.emoji} {opposite.masc} / {opposite.fem}
             </button>
@@ -888,12 +886,12 @@ export function AdjectiveMaster({
         </div>
 
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <ChunkyButton color={COLOR} onClick={() => startMode("flashcards")}>
+          <Btn variant="primary" onClick={() => startMode("flashcards")}>
             🃏 {L(lang, "Flashcards", "Flashcards", "Cartes")}
-          </ChunkyButton>
-          <ChunkyButton color="#178A4C" onClick={() => startMode("quiz")}>
+          </Btn>
+          <Btn variant="secondary" onClick={() => startMode("quiz")}>
             🎯 {L(lang, "Quiz accord", "Agreement quiz", "Quiz d'accord")}
-          </ChunkyButton>
+          </Btn>
         </div>
       </div>
     );
@@ -944,30 +942,25 @@ export function AdjectiveMaster({
         <button
           type="button"
           onClick={onExit}
-          className="text-2xl font-black text-ink/70 min-w-[44px] min-h-[44px] shrink-0"
+          className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0"
           aria-label={L(lang, "Khrej", "Exit", "Quitter")}
         >
           ✕
         </button>
-        <h2 className="text-2xl sm:text-3xl font-black break-words min-w-0">
-          🎨 {L(lang, "Adjectifs", "Adjectives", "Adjectifs")}
-        </h2>
+        <Heading className="min-w-0" title={<>🎨 {L(lang, "Adjectifs", "Adjectives", "Adjectifs")}</>} />
       </div>
 
-      <div className="bg-paper text-ink rounded-4xl shadow-card p-5 mt-3">
+      <Panel className="mt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-black text-lg break-words">
-            🏆 {mastered}/{adjectives.length}{" "}
-            {L(lang, "t7afdou", "mastered", "appris")}
-          </div>
-          <div className="font-bold text-ink/70 break-words">
+          <Figure value={<>🏆 {mastered}/{adjectives.length}</>} label={L(lang, "t7afdou", "mastered", "appris")} />
+          <div className="font-bold text-muted break-words">
             👀 {seen}/{adjectives.length} {L(lang, "tchafou", "seen", "vus")}
           </div>
         </div>
         <div className="mt-3">
-          <ProgressBar value={adjectives.length ? mastered / adjectives.length : 0} color={COLOR} />
+          <Progress value={adjectives.length ? mastered / adjectives.length : 0} />
         </div>
-        <p className="mt-3 font-semibold text-ink/70 break-words">
+        <p className="mt-3 font-semibold text-muted break-words">
           {L(
             lang,
             "L'adjectif kaytba3 l'ism f genre w nombre, w kayji 9bel wla ba3d l'ism. Hna ghadi tt3allem kolchi! 💪",
@@ -975,38 +968,36 @@ export function AdjectiveMaster({
             "L'adjectif va avec le nom (genre et nombre) et se place avant ou après. Ici, tu vas tout apprendre ! 💪",
           )}
         </p>
-      </div>
+      </Panel>
 
       <div className="grid grid-cols-2 gap-3 mt-4">
         {modes.map((mode) => (
-          <button
+          <Card
             key={mode.id}
-            type="button"
             onClick={() => startMode(mode.id)}
-            className="bg-paper text-ink rounded-3xl shadow-card p-4 text-left min-w-0 min-h-[104px] border-2 border-transparent hover:border-grape"
-          >
-            <div className="text-3xl" aria-hidden>{mode.emoji}</div>
-            <div className="font-black mt-1 break-words">{mode.title}</div>
-            <div className="text-sm font-semibold text-ink/65 break-words">{mode.desc}</div>
-          </button>
+            className="min-w-0 min-h-[104px]"
+            icon={<span className="text-3xl">{mode.emoji}</span>}
+            title={mode.title}
+            meta={mode.desc}
+          />
         ))}
       </div>
 
-      <h3 className="text-xl font-black mt-7 break-words">
+      <PanelTitle className="mt-7">
         📚 {L(lang, "Les règles", "The rules", "Les règles")}
-      </h3>
+      </PanelTitle>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
         {adjectiveRules.map((rule) => (
-          <details key={rule.id} className="bg-paper text-ink rounded-3xl shadow-card px-4 py-3 min-w-0">
-            <summary className="font-extrabold cursor-pointer break-words min-h-[44px]">
+          <details key={rule.id} className="bg-surface text-ink border border-line rounded-2xl px-4 py-3 min-w-0">
+            <summary className="font-semibold cursor-pointer break-words min-h-[44px]">
               {rule.emoji} {rule.titleFr}
             </summary>
-            <p className="mt-2 font-semibold text-ink/80 break-words">
+            <p className="mt-2 font-semibold text-ink2 break-words">
               {L(lang, rule.darija, rule.english, rule.francais)}
             </p>
             <ul className="mt-2 space-y-1">
               {rule.examples.map((ex) => (
-                <li key={ex} className="bg-bubble rounded-xl px-3 py-1.5 font-bold break-words">
+                <li key={ex} className="bg-surface2 rounded-xl px-3 py-1.5 font-bold break-words">
                   🇫🇷 {ex}
                 </li>
               ))}
@@ -1015,26 +1006,28 @@ export function AdjectiveMaster({
         ))}
       </div>
 
-      <h3 className="text-xl font-black mt-7 break-words">
-        🔤 {L(lang, "Kol l'adjectifs", "All adjectives", "Tous les adjectifs")} ({filtered.length})
+      <h3 className="text-xl font-semibold mt-7 break-words flex items-center gap-2">
+        🔤 {L(lang, "Kol l'adjectifs", "All adjectives", "Tous les adjectifs")} <CountPill>{filtered.length}</CountPill>
       </h3>
-      <input
+      <Field className="mt-3">
+        <input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder={L(lang, "9alleb 3la adjectif…", "Search an adjective…", "Chercher un adjectif…")}
         aria-label={L(lang, "9alleb", "Search", "Chercher")}
         autoCapitalize="off"
         autoCorrect="off"
-        className="mt-3 w-full min-w-0 rounded-2xl border-2 border-ink/15 bg-paper text-ink px-4 py-3 text-base font-bold"
-      />
+        className="w-full min-w-0 rounded-xl border border-line bg-surface2 text-ink px-4 py-3 text-base font-bold"
+        />
+      </Field>
       <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar max-w-full pb-1">
         <button
           type="button"
           onClick={() => setGroupFilter("all")}
-          className={`shrink-0 rounded-full px-3 py-2 min-h-[44px] font-extrabold border-2 break-words ${
+          className={`shrink-0 rounded-full px-3 py-2 min-h-[44px] font-semibold border-2 break-words ${
             groupFilter === "all"
-              ? "bg-grape text-white border-grape"
-              : "bg-paper text-ink border-ink/10"
+              ? "bg-primary text-onPrimary border-transparent"
+              : "bg-surface text-ink border-line"
           }`}
         >
           🌈 {L(lang, "Kolchi", "All", "Tout")}
@@ -1044,10 +1037,10 @@ export function AdjectiveMaster({
             key={group.id}
             type="button"
             onClick={() => setGroupFilter(group.id)}
-            className={`shrink-0 rounded-full px-3 py-2 min-h-[44px] font-extrabold border-2 break-words ${
+            className={`shrink-0 rounded-full px-3 py-2 min-h-[44px] font-semibold border-2 break-words ${
               groupFilter === group.id
-                ? "bg-grape text-white border-grape"
-                : "bg-paper text-ink border-ink/10"
+                ? "bg-primary text-onPrimary border-transparent"
+                : "bg-surface text-ink border-line"
             }`}
           >
             {group.emoji} {group.titleFr}
@@ -1056,52 +1049,38 @@ export function AdjectiveMaster({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="mt-4 font-bold text-ink/70 break-words">
+        <Empty className="mt-4">
           {L(lang, "Ma l9ina walo 😅 jarreb kelma okhra", "Nothing found 😅 try another word", "Rien trouvé 😅 essaie un autre mot")}
-        </p>
+        </Empty>
       ) : (
-        <ul className="mt-3 space-y-2">
-          {filtered.map((adj) => {
-            const opposite = adj.oppositeId ? adjectiveById[adj.oppositeId] : undefined;
-            const box = progress[adj.id]?.box ?? 0;
-            return (
-              <li key={adj.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(adj.id);
-                    setView("detail");
-                  }}
-                  className="w-full text-left bg-paper text-ink rounded-3xl shadow-card px-4 py-3 min-w-0 border-2 border-transparent hover:border-grape"
-                >
-                  <span className="flex items-start gap-3 min-w-0">
-                    <span className="text-2xl shrink-0" aria-hidden>{adj.emoji}</span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-black break-words">
-                        {adj.masc} / {adj.fem}
-                        {box >= 4 ? " 🏆" : box > 0 ? ` 📦${box}` : ""}
+        <Panel className="mt-3 py-1">
+          <ul>
+            {filtered.map((adj) => {
+              const opposite = adj.oppositeId ? adjectiveById[adj.oppositeId] : undefined;
+              const box = progress[adj.id]?.box ?? 0;
+              return (
+                <li key={adj.id}>
+                  <Row
+                    divider
+                    onClick={() => {
+                      setSelectedId(adj.id);
+                      setView("detail");
+                    }}
+                    leading={<span className="text-2xl">{adj.emoji}</span>}
+                    title={<>{adj.masc} / {adj.fem}{box >= 4 ? " 🏆" : box > 0 ? ` 📦${box}` : ""}</>}
+                    meta={<>{adj.mascPlural} / {adj.femPlural} · {meaning(lang, adj)}</>}
+                    trailing={
+                      <span className="flex flex-col items-end gap-1">
+                        <Pill>{placementLabel(lang, adj)}</Pill>
+                        {opposite && <Pill>↔ {opposite.masc}</Pill>}
                       </span>
-                      <span className="block text-sm font-semibold text-ink/65 break-words">
-                        {adj.mascPlural} / {adj.femPlural} · {meaning(lang, adj)}
-                      </span>
-                      <span className="mt-1 flex flex-wrap gap-1.5">
-                        <span className="bg-bubble rounded-full px-2 py-0.5 text-xs font-extrabold break-words">
-                          {placementLabel(lang, adj)}
-                        </span>
-                        {opposite && (
-                          <span className="bg-cream rounded-full px-2 py-0.5 text-xs font-extrabold break-words">
-                            ↔ {opposite.masc}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-black text-ink/70" aria-hidden>›</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       )}
     </div>
   );
