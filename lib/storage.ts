@@ -8,6 +8,40 @@ export interface WordProgress {
   correct: number;
   wrong: number;
   lastSeen: number; // epoch ms
+  /** SRS: when this word is due again (epoch ms). Absent in old saves. */
+  dueAt?: number;
+}
+
+export type Skill = "vocabulaire" | "grammaire" | "oral" | "conversation" | "lecture" | "ecriture";
+export const SKILLS: Skill[] = ["vocabulaire", "grammaire", "oral", "conversation", "lecture", "ecriture"];
+
+export interface Mistake {
+  id: string;
+  prompt: string;
+  yourAnswer: string;
+  correct: string;
+  skill: Skill;
+  categoryId?: string;
+  wordId?: string;
+  at: number;
+}
+
+export interface DiaryEntry {
+  id: string;
+  day: string;
+  promptId: string;
+  text: string;
+  score: number; // 0..100 structure score
+  at: number;
+}
+
+export interface Calibration {
+  sureRight: number;
+  sureWrong: number;
+  unsureRight: number;
+  unsureWrong: number;
+  reflection: string;
+  at: number;
 }
 
 export interface ProgressState {
@@ -37,6 +71,16 @@ export interface ProgressState {
   unlockedUpTo: number; // path index unlocked by placement test
   stories: Record<string, { best: number; done: boolean }>;
   activities: Record<string, { best: number; done: boolean }>;
+  /* --- methods lab fields (all optional in old saves) --- */
+  mnemonics: Record<string, { emoji: string; text: string }>;
+  mistakes: Mistake[];
+  diary: DiaryEntry[];
+  skillStats: Record<Skill, { answered: number; correct: number }>;
+  xpHistory: Record<string, number>; // dayKey -> xp earned
+  sprintBest: number;
+  calibration: Calibration | null;
+  studyPlan: { minutes: number; goal: string; createdDay: string } | null;
+  focusSessions: number;
 }
 
 export const emptyProgress: ProgressState = {
@@ -65,6 +109,22 @@ export const emptyProgress: ProgressState = {
   unlockedUpTo: 1,
   stories: {},
   activities: {},
+  mnemonics: {},
+  mistakes: [],
+  diary: [],
+  skillStats: {
+    vocabulaire: { answered: 0, correct: 0 },
+    grammaire: { answered: 0, correct: 0 },
+    oral: { answered: 0, correct: 0 },
+    conversation: { answered: 0, correct: 0 },
+    lecture: { answered: 0, correct: 0 },
+    ecriture: { answered: 0, correct: 0 },
+  },
+  xpHistory: {},
+  sprintBest: 0,
+  calibration: null,
+  studyPlan: null,
+  focusSessions: 0,
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -75,9 +135,28 @@ export function mergeProgress(parsed: unknown): ProgressState {
   // guard array/object fields against corrupted or old saves
   if (!Array.isArray(merged.favorites)) merged.favorites = [];
   if (!Array.isArray(merged.favoritePhrases)) merged.favoritePhrases = [];
-  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities"] as const) {
+  if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
+  if (!Array.isArray(merged.diary)) merged.diary = [];
+  for (const k of ["words", "units", "dialogues", "grammar", "matchBest", "missionsDone", "stories", "activities", "mnemonics", "xpHistory"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
+    }
+  }
+  // skill stats: fill any missing skill from defaults
+  const rawSkills = (merged.skillStats ?? {}) as Partial<Record<Skill, { answered: number; correct: number }>>;
+  merged.skillStats = { ...emptyProgress.skillStats };
+  for (const skill of SKILLS) {
+    const v = rawSkills[skill];
+    if (v && typeof v.answered === "number" && typeof v.correct === "number") merged.skillStats[skill] = v;
+  }
+  if (typeof merged.sprintBest !== "number" || Number.isNaN(merged.sprintBest)) merged.sprintBest = 0;
+  if (typeof merged.focusSessions !== "number" || Number.isNaN(merged.focusSessions)) merged.focusSessions = 0;
+  if (!merged.calibration || typeof merged.calibration !== "object") merged.calibration = null;
+  if (!merged.studyPlan || typeof merged.studyPlan !== "object") merged.studyPlan = null;
+  // SRS migration: old words without dueAt become due from lastSeen + interval
+  for (const w of Object.values(merged.words)) {
+    if (w && typeof w === "object" && w.seen > 0 && typeof w.dueAt !== "number") {
+      w.dueAt = (w.lastSeen || Date.now()) + srsIntervalMs(w.box || 1, true);
     }
   }
   if (typeof merged.xp !== "number" || Number.isNaN(merged.xp)) merged.xp = 0;
@@ -175,15 +254,51 @@ export function levelProgress(xp: number): number {
 
 export function withXp(state: ProgressState, amount: number, today?: string): ProgressState {
   const add = Math.max(0, Math.round(amount));
-  const xpToday = today ? (state.xpDay === today ? state.xpToday + add : add) : state.xpToday;
-  return { ...state, xp: state.xp + add, xpDay: today ?? state.xpDay, xpToday };
+  const day = today ?? dayKey(new Date());
+  const xpToday = state.xpDay === day ? state.xpToday + add : add;
+  return {
+    ...state,
+    xp: state.xp + add,
+    xpDay: day,
+    xpToday,
+    xpHistory: { ...(state.xpHistory ?? {}), [day]: ((state.xpHistory ?? {})[day] ?? 0) + add },
+  };
+}
+
+/** XP earned on each of the last `days` days, oldest first. */
+export function xpLastDays(state: ProgressState, today: string, days = 7): { day: string; xp: number }[] {
+  return Array.from({ length: days }, (_, i) => {
+    const day = addDaysKey(today, i - (days - 1));
+    return { day, xp: (state.xpHistory ?? {})[day] ?? (day === state.xpDay ? state.xpToday : 0) };
+  });
 }
 
 export function xpEarnedToday(state: ProgressState, today: string): number {
   return state.xpDay === today ? state.xpToday : 0;
 }
 
-/* ---------- words / Leitner ---------- */
+/* ---------- words / Leitner + true SRS ---------- */
+
+/** Spacing intervals: wrong → 10 min; correct climbs 1d → 3d → 7d → 14d → 30d. */
+export const SRS_INTERVALS_MS = [
+  10 * 60 * 1000,
+  24 * 60 * 60 * 1000,
+  3 * 24 * 60 * 60 * 1000,
+  7 * 24 * 60 * 60 * 1000,
+  14 * 24 * 60 * 60 * 1000,
+  30 * 24 * 60 * 60 * 1000,
+];
+
+/**
+ * Interval after an answer. `box` is the NEW box (1..5).
+ * Wrong always reschedules soon; correct at the top box stretches to 30 days.
+ */
+export function srsIntervalMs(box: number, correct: boolean, prevBox?: number): number {
+  if (!correct) return SRS_INTERVALS_MS[0];
+  if (box >= 5 && (prevBox ?? 0) >= 5) return SRS_INTERVALS_MS[5];
+  const idx = Math.min(4, Math.max(1, box - 1));
+  return SRS_INTERVALS_MS[idx];
+}
 
 export function withWordResult(
   state: ProgressState,
@@ -192,12 +307,14 @@ export function withWordResult(
   now: number = Date.now(),
 ): ProgressState {
   const prev: WordProgress = state.words[wordId] ?? { box: 1, seen: 0, correct: 0, wrong: 0, lastSeen: 0 };
+  const newBox = correct ? Math.min(5, prev.box + 1) : 1;
   const next: WordProgress = {
-    box: correct ? Math.min(5, prev.box + 1) : 1,
+    box: newBox,
     seen: prev.seen + 1,
     correct: prev.correct + (correct ? 1 : 0),
     wrong: prev.wrong + (correct ? 0 : 1),
     lastSeen: now,
+    dueAt: now + srsIntervalMs(newBox, correct, prev.box),
   };
   return {
     ...state,
@@ -223,13 +340,29 @@ export function wordsMasteredCount(state: ProgressState): number {
   return Object.values(state.words).filter((w) => w.box >= 4).length;
 }
 
-/** Words that need review: seen before, low box, weakest first. */
-export function reviewWordIds(state: ProgressState, limit = 20): string[] {
+/** Words due for SRS review right now, most overdue first. */
+export function dueWordIds(state: ProgressState, now: number = Date.now(), limit = 50): string[] {
   return Object.entries(state.words)
-    .filter(([, w]) => w.seen > 0 && w.box <= 2)
-    .sort((a, b) => a[1].box - b[1].box || a[1].lastSeen - b[1].lastSeen)
+    .filter(([, w]) => w.seen > 0 && typeof w.dueAt === "number" && w.dueAt <= now)
+    .sort((a, b) => (a[1].dueAt ?? 0) - (b[1].dueAt ?? 0) || a[1].box - b[1].box)
     .slice(0, limit)
     .map(([id]) => id);
+}
+
+export function dueCount(state: ProgressState, now: number = Date.now()): number {
+  return dueWordIds(state, now, Number.MAX_SAFE_INTEGER).length;
+}
+
+/** Review queue: due words first, then weak words that are not due yet. */
+export function reviewWordIds(state: ProgressState, limit = 20, now: number = Date.now()): string[] {
+  const due = dueWordIds(state, now, limit);
+  if (due.length >= limit) return due;
+  const dueSet = new Set(due);
+  const weak = Object.entries(state.words)
+    .filter(([id, w]) => !dueSet.has(id) && w.seen > 0 && w.box <= 2)
+    .sort((a, b) => a[1].box - b[1].box || a[1].lastSeen - b[1].lastSeen)
+    .map(([id]) => id);
+  return [...due, ...weak].slice(0, limit);
 }
 
 export function accuracy(state: ProgressState): number {
@@ -340,6 +473,11 @@ export const achievements: Achievement[] = [
 ];
 
 achievements.push(
+  { id: "lab-first", emoji: "🧪", darija: "Awwel tajriba f Labo", english: "First Methods Lab session", test: (s) => Object.keys(s.activities ?? {}).some((k) => k.startsWith("lab-")) },
+  { id: "lab-diary-3", emoji: "✍️", darija: "3 entries f journal", english: "3 diary entries", test: (s) => (s.diary ?? []).length >= 3 },
+  { id: "lab-mnemonic-5", emoji: "🖼️", darija: "5 mnemonics dyalek", english: "5 personal mnemonics", test: (s) => Object.keys(s.mnemonics ?? {}).length >= 5 },
+  { id: "lab-sprint-10", emoji: "⚡", darija: "Sprint: 10 kalemat f 60s", english: "Sprint: 10 words in 60s", test: (s) => (s.sprintBest ?? 0) >= 10 },
+  { id: "lab-focus-3", emoji: "🍅", darija: "3 focus sessions", english: "3 focus sessions", test: (s) => (s.focusSessions ?? 0) >= 3 },
   { id: "stories-3", emoji: "📖", darija: "3 histoires t9raw", english: "3 stories read", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 3 },
   { id: "stories-12", emoji: "👑", darija: "12 histoires kamlin", english: "All 12 stories", test: (s) => Object.values(s.stories ?? {}).filter((x) => x.done).length >= 12 },
   { id: "fav-10", emoji: "⭐", darija: "10 kalemat favorites", english: "10 favorite words", test: (s) => (s.favorites ?? []).length >= 10 },
@@ -395,4 +533,71 @@ export function withActivity(state: ProgressState, id: string, pct: number): Pro
 export function withMissionDone(state: ProgressState, missionId: string, today: string): ProgressState {
   if (state.missionsDone[missionId] === today) return state;
   return { ...state, missionsDone: { ...state.missionsDone, [missionId]: today } };
+}
+
+/* ---------- methods lab: skills, mistakes, mnemonics, diary ---------- */
+
+export const MISTAKE_CAP = 100;
+export const DIARY_CAP = 60;
+
+export function withSkillResult(
+  state: ProgressState,
+  skill: Skill,
+  correct: number,
+  answered: number,
+): ProgressState {
+  if (answered <= 0) return state;
+  const prev = state.skillStats?.[skill] ?? { answered: 0, correct: 0 };
+  return {
+    ...state,
+    skillStats: {
+      ...emptyProgress.skillStats,
+      ...(state.skillStats ?? {}),
+      [skill]: { answered: prev.answered + answered, correct: prev.correct + Math.min(correct, answered) },
+    },
+  };
+}
+
+export function skillAccuracy(state: ProgressState, skill: Skill): number | null {
+  const s = state.skillStats?.[skill];
+  if (!s || s.answered === 0) return null;
+  return Math.round((s.correct / s.answered) * 100);
+}
+
+export function withMistake(
+  state: ProgressState,
+  mistake: Omit<Mistake, "id" | "at">,
+  now: number = Date.now(),
+): ProgressState {
+  const entry: Mistake = { ...mistake, id: `${now}-${Math.random().toString(36).slice(2, 8)}`, at: now };
+  return { ...state, mistakes: [entry, ...(state.mistakes ?? [])].slice(0, MISTAKE_CAP) };
+}
+
+export function withMnemonic(state: ProgressState, wordId: string, emoji: string, text: string): ProgressState {
+  return { ...state, mnemonics: { ...(state.mnemonics ?? {}), [wordId]: { emoji, text } } };
+}
+
+export function withDiaryEntry(
+  state: ProgressState,
+  entry: Omit<DiaryEntry, "id" | "at">,
+  now: number = Date.now(),
+): ProgressState {
+  const full: DiaryEntry = { ...entry, id: `${now}-${Math.random().toString(36).slice(2, 8)}`, at: now };
+  return { ...state, diary: [full, ...(state.diary ?? [])].slice(0, DIARY_CAP) };
+}
+
+export function withCalibration(state: ProgressState, calibration: Omit<Calibration, "at">, now: number = Date.now()): ProgressState {
+  return { ...state, calibration: { ...calibration, at: now } };
+}
+
+export function withStudyPlan(state: ProgressState, minutes: number, goal: string, today: string): ProgressState {
+  return { ...state, studyPlan: { minutes, goal, createdDay: today } };
+}
+
+export function withSprintBest(state: ProgressState, score: number): ProgressState {
+  return score > (state.sprintBest ?? 0) ? { ...state, sprintBest: score } : state;
+}
+
+export function withFocusDone(state: ProgressState): ProgressState {
+  return { ...state, focusSessions: (state.focusSessions ?? 0) + 1, sessionsDone: state.sessionsDone + 1 };
 }

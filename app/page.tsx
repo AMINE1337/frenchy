@@ -16,6 +16,9 @@ import {
   toggleFavoritePhrase,
   unlockedAchievements,
   withActivity,
+  withMistake,
+  withSkillResult,
+  type Skill,
   withDialogue,
   withGrammar,
   withMatchBest,
@@ -47,6 +50,7 @@ import {
   StoryPlayer,
 } from "../components/Extras";
 import { stories } from "../data/stories";
+import { MethodsLab } from "../components/Lab";
 
 type View =
   | { name: "home" }
@@ -62,7 +66,7 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf"; key: number }
+  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab"; key: number }
   | { name: "story"; id: string; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "categories" | "dialogues" | "grammar" | "progress" }[] = [
@@ -130,6 +134,11 @@ export default function Page() {
   const recordWord = (word: Word, correct: boolean) => update((s) => withWordResult(s, word.id, correct));
   const seenWord = (word: Word, known: boolean) =>
     update((s) => withWordResult(withWordSeen(s, word.id), word.id, known));
+
+  const recordSkillPct = (skill: Skill, pct: number, total = 10) =>
+    update((s) => withSkillResult(s, skill, Math.round((pct / 100) * total), total));
+  const recordMistake = (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) =>
+    update((s) => withMistake(s, { prompt, yourAnswer, correct, skill, wordId, categoryId }));
 
   const finishWith = (fn: (s: ProgressState) => ProgressState, xp: number, next: View) => {
     update((s) => withStreakTouch(withXp(fn(s), xp, today), today));
@@ -243,6 +252,8 @@ export default function Page() {
             openLesson={openLesson}
             setView={setView}
             update={update}
+            recordSkillPct={recordSkillPct}
+            recordMistake={recordMistake}
           />
         )}
       </main>
@@ -282,6 +293,8 @@ function MainView({
   openLesson,
   setView,
   update,
+  recordSkillPct,
+  recordMistake,
 }: {
   view: View;
   lang: HelpLang;
@@ -295,6 +308,8 @@ function MainView({
   openLesson: (l: GrammarLesson) => void;
   setView: (v: View) => void;
   update: (fn: (s: ProgressState) => ProgressState) => void;
+  recordSkillPct: (skill: Skill, pct: number, total?: number) => void;
+  recordMistake: (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) => void;
 }) {
   const sessionWords = useMemo(() => {
     if (view.name === "learn") {
@@ -382,6 +397,7 @@ function MainView({
           }}
           onToggleFavorite={(wordId) => update((st) => toggleFavorite(st, wordId))}
           onImport={(imported) => update(() => imported)}
+          onExtra={(name) => setView({ name: name as "lab", key: Date.now() })}
         />
       );
     case "category": {
@@ -425,14 +441,16 @@ function MainView({
           lang={lang}
           color={cat.color}
           onWord={recordWord}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
           onExit={() => setView({ name: "category", id: cat.id })}
-          onFinish={({ correct, total, xp }) =>
+          onFinish={({ correct, total, xp }) => {
+            recordSkillPct("vocabulaire", total ? (correct / total) * 100 : 0, total || 10);
             finishWith(
               (s) => withUnitQuiz(s, cat.id, total ? Math.round((correct / total) * 100) : 0),
               xp,
               { name: "category", id: cat.id },
-            )
-          }
+            );
+          }}
         />
       );
     }
@@ -468,6 +486,7 @@ function MainView({
             color="#FF8C42"
             bonusXp={50}
             onWord={recordWord}
+            onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
             onExit={() => setView({ name: "home" })}
             onFinish={({ xp }) =>
               finishWith(
@@ -504,6 +523,7 @@ function MainView({
             lang={lang}
             color="#7C5CBF"
             onWord={recordWord}
+            onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "vocabulaire", m.wordId, m.categoryId)}
             onExit={() => setView({ name: "home" })}
             onFinish={({ xp }) =>
               finishWith((s) => ({ ...s, sessionsDone: s.sessionsDone + 1 }), xp, { name: "home" })
@@ -520,7 +540,7 @@ function MainView({
           dialogue={dialogue}
           lang={lang}
           onExit={() => setView(view.back)}
-          onFinish={({ pct, xp }) => finishWith((s) => withDialogue(s, dialogue.id, pct), xp, view.back)}
+          onFinish={({ pct, xp }) => { recordSkillPct("conversation", pct); finishWith((s) => withDialogue(s, dialogue.id, pct), xp, view.back); }}
         />
       );
     }
@@ -532,7 +552,7 @@ function MainView({
           lesson={lesson}
           lang={lang}
           onExit={() => setView({ name: "grammar" })}
-          onFinish={({ pct, xp }) => finishWith((s) => withGrammar(s, lesson.id, pct), xp, { name: "grammar" })}
+          onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct); finishWith((s) => withGrammar(s, lesson.id, pct), xp, { name: "grammar" }); }}
         />
       );
     }
@@ -542,7 +562,8 @@ function MainView({
           key={view.key}
           lang={lang}
           onExit={() => setView({ name: "home" })}
-          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" })}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "oral")}
+          onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" }); }}
         />
       );
     case "pronunciation":
@@ -551,7 +572,7 @@ function MainView({
           key={view.key}
           lang={lang}
           onExit={() => setView({ name: "home" })}
-          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "pronunciation", pct), xp, { name: "home" })}
+          onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "pronunciation", pct), xp, { name: "home" }); }}
         />
       );
     case "phrasebook":
@@ -583,9 +604,10 @@ function MainView({
           favoritePhrases={state.favoritePhrases}
           onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
           onExit={() => setView({ name: "stories", key: Date.now() })}
-          onFinish={({ pct, xp }) =>
-            finishWith((s) => withStory(s, story.id, pct), xp, { name: "stories", key: Date.now() })
-          }
+          onFinish={({ pct, xp }) => {
+            recordSkillPct("lecture", pct, 4);
+            finishWith((s) => withStory(s, story.id, pct), xp, { name: "stories", key: Date.now() });
+          }}
         />
       );
     }
@@ -609,7 +631,8 @@ function MainView({
           key={view.key}
           lang={lang}
           onExit={() => setView({ name: "grammar" })}
-          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "conjugation-drill", pct), xp, { name: "grammar" })}
+          onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
+          onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((s) => withActivity(s, "conjugation-drill", pct), xp, { name: "grammar" }); }}
         />
       );
     case "placement":
@@ -634,7 +657,20 @@ function MainView({
           key={view.key}
           lang={lang}
           onExit={() => setView({ name: "home" })}
-          onFinish={({ pct, xp }) => finishWith((s) => withActivity(s, "delf-a1", pct), xp, { name: "home" })}
+          onFinish={({ pct, xp }) => { recordSkillPct("lecture", pct, 5); recordSkillPct("ecriture", pct, 5); finishWith((s) => withActivity(s, "delf-a1", pct), xp, { name: "home" }); }}
+        />
+      );
+    case "lab":
+      return (
+        <MethodsLab
+          key={view.key}
+          lang={lang}
+          state={state}
+          today={today}
+          update={update}
+          onExit={() => setView({ name: "home" })}
+          onReview={() => setView({ name: "review", key: Date.now() })}
+          onOpenStory={(storyId) => setView({ name: "story", id: storyId, key: Date.now() })}
         />
       );
   }

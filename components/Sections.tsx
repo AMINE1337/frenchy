@@ -7,6 +7,11 @@ import {
   accuracy,
   achievements,
   currentStreak,
+  dueCount,
+  SKILLS,
+  skillAccuracy,
+  xpLastDays,
+  type Skill,
   dayKey,
   exportProgress,
   importProgress,
@@ -68,6 +73,7 @@ export function HomeTab({
   const today = dayKey(new Date());
   const dailyDone = state.dailyDoneDay === today;
   const reviewCount = reviewWordIds(state, 99).length;
+  const due = dueCount(state);
   const nextDialogue = dialogues.find((d) => !state.dialogues[d.id]?.done) ?? dialogues[0];
 
   const isUnlocked = (i: number) => {
@@ -160,6 +166,23 @@ export function HomeTab({
         ))}
       </div>
 
+      <button
+        type="button"
+        onClick={() => onExtra("lab")}
+        className="btn-chunky w-full mt-3 rounded-3xl p-4 text-left text-white"
+        style={{ backgroundColor: "#118AB2" }}
+      >
+        <div className="text-3xl">🧪</div>
+        <div className="font-black text-lg leading-tight mt-1">
+          Labo des méthodes {lang === "darija" ? "· مختبر الطرق" : "· Methods Lab"}
+        </div>
+        <div className="font-bold text-white/85 text-sm">
+          {lang === "darija"
+            ? `16 théories dyal ta3allom wllaw jeux${due > 0 ? ` · ⏰ ${due} kalemat due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} aghlat` : ""}`
+            : `16 learning theories turned into games${due > 0 ? ` · ⏰ ${due} words due` : ""}${state.mistakes.length > 0 ? ` · 📓 ${state.mistakes.length} mistakes` : ""}`}
+        </div>
+      </button>
+
       <div className="grid grid-cols-2 gap-3 mt-5">
         <button
           type="button"
@@ -183,9 +206,11 @@ export function HomeTab({
           <div className="text-3xl">↺</div>
           <div className="font-black text-lg leading-tight mt-1">{t(lang, "review")}</div>
           <div className="font-bold text-white/85 text-sm">
-            {reviewCount > 0
-              ? `${reviewCount} ${lang === "darija" ? "kalemat kaytsennaw" : "words waiting"}`
-              : lang === "darija" ? "Walo daba — mzyan!" : "Nothing now — nice!"}
+            {due > 0
+              ? `⏰ ${due} ${lang === "darija" ? "kalemat due daba (SRS)" : "words due now (SRS)"}`
+              : reviewCount > 0
+                ? `${reviewCount} ${lang === "darija" ? "kalemat s3iba" : "weak words"}`
+                : lang === "darija" ? "Walo due daba — mzyan!" : "Nothing due now — nice!"}
           </div>
         </button>
       </div>
@@ -497,6 +522,7 @@ export function ProgressTab({
   onReset,
   onToggleFavorite,
   onImport,
+  onExtra,
 }: {
   categories: Category[];
   lang: HelpLang;
@@ -505,6 +531,7 @@ export function ProgressTab({
   onReset: () => void;
   onToggleFavorite: (wordId: string) => void;
   onImport: (s: ProgressState) => void;
+  onExtra?: (name: string) => void;
 }) {
   const today = dayKey(new Date());
   const level = levelFromXp(state.xp);
@@ -560,6 +587,83 @@ export function ProgressTab({
           <div className="text-3xl font-black">{accuracy(state)}%</div>
           <div className="font-bold text-ink/60 text-sm">🎯 {t(lang, "accuracy")}</div>
         </div>
+      </div>
+
+      <h3 className="font-black text-xl mt-6 mb-3">🧪 {lang === "darija" ? "Labo des méthodes · analytics" : "Methods Lab · analytics"}</h3>
+      <div className="bg-paper rounded-4xl shadow-card p-5">
+        <div className="grid gap-3">
+          {SKILLS.map((skill: Skill) => {
+            const acc = skillAccuracy(state, skill);
+            const answered = state.skillStats?.[skill]?.answered ?? 0;
+            const label = {
+              vocabulaire: lang === "darija" ? "📚 Vocabulaire" : "📚 Vocabulary",
+              grammaire: lang === "darija" ? "📐 Grammaire" : "📐 Grammar",
+              oral: "🗣️ Oral",
+              conversation: lang === "darija" ? "💬 Mohadata" : "💬 Conversation",
+              lecture: lang === "darija" ? "📖 9raya" : "📖 Reading",
+              ecriture: lang === "darija" ? "✍️ Ktaba" : "✍️ Writing",
+            }[skill];
+            return (
+              <div key={skill}>
+                <div className="flex items-center font-extrabold">
+                  <span className="flex-1">{label}</span>
+                  <span className="text-ink/50 text-sm mr-2">{answered} {lang === "darija" ? "jawb" : "answers"}</span>
+                  <span>{acc === null ? "—" : `${acc}%`}</span>
+                </div>
+                <div className="mt-1">
+                  <ProgressBar value={(acc ?? 0) / 100} color={acc === null ? "#94A3B8" : acc >= 70 ? "#2FBF71" : acc >= 45 ? "#FFC93C" : "#FF6B6B"} height={10} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="font-black mt-5 mb-2">⭐ XP {lang === "darija" ? "akhir 7 iyam" : "last 7 days"}</p>
+        <div className="flex items-end gap-2 h-24">
+          {(() => {
+            const days = xpLastDays(state, today, 7);
+            const max = Math.max(10, ...days.map((d) => d.xp));
+            return days.map((d) => (
+              <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
+                <span className="font-black text-xs">{d.xp}</span>
+                <div
+                  className="w-full rounded-t-xl bg-leaf"
+                  style={{ height: `${Math.max(4, (d.xp / max) * 64)}px` }}
+                  title={`${d.day}: ${d.xp} XP`}
+                />
+                <span className="font-bold text-ink/50 text-[10px]">{d.day.slice(5)}</span>
+              </div>
+            ));
+          })()}
+        </div>
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">⏰ {dueCount(state)}</div>
+            <div className="font-bold text-ink/55 text-xs">{lang === "darija" ? "kalemat due" : "words due"}</div>
+          </div>
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">📓 {state.mistakes.length}</div>
+            <div className="font-bold text-ink/55 text-xs">{lang === "darija" ? "aghlat msajla" : "mistakes logged"}</div>
+          </div>
+          <div className="bg-cream/70 rounded-2xl py-3">
+            <div className="font-black text-xl">
+              🪞 {state.calibration ? `${state.calibration.sureRight + state.calibration.unsureRight}/${state.calibration.sureRight + state.calibration.sureWrong + state.calibration.unsureRight + state.calibration.unsureWrong}` : "—"}
+            </div>
+            <div className="font-bold text-ink/55 text-xs">
+              {lang === "darija" ? "calibration" : "calibration"}
+              {state.calibration && state.calibration.sureWrong > 0 ? ` · 🚨 ${state.calibration.sureWrong}` : ""}
+            </div>
+          </div>
+        </div>
+        {onExtra && (
+          <button
+            type="button"
+            onClick={() => onExtra("lab")}
+            className="btn-chunky w-full mt-4 rounded-2xl py-3.5 font-black text-white"
+            style={{ backgroundColor: "#118AB2" }}
+          >
+            🧪 {lang === "darija" ? "Dkhol l Labo des méthodes" : "Open the Methods Lab"}
+          </button>
+        )}
       </div>
 
       <h3 className="font-black text-xl mt-6 mb-3">🏅 {t(lang, "achievements")} ({unlocked.size}/{achievements.length})</h3>

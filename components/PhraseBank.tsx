@@ -149,6 +149,7 @@ export function QuizSession({
   color,
   bonusXp = 0,
   onWord,
+  onMistake,
   onFinish,
   onExit,
 }: {
@@ -157,6 +158,7 @@ export function QuizSession({
   color: string;
   bonusXp?: number;
   onWord: (word: Word, correct: boolean) => void;
+  onMistake?: (m: { prompt: string; yourAnswer: string; correct: string; wordId: string; categoryId: string }) => void;
   onFinish: (r: { correct: number; total: number; xp: number }) => void;
   onExit: () => void;
 }) {
@@ -193,9 +195,14 @@ export function QuizSession({
   }
   if (!q) return null;
 
-  const submit = (ok: boolean, detail: string) => {
+  const submit = (ok: boolean, detail: string, yourAnswer = "") => {
     if (feedback) return;
     onWord(q.word, ok);
+    if (!ok && onMistake) {
+      const prompt = q.kind === "mc" ? (q.promptFr ?? q.promptMeaning ?? q.word.fr) : q.kind === "typing" ? q.promptMeaning : q.kind === "blank" ? q.sentence : q.hintEn;
+      const correct = q.kind === "typing" ? q.word.fr : q.answer;
+      onMistake({ prompt, yourAnswer, correct, wordId: q.word.id, categoryId: q.word.categoryId });
+    }
     if (ok) setCorrect((c) => c + 1);
     setFeedback({ ok, detail });
   };
@@ -240,7 +247,7 @@ export function QuizSession({
                   disabled={!!feedback}
                   onClick={() => {
                     setSelected(opt);
-                    submit(opt === q.answer, opt === q.answer ? "" : `${t(lang, "correctAnswer")}: ${q.answer}`);
+                    submit(opt === q.answer, opt === q.answer ? "" : `${t(lang, "correctAnswer")}: ${q.answer}`, opt);
                   }}
                   className={`text-left rounded-2xl border-[3px] px-5 py-4 font-extrabold text-lg transition ${optionClass(opt, q.answer)}`}
                 >
@@ -264,7 +271,7 @@ export function QuizSession({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && typed.trim() && !feedback) {
                   const r = checkTyped(typed, q.word.fr);
-                  submit(r.correct, r.correct && !r.exact ? `✍️ ${q.word.fr}` : r.correct ? "" : `${t(lang, "correctAnswer")}: ${q.word.fr}`);
+                  submit(r.correct, r.correct && !r.exact ? `✍️ ${q.word.fr}` : r.correct ? "" : `${t(lang, "correctAnswer")}: ${q.word.fr}`, typed);
                 }
               }}
               placeholder={t(lang, "typeFrench")}
@@ -279,7 +286,7 @@ export function QuizSession({
                 disabled={!typed.trim()}
                 onClick={() => {
                   const r = checkTyped(typed, q.word.fr);
-                  submit(r.correct, r.correct && !r.exact ? `✍️ ${q.word.fr}` : r.correct ? "" : `${t(lang, "correctAnswer")}: ${q.word.fr}`);
+                  submit(r.correct, r.correct && !r.exact ? `✍️ ${q.word.fr}` : r.correct ? "" : `${t(lang, "correctAnswer")}: ${q.word.fr}`, typed);
                 }}
               >
                 {t(lang, "check")}
@@ -301,7 +308,7 @@ export function QuizSession({
                   disabled={!!feedback}
                   onClick={() => {
                     setSelected(opt);
-                    submit(opt === q.answer, opt === q.answer ? q.word.exampleFr : `${t(lang, "correctAnswer")}: ${q.word.exampleFr}`);
+                    submit(opt === q.answer, opt === q.answer ? q.word.exampleFr : `${t(lang, "correctAnswer")}: ${q.word.exampleFr}`, opt);
                   }}
                   className={`rounded-2xl border-[3px] px-4 py-4 font-extrabold text-lg transition ${optionClass(opt, q.answer)}`}
                 >
@@ -362,7 +369,7 @@ export function QuizSession({
                 disabled={built.length === 0}
                 onClick={() => {
                   const ok = normalizeFr(built.join(" ")) === normalizeFr(q.answer);
-                  submit(ok, ok ? "" : `${t(lang, "correctAnswer")}: ${q.answer}`);
+                  submit(ok, ok ? "" : `${t(lang, "correctAnswer")}: ${q.answer}`, built.join(" "));
                 }}
               >
                 {t(lang, "check")}

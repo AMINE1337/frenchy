@@ -51,11 +51,26 @@ Live on Vercel: https://frenchy.vercel.app
   ou/u, eu, oi, ill, gn, French r — mouth tips, minimal pairs, quizzes and
   chunk-by-chunk read-aloud practice. No fake voices.
 - **🧠 Méthodes** — technique des trois temps (40 sentence triples),
-  text shadowing, daily immersion missions, spaced repetition review.
+  text shadowing, daily immersion missions.
+- **🧪 Labo des méthodes / مختبر الطرق** — 16 learning-science theories
+  (spacing effect, retrieval practice, interleaving, dual coding, keyword
+  mnemonic, Feynman, noticing, output & input i+1 hypotheses, deliberate
+  practice, desirable difficulties, metacognition, Pareto 80/20, chunking,
+  task-based learning, self-determination) as theory cards + playable
+  modes: **true SRS** with real due dates (10 min → 1/3/7/14/30 days),
+  interleaving mix across skills, 60-second retrieval sprint, personal
+  emoji mnemonics with recall, Feynman teach-back (10 concepts), error hunt
+  (36 one-error sentences), output diary (16 prompts, structure check —
+  honestly not a teacher correction), weak-spot trainer + mistake notebook,
+  confidence calibration, Pareto Top 100 words + Top 20 verbs, i+1 story
+  recommender with pre-teach glossary, 15/25-min focus sessions, weekly
+  study-plan generator, and skill analytics (6 skills, XP last 7 days).
+  Conjugation drill also gained a typing mode (accent-tolerant).
 - **🎓 DELF A1 mock** — reading + writing only (labelled honestly; no
   listening/speaking without audio), with checklist and model answer.
-- **🎮 Games & progression** — flashcards (Leitner), mixed quizzes, timed
-  match, daily challenge, XP/levels/streak/achievements, daily goal,
+- **🎮 Games & progression** — flashcards (Leitner + SRS due dates), mixed
+  quizzes, timed match, daily challenge, XP/levels/streak/achievements,
+  daily goal,
   dark mode 🌙, and progress export/import backup codes. Stored locally
   (`localStorage`), no account. **PWA**: installable, offline app shell.
 - **🦊 Renard**, the fox mascot, cheers you on in Darija or English.
@@ -75,12 +90,17 @@ npm run lint    # eslint
 
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS.
 Content lives in `data/` (`vocab-a/b/c/d.ts`, `dialogues.ts`, `stories.ts`,
-`grammar.ts`, `verbs.ts`, `oral.ts`, `pronunciation.ts`, `methods.ts`),
-game logic in `lib/` (`evaluate.ts`, `storage.ts`), UI in `components/`
-(`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`, `Grammar.tsx`, `Extras.tsx`).
+`grammar.ts`, `verbs.ts`, `oral.ts`, `pronunciation.ts`, `methods.ts`,
+`lab.ts`), game logic in `lib/` (`evaluate.ts`, `storage.ts`, `lab.ts`),
+UI in `components/` (`Sections.tsx`, `PhraseBank.tsx`, `Scene.tsx`,
+`Grammar.tsx`, `Extras.tsx`, `Lab.tsx`). Tests: 51 vitest cases
+(`tests/evaluate.test.ts`, `tests/lab.test.ts`).
 PWA assets in `public/` (`manifest.webmanifest`, `sw.js`, icons).
 
 ## Roadmap
 
 - A2 level: more categories, longer dialogues and stories
 - Optional real native-speaker audio if recordings become available
+  (listening is impossible without it — no fake AI voices)
+- Account sync across devices (progress is localStorage + export codes)
+- Native Darija review pass and real teacher correction of writing

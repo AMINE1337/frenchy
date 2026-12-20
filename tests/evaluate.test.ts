@@ -258,10 +258,11 @@ describe("leitner review queue", () => {
     s = withWordResult(s, "salutations:0", true, 1000);
     s = withWordResult(s, "salutations:0", true, 2000);
     expect(s.words["salutations:0"].box).toBe(3);
-    expect(reviewWordIds(s)).not.toContain("salutations:0");
+    // SRS: not due yet right after a correct answer
+    expect(reviewWordIds(s, 20, 2000)).not.toContain("salutations:0");
     s = withWordResult(s, "salutations:0", false, 3000);
     expect(s.words["salutations:0"].box).toBe(1);
-    expect(reviewWordIds(s)).toContain("salutations:0");
+    expect(reviewWordIds(s, 20, 3000)).toContain("salutations:0");
     expect(s.totalAnswered).toBe(3);
     expect(s.totalCorrect).toBe(2);
   });

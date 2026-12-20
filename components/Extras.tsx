@@ -32,6 +32,7 @@ export function McQuiz({
   color = "#2FBF71",
   onFinish,
   onExit,
+  onMistake,
 }: {
   questions: McQuestion[];
   lang: HelpLang;
@@ -39,6 +40,7 @@ export function McQuiz({
   color?: string;
   onFinish: Finish;
   onExit: () => void;
+  onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
 }) {
   const [idx, setIdx] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -82,6 +84,7 @@ export function McQuiz({
                 onClick={() => {
                   setPicked(opt);
                   if (isAnswer) setCorrect((c) => c + 1);
+                  else onMistake?.({ prompt: q.prompt, yourAnswer: opt, correct: q.answer });
                 }}
                 className={`btn-chunky text-left rounded-2xl border-[3px] px-5 py-3.5 font-extrabold text-lg ${
                   picked && isAnswer
@@ -131,7 +134,7 @@ const ORAL_SECTIONS: { id: string; emoji: string; darija: string; english: strin
   { id: "connecteurs", emoji: "🔗", darija: "Connecteurs", english: "Connectors" },
 ];
 
-export function OralSection({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+export function OralSection({ lang, onFinish, onExit, onMistake }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void }) {
   const [section, setSection] = useState("contractions");
   const [quizKey, setQuizKey] = useState<number | null>(null);
   const entries = oralEntries.filter((e) => e.section === section);
@@ -144,7 +147,7 @@ export function OralSection({ lang, onFinish, onExit }: { lang: HelpLang; onFini
       whyDarija: q.explanationDarija,
       whyEn: q.explanationEn,
     }));
-    return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} />;
+    return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" color="#FF8C42" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
   }
   return (
     <div className="pb-10">
@@ -932,11 +935,14 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
   );
 }
 
-export function ConjugationDrill({ lang, onFinish, onExit }: { lang: HelpLang; onFinish: Finish; onExit: () => void }) {
+export function ConjugationDrill({ lang, onFinish, onExit, onMistake }: { lang: HelpLang; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void }) {
+  const [mode, setMode] = useState<"mc" | "typing">("mc");
   const [round, setRound] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const drill = useMemo(() => generateConjugationDrill(12), [round]);
   const questions = useMemo<McQuestion[]>(
     () =>
-      generateConjugationDrill(12).map((q) => ({
+      drill.map((q) => ({
         prompt: `🔤 ${q.prompt}`,
         sub: L(lang, "Khtar lforme s7i7a", "Choose the correct form"),
         options: q.options,
@@ -945,15 +951,136 @@ export function ConjugationDrill({ lang, onFinish, onExit }: { lang: HelpLang; o
         whyEn: `The correct form is "${q.answer}".`,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [round],
+    [drill],
   );
+
+  const toggle = (
+    <div className="grid grid-cols-2 gap-2 mb-4">
+      <button
+        type="button"
+        onClick={() => { setMode("mc"); setRound((r) => r + 1); }}
+        className={`btn-chunky rounded-2xl py-3 font-black ${mode === "mc" ? "bg-ink text-cream" : "bg-paper shadow-card"}`}
+      >
+        🔘 {L(lang, "Options", "Multiple choice")}
+      </button>
+      <button
+        type="button"
+        onClick={() => { setMode("typing"); setRound((r) => r + 1); }}
+        className={`btn-chunky rounded-2xl py-3 font-black ${mode === "typing" ? "bg-ink text-cream" : "bg-paper shadow-card"}`}
+      >
+        ⌨️ {L(lang, "Kteb lforme", "Type the form")}
+      </button>
+    </div>
+  );
+
+  if (mode === "typing") {
+    return (
+      <div>
+        {toggle}
+        <ConjugationTyping key={round} lang={lang} drill={drill} onFinish={onFinish} onExit={onExit} onMistake={onMistake} />
+      </div>
+    );
+  }
   return (
     <div>
-      <McQuiz key={round} questions={questions} lang={lang} emoji="🔤" color="#FF595E" onFinish={onFinish} onExit={onExit} />
-      <button type="button" onClick={() => setRound(round + 1)} className="hidden" aria-hidden />
+      {toggle}
+      <McQuiz key={round} questions={questions} lang={lang} emoji="🔤" color="#FF595E" onFinish={onFinish} onExit={onExit} onMistake={onMistake} />
     </div>
   );
 }
 
-// typing helper re-exported for drill variants
-export { checkTyped };
+/** Typing variant: recall the conjugated form with no options (accent-tolerant). */
+function ConjugationTyping({
+  lang,
+  drill,
+  onFinish,
+  onExit,
+  onMistake,
+}: {
+  lang: HelpLang;
+  drill: ReturnType<typeof generateConjugationDrill>;
+  onFinish: Finish;
+  onExit: () => void;
+  onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
+}) {
+  const [idx, setIdx] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [result, setResult] = useState<boolean | null>(null);
+  const [done, setDone] = useState(false);
+  const q = drill[idx];
+  const pct = drill.length ? Math.round((correct / drill.length) * 100) : 100;
+  const xp = correct * 12 + 10;
+
+  if (done || !q) {
+    return (
+      <SessionResult
+        lang={lang}
+        emoji="⌨️"
+        title={L(lang, "Conjugaison b lktaba", "Conjugation typing")}
+        lines={[`${correct}/${drill.length} (${pct}%)`]}
+        xp={xp}
+        celebrate={pct >= 70}
+        onDone={() => onFinish({ pct, xp })}
+      />
+    );
+  }
+
+  const submit = () => {
+    if (!typed.trim() || result !== null) return;
+    const ok = checkTyped(typed, q.answer).correct;
+    setResult(ok);
+    if (ok) setCorrect((c) => c + 1);
+    else onMistake?.({ prompt: q.prompt, yourAnswer: typed, correct: q.answer });
+  };
+
+  return (
+    <div className="pb-10">
+      <div className="flex items-center gap-3 mb-3">
+        <button type="button" onClick={onExit} className="text-2xl font-black text-ink/50" aria-label="Exit">✕</button>
+        <div className="flex-1"><ProgressBar value={idx / drill.length} color="#FF595E" /></div>
+        <span className="font-black text-ink/50">{idx + 1}/{drill.length}</span>
+      </div>
+      <div className="bg-paper rounded-4xl shadow-card p-5 mt-4 anim-slide-up" key={idx}>
+        <p className="font-black text-3xl leading-snug">🔤 {q.prompt}</p>
+        <p className="font-semibold text-ink/60 mt-1">
+          {L(lang, "Kteb lforme kamla (bla accents? ma chi mouchkil)", "Type the full form (no accents? no problem)")}
+        </p>
+        <input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
+          placeholder={L(lang, "Lforme… bhal: suis allé", "The form… e.g. suis allé")}
+          autoCapitalize="none"
+          autoCorrect="off"
+          disabled={result !== null}
+          className="mt-5 w-full rounded-2xl border-[3px] border-ink/15 bg-cream/60 px-5 py-4 text-xl font-extrabold outline-none focus:border-sky2"
+        />
+        {result !== null && (
+          <div className={`mt-4 rounded-2xl px-4 py-3 font-bold anim-pop ${result ? "bg-good" : "bg-bad text-bad"}`}>
+            {result ? "🎉 " : "🦊 "}
+            {L(lang, `Lforme s7i7a hiya « ${q.answer} ».`, `The correct form is "${q.answer}".`)}
+          </div>
+        )}
+      </div>
+      {result === null ? (
+        <ChunkyButton className="mt-4 w-full" color="#FF595E" disabled={!typed.trim()} onClick={submit}>
+          {t(lang, "check")}
+        </ChunkyButton>
+      ) : (
+        <ChunkyButton
+          className="mt-4 w-full"
+          color="#FF595E"
+          onClick={() => {
+            setTyped("");
+            setResult(null);
+            if (idx + 1 >= drill.length) setDone(true);
+            else setIdx(idx + 1);
+          }}
+        >
+          {t(lang, "continue")} →
+        </ChunkyButton>
+      )}
+    </div>
+  );
+}
