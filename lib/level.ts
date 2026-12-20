@@ -135,8 +135,10 @@ export function grammarLevel(lesson: GrammarLesson): LearnerLevel {
   return GRAMMAR_A2.has(lesson.id) ? "A2" : "A1";
 }
 
-const DIALOGUE_B1 = new Set(["banque-virement", "perte-papiers", "location-appartement", "urgence", "entretien-approfondi"]);
+const DIALOGUE_B2 = new Set(["banque-virement", "entretien-approfondi"]);
+const DIALOGUE_B1 = new Set(["perte-papiers", "location-appartement", "urgence-probleme", "demande-polie"]);
 export function dialogueLevel(d: Dialogue): LearnerLevel {
+  if (DIALOGUE_B2.has(d.id)) return "B2";
   if (DIALOGUE_B1.has(d.id)) return "B1";
   const hard = d.turns.filter((t) => t.kind === "freewrite" || t.kind === "branch").length;
   return hard >= 2 || d.turns.length >= 12 ? "A2" : "A1";
@@ -151,9 +153,12 @@ export function oralLevel(e: OralEntry): LearnerLevel {
   return "A1";
 }
 export function chunkLevel(c: Chunk): LearnerLevel {
-  const hardGroups = new Set(["entretien", "banque", "logement", "opinions", "raconter", "association"]);
-  if (hardGroups.has(c.group)) return "A2";
-  return c.fr.split(/\s+/).length >= 8 ? "A2" : "A1";
+  const n = c.fr.split(/\s+/).length;
+  if ((c.group === "opinions" || c.group === "raconter") && n >= 9) return "B2";
+  if (c.group === "opinions" || c.group === "raconter") return "B1";
+  const hardGroups = new Set(["entretien", "banque", "logement", "association"]);
+  if (hardGroups.has(c.group)) return n >= 12 ? "B1" : "A2";
+  return n >= 8 ? "A2" : "A1";
 }
 
 /** Seasons are A1–A2 core; later chapters + extension = B1/B2 challenge. */
@@ -181,6 +186,22 @@ export function sortByLevel<T>(items: T[], levelOf: (x: T) => LearnerLevel, curr
 }
 export function filterAtOrBelow<T>(items: T[], levelOf: (x: T) => LearnerLevel, current: LearnerLevel): T[] {
   return items.filter((x) => atMostLevel(levelOf(x), current));
+}
+/** DEFAULT list filter: exact current level only — switching level must visibly change lists. */
+export function filterExactLevel<T>(items: T[], levelOf: (x: T) => LearnerLevel, current: LearnerLevel): T[] {
+  return items.filter((x) => levelOf(x) === current);
+}
+
+/** Today's focus per level — home banner copy that changes on switch. */
+export const LEVEL_FOCUS: Record<LearnerLevel, { darija: string; en: string; fr: string; grammar: string }> = {
+  A1: { darija: "Survie: présenter rasek, tchri, tsawwel 3la tri9", en: "Survival: introduce yourself, shop, ask directions", fr: "Survie : te présenter, acheter, demander ton chemin", grammar: "présent · avoir/être · articles" },
+  A2: { darija: "Raconter lpassé w lkhedma: PC vs imparfait, planning", en: "Tell the past & work life: passé composé vs imparfait, schedules", fr: "Raconter le passé et le travail : passé composé / imparfait", grammar: "passé composé · imparfait · futur simple" },
+  B1: { darija: "Autonomie: fassar tajribtek, conditionnel, il faut que + subjonctif", en: "Autonomy: explain experience, conditionnel, il faut que + subjonctif", fr: "Autonomie : expliquer, conditionnel, il faut que + subjonctif", grammar: "conditionnel · subjonctif · discours rapporté" },
+  B2: { darija: "Nuance pro: argumenter, négocier, connecteurs, registres", en: "Pro nuance: argue, negotiate, connectors, registers", fr: "Nuance pro : argumenter, négocier, connecteurs, registres", grammar: "concordance · connecteurs · nominalisation" },
+};
+export function levelSummary(level: LearnerLevel): string {
+  const c = levelCounts()[level];
+  return `${level}: ${c.words} mots · ${c.grammar} grammaire · ${c.dialogues} dialogues · ${c.oral} oral · ${c.chapters} chapitres`;
 }
 
 /* ---------- counts + real mastery per level ---------- */

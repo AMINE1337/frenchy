@@ -12,7 +12,7 @@ import {
 } from "../lib/guided";
 import { ChunkyButton, GhostButton, Mascot, ProgressBar } from "./ui";
 import { LevelBadge } from "./LevelPicker";
-import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
+import { LEVEL_FOCUS, LEVEL_META, currentLevel, difficultyFor, levelCounts, type LearnerLevel } from "../lib/level";
 
 type Open = (view: string, id?: string) => void;
 
@@ -26,10 +26,12 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
   const due = guidedDueCount(state);
   const rec = recommendNext(state);
   const last = state.lastActivity && !state.lastActivity.done ? state.lastActivity : null;
-  const contTitle = last ? last.title : rec.title;
-  const contReason = last
-    ? L(lang, "Kammel fin wa9afti", "Continue where you left off", "Continue où tu t'es arrêté")
-    : L(lang, rec.reasonDarija, rec.reasonEn, rec.reasonFr);
+  // Continue follows the CURRENT LEVEL (switching level changes it);
+  // exact resume stays available as a secondary link below the card.
+  const contTitle = rec.title;
+  const contReason = L(lang, rec.reasonDarija, rec.reasonEn, rec.reasonFr);
+  const counts = levelCounts()[level];
+  const focus = LEVEL_FOCUS[level];
   const learnedToday = state.learnedLog.filter((e) => e.day === today).length;
   const mastered = masteredCounts(state);
   const session = state.guidedSession?.day === today && state.guidedSession.phase !== "done"
@@ -44,11 +46,18 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
         "Hi Amine! Don't wonder what to study today — I'll guide you. 👇",
         "Salut ! Ne cherche pas quoi étudier — je te guide. 👇")} />
       <div className="flex items-center gap-2 mt-3 flex-wrap">
-        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big />}
+        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big onOpenCurriculum={() => onOpen("curriculum")} />}
         <span className="font-bold text-ink/75 text-sm flex-1 min-w-[180px]">
           {L(lang, LEVEL_META[level].canDarija, LEVEL_META[level].canEn, LEVEL_META[level].canFr)}
         </span>
       </div>
+      <button type="button" onClick={() => onOpen("curriculum")}
+        className="pressable w-full text-left rounded-4xl shadow-card p-4 mt-3 text-white"
+        style={{ backgroundColor: LEVEL_META[level].color }}>
+        <span className="block font-black text-lg">🗺️ {level} · {L(lang, "Focus dyal lyoum", "Today's focus", "Objectif du jour")}</span>
+        <span className="block font-bold text-white/90 mt-0.5 break-words">{L(lang, focus.darija, focus.en, focus.fr)}</span>
+        <span className="block font-bold text-white/85 text-sm mt-1">📐 {focus.grammar} · 📚 {counts.words} · 💬 {counts.dialogues} · 🗣️ {counts.oral} → {L(lang, "Parcours par niveau", "Level curriculum", "Parcours par niveau")}</span>
+      </button>
       <div className="flex items-center gap-2 mt-3 font-black text-sm">
         <span className="bg-paper rounded-full px-3 py-1.5 shadow-card">🔥 {streak}</span>
         <span className="bg-paper rounded-full px-3 py-1.5 shadow-card">⭐ {xpEarnedToday(state, today)}{state.dailyGoalXp ? `/${state.dailyGoalXp}` : ""} XP</span>
@@ -74,12 +83,17 @@ export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel 
               : L(lang, "Walo due daba — bravo! · ~5 min", "Nothing due — well done! · ~5 min", "Rien à réviser — bravo ! · ~5 min")}
           </span>
         </button>
-        <button type="button" className={card}
-          onClick={() => last ? onOpen(last.view, last.id) : onOpen(rec.view, rec.id)}>
-          <span className="text-2xl font-black">▶️ {L(lang, "Kammel t3allem", "Continue Learning", "Continuer à apprendre")}</span>
+        <button type="button" className={card} onClick={() => onOpen(rec.view, rec.id)}>
+          <span className="text-2xl font-black">▶️ {L(lang, "Kammel t3allem", "Continue Learning", "Continuer à apprendre")} · {level}</span>
           <span className="block font-bold mt-1 break-words">{contTitle}</span>
           <span className="block font-bold text-ink/70">{contReason} · 5–10 min</span>
         </button>
+        {last && last.title !== contTitle && (
+          <button type="button" onClick={() => onOpen(last.view, last.id)}
+            className="pressable w-full text-left font-extrabold text-ink/75 bg-cream rounded-3xl px-4 py-3 min-h-[48px] break-words">
+            ↩️ {L(lang, "Kammel fin wa9afti", "Resume where you left off", "Reprendre où tu t'es arrêté")} : {last.title}
+          </button>
+        )}
         <button type="button" className={card} onClick={() => onOpen("speaking")}>
           <span className="text-2xl font-black">🗣️ {L(lang, "Speaking Practice", "Speaking Practice", "Pratique orale")}</span>
           <span className="block font-bold text-ink/70 mt-1">

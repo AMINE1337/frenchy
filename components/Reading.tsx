@@ -1206,6 +1206,18 @@ export function ReadingSection({
   const [selectedDecodeId, setSelectedDecodeId] = useState(decodedWords[0].id);
   const [decodePracticeSeed, setDecodePracticeSeed] = useState<number | null>(null);
   const [game, setGame] = useState<"hub" | "flash" | "odd" | "pairs">("hub");
+  const [showAllLevels, setShowAllLevels] = useState(false);
+  const lvl = currentLevel(state);
+  const levelBar = (shown: number, total: number) => (
+    <div className="flex items-center gap-2 mt-3 flex-wrap">
+      <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[lvl].color }}>{lvl}</span>
+      <span className="font-bold text-ink/70 flex-1 text-sm">{shown}/{total}</span>
+      <button type="button" aria-pressed={showAllLevels} onClick={() => setShowAllLevels(!showAllLevels)}
+        className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAllLevels ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+        {showAllLevels ? tx(lang, `Ghir ${lvl}`, `Only ${lvl}`, `Seulement ${lvl}`) : tx(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
+      </button>
+    </div>
+  );
 
   const unit = readingUnits.find((u) => u.id === unitId) ?? readingUnits[0];
   const sound = soundById[soundId] ?? readingSounds[0];
@@ -1359,8 +1371,9 @@ export function ReadingSection({
         <p className="font-semibold text-ink/70 mt-1">
           {doneUnits}/12 {tx(lang, "unités salaw", "units done", "unités terminées")} · {tx(lang, "kammel unité bach t7ell li ba3dha", "finish a unit to unlock the next", "finis une unité pour ouvrir la suivante")}
         </p>
+        {levelBar(showAllLevels ? readingUnits.length : readingUnits.filter((_, i) => readingUnitLevel(i) === lvl).length, readingUnits.length)}
         <div className="grid gap-3 mt-5">
-          {readingUnits.map((u, i) => {
+          {readingUnits.map((u, i) => ({ u, i })).filter(({ i }) => showAllLevels || readingUnitLevel(i) === lvl).map(({ u, i }) => {
             const progress = state.readingUnits?.[u.id];
             const locked = i > 0 && !state.readingUnits?.[readingUnits[i - 1].id]?.done;
             return (
@@ -1633,8 +1646,10 @@ export function ReadingSection({
         <p className="font-semibold text-ink/70 mt-1">
           {tx(lang, "Textes mn hayatak: CV, RER, marché, banque, Khaoula. Nta kat9ra, l'app katwrik.", "Texts from your life: CV, RER, market, bank, Khaoula. You read, the app guides.", "Des textes de ta vie. Tu lis, l'app te guide.")}
         </p>
+        {levelBar(showAllLevels ? readingPassages.length : readingPassages.filter((_, i) => passageLevel(i) === lvl).length, readingPassages.length)}
         <div className="grid sm:grid-cols-2 gap-3 mt-5">
-          {sortByLevel(readingPassages.map((p, i) => ({ p, i })), (x) => passageLevel(x.i), currentLevel(state)).map(({ p, i }) => {
+          {(showAllLevels ? sortByLevel(readingPassages.map((p, i) => ({ p, i })), (x) => passageLevel(x.i), lvl)
+            : readingPassages.map((p, i) => ({ p, i })).filter(({ i }) => passageLevel(i) === lvl)).map(({ p, i }) => {
             const progress = state.readingTexts?.[p.id];
             return (
               <button

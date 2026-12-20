@@ -59,7 +59,8 @@ import { SkeletonCards } from "../components/ui";
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
 import { LevelBadge } from "../components/LevelPicker";
-import { currentLevel, difficultyFor, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
+import { Modal } from "../components/Modal";
+import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { chapterById } from "../data/seasons";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
@@ -86,6 +87,7 @@ const NotificationSettingsCard = dynamic(
   () => import("../components/Notifications").then((m) => m.NotificationSettingsCard),
   { loading },
 );
+const CurriculumMap = dynamic(() => import("../components/Curriculum").then((m) => m.CurriculumMap), { loading });
 const NotificationScheduler = dynamic(
   () => import("../components/Notifications").then((m) => m.NotificationScheduler),
   { ssr: false },
@@ -109,7 +111,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking"; key: number };
+  | { name: "session" | "guided-review" | "speaking" | "curriculum"; key: number };
 
 const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "explore" | "dialogues" | "progress" }[] = [
   { name: "home", emoji: "🏠", labelKey: "home" },
@@ -146,8 +148,8 @@ export default function Page() {
   };
   const pickLevel = (level: LearnerLevel) => {
     update((s) => withLevel(s, level));
-    setToast(pick(lang, `Niveau ${level} — kolchi tbdel 3la hsab niveau dyalek 🎚️`, `Level ${level} — everything now adapts to your level 🎚️`, `Niveau ${level} — tout s'adapte à ton niveau 🎚️`));
-    setTimeout(() => setToast(null), 4000);
+    setToast(`🎚️ ${levelSummary(level)}`);
+    setTimeout(() => setToast(null), 5000);
   };
   const prevAchievements = useRef<number | null>(null);
 
@@ -305,7 +307,7 @@ export default function Page() {
               view.name === "lesson" || view.name === "drill" || view.name === "oral" ||
               view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" ||
               view.name === "reading" || view.name === "decoder" || view.name === "lab" ||
-              view.name === "methods" || view.name === "games" || view.name === "placement" ||
+              view.name === "methods" || view.name === "games" || view.name === "placement" || view.name === "curriculum" ||
               view.name === "delf"
             ? "explore"
             : "home"; // home, daily, review
@@ -316,18 +318,18 @@ export default function Page() {
       {/* header — hidden in Scroll (full-screen feed owns the screen) */}
       {!isScroll && (
       <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b-2 border-ink/5 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-3xl lg:max-w-4xl px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-3 min-w-0">
-          <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 min-w-0 shrink rounded-full">
-            <span className="text-2xl sm:text-3xl anim-wiggle leading-none shrink-0" aria-hidden>🦊</span>
-            <span className="hidden min-[560px]:block font-black text-xl sm:text-2xl tracking-tight truncate">
+        <div className="mx-auto max-w-3xl lg:max-w-4xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
+          <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 shrink-0 rounded-full">
+            <span className="text-[22px] min-[400px]:text-2xl sm:text-3xl anim-wiggle leading-none shrink-0" aria-hidden>🦊</span>
+            <span className="hidden min-[700px]:block font-black text-xl sm:text-2xl tracking-tight whitespace-nowrap">
               Frenchy<span className="text-leaf">.</span>
             </span>
           </button>
-          <LevelBadge lang={lang} state={state} onPick={pickLevel} />
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <LevelBadge lang={lang} state={state} onPick={pickLevel} onOpenCurriculum={() => goExtra("curriculum")} />
+          <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
             {/* streak + XP in ONE pill (fits 320px) */}
             <span
-              className="hidden min-[470px]:inline-block bg-paper rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
+              className="hidden sm:inline-block bg-paper text-ink rounded-full px-2 sm:px-3 py-1.5 font-black shadow-card text-xs sm:text-sm whitespace-nowrap tabular-nums"
               aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}
             >
               🔥{currentStreak(state, today)} <span className="text-ink/70" aria-hidden>·</span> ⭐{state.xp}
@@ -336,11 +338,11 @@ export default function Page() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
-              className="pressable bg-paper rounded-full w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
+              className="pressable bg-paper text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
             >
               🔎
             </button>
-            <div className="flex bg-paper rounded-full p-0.5 sm:p-1 shadow-card font-black text-[11px] min-[400px]:text-xs sm:text-sm shrink-0" role="group" aria-label="Help language">
+            <div className="flex bg-paper text-ink rounded-full p-0.5 sm:p-1 shadow-card font-black text-[11px] min-[400px]:text-xs sm:text-sm shrink-0" role="group" aria-label="Help language">
               {(["darija", "english", "francais"] as HelpLang[]).map((l) => (
                 <button
                   key={l}
@@ -348,7 +350,7 @@ export default function Page() {
                   aria-pressed={lang === l}
                   aria-label={l === "darija" ? "Darija" : l === "english" ? "English" : "Français facile"}
                   onClick={() => update((s) => ({ ...s, helpLang: l }))}
-                  className={`pressable rounded-full px-1.5 min-[400px]:px-2 sm:px-2.5 py-1.5 min-h-[40px] whitespace-nowrap ${lang === l ? "bg-leaf text-white" : "text-ink/70"}`}
+                  className={`pressable rounded-full px-1 min-[400px]:px-2 sm:px-2.5 py-1.5 min-h-[40px] whitespace-nowrap ${lang === l ? "bg-leaf text-white" : "text-ink/70"}`}
                 >
                   {l === "darija" ? (
                     <>
@@ -370,7 +372,7 @@ export default function Page() {
               onClick={toggleTheme}
               aria-label={dark ? "Light mode" : "Dark mode"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="pressable bg-paper rounded-full w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
+              className="pressable bg-paper text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-black shadow-card text-base leading-none shrink-0"
             >
               {dark ? "☀️" : "🌙"}
             </button>
@@ -396,9 +398,22 @@ export default function Page() {
 
       {ready && <NotificationScheduler state={state} update={update} />}
 
-      {toast && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
-          🏅 {toast}
+      {(toast || updateReady) && (
+        <div className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-auto md:top-[7.75rem]">
+          {toast && (
+            <div role="status" aria-live="polite" className="pointer-events-none bg-ink text-cream font-black rounded-3xl px-5 py-3 shadow-card anim-pop max-w-[92vw] text-center">
+              🏅 {toast}
+            </div>
+          )}
+          {updateReady && (
+            <div role="status" className="pointer-events-none bg-ink text-cream font-black rounded-3xl px-4 py-3 shadow-card anim-pop max-w-[92vw] flex items-center gap-3">
+              <span className="text-sm sm:text-base">✨ {pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
+              <button type="button" className="pointer-events-auto bg-leaf text-white rounded-full px-3 py-1.5 min-h-[36px] shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
+                {pick(lang, "Recharger", "Reload", "Recharger")}
+              </button>
+              <button type="button" aria-label={pick(lang, "Sedd", "Dismiss update", "Ignorer")} className="pointer-events-auto shrink-0 min-w-[36px] min-h-[36px] px-1" onClick={() => setUpdateReady(null)}>✕</button>
+            </div>
+          )}
         </div>
       )}
 
@@ -429,31 +444,23 @@ export default function Page() {
       </main>
 
 
-      {updateReady && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream font-black rounded-3xl px-4 py-3 shadow-card anim-pop max-w-[92vw] flex items-center gap-3">
-          <span className="text-sm sm:text-base">✨ {pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
-          <button type="button" className="bg-leaf text-white rounded-full px-3 py-1.5 shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
-            {pick(lang, "Recharger", "Reload", "Recharger")}
-          </button>
-          <button type="button" aria-label="Close" className="shrink-0 px-1" onClick={() => setUpdateReady(null)}>✕</button>
-        </div>
-      )}
-
       {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Search">
-          <div className="mx-auto max-w-xl bg-paper rounded-3xl shadow-card p-4 max-h-[88dvh] flex flex-col anim-pop">
-            <div className="flex items-center gap-2">
-              <input
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={pick(lang, "9alleb: kelma, phrase, leçon, histoire…", "Search: word, phrase, lesson, story…", "Chercher : mot, phrase, leçon, histoire…")}
-                aria-label={pick(lang, "9alleb", "Search", "Chercher")}
-                className="flex-1 min-w-0 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 font-bold text-ink"
-              />
-              <button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)} className="w-11 h-11 rounded-full bg-cream font-black shrink-0">✕</button>
-            </div>
-            <div className="overflow-y-auto mt-3 -mx-1 px-1">
+        <Modal
+          label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
+          onClose={() => setSearchOpen(false)}
+          closeLabel={pick(lang, "Sedd recherche", "Close search", "Fermer la recherche")}
+          placement="top"
+          header={
+            <input
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={pick(lang, "9alleb: kelma, phrase, leçon, histoire…", "Search: word, phrase, lesson, story…", "Chercher : mot, phrase, leçon, histoire…")}
+              aria-label={pick(lang, "9alleb", "Search", "Chercher")}
+              className="w-full min-w-0 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 font-bold text-ink"
+            />
+          }
+        >
               {searchQuery.trim().length < 2 ? (
                 <p className="font-semibold text-ink/70 py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al 🦊", "Type at least two letters 🦊", "Écris au moins deux lettres 🦊")}</p>
               ) : (searchFn ? searchFn(searchQuery, lang) : []).length === 0 ? (
@@ -494,9 +501,7 @@ export default function Page() {
                   ))}
                 </ul>
               )}
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* bottom nav (mobile) — hidden in Scroll, feed has its own exit */}
@@ -627,6 +632,11 @@ function MainView({
       return (
         <SpeakingPractice key={view.key} lang={lang} state={state} update={update}
           onDone={() => setView({ name: "home" })} onExit={() => setView({ name: "home" })} />
+      );
+    case "curriculum":
+      return (
+        <CurriculumMap key={view.key} lang={lang} state={state} update={update}
+          onOpen={openGuided} />
       );
     case "explore":
       return (

@@ -492,6 +492,15 @@ export function HomeTab({
         title={L(lang, "T3allem", "Learn", "Apprendre")}
         caption={L(lang, "Kolchi m9ad b categories", "Everything, organized by category", "Tout, organisé par catégories")}
       />
+      <button type="button" onClick={() => onExtra("curriculum")}
+        className="pressable w-full text-left rounded-3xl shadow-card p-4 mb-3 bg-paper flex items-center gap-3 min-h-[72px]">
+        <span className="text-4xl shrink-0" aria-hidden>🗺️</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-black text-lg break-words">{L(lang, "Parcours par niveau A1 → B2", "Level curriculum A1 → B2", "Parcours par niveau A1 → B2")}</span>
+          <span className="block font-semibold text-ink/70 text-sm break-words">{L(lang, "32 unités: chnou t9ra, b ay tartib, w exit check", "32 units: what to study, in what order, exit checks", "32 unités : quoi étudier, dans quel ordre, tests de fin")}</span>
+        </span>
+        <span aria-hidden>→</span>
+      </button>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <LearnCard
           emoji="🗂️"
@@ -679,6 +688,7 @@ export function CategoriesTab({
   onExtra?: (name: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [showAllLevels, setShowAllLevels] = useState(false);
   const q = normalizeFr(query);
   const results: Word[] = useMemo(() => {
     if (q.length < 2) return [];
@@ -694,7 +704,10 @@ export function CategoriesTab({
       .slice(0, 60);
   }, [q, categories]);
   const level = currentLevel(state);
-  const sortedResults = sortByLevel(results, wordLevel, level).slice(0, 40);
+  const sortedResults = (showAllLevels ? sortByLevel(results, wordLevel, level)
+    : results.filter((w) => wordLevel(w) === level)).slice(0, 40);
+  const visibleCategories = showAllLevels ? categories
+    : categories.filter((cat) => cat.words.some((w) => wordLevel(w) === level));
 
   return (
     <div>
@@ -702,6 +715,14 @@ export function CategoriesTab({
       <p className="font-semibold text-ink/65 text-sm mt-1 truncate">
         {categories.length} {t(lang, "categories").toLowerCase()} · {L(lang, "wla bda b ay section", "or jump into any section", "ou commence par une section")}
       </p>
+      <div className="flex items-center gap-2 mt-3 flex-wrap">
+        <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[level].color }}>{level}</span>
+        <span className="font-bold text-ink/70 flex-1 text-sm">{visibleCategories.length}/{categories.length} {t(lang, "categories").toLowerCase()} · {categories.flatMap((c) => c.words).filter((w) => wordLevel(w) === level).length} {t(lang, "words")}</span>
+        <button type="button" aria-pressed={showAllLevels} onClick={() => setShowAllLevels(!showAllLevels)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAllLevels ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAllLevels ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
+        </button>
+      </div>
       {onExtra && (
         <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1" role="group" aria-label={t(lang, "learn")}>
           {([
@@ -768,7 +789,7 @@ export function CategoriesTab({
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pb-4">
-          {categories.map((cat) => {
+          {visibleCategories.map((cat) => {
             const seen = categorySeen(state, cat);
             const bandCount = cat.words.filter((w) => wordLevel(w) === level).length;
             const stars = state.units[cat.id]?.stars ?? 0;
@@ -833,7 +854,7 @@ export function CategoryDetail({
   const level = currentLevel(state);
   const orderedWords = sortByLevel(category.words, wordLevel, level);
   const bandWords = orderedWords.filter((w) => wordLevel(w) === level);
-  const visibleWords = showAll || bandWords.length < 6 ? orderedWords : bandWords;
+  const visibleWords = showAll ? orderedWords : bandWords;
   const seen = categorySeen(state, category);
   const mastered = categoryMastered(state, category);
   const stars = state.units[category.id]?.stars ?? 0;
@@ -900,6 +921,7 @@ export function CategoryDetail({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
         </button>
       </div>
+      {visibleWords.length === 0 && <p className="font-bold text-ink/70 text-center py-8">🦊 {L(lang, `Walo kalemat ${level} f had catégorie — chouf kolchi.`, `No ${level} words in this category — show all levels.`, `Pas de mots ${level} ici — tous les niveaux.`)}</p>}
       <div className="grid gap-2">
         {visibleWords.map((w) => {
           const wp = state.words[w.id];
@@ -992,7 +1014,7 @@ export function ProgressTab({
     <div className="pb-6">
       <div className="flex items-center gap-3 flex-wrap">
         <h2 className="text-3xl font-black flex-1">📊 {t(lang, "progress")}</h2>
-        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big />}
+        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big onOpenCurriculum={onExtra ? () => onExtra("curriculum") : undefined} />}
       </div>
 
       <div className="bg-paper rounded-4xl shadow-card p-4 sm:p-5 mt-4 flex items-center gap-3 sm:gap-5">
@@ -1035,6 +1057,17 @@ export function ProgressTab({
       </div>
 
       <GuidedProgress lang={lang} state={state} today={dayKey(new Date())} />
+      {onExtra && (
+        <button type="button" onClick={() => onExtra("curriculum")}
+          className="pressable w-full text-left rounded-3xl shadow-card p-4 mt-4 bg-paper flex items-center gap-3 min-h-[72px]">
+          <span className="text-4xl shrink-0" aria-hidden>🗺️</span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-black text-lg break-words">{L(lang, "Parcours par niveau", "Level curriculum", "Parcours par niveau")}</span>
+            <span className="block font-semibold text-ink/70 text-sm break-words">A1 → A2 → B1 → B2 · 32 {L(lang, "unités", "units", "unités")}</span>
+          </span>
+          <span aria-hidden>→</span>
+        </button>
+      )}
 
       {profileCard && (
         <>

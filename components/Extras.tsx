@@ -186,11 +186,11 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
   const groups = useMemo(() => Array.from(new Set(chunks.map((c) => c.group))), []);
   const dayPhrase = chunks[Math.abs(Math.floor(Date.now() / 86400000)) % chunks.length];
   const entries = sortByLevel(oralEntries.filter((e) =>
-    (showAllLevels || section !== "all" || atMostLevel(oralLevel(e), level)) &&
+    (showAllLevels || section === "favorites" || oralLevel(e) === level) &&
     (section === "all" || e.section === section || (section === "favorites" && favoriteOral.includes(e.id))) &&
     (q.length < 2 || normalizeFr(`${e.written} ${e.oral} ${e.darija} ${e.english} ${e.francais ?? ""} ${e.example ?? ""}`).includes(q))), oralLevel, level);
   const shownChunks = sortByLevel(chunks.filter((c) =>
-    (showAllLevels || group !== "all" || atMostLevel(chunkLevel(c), level)) &&
+    (showAllLevels || group === "favorites" || chunkLevel(c) === level) &&
     (group === "all" || c.group === group || (group === "favorites" && favoritePhrases.includes(c.fr))) &&
     (q.length < 2 || normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? ""}`).includes(q))), chunkLevel, level);
   if (quizKey !== null) {
@@ -218,7 +218,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
         <span className="font-bold text-ink/70 flex-1 text-sm">{entries.length} expressions · {shownChunks.length} chunks</span>
         <button type="button" aria-pressed={showAllLevels} onClick={() => setShowAllLevels(!showAllLevels)}
           className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAllLevels ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
-          {showAllLevels ? L(lang, `Hta ${level}`, `Up to ${level}`, `Jusqu'à ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
+          {showAllLevels ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
         </button>
       </div>
       {dayPhrase && (

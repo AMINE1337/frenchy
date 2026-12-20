@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
+import { Modal } from "./Modal";
 import {
   LEVELS, LEVEL_META, currentLevel, levelCounts, levelMastery, recommendedLevel,
   type LearnerLevel,
 } from "../lib/level";
 
 /** Prominent level badge (header/home/progress). Tap → all levels sheet. */
-export function LevelBadge({ lang, state, onPick, big = false }: {
+export function LevelBadge({ lang, state, onPick, big = false, onOpenCurriculum }: {
   lang: HelpLang; state: ProgressState; onPick: (l: LearnerLevel) => void; big?: boolean;
+  /** Optional: parent wires this to the per-level curriculum view. */
+  onOpenCurriculum?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const level = currentLevel(state);
@@ -24,7 +27,7 @@ export function LevelBadge({ lang, state, onPick, big = false }: {
         aria-haspopup="dialog"
         aria-label={`${L(lang, "Niveau", "Level", "Niveau")} ${level} — ${L(lang, "bdel niveau", "change level", "changer de niveau")}`}
         className={`pressable shrink-0 rounded-full text-white font-black shadow-card flex items-center gap-1 ${
-          big ? "px-5 py-3 text-lg min-h-[52px]" : "px-3 py-2 text-sm min-h-[44px]"
+          big ? "px-5 py-3 text-lg min-h-[52px]" : "px-2.5 min-[400px]:px-3 py-2 text-sm min-h-[44px]"
         }`}
         style={{ backgroundColor: meta.color }}
       >
@@ -32,33 +35,45 @@ export function LevelBadge({ lang, state, onPick, big = false }: {
       </button>
       {open && (
         <LevelSheet lang={lang} state={state} onClose={() => setOpen(false)}
+          onOpenCurriculum={onOpenCurriculum}
           onPick={(l) => { setOpen(false); onPick(l); }} />
       )}
     </>
   );
 }
 
-export function LevelSheet({ lang, state, onPick, onClose }: {
+export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
   lang: HelpLang; state: ProgressState; onPick: (l: LearnerLevel) => void; onClose: () => void;
+  /** Optional: parent wires this to the per-level curriculum view. */
+  onOpenCurriculum?: () => void;
 }) {
   const level = currentLevel(state);
   const counts = useMemo(() => levelCounts(), []);
   const mastery = useMemo(() => levelMastery(state), [state]);
   const recommended = recommendedLevel(state);
+  // Modal portals to <body>: this sheet is triggered from inside the
+  // sticky backdrop-blur header, which would otherwise trap a fixed
+  // sheet in the header box (see components/Modal.tsx).
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6"
-      role="dialog" aria-modal="true" aria-label={L(lang, "Khtar niveau", "Choose your level", "Choisis ton niveau")}
-      onClick={onClose}>
-      <div className="w-full max-w-xl bg-paper rounded-t-4xl sm:rounded-4xl shadow-card p-5 max-h-[92dvh] overflow-y-auto anim-pop pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
-        onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3">
-          <h2 className="font-black text-2xl flex-1">
-            🎚️ {L(lang, "Niveau dyalek", "Your level", "Ton niveau")}
-          </h2>
-          <button type="button" aria-label="Close" onClick={onClose}
-            className="w-11 h-11 rounded-full bg-cream font-black shrink-0">✕</button>
-        </div>
-        <p className="font-semibold text-ink/70 mt-1">
+    <Modal
+      label={L(lang, "Khtar niveau", "Choose your level", "Choisis ton niveau")}
+      onClose={onClose}
+      title={
+        <h2 className="font-black text-2xl">
+          🎚️ {L(lang, "Niveau dyalek", "Your level", "Ton niveau")}
+        </h2>
+      }
+      footer={onOpenCurriculum ? (
+        <button
+          type="button"
+          onClick={() => { onClose(); onOpenCurriculum(); }}
+          className="btn-chunky w-full rounded-2xl bg-leaf text-white font-black text-lg py-3.5 min-h-[52px] px-4 break-words"
+        >
+          🗺️ Parcours par niveau
+        </button>
+      ) : undefined}
+    >
+        <p className="font-semibold text-ink/70">
           {L(lang,
             "Bdel niveau f ay wa9t — kolchi kaytbdel: kalemat, grammaire, histoires, jeux w review. Ma kayn hta lock.",
             "Switch anytime — everything adapts: words, grammar, stories, games and review. Nothing is locked.",
@@ -72,7 +87,7 @@ export function LevelSheet({ lang, state, onPick, onClose }: {
             const active = l === level;
             return (
               <button key={l} type="button" onClick={() => onPick(l)} aria-pressed={active}
-                className={`pressable text-left rounded-3xl p-4 border-[3px] min-h-[96px] ${
+                className={`pressable text-left text-ink rounded-3xl p-4 border-[3px] min-h-[96px] ${
                   active ? "border-ink bg-cream" : "border-ink/10 bg-paper"}`}>
                 <span className="flex items-center gap-3 flex-wrap">
                   <span className="rounded-full text-white font-black px-3.5 py-1.5 text-lg"
@@ -109,7 +124,6 @@ export function LevelSheet({ lang, state, onPick, onClose }: {
             "B1/B2 are focused real-life/work packs — not a full DELF course.",
             "B1/B2 : des packs ciblés vie réelle et travail — pas un cours DELF complet.")}
         </p>
-      </div>
-    </div>
+    </Modal>
   );
 }

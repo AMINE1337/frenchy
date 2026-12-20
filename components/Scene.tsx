@@ -25,7 +25,7 @@ export function DialogueList({
   const [showAll, setShowAll] = useState(false);
   const ordered = sortByLevel(dialogues, dialogueLevel, level);
   const band = ordered.filter((d) => dialogueLevel(d) === level);
-  const visible = showAll || band.length < 4 ? ordered : band;
+  const visible = showAll ? ordered : band;
   return (
     <div>
       <h2 className="text-3xl font-black">💬 {t(lang, "dialogues")}</h2>
@@ -40,6 +40,7 @@ export function DialogueList({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
         </button>
       </div>
+      {visible.length === 0 && <p className="font-bold text-ink/70 text-center py-8">🦊 {L(lang, `Walo dialogues ${level} daba — chouf kol niveaux.`, `No ${level} dialogues yet — show all levels.`, `Pas encore de dialogues ${level} — tous les niveaux.`)}</p>}
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         {visible.map((d) => {
           const p = progress[d.id];

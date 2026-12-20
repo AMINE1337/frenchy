@@ -42,6 +42,7 @@ import {
 } from "../lib/storage";
 import type { HelpLang, Word } from "../lib/types";
 import { Confetti } from "./ui";
+import { Modal } from "./Modal";
 
 /**
  * 📱 Scroll — TikTok/Reels-style vertical learning feed.
@@ -431,7 +432,7 @@ export function ScrollFeed({
           {feedStreak >= 2 && (
             <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 anim-pop">🔥 {feedStreak}</span>
           )}
-          {copied && <span className="bg-leaf rounded-full px-3 py-1 anim-pop">✓ {L(lang, "Tcopia!", "Copied!", "Copié !")}</span>}
+          {copied && <span className="bg-leaf text-white rounded-full px-3 py-1 anim-pop">✓ {L(lang, "Tcopia!", "Copied!", "Copié !")}</span>}
         </div>
         <div
           className="mt-2 h-1.5 rounded-full bg-white/25 overflow-hidden"
@@ -513,28 +514,23 @@ export function ScrollFeed({
         </div>
       </div>
 
-      {/* session summary: dismissible sheet, resumes at the same card */}
+      {/* Session summary: portaled Modal (z-[70], above the z-40 feed
+          root and its stacking context), Esc/backdrop/✕ dismiss and
+          resume at the same card. */}
       {summaryAt !== null && (
-        <div className="fixed inset-0 z-30 flex items-end sm:items-center justify-center" role="dialog" aria-label={`${summaryAt} cartes`}>
-          <button
-            type="button"
-            aria-label={L(lang, "Sedd", "Close", "Fermer")}
-            onClick={dismissSummary}
-            className="absolute inset-0 bg-ink/60 backdrop-blur-sm touch-manipulation"
-          />
-          <div className="relative bg-paper text-ink rounded-t-4xl sm:rounded-4xl shadow-card p-6 w-full max-w-sm text-center anim-pop mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={dismissSummary}
-              aria-label={L(lang, "Sedd", "Close", "Fermer")}
-              className="absolute top-3 right-3 w-10 h-10 rounded-full bg-cream font-black touch-manipulation"
-            >
-              ✕
-            </button>
-            <div className="text-6xl">🦊🎉</div>
-            <h2 className="font-black text-2xl mt-2">
+        <Modal
+          label={`${summaryAt} cartes`}
+          onClose={dismissSummary}
+          closeLabel={L(lang, "Sedd", "Close", "Fermer")}
+          maxWidthClass="max-w-sm"
+          panelClassName="text-center"
+          title={
+            <h2 className="font-black text-2xl">
               {summaryAt} {L(lang, "cartes! Bravo!", "cards! Bravo!", "cartes ! Bravo !")}
             </h2>
+          }
+        >
+            <div className="text-6xl" aria-hidden>🦊🎉</div>
             <div className="grid grid-cols-3 gap-2 mt-4">
               <div className="bg-cream rounded-2xl py-3">
                 <div className="font-black text-xl">{sessionSeen}</div>
@@ -565,12 +561,11 @@ export function ScrollFeed({
             <button
               type="button"
               onClick={onExit}
-              className="touch-manipulation w-full mt-2 rounded-2xl py-3 font-extrabold bg-cream min-h-[48px]"
+              className="touch-manipulation w-full mt-2 rounded-2xl py-3 font-extrabold bg-cream text-ink min-h-[48px]"
             >
               {L(lang, "Safi daba", "Done for now", "C'est fini pour le moment")}
             </button>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
@@ -767,7 +762,7 @@ function KnowButtons({
   }
   return (
     <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={(e) => { e.stopPropagation(); onKnow(false); }} className="btn-chunky touch-manipulation rounded-2xl py-3.5 min-h-[52px] font-black bg-white/20 backdrop-blur">
+      <button type="button" onClick={(e) => { e.stopPropagation(); onKnow(false); }} className="btn-chunky touch-manipulation rounded-2xl py-3.5 min-h-[52px] font-black bg-white/20 text-white backdrop-blur">
         ↺ {L(lang, "Mazal", "Not yet", "Pas encore")}
       </button>
       <button type="button" onClick={(e) => { e.stopPropagation(); onKnow(true); }} className="btn-chunky touch-manipulation rounded-2xl py-3.5 min-h-[52px] font-black bg-leaf text-white">

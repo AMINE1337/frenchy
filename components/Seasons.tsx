@@ -24,6 +24,7 @@ import {
 } from "../data/seasons-types";
 import { starsForScore, type LearnerProfile, type ProgressState } from "../lib/storage";
 import { ChunkyButton, Confetti, ProgressBar, Stars } from "./ui";
+import { Modal } from "./Modal";
 
 type Finish = (r: { pct: number; xp: number }) => void;
 
@@ -124,6 +125,11 @@ export function SeasonsHub({
 }) {
   const [showPicker, setShowPicker] = useState(!state.profile);
   const [openSeason, setOpenSeason] = useState<string | null>(null);
+  const [showAllLevels, setShowAllLevels] = useState(false);
+  const lvl = currentLevel(state);
+  const chapterVisible = (ch: (typeof seasons)[number]["chapters"][number]) =>
+    showAllLevels || chapterLevel(ch) === lvl || chapterChallengeLevel(ch) === lvl;
+  const visibleChapterCount = seasons.flatMap((s) => s.chapters).filter(chapterVisible).length;
   const ordered = useMemo(() => orderSeasons(seasons, state.profile ?? null), [state.profile]);
   const profilePath = PATHS.find((p) => p.id === state.profile?.path);
 
@@ -159,13 +165,21 @@ export function SeasonsHub({
                 {state.profile.goals.map((g) => GOALS.find((x) => x.id === g)?.emoji).join(" ")}
               </div>
             </div>
-            <button type="button" onClick={() => setShowPicker(true)} className="btn-chunky shrink-0 rounded-2xl bg-paper px-3.5 py-2 min-h-[44px] font-extrabold text-sm">
+            <button type="button" onClick={() => setShowPicker(true)} className="btn-chunky shrink-0 rounded-2xl bg-paper text-ink px-3.5 py-2 min-h-[44px] font-extrabold text-sm">
               ✏️ {L(lang, "Bdel", "Change", "Changer")}
             </button>
           </div>
         )
       )}
 
+      <div className="flex items-center gap-2 mt-4 flex-wrap">
+        <span className="rounded-full text-white font-black px-3 py-1.5" style={{ backgroundColor: LEVEL_META[lvl].color }}>{lvl}</span>
+        <span className="font-bold text-ink/70 flex-1 text-sm">{visibleChapterCount} {L(lang, "chapitres", "chapters", "chapitres")}{lvl === "B1" || lvl === "B2" ? L(lang, " (challenge B)", " (B challenge)", " (défi B)") : ""}</span>
+        <button type="button" aria-pressed={showAllLevels} onClick={() => setShowAllLevels(!showAllLevels)}
+          className={`pressable rounded-full px-4 py-2 min-h-[44px] font-extrabold text-sm ${showAllLevels ? "bg-ink text-cream" : "bg-paper shadow-card"}`}>
+          {showAllLevels ? L(lang, `Ghir ${lvl}`, `Only ${lvl}`, `Seulement ${lvl}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
+        </button>
+      </div>
       <div className="grid gap-3 mt-5">
         {ordered.map((season) => {
           const prog = seasonProgress(season, state);
@@ -199,14 +213,14 @@ export function SeasonsHub({
               </button>
               {open && (
                 <div className="px-3 pb-3 grid gap-2">
-                  {season.chapters.map((ch) => {
+                  {season.chapters.filter(chapterVisible).map((ch) => {
                     const p = state.seasonChapters?.[ch.id];
                     return (
                       <button
                         key={ch.id}
                         type="button"
                         onClick={() => onOpenChapter(ch.id)}
-                        className="btn-chunky text-left bg-cream rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
+                        className="btn-chunky text-left bg-cream text-ink rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
                       >
                         <span className="text-3xl shrink-0" aria-hidden>{ch.emoji}</span>
                         <span className="flex-1 min-w-0">
@@ -228,7 +242,8 @@ export function SeasonsHub({
           );
         })}
 
-        {/* Season 1: the original 12 stories */}
+        {/* Season 1: the original 12 stories (A1/A2 core) */}
+        {(showAllLevels || lvl === "A1" || lvl === "A2") && (
         <section className="bg-paper rounded-3xl shadow-card overflow-hidden">
           <button
             type="button"
@@ -260,7 +275,7 @@ export function SeasonsHub({
                     key={s.id}
                     type="button"
                     onClick={() => onOpenOldStory(s.id)}
-                    className="btn-chunky text-left bg-cream rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
+                    className="btn-chunky text-left bg-cream text-ink rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
                   >
                     <span className="text-3xl shrink-0" aria-hidden>{s.emoji}</span>
                     <span className="flex-1 min-w-0">
@@ -274,6 +289,7 @@ export function SeasonsHub({
             </div>
           )}
         </section>
+        )}
       </div>
     </div>
   );
@@ -283,18 +299,25 @@ export function SeasonsHub({
 
 function WordSheet({ result, lang, onClose }: { result: LookupResult; lang: HelpLang; onClose: () => void }) {
   const d = result.decode;
+  // Portaled Modal (transparent backdrop: the chapter stays readable
+  // behind it, tap outside / Esc / ✕ closes). Portaling also escapes
+  // any filtered/transformed ancestor in the chapter player.
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(env(safe-area-inset-bottom),12px)]" role="dialog" aria-label={result.title}>
-      <div className="mx-auto max-w-3xl bg-ink text-cream rounded-3xl shadow-card p-4 anim-slide-up max-h-[55dvh] overflow-y-auto">
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            <span className="font-black text-2xl break-words">{result.title}</span>
-            <span className="ml-2 text-xs font-black bg-cream/20 rounded-full px-2 py-0.5">{result.pos}</span>
-            {result.detail && <div className="font-bold text-cream/85 text-sm mt-0.5 break-words">{result.detail}</div>}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-2xl font-black min-w-[44px] min-h-[44px]">✕</button>
-        </div>
-        <div className="grid gap-1 mt-2 font-semibold">
+    <Modal
+      label={result.title}
+      onClose={onClose}
+      maxWidthClass="max-w-3xl"
+      surfaceClassName="bg-ink text-cream"
+      backdropClassName="bg-transparent"
+      title={
+        <span className="block min-w-0">
+          <span className="font-black text-2xl break-words">{result.title}</span>
+          <span className="ml-2 text-xs font-black bg-cream/20 text-cream rounded-full px-2 py-0.5">{result.pos}</span>
+          {result.detail && <span className="block font-bold text-cream/85 text-sm mt-0.5 break-words">{result.detail}</span>}
+        </span>
+      }
+    >
+        <div className="grid gap-1 font-semibold">
           <div>🇬🇧 {result.english}</div>
           <div>🇲🇦 {result.darija}</div>
           <div>🇫🇷 {result.defFr}</div>
@@ -311,8 +334,7 @@ function WordSheet({ result, lang, onClose }: { result: LookupResult; lang: Help
           </span>
           <span className="font-semibold text-cream/85"> [{d.ipa}] · {d.syllables.join("-")}</span>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

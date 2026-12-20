@@ -39,7 +39,7 @@ export function GrammarList({
   }));
   const ordered = sortByLevel(lessons, grammarLevel, level);
   const band = ordered.filter((l) => grammarLevel(l) === level);
-  const visible = showAll || band.length < 4 ? ordered : band;
+  const visible = showAll ? ordered : band;
   return (
     <div>
       <h2 className="text-3xl font-black">📐 {t(lang, "grammar")}</h2>
@@ -54,6 +54,7 @@ export function GrammarList({
           {showAll ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Kol niveaux", "All levels", "Tous les niveaux")}
         </button>
       </div>
+      {visible.length === 0 && <p className="font-bold text-ink/70 text-center py-8">🦊 {L(lang, `Walo grammaire ${level} daba — chouf kol niveaux.`, `No ${level} grammar yet — show all levels.`, `Pas encore de grammaire ${level} — tous les niveaux.`)}</p>}
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         {visible.map((l, i) => {
           const p = progress[l.id];

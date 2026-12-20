@@ -47,7 +47,16 @@ body {
 .dark .bg-bad { background-color: #4A2129; }
 .dark .text-bad { color: #FF9DB0; }
 
-/* Chunky game button press effect */
+/* Chunky game button press effect.
+   color:inherit lives in @layer components ON PURPOSE: the unlayered
+   .btn-chunky rules below come after Tailwind's utilities in the built
+   CSS, so an unlayered `color: inherit` here would override utilities
+   like text-white (same specificity, later wins) and blank the label
+   of every green/coral primary button. Layered, it only applies when
+   no text-* utility is set — explicit bg keeps explicit text. */
+@layer components {
+  .btn-chunky { color: inherit; }
+}
 .btn-chunky {
   transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
   box-shadow: 0 4px 0 rgba(30,42,50,.28);

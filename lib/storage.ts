@@ -142,6 +142,17 @@ export interface ProgressState {
   lastActivity: LastActivity | null;
   guidedSession: GuidedSessionState | null;
   learnedLog: { day: string; label: string; at: number }[];
+  /* --- level curriculum map (optional in old saves) --- */
+  /** unitId ("a1-1"…"b2-8") -> exit-check result; done = ≥4/5 */
+  unitProgress: Record<string, UnitProgress>;
+}
+
+export interface UnitProgress {
+  done: boolean;
+  /** best exit-check score, number correct (0..5) */
+  best: number;
+  /** epoch ms of the last attempt */
+  at?: number;
 }
 
 /** Topics a memorization notification can draw from. */
@@ -252,6 +263,7 @@ export const emptyProgress: ProgressState = {
   lastActivity: null,
   guidedSession: null,
   learnedLog: [],
+  unitProgress: {},
 };
 
 /** Merge a parsed (possibly old-shape) save over defaults; never throws. */
@@ -333,7 +345,57 @@ export function mergeProgress(parsed: unknown): ProgressState {
       typeof merged.guidedSession.day !== "string") merged.guidedSession = null;
   if (!Array.isArray(merged.learnedLog)) merged.learnedLog = [];
   merged.learnedLog = merged.learnedLog.filter((e) => e && typeof e.label === "string" && typeof e.day === "string").slice(-200);
+  merged.unitProgress = mergeUnitProgress(merged.unitProgress);
   return merged;
+}
+
+/** Validate/repair curriculum unit progress from any (old/junk) save. */
+export function mergeUnitProgress(raw: unknown): Record<string, UnitProgress> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, UnitProgress> = {};
+  for (const [unitId, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+    const r = v as Partial<UnitProgress>;
+    const best = typeof r.best === "number" && Number.isFinite(r.best)
+      ? Math.min(5, Math.max(0, Math.floor(r.best)))
+      : 0;
+    out[unitId] = {
+      // done only sticks when the recorded best really clears the ≥4/5 bar
+      done: r.done === true && best >= 4,
+      best,
+      ...(typeof r.at === "number" && Number.isFinite(r.at) && r.at > 0 ? { at: r.at } : {}),
+    };
+  }
+  return out;
+}
+
+/**
+ * Record a curriculum exit-check result. Done at ≥4/5 (scaled: ≥80% of total).
+ * Best score and done never go backwards on a weaker retry.
+ */
+export function withUnitResult(
+  state: ProgressState,
+  unitId: string,
+  correct: number,
+  total: number,
+  now: number = Date.now(),
+): ProgressState {
+  const safeTotal = Number.isFinite(total) && total > 0 ? Math.floor(total) : 5;
+  const safeCorrect = Number.isFinite(correct)
+    ? Math.min(safeTotal, Math.max(0, Math.floor(correct)))
+    : 0;
+  const prev = state.unitProgress?.[unitId];
+  return {
+    ...state,
+    unitProgress: {
+      ...(state.unitProgress ?? {}),
+      [unitId]: {
+        done: (prev?.done ?? false) || safeCorrect >= Math.ceil(safeTotal * 0.8),
+        best: Math.max(prev?.best ?? 0, safeCorrect),
+        at: now,
+      },
+    },
+  };
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

@@ -5,7 +5,7 @@ import { adjectives } from "../data/adjectives";
 import { oralEntries } from "../data/oral";
 import { seasons, allChapters } from "../data/seasons";
 import { grammarLessons } from "../data/grammar";
-import { currentLevel, difficultyFor, grammarLevel, levelMastery, sortByLevel, wordLevel, chapterLevel, type LearnerLevel } from "./level";
+import { currentLevel, difficultyFor, grammarLevel, levelMastery, sortByLevel, wordLevel, chapterLevel, chapterChallengeLevel, type LearnerLevel } from "./level";
 
 export const DAY_MS = 86_400_000;
 export const SRS_LADDER_DAYS = [1, 3, 7, 14, 30];
@@ -167,17 +167,17 @@ export function recommendNext(state: ProgressState): Recommendation {
     ? [...seasons.filter((s) => s.path === path), ...seasons.filter((s) => s.path !== path)]
     : seasons;
   const lvl = currentLevel(state);
-  // B1/B2: grammar of your level is part of "continue" too
-  if (lvl === "B1" || lvl === "B2") {
-    const gl = grammarLessons.find((l) => grammarLevel(l) === lvl && !state.grammar[l.id]?.done);
-    const chaptersLeft = ordered.some((se) => se.chapters.some((c) => !state.seasonChapters[c.id]?.done));
-    if (gl && (!chaptersLeft || Object.values(state.seasonChapters).filter((c) => c.done).length % 2 === 1)) {
-      return { view: "lesson", id: gl.id, title: `📐 ${gl.titleFr}`,
-        reasonDarija: `Grammaire niveau ${lvl} dyalek`, reasonEn: `Grammar for your ${lvl} level`, reasonFr: `Grammaire de ton niveau ${lvl}` };
-    }
+  // Continue = next activity OF YOUR LEVEL: exact-level grammar alternates
+  // with exact-level (or B-challenge) chapters, so switching level changes it.
+  const gl = grammarLessons.find((l) => grammarLevel(l) === lvl && !state.grammar[l.id]?.done);
+  const doneChapters = Object.values(state.seasonChapters).filter((c) => c.done).length;
+  if (gl && doneChapters % 2 === 1) {
+    return { view: "lesson", id: gl.id, title: `📐 ${gl.titleFr}`,
+      reasonDarija: `Grammaire niveau ${lvl} dyalek`, reasonEn: `Grammar for your ${lvl} level`, reasonFr: `Grammaire de ton niveau ${lvl}` };
   }
   for (const season of ordered) {
-    const ch = sortByLevel(season.chapters, chapterLevel, lvl).find((c) => !state.seasonChapters[c.id]?.done);
+    const ch = season.chapters.find((c) => !state.seasonChapters[c.id]?.done &&
+      (chapterLevel(c) === lvl || chapterChallengeLevel(c) === lvl));
     if (ch) {
       const chosen = path && season.path === path;
       return {
@@ -215,7 +215,9 @@ export function seedPool(state: ProgressState): SrsEntry[] {
   const pool = Object.values(migratedSrs(state));
   if (pool.length >= 4) return pool;
   // brand-new learner: starter items so review/speaking always work
-  return sortByLevel(allWords, wordLevel, currentLevel(state)).slice(0, 12).map((w) => ({
+  const lvl = currentLevel(state);
+  const exact = allWords.filter((w) => wordLevel(w) === lvl);
+  return (exact.length >= 4 ? exact : sortByLevel(allWords, wordLevel, lvl)).slice(0, 12).map((w) => ({
     id: `word:${w.id}`, kind: "word" as const, front: w.fr, back: w.english, example: w.exampleFr,
     box: 0, dueAt: Date.now(), lapses: 0, reviews: 0, enrolledAt: Date.now(),
   }));
