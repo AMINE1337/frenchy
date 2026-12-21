@@ -34,6 +34,19 @@ export function firebaseConfigFromEnv(env: EnvLike): FirebaseConfig | null {
   };
 }
 
+// Public web config for the frenchy Firebase project (created 2026-12-21
+// under the owner's account). Firebase web config values are public
+// identifiers, not secrets — security comes from Auth + firestore.rules.
+// Env vars, when set, override these defaults.
+const DEFAULT_CONFIG: FirebaseConfig = {
+  apiKey: "AIzaSyDOGoJov9WAiLCobdYQkIimbBVbkUtEtog",
+  authDomain: "frenchy-aef97.firebaseapp.com",
+  projectId: "frenchy-aef97",
+  storageBucket: "frenchy-aef97.firebasestorage.app",
+  messagingSenderId: "404065951789",
+  appId: "1:404065951789:web:3d91f2037b9889146718a4",
+};
+
 export function getFirebaseConfig(): FirebaseConfig | null {
   // Next.js inlines NEXT_PUBLIC_* at build time; read them literally.
   return firebaseConfigFromEnv({
@@ -43,7 +56,7 @@ export function getFirebaseConfig(): FirebaseConfig | null {
     NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  });
+  }) ?? DEFAULT_CONFIG;
 }
 
 export function isFirebaseConfigured(): boolean {
