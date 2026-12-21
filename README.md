@@ -22,6 +22,19 @@ writing, vocabulary and conversation patterns instead of fake voices.
 
 ## Also inside
 
+- **Décrocher un entretien** — dialogue training Moi vs Recruteur, from
+  « Bonjour » to a clear next step. 7 dialogues (agence nettoyage, restaurant
+  plongeur/aide cuisine, intérim préparateur de commandes, hôtel nuit/lingerie,
+  pâtisserie vendeur, livreur coursier, étudiant polyvalent), A1–A2 oral
+  French with « vous », Darija (Arabic script) + approximate pronunciation.
+  Modes: « Lire un exemple » (full chat, tap a line, save key sentences to
+  SRS) and « M'entraîner » (rule-based recruteur, one question at a time,
+  answer first, then short Darija correction + model sentence; « Aide-moi à
+  répondre » reveals chunks → first words → model). Endings vary (entretien /
+  CV à envoyer / rappeler) — the responsable does not always accept. Visa
+  sentence is trained only with explicit profile opt-in (VLS-TS étudiant
+  validé); availability/city are editable slots, never invented.
+
 - **🗣️ Ana li kandwi (I am the one speaking)** — first-person scripts
   YOU speak and memorize, not stories about you: recruiter/agency call,
   full job interview (+ plongeur, housekeeping, retail, logistics,

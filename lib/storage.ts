@@ -176,6 +176,11 @@ export interface ProgressState {
   scriptProfile: { prenom: string; metier: string; ville: string; experience: string; telephone: string };
   myScriptLines: Record<string, string>; // scriptId:lineId -> my edited version
   categoryLessons: Record<string, { done: boolean; best: number }>; // lessonId -> result
+  /* --- décrocher un entretien (optional in old saves) --- */
+  entretienProgress: Record<string, { best: number; done: boolean; attempts: number; readDone?: boolean }>;
+  /** visa status is opt-in only; "" = unset (never assumed) */
+  entretienProfile: { visaStatus: "" | "vls-ts-etudiant-valide" | "autre"; disponibilites: string };
+  entretienResume: { dialogueId: string; step: number; scores: number[] } | null;
 }
 
 export interface ScrollEpisodeProgress {
@@ -323,6 +328,9 @@ export const emptyProgress: ProgressState = {
   scriptProfile: { prenom: "", metier: "", ville: "", experience: "", telephone: "" },
   myScriptLines: {},
   categoryLessons: {},
+  entretienProgress: {},
+  entretienProfile: { visaStatus: "", disponibilites: "" },
+  entretienResume: null,
 };
 
 /**
@@ -492,6 +500,39 @@ export function mergeProgress(parsed: unknown): ProgressState {
     experience: typeof sp.experience === "string" ? sp.experience.slice(0, 80) : "",
     telephone: typeof sp.telephone === "string" ? sp.telephone.slice(0, 30) : "",
   };
+  // décrocher un entretien: junk-safe, visa opt-in never assumed
+  if (!merged.entretienProgress || typeof merged.entretienProgress !== "object" || Array.isArray(merged.entretienProgress)) {
+    merged.entretienProgress = {};
+  }
+  merged.entretienProgress = Object.fromEntries(
+    Object.entries(merged.entretienProgress)
+      .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+      .map(([id, v]) => {
+        const r = v as { best?: unknown; done?: unknown; attempts?: unknown; readDone?: unknown };
+        return [id, {
+          best: typeof r.best === "number" && Number.isFinite(r.best) ? Math.min(100, Math.max(0, Math.round(r.best))) : 0,
+          done: r.done === true,
+          attempts: typeof r.attempts === "number" && Number.isFinite(r.attempts) ? Math.max(0, Math.floor(r.attempts)) : 0,
+          readDone: r.readDone === true,
+        }];
+      }),
+  );
+  const ep = (merged.entretienProfile ?? {}) as Partial<ProgressState["entretienProfile"]>;
+  merged.entretienProfile = {
+    visaStatus: ep.visaStatus === "vls-ts-etudiant-valide" || ep.visaStatus === "autre" ? ep.visaStatus : "",
+    disponibilites: typeof ep.disponibilites === "string" ? ep.disponibilites.slice(0, 160) : "",
+  };
+  const er = merged.entretienResume as ProgressState["entretienResume"];
+  merged.entretienResume =
+    er && typeof er === "object" && typeof er.dialogueId === "string" && er.dialogueId.trim()
+      ? {
+          dialogueId: er.dialogueId.slice(0, 80),
+          step: typeof er.step === "number" && Number.isFinite(er.step) ? Math.min(40, Math.max(0, Math.floor(er.step))) : 0,
+          scores: Array.isArray(er.scores)
+            ? er.scores.filter((x): x is number => typeof x === "number" && Number.isFinite(x)).map((x) => Math.min(1, Math.max(0, x))).slice(0, 40)
+            : [],
+        }
+      : null;
   return merged;
 }
 
@@ -1453,5 +1494,23 @@ export function withCategoryLesson(
       ...state.categoryLessons,
       [lessonId]: { done: prev.done || best >= 60, best },
     },
+  };
+}
+
+/** Record a « Décrocher un entretien » training result (pct 0-100, done >=60). */
+export function withEntretienResult(
+  state: ProgressState,
+  dialogueId: string,
+  pct: number,
+): ProgressState {
+  const prev = state.entretienProgress?.[dialogueId] ?? { best: 0, done: false, attempts: 0 };
+  const best = Math.max(prev.best, Math.min(100, Math.max(0, Math.round(pct))));
+  return {
+    ...state,
+    entretienProgress: {
+      ...state.entretienProgress,
+      [dialogueId]: { ...prev, best, done: prev.done || best >= 60, attempts: prev.attempts + 1 },
+    },
+    entretienResume: null,
   };
 }

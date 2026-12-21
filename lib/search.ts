@@ -7,6 +7,7 @@ import { allWords, categories } from "../data/content";
 import { dialogues } from "../data/dialogues";
 import { allGrammarLessons } from "./lessons";
 import { speakingScripts } from "../data/speaking-scripts";
+import { entretienDialogues } from "../data/entretien";
 import { stories } from "../data/stories";
 import { seasons } from "../data/seasons";
 import { theories } from "../data/lab";
@@ -27,7 +28,7 @@ export type SearchTarget =
   | { kind: "story"; id: string }
   | { kind: "chapter"; id: string }
   | { kind: "script"; id: string }
-  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" };
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" | "entretien" };
 
 export interface SearchResult {
   id: string;
@@ -100,6 +101,15 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("Ana li kandwi", "I am the one speaking", "C'est moi qui parle"),
       target: { kind: "script", id: sc.id },
       haystack: normalizeFr(`${sc.titleFr} ${sc.titleDarija} ${sc.titleEn} ${sc.lines.map((l) => l.fr).join(" ")}`),
+    });
+  }
+  for (const d of entretienDialogues) {
+    entries.push({
+      id: `entretien-${d.id}`, emoji: "🤝", title: d.titleFr,
+      subtitle: sub(d.titleDarija, d.poste, d.poste),
+      group: "Décrocher un entretien",
+      target: { kind: "extra", name: "entretien" },
+      haystack: normalizeFr(`${d.titleFr} ${d.titleDarija} ${d.poste} entretien recruteur ${d.steps.map((s) => s.moi).join(" ")}`),
     });
   }
   for (const s of stories) {

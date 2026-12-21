@@ -91,6 +91,7 @@ const NotificationSettingsCard = dynamic(
 );
 const CurriculumMap = dynamic(() => import("../components/Curriculum").then((m) => m.CurriculumMap), { loading });
 const SpeakingHub = dynamic(() => import("../components/Speaking").then((m) => m.SpeakingHub), { loading });
+const EntretienHub = dynamic(() => import("../components/Entretien").then((m) => m.EntretienHub), { loading });
 const ScriptPlayer = dynamic(() => import("../components/Speaking").then((m) => m.ScriptPlayer), { loading });
 const CategoryLessonPlayer = dynamic(() => import("../components/Lessons").then((m) => m.CategoryLessonPlayer), { loading });
 const NotificationScheduler = dynamic(
@@ -117,7 +118,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana"; key: number }
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
@@ -898,6 +899,16 @@ function MainView({
           update={update}
           onOpenScript={(id) => setView({ name: "script", id, key: Date.now() })}
           onExit={() => setView({ name: "stories", key: Date.now() })}
+        />
+      );
+    case "entretien":
+      return (
+        <EntretienHub
+          key={view.key}
+          lang={lang}
+          state={state}
+          update={update}
+          onExit={() => setView({ name: "explore" })}
         />
       );
     case "script":
