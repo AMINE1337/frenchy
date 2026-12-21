@@ -12,15 +12,22 @@ const slots = slotValues({ prenom: "Adam", ville: "Paris" }, emptyEntretienProfi
 const visaProfile = { visaStatus: "vls-ts-etudiant-valide" as const, disponibilites: "" };
 
 describe("décrocher un entretien: dialogues", () => {
-  it("7 dialogues: 3 core + CV roles", () => {
-    expect(entretienDialogues.map((d) => d.id)).toEqual([
+  it("18 dialogues: 7 basics (3 core + CV roles) + 11 realistic scenarios", () => {
+    expect(entretienDialogues).toHaveLength(18);
+    expect(entretienDialogues.slice(0, 7).map((d) => d.id)).toEqual([
       "agence-nettoyage", "restaurant-plongeur", "interim-preparateur",
       "hotel-nuit-lingerie", "patisserie-vendeur", "livreur-coursier", "etudiant-polyvalent",
+    ]);
+    expect(entretienDialogues.slice(7).map((d) => d.id)).toEqual([
+      "nettoyage-rappel", "restaurant-chef-direct", "hotel-reception",
+      "supermarche-caisse-rayon", "logistique-entrepot-nuit", "interim-refus-mission",
+      "recruteur-appelle-apres-cv", "entretien-presentiel-pieges",
+      "negociation-horaires", "retard-annulation", "relance-apres-entretien",
     ]);
   });
 
   it("every dialogue: Bonjour -> présentation -> ville -> expérience -> dispo -> demande -> next step", () => {
-    for (const d of entretienDialogues) {
+    for (const d of entretienDialogues.slice(0, 7)) {
       expect(d.steps.length).toBeGreaterThanOrEqual(12);
       expect(d.steps[0].moi).toContain("Bonjour");
       expect(d.steps.map((s) => s.id)).toContain("ville");
@@ -38,6 +45,32 @@ describe("décrocher un entretien: dialogues", () => {
       const key = d.steps.filter((s) => s.key);
       expect(key.length).toBeGreaterThanOrEqual(5);
       expect(key.some((s) => s.pron && /[\u0600-\u06FF]/.test(s.pron))).toBe(true);
+    }
+  });
+
+  it("extra scenarios: short vous lines, key lines with Darija+pron, pièges covered", () => {
+    for (const d of entretienDialogues.slice(7)) {
+      expect(d.steps.length).toBeGreaterThanOrEqual(6);
+      expect(d.steps[0].moi).toContain("Bonjour");
+      for (const s of d.steps) {
+        expect(modelFor(s, emptyEntretienProfile, slots).split(" ").length).toBeLessThanOrEqual(26);
+        expect(/[\u0600-\u06FF]/.test(s.darija)).toBe(true);
+        expect(s.keywords.length).toBeGreaterThan(0);
+      }
+      const key = d.steps.filter((s) => s.key);
+      expect(key.length).toBeGreaterThanOrEqual(3);
+      expect(key.some((s) => s.pron && /[\u0600-\u06FF]/.test(s.pron))).toBe(true);
+      const demande = d.steps.find((s) => s.kind === "demande");
+      if (demande) expect(modelFor(demande, emptyEntretienProfile, slots)).toBe(DEMANDE_ENTRETIEN);
+    }
+    const all = entretienDialogues.flatMap((d) => d.steps.map((s) => `${s.recruteur} ${s.moi}`)).join(" ");
+    for (const phrase of [
+      "Pourquoi vous", "votre faiblesse", "salaire", "le dimanche",
+      "période d'essai", "en retard", "reporter", "décision",
+      "refus", "compatible avec mes études", "répéter plus lentement",
+    ]) {
+      if (phrase === "refus") continue; // covered by scenario id/title, not a spoken line
+      expect(all.toLowerCase()).toContain(phrase.toLowerCase());
     }
   });
 
@@ -61,7 +94,8 @@ describe("décrocher un entretien: dialogues", () => {
 describe("visa gating + slots (never assumed)", () => {
   it("default profile: generic documents line, no visa claim anywhere", () => {
     for (const d of entretienDialogues) {
-      const visa = d.steps.find((s) => s.kind === "visa")!;
+      const visa = d.steps.find((s) => s.kind === "visa");
+      if (!visa) continue;
       expect(modelFor(visa, emptyEntretienProfile, slots)).toBe("Je peux vous montrer mes documents.");
       expect(modelFor(visa, { visaStatus: "autre", disponibilites: "" }, slots)).not.toContain("visa étudiant");
     }

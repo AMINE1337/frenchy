@@ -29,7 +29,7 @@ export type SearchTarget =
   | { kind: "story"; id: string }
   | { kind: "chapter"; id: string }
   | { kind: "script"; id: string }
-  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" | "entretien" };
+  | { kind: "extra"; name: "oral" | "phrasebook" | "lab" | "stories" | "verbs" | "adjectives" | "reading" | "darija" | "entretien" | "dictionary" };
 
 export interface SearchResult {
   id: string;
@@ -113,6 +113,13 @@ function buildIndex(lang: HelpLang): Entry[] {
       haystack: normalizeFr(`${d.titleFr} ${d.titleDarija} ${d.poste} entretien recruteur ${d.steps.map((s) => s.moi).join(" ")}`),
     });
   }
+  entries.push({
+    id: "dictionary", emoji: "📖", title: sub("قاموسي", "My dictionary", "Mon dictionnaire"),
+    subtitle: sub("الكلمات اللي حفظتي", "Words you saved", "Les mots que tu as gardés"),
+    group: sub("تعلم", "Learn", "Apprendre"),
+    target: { kind: "extra", name: "dictionary" },
+    haystack: normalizeFr("dictionnaire dictionary قاموسي mots sauvegardes"),
+  });
   for (const s of stories) {
     entries.push({
       id: `story-${s.id}`, emoji: s.emoji, title: s.titleFr,

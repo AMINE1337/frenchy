@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkTyped, normalizeFr, shuffle } from "../lib/evaluate";
 import { darijaAr, pick, t } from "../lib/i18n";
-import { chunkFr, oralFr, pronunciationFr, storyGlossaryFr } from "../data/fr-explain";
+import { chunkFr, oralFr, pronunciationFr } from "../data/fr-explain";
 import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { Btn, Card, Confetti, Empty, Field, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars, Tabs } from "./ui";
 import { SessionResult } from "./PhraseBank";
@@ -16,6 +16,9 @@ import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses
 import { generateConjugationDrill } from "../data/verbs";
 import { starsForScore, type ProgressState } from "../lib/storage";
 import { atMostLevel, chunkLevel, difficultyFor, oralLevel, sortByLevel, type LearnerLevel } from "../lib/level";
+import { lookupWord, type LookupResult } from "../lib/lookup";
+import { AddToDictionaryButton } from "./Dictionary";
+import { inputFromLookup } from "../lib/dictionary";
 
 type Finish = (r: { pct: number; xp: number }) => void;
 const L = pick;
@@ -571,6 +574,8 @@ export function StoriesSection({
 export function StoryPlayer({
   story,
   lang,
+  state,
+  update,
   favoritePhrases,
   onTogglePhrase,
   onFinish,
@@ -578,13 +583,15 @@ export function StoryPlayer({
 }: {
   story: Story;
   lang: HelpLang;
+  state?: ProgressState;
+  update?: (fn: (s: ProgressState) => ProgressState) => void;
   favoritePhrases: string[];
   onTogglePhrase: (fr: string) => void;
   onFinish: Finish;
   onExit: () => void;
 }) {
   const [phase, setPhase] = useState<"read" | "quiz" | "done">("read");
-  const [tapped, setTapped] = useState<{ word: string; darija: string; english: string } | null>(null);
+  const [tapped, setTapped] = useState<LookupResult | null>(null);
   const [qIdx, setQIdx] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -598,15 +605,15 @@ export function StoryPlayer({
   const renderParagraph = (para: string, pi: number) => (
     <p key={pi} className="text-[17px] sm:text-lg leading-[1.75] font-medium break-words">
       {para.split(/(\s+)/).map((token, i) => {
+        if (!token.trim()) return <span key={i}>{token}</span>;
         const clean = normalizeFr(token);
         const g = clean ? glossaryMap.get(clean) : undefined;
-        if (!g) return <span key={i}>{token}</span>;
         return (
           <button
             key={i}
             type="button"
-            onClick={() => setTapped(g)}
-            className="font-semibold underline decoration-dotted decoration-sky2 decoration-2 underline-offset-4"
+            onClick={() => setTapped(lookupWord(token))}
+            className={g ? "font-semibold underline decoration-dotted decoration-sky2 decoration-2 underline-offset-4" : ""}
           >
             {token}
           </button>
@@ -702,22 +709,35 @@ export function StoryPlayer({
         <h2 className="font-semibold text-3xl mt-2">{story.titleFr}</h2>
         <div className="font-semibold text-ink2">{L(lang, story.titleDarija, story.titleEn, "Lis doucement. Touche les mots difficiles.")}</div>
       </Panel>
-      <p className="font-semibold text-muted text-sm mt-3">{L(lang, "9iss kelma b no9at bach tchouf tarjama.", "Tap a dotted word to see its translation.", "Touche un mot avec des points pour voir l'explication simple.")}</p>
+      <p className="font-semibold text-muted text-sm mt-3">{L(lang, "كليكي على أي كلمة باش تشوف المعنى وتزيدها لقاموسك.", "Tap any word to see its meaning and save it to your dictionary.", "Touche n'importe quel mot pour voir son sens et le garder dans ton dictionnaire.")}</p>
       <div className="bg-surface rounded-2xl p-4 sm:p-5 mt-2 space-y-4">
         {story.paragraphs.map(renderParagraph)}
       </div>
       {tapped && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-primary text-onPrimary rounded-2xl px-5 py-3 shadow-float anim-pop max-w-[92vw] text-center">
-          <span className="font-semibold text-lg">{tapped.word}</span>
-          <span className="font-semibold"> — {L(lang, tapped.darija, tapped.english, storyGlossaryFr[tapped.word] ?? tapped.english)}</span>
-          <button type="button" onClick={() => setTapped(null)} className="ml-3 font-semibold" aria-label="Close">✕</button>
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-primary text-onPrimary rounded-2xl px-5 py-3 shadow-float anim-pop max-w-[92vw] w-[520px]">
+          <div className="flex items-start gap-2">
+            <span className="font-semibold text-lg break-words flex-1">{tapped.title} <span className="text-xs bg-onPrimary/20 rounded-full px-2 py-0.5">{tapped.pos}</span></span>
+            <button type="button" onClick={() => setTapped(null)} className="font-semibold min-w-[44px] min-h-[44px]" aria-label="Close">✕</button>
+          </div>
+          {tapped.detail && <div className="text-sm text-onPrimary/85 break-words">{tapped.detail}</div>}
+          <div dir="rtl" lang="ar" className="font-semibold break-words">{darijaAr(tapped.darija)}</div>
+          <div className="font-semibold break-words">{tapped.english}</div>
+          <div className="text-onPrimary/85 break-words">{tapped.defFr}</div>
+          {state && update && (
+            <div className="mt-2">
+              <AddToDictionaryButton lang={lang} state={state} update={update} input={inputFromLookup(tapped, story.titleFr)} variant="secondary" />
+            </div>
+          )}
         </div>
       )}
       <Panel className="mt-4">
         <PanelTitle>Glossaire</PanelTitle>
         <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 mt-2 font-semibold">
           {story.glossary.map((g) => (
-            <div key={g.word} className="break-words"><span className="font-semibold">{g.word}</span> — {L(lang, g.darija, g.english, storyGlossaryFr[g.word] ?? g.english)}</div>
+            <div key={g.word} className="break-words flex items-center gap-2">
+              <span className="flex-1 min-w-0"><span className="font-semibold">{g.word}</span> — <span dir="rtl" lang="ar">{darijaAr(g.darija)}</span></span>
+              {state && update && <AddToDictionaryButton lang={lang} state={state} update={update} input={inputFromLookup(lookupWord(g.word), story.titleFr)} variant="link" />}
+            </div>
           ))}
         </div>
       </Panel>

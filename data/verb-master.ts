@@ -717,9 +717,9 @@ const RAW_FAMILIES: RawFamily[] = [
     patternDarija: "Ma kaynch 9a3ida wa7da: kol verbe 3ndo 3 ajza2 khasshom yt7afdou: présent (je fais), participe (fait), racine dyal futur (je ferai). Lkhwatim dyal futur w passé composé kayb9aw nafs-hom!",
     patternEnglish: "No single rule: each verb has 3 parts to memorise — present (je fais), participle (fait), future stem (je ferai). The future endings and passé composé structure stay the same!",
     patternFrancais: "Pas de règle unique : chaque verbe a 3 parties à apprendre — le présent (je fais), le participe (fait), le début du futur (je ferai). Les fins du futur et le passé composé restent les mêmes !",
-    trickDarija: "T3allemhom b « 3 ajza2 »: faire = je fais / j'ai fait / je ferai. Golhom b ssout 3 marrat, w ghadi yb9aw. Hado homa akter verbes kaytsta3mlou!",
-    trickEnglish: "Learn them as a trio of 3 parts: faire = je fais / j'ai fait / je ferai. Say the trio out loud 3 times and it sticks. These are the most-used verbs of all!",
-    trickFrancais: "Apprends-les en 3 parties : faire = je fais / j'ai fait / je ferai. Dis les 3 à voix haute 3 fois, et ça reste. Ce sont les verbes les plus utilisés !",
+    trickDarija: "T3allemhom b 4 temps: faire = je faisais / j'ai fait / je fais / je ferai. Golhom b ssout, w ghadi yb9aw. Hado homa akter verbes kaytsta3mlou!",
+    trickEnglish: "Learn them in 4 tenses: faire = je faisais / j'ai fait / je fais / je ferai. Say the four out loud and it sticks. These are the most-used verbs of all!",
+    trickFrancais: "Apprends-les en 4 temps : faire = je faisais / j'ai fait / je fais / je ferai. Dis les 4 à voix haute, et ça reste. Ce sont les verbes les plus utilisés !",
   },
   {
     id: "reflechis",

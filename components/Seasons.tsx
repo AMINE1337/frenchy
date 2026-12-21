@@ -25,6 +25,9 @@ import {
 import { starsForScore, type LearnerProfile, type ProgressState } from "../lib/storage";
 import { Btn, Card, Confetti, Field, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { Modal } from "./Modal";
+import { AddToDictionaryButton } from "./Dictionary";
+import { inputFromLookup } from "../lib/dictionary";
+import { darijaAr } from "../lib/i18n";
 
 type Finish = (r: { pct: number; xp: number }) => void;
 
@@ -278,7 +281,7 @@ export function SeasonsHub({
 
 /* ---------------- clickable word sheet ---------------- */
 
-function WordSheet({ result, lang, onClose }: { result: LookupResult; lang: HelpLang; onClose: () => void }) {
+function WordSheet({ result, lang, state, update, source, onClose }: { result: LookupResult; lang: HelpLang; state?: ProgressState; update?: (fn: (s: ProgressState) => ProgressState) => void; source?: string; onClose: () => void }) {
   const d = result.decode;
   // Portaled Modal (transparent backdrop: the chapter stays readable
   // behind it, tap outside / Esc / ✕ closes). Portaling also escapes
@@ -299,8 +302,15 @@ function WordSheet({ result, lang, onClose }: { result: LookupResult; lang: Help
       }
     >
         <div className="grid gap-1 font-semibold">
-          <div dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-lg">{L(lang, result.darija, result.english, result.defFr)}</div>
+          <div dir="rtl" lang="ar" className="text-lg">{darijaAr(result.darija)}</div>
+          <div>{result.english}</div>
+          <div className="text-onPrimary/85">{result.defFr}</div>
           {result.example && <div className="text-onPrimary/80 italic">« {result.example} »</div>}
+          {state && update && (
+            <div className="mt-2">
+              <AddToDictionaryButton lang={lang} state={state} update={update} input={inputFromLookup(result, source)} variant="secondary" />
+            </div>
+          )}
         </div>
         <div className="mt-3 bg-onPrimary/10 rounded-2xl px-3 py-2">
           <span className="font-semibold">{L(lang, "Kifach kat9ra", "How to read it", "Comment le lire")} : </span>
@@ -326,6 +336,7 @@ export function ChapterPlayer({
   chapterId,
   lang,
   state,
+  update,
   favoritePhrases,
   onTogglePhrase,
   onVocabResult,
@@ -338,6 +349,7 @@ export function ChapterPlayer({
   chapterId: string;
   lang: HelpLang;
   state: ProgressState;
+  update?: (fn: (s: ProgressState) => ProgressState) => void;
   favoritePhrases: string[];
   onTogglePhrase: (fr: string) => void;
   onVocabResult: (key: string, correct: boolean) => void;
@@ -926,7 +938,7 @@ export function ChapterPlayer({
     <div className="pb-10">
       {header}
       {body}
-      {tapped && <WordSheet result={tapped} lang={lang} onClose={() => setTapped(null)} />}
+      {tapped && <WordSheet result={tapped} lang={lang} state={state} update={update} source={ch.titleFr} onClose={() => setTapped(null)} />}
     </div>
   );
 }

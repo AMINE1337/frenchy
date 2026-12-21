@@ -181,6 +181,23 @@ export interface ProgressState {
   /** visa status is opt-in only; "" = unset (never assumed) */
   entretienProfile: { visaStatus: "" | "vls-ts-etudiant-valide" | "autre"; disponibilites: string };
   entretienResume: { dialogueId: string; step: number; scores: number[] } | null;
+  /* --- قاموسي personal dictionary (optional in old saves) --- */
+  myDictionary: Record<string, DictionaryEntry>;
+}
+
+export interface DictionaryEntry {
+  id: string;
+  /** canonical headword, e.g. "nettoyage", "rappeler", "ponctuel" */
+  fr: string;
+  pos: string; // verbe / adjectif / nom / expression / mot…
+  darija: string;
+  english: string;
+  defFr: string;
+  example?: string;
+  source?: string;
+  addedAt: number;
+  /** true when saved from an unknown word (honest candidate, gloss pending) */
+  candidate?: boolean;
 }
 
 export interface ScrollEpisodeProgress {
@@ -331,6 +348,7 @@ export const emptyProgress: ProgressState = {
   entretienProgress: {},
   entretienProfile: { visaStatus: "", disponibilites: "" },
   entretienResume: null,
+  myDictionary: {},
 };
 
 /**
@@ -533,6 +551,31 @@ export function mergeProgress(parsed: unknown): ProgressState {
             : [],
         }
       : null;
+  // قاموسي: junk-safe personal dictionary
+  if (!merged.myDictionary || typeof merged.myDictionary !== "object" || Array.isArray(merged.myDictionary)) {
+    merged.myDictionary = {};
+  }
+  merged.myDictionary = Object.fromEntries(
+    Object.entries(merged.myDictionary)
+      .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v) && typeof (v as DictionaryEntry).fr === "string" && (v as DictionaryEntry).fr.trim())
+      .slice(0, 2000)
+      .map(([id, v]) => {
+        const r = v as Partial<DictionaryEntry>;
+        const str = (x: unknown, max: number) => (typeof x === "string" ? x.slice(0, max) : "");
+        return [id.slice(0, 120), {
+          id: id.slice(0, 120),
+          fr: str(r.fr, 120),
+          pos: str(r.pos, 30) || "mot",
+          darija: str(r.darija, 300),
+          english: str(r.english, 300),
+          defFr: str(r.defFr, 400),
+          ...(str(r.example, 300) ? { example: str(r.example, 300) } : {}),
+          ...(str(r.source, 160) ? { source: str(r.source, 160) } : {}),
+          addedAt: typeof r.addedAt === "number" && Number.isFinite(r.addedAt) ? r.addedAt : 0,
+          ...(r.candidate === true ? { candidate: true } : {}),
+        } satisfies DictionaryEntry];
+      }),
+  );
   return merged;
 }
 

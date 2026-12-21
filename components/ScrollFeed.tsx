@@ -64,6 +64,8 @@ import {
 import type { HelpLang, Word } from "../lib/types";
 import { Btn, Confetti, Figure } from "./ui";
 import { Modal } from "./Modal";
+import { AddToDictionaryButton } from "./Dictionary";
+import { inputFromLookup } from "../lib/dictionary";
 
 /**
  * 📱 Scroll — vertical learning feed, one full-screen card per snap.
@@ -612,6 +614,8 @@ export function ScrollFeed({
                   onReadingResult={onReadingResult}
                   onMistake={onMistake}
                   onSkill={onSkill}
+                  dictionaryState={state}
+                  onDictionaryUpdate={update}
                   anaTyped={state.scrollAnaTyped ?? false}
                   onAnaTypedChange={(typed) => update((st) => withScrollAnaTyped(st, typed))}
                   onAnaResult={(anaCard, correct, yourAnswer) => {
@@ -881,6 +885,8 @@ interface CardCallbacks {
   onReadingResult: (wordId: string, correct: boolean) => void;
   onMistake: (prompt: string, yourAnswer: string, correct: string, skill: Skill, wordId?: string, categoryId?: string) => void;
   onSkill: (skill: Skill, correct: boolean) => void;
+  dictionaryState: ProgressState;
+  onDictionaryUpdate: (fn: (s: ProgressState) => ProgressState) => void;
 }
 
 /** Secondary lines disappear on short / landscape screens instead of
@@ -1272,13 +1278,27 @@ function CardBody({
         <div className="font-semibold mt-1" dir="rtl" lang="ar">{darijaAr(fromGlossary?.darija ?? result.darija)}</div>
         <div className="font-semibold">🇬🇧 {fromGlossary?.english ?? result.english}</div>
         <div className="font-semibold">🇫🇷 {result.defFr}</div>
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); setGlossWord(null); }}
-          className="touch-manipulation mt-2 rounded-full bg-black/10 px-3 py-1.5 min-h-[36px] font-semibold text-sm"
-        >
-          ✕ {L(lang, "Sedd", "Close", "Fermer")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          <AddToDictionaryButton
+            lang={lang}
+            state={cb.dictionaryState}
+            update={cb.onDictionaryUpdate}
+            input={inputFromLookup(
+              fromGlossary
+                ? { ...result, canonical: fromGlossary.word, darija: fromGlossary.darija, english: fromGlossary.english, found: true }
+                : result,
+              "Scroll",
+            )}
+            variant="outline"
+          />
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setGlossWord(null); }}
+            className="touch-manipulation rounded-full bg-black/10 px-3 py-1.5 min-h-[44px] font-semibold text-sm"
+          >
+            ✕ {L(lang, "سد", "Close", "Fermer")}
+          </button>
+        </div>
       </div>
     );
   };

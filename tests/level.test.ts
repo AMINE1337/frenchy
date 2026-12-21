@@ -54,7 +54,7 @@ describe("level packs", () => {
     expect(c.B1.words).toBeGreaterThanOrEqual(200);
     expect(c.B2.words).toBe(150);
     expect(c.A1.words).toBeGreaterThan(400);
-    expect(LEVELS.reduce((n, l) => n + c[l].grammar, 0)).toBe(42);
+    expect(LEVELS.reduce((n, l) => n + c[l].grammar, 0)).toBe(62); // all grammar lessons, incl. gx- expansion
   });
 });
 

@@ -15,6 +15,8 @@ import {
 } from "../data/adjectives";
 import { Btn, Card, CountPill, Empty, FeedbackBanner, Field, Figure, Heading, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { SessionResult } from "./PhraseBank";
+import type { ProgressState } from "../lib/storage";
+import { AddToDictionaryButton } from "./Dictionary";
 
 export interface AdjectiveProgressEntry {
   box: number;
@@ -31,6 +33,8 @@ export interface AdjectiveMasterProps {
   onFinish: (r: { pct: number; xp: number }) => void;
   onExit: () => void;
   onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
+  dictionaryState?: ProgressState;
+  onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }
 
 type Mode = "flashcards" | "quiz" | "placement" | "opposite" | "describe" | "comparative";
@@ -48,6 +52,14 @@ interface McQuestion {
 
 function meaning(lang: HelpLang, adj: Adjective): string {
   return L(lang, adj.darija, adj.english, adj.francais);
+}
+
+export function adjectiveDictionaryInput(adj: Adjective) {
+  return {
+    fr: adj.masc, pos: "adjectif", darija: darijaAr(adj.darija),
+    english: adj.english, defFr: adj.francais, example: adj.example,
+    source: "Adjective Master",
+  };
 }
 
 function placementLabel(lang: HelpLang, adj: Adjective): string {
@@ -700,6 +712,8 @@ export function AdjectiveMaster({
   onFinish,
   onExit,
   onMistake,
+  dictionaryState,
+  onDictionaryUpdate,
 }: AdjectiveMasterProps) {
   const [view, setView] = useState<View>("hub");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -829,10 +843,15 @@ export function AdjectiveMaster({
             <div className="text-3xl sm:text-5xl font-black mt-3 break-words">
               {adj.masc} <span className="text-muted">/</span> {adj.fem}
             </div>
-            <div className="mt-2 font-bold text-muted break-words">{meaning(lang, adj)}</div>
-            <div className="mt-1 text-muted font-semibold break-words">
-              {lang === "english" ? darijaAr(adj.darija) : ""}
-              {lang !== "francais" ? ` · 🇫🇷 ${adj.francais}` : ""}
+            <div className="mt-2 grid gap-1 font-semibold break-words">
+              <p dir="rtl" lang="ar" className="text-lg">{darijaAr(adj.darija)}</p>
+              <p>{adj.english}</p>
+              <p className="text-muted">{adj.francais}</p>
+              {dictionaryState && onDictionaryUpdate && (
+                <div className="mt-1">
+                  <AddToDictionaryButton lang={lang} state={dictionaryState} update={onDictionaryUpdate} input={adjectiveDictionaryInput(adj)} />
+                </div>
+              )}
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm break-words">

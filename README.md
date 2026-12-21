@@ -11,7 +11,7 @@ t9der tdwi biha f lhayat lyawmiya.
 
 A fun, game-like French **A1** learning app for Moroccans: well-organized
 categories, a full everyday vocabulary, and interactive conversations you
-can actually speak with. Help languages: **Darija b l7orof (Arabizi)** and
+can actually speak with. Help languages: **Darija in Arabic script (الدارجة بالحروف العربية)** and
 **English**, and **🇫🇷 Français facile** — French explained using simple
 French (simple-French definitions for all 1,445 words, simple explanations for grammar,
 oral French, pronunciation, dialogues, stories and the Methods Lab).
@@ -23,9 +23,13 @@ writing, vocabulary and conversation patterns instead of fake voices.
 ## Also inside
 
 - **Décrocher un entretien** — dialogue training Moi vs Recruteur, from
-  « Bonjour » to a clear next step. 7 dialogues (agence nettoyage, restaurant
-  plongeur/aide cuisine, intérim préparateur de commandes, hôtel nuit/lingerie,
-  pâtisserie vendeur, livreur coursier, étudiant polyvalent), A1–A2 oral
+  « Bonjour » to a clear next step. 18 dialogues: 7 basics (agence nettoyage,
+  restaurant plongeur/aide cuisine, intérim préparateur de commandes, hôtel
+  nuit/lingerie, pâtisserie vendeur, livreur coursier, étudiant polyvalent)
+  + 11 realistic scenarios (rappel après CV, chef direct, réception hôtel,
+  supermarché caisse/rayon, entrepôt de nuit, refuser une mission poliment,
+  recruteur qui appelle, entretien présentiel questions pièges, négocier les
+  horaires, retard/annulation, relance après entretien), A1–A2 oral
   French with « vous », Darija (Arabic script) + approximate pronunciation.
   Modes: « Lire un exemple » (full chat, tap a line, save key sentences to
   SRS) and « M'entraîner » (rule-based recruteur, one question at a time,
@@ -34,6 +38,14 @@ writing, vocabulary and conversation patterns instead of fake voices.
   CV à envoyer / rappeler) — the responsable does not always accept. Visa
   sentence is trained only with explicit profile opt-in (VLS-TS étudiant
   validé); availability/city are editable slots, never invented.
+
+- **قاموسي (My dictionary)** — tap any word in easy stories, Scroll,
+  entretien, Verb/Adjective Master or vocabulary: gloss in Darija (Arabic
+  script) + English + français facile + type, then « زيد للقاموس » saves it
+  to a personal dictionary (persisted, SRS-enrolled, search/filter by type,
+  flashcard review). Easy-story tap coverage is test-asserted >95% of tokens
+  (function words, elisions, plurals and verb forms included); unknown words
+  save as honest candidates.
 
 - **🗣️ Ana li kandwi (I am the one speaking)** — first-person scripts
   YOU speak and memorize, not stories about you: recruiter/agency call,

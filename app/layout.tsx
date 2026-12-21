@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Frenchy 🦊 Français A1–B2 — kalemat w mohadatat",
+  title: "Frenchy — Français A1–B2",
   description:
-    "T3allem lfrançais A1 b tari9a fun: categories m9adin, vocabulaire kamel, mohadatat tafa3oliya, jeux w XP. L lmagharba, b Darija w English.",
+    "تعلم الفرنسية A1–B2: كلمات، محادثات، قصص ساهلة وقاموسي — بالدارجة بالحروف العربية، English و français facile.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: "Frenchy 🦊 Français A1–B2",
-    description: "Vocabulaire, conversations, histoires et français facile. B Darija, English w français simple.",
+    description: "Vocabulaire, conversations, histoires et français facile — en darija (lettres arabes), anglais et français simple.",
   },
 };
 

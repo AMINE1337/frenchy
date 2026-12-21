@@ -60,7 +60,7 @@ export const EXPLORE_GROUPS: ExploreGroup[] = [
     id: "speak",
     title: (lang) => L(lang, "اهضر", "Speak", "Parler"),
     entries: [
-      { view: "entretien", title: () => "Décrocher un entretien", count: "7" },
+      { view: "entretien", title: () => "Décrocher un entretien", count: "18" },
       { view: "ana", title: (lang) => L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle"), count: "21" },
       { view: "dialogues", title: (lang) => L(lang, "محادثات", "Conversations", "Conversations"), count: "22" },
       { view: "oral", title: (lang) => L(lang, "فرنسية الشارع والعبارات", "Spoken French & phrases", "Français oral et phrases") },
@@ -75,6 +75,7 @@ export const EXPLORE_GROUPS: ExploreGroup[] = [
       { view: "verbs", title: (lang) => L(lang, "أفعال", "Verbs", "Verbes"), count: "131" },
       { view: "adjectives", title: (lang) => L(lang, "صفات", "Adjectives", "Adjectifs"), count: "162" },
       { view: "darija", title: (lang) => L(lang, "الفرنسية في الدارجة", "French in your Darija", "Le français dans ta darija"), count: "283" },
+      { view: "dictionary", title: (lang) => L(lang, "قاموسي", "My dictionary", "Mon dictionnaire") },
     ],
   },
   {

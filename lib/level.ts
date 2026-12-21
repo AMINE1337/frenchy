@@ -2,7 +2,7 @@ import type { LearnerLevel } from "../data/seasons-types";
 import type { Dialogue, GrammarLesson, Word } from "./types";
 import type { ProgressState } from "./storage";
 import { allWords } from "../data/content";
-import { grammarLessons } from "../data/grammar";
+import { allGrammarLessons } from "./lessons";
 import { dialogues } from "../data/dialogues";
 import { oralEntries, chunks, type OralEntry, type Chunk } from "../data/oral";
 import { allChapters } from "../data/seasons";
@@ -266,7 +266,7 @@ export interface LevelCounts { words: number; grammar: number; dialogues: number
 export function levelCounts(): Record<LearnerLevel, LevelCounts> {
   const out = Object.fromEntries(LEVELS.map((l) => [l, { words: 0, grammar: 0, dialogues: 0, oral: 0, chapters: 0, stories: 0, challenge: 0 }])) as Record<LearnerLevel, LevelCounts>;
   for (const w of allWords) out[wordLevel(w)].words++;
-  for (const g of grammarLessons) out[grammarLevel(g)].grammar++;
+  for (const g of allGrammarLessons()) out[grammarLevel(g)].grammar++;
   for (const d of dialogues) out[dialogueLevel(d)].dialogues++;
   for (const o of oralEntries) out[oralLevel(o)].oral++;
   for (const c of chunks) out[chunkLevel(c)].oral++;
@@ -281,7 +281,7 @@ export function levelMastery(state: ProgressState): { level: LearnerLevel; pct: 
     const words = allWords.filter((w) => wordLevel(w) === level);
     const wordsMastered = words.filter((w) => (state.words[w.id]?.box ?? 0) >= 4).length;
     const wordsSeen = words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
-    const lessons = grammarLessons.filter((g) => grammarLevel(g) === level);
+    const lessons = allGrammarLessons().filter((g) => grammarLevel(g) === level);
     const lessonsDone = lessons.filter((g) => state.grammar[g.id]?.done).length;
     const chapters = allChapters.filter((c) => chapterLevel(c) === level);
     const chaptersDone = chapters.filter((c) => state.seasonChapters[c.id]?.done).length;

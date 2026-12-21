@@ -14,7 +14,11 @@ import type { ProgressState } from "../lib/storage";
 import { withEntretienResult, withMistake, withStreakTouch, withXp, dayKey } from "../lib/storage";
 import { enroll } from "../lib/guided";
 import { pick as L } from "../lib/i18n";
-import { entretienDialogues, type EntretienDialogue } from "../data/entretien";
+import { entretienDialogues, entretienKeyWords, type EntretienDialogue } from "../data/entretien";
+import { lookupWord } from "../lib/lookup";
+import { AddToDictionaryButton, typeLabel } from "./Dictionary";
+import { inputFromLookup } from "../lib/dictionary";
+import { darijaAr } from "../lib/i18n";
 import {
   checkAnswer, dialogueById, fillEntretien, helpFor, modelFor, oralFor,
   slotValues, summarize, trainingEnding, type AnswerCheck, type VisaStatus,
@@ -73,8 +77,14 @@ export function EntretienHub({ lang, state, update, onExit }: {
         </Panel>
       )}
 
-      <Panel className="mt-4" bodyClassName="divide-y divide-line">
-        {entretienDialogues.map((d) => {
+      {[
+        { title: L(lang, "الأساسيات: أول مكالمة", "Basics: first call", "Bases : premier appel"), items: entretienDialogues.slice(0, 7) },
+        { title: L(lang, "مواقف واقعية", "Real-life situations", "Situations réelles"), items: entretienDialogues.slice(7) },
+      ].map((group) => (
+        <div key={group.title}>
+          <h3 className="font-semibold mt-5 mb-1">{group.title}</h3>
+          <Panel bodyClassName="divide-y divide-line">
+        {group.items.map((d) => {
           const prog = state.entretienProgress?.[d.id];
           return (
             <Row
@@ -90,7 +100,9 @@ export function EntretienHub({ lang, state, update, onExit }: {
             />
           );
         })}
-      </Panel>
+          </Panel>
+        </div>
+      ))}
 
       {/* Profile: visa opt-in + disponibilités (never assumed) */}
       <Panel className="mt-4">
@@ -252,6 +264,20 @@ function LireExemple({ dialogue, lang, state, update, onTrain }: {
           </div>
         ))}
       </div>
+      <Panel className="mt-4" bodyClassName="divide-y divide-line">
+        <PanelTitle>{L(lang, "كلمات مهمة في هاد الحوار", "Key words in this dialogue", "Mots importants de ce dialogue")}</PanelTitle>
+        {entretienKeyWords(dialogue).map((w) => {
+          const r = lookupWord(w);
+          return (
+            <Row
+              key={w}
+              title={<span className="font-semibold">{r.canonical} <span className="text-muted font-normal">· {typeLabel(r.pos, lang)}</span></span>}
+              meta={<span dir="rtl" lang="ar">{darijaAr(r.darija)}</span>}
+              trailing={<AddToDictionaryButton lang={lang} state={state} update={update} input={inputFromLookup(r, dialogue.titleFr)} variant="link" />}
+            />
+          );
+        })}
+      </Panel>
       <Meta className="mt-3">
         {L(lang, "النتيجة في هاد المثال:", "Outcome in this example:", "Résultat dans cet exemple :")} {ENDING_LABEL[dialogue.ending]}
       </Meta>

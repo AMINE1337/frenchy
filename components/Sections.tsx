@@ -35,6 +35,8 @@ import { LevelBadge, LevelEmpty } from "./LevelPicker";
 import { LEVEL_META, currentLevel, sortByLevel, wordLevel, type LearnerLevel } from "../lib/level";
 import { EXPLORE_GROUPS } from "../lib/ux";
 import { categoryLessons } from "../data/lessons-expand";
+import { AddToDictionaryButton } from "./Dictionary";
+import { stripArticle } from "../lib/evaluate";
 
 export function categorySeen(state: ProgressState, cat: Category): number {
   return cat.words.filter((w) => (state.words[w.id]?.seen ?? 0) > 0).length;
@@ -215,6 +217,7 @@ export function CategoryDetail({
   dialogue,
   lang,
   state,
+  update,
   onLearn,
   onQuiz,
   onMatch,
@@ -227,6 +230,7 @@ export function CategoryDetail({
   dialogue?: Dialogue;
   lang: HelpLang;
   state: ProgressState;
+  update?: (fn: (s: ProgressState) => ProgressState) => void;
   onLearn: () => void;
   onQuiz: () => void;
   onMatch: () => void;
@@ -349,12 +353,19 @@ export function CategoryDetail({
                 )}
               />
               {open && (
-                <div className="mb-3 bg-surface2 rounded-lg px-3 py-2 anim-slide-up">
-                  <span className="block font-medium">🇫🇷 {w.exampleFr}</span>
-                  <span className="block text-muted">{w.exampleEn}</span>
-                  <Meta className="mt-1">
-                    {lang === "francais" ? w.definitionFr : lang === "darija" ? darijaAr(w.darija) : w.english}
-                  </Meta>
+                <div className="mb-3 bg-surface2 rounded-lg px-3 py-2 anim-slide-up grid gap-1">
+                  <span dir="rtl" lang="ar" className="block font-semibold">{darijaAr(w.darija)}</span>
+                  <span className="block">{w.english}</span>
+                  <span className="block text-ink2">{w.definitionFr}</span>
+                  <span className="block font-medium italic">« {w.exampleFr} »</span>
+                  {update && (
+                    <div className="mt-1">
+                      <AddToDictionaryButton
+                        lang={lang} state={state} update={update}
+                        input={{ fr: stripArticle(w.fr), pos: category.id === "verbes" ? "verbe" : category.id === "mots-utiles" ? "adjectif" : "nom", darija: darijaAr(w.darija), english: w.english, defFr: w.definitionFr, example: w.exampleFr, source: category.titleFr }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>

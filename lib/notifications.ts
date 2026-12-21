@@ -36,12 +36,12 @@ import type { HelpLang } from "./types";
 export type DeepLinkTarget =
   | "home" | "scroll" | "verbs" | "adjectives" | "dialogues" | "oral"
   | "reading" | "decoder" | "grammar" | "categories" | "progress"
-  | "lab" | "stories" | "phrasebook" | "games";
+  | "lab" | "stories" | "phrasebook" | "games" | "entretien" | "dictionary";
 
 const DEEP_LINK_TARGETS: DeepLinkTarget[] = [
   "home", "scroll", "verbs", "adjectives", "dialogues", "oral",
   "reading", "decoder", "grammar", "categories", "progress",
-  "lab", "stories", "phrasebook", "games",
+  "lab", "stories", "phrasebook", "games", "entretien", "dictionary",
 ];
 
 export type DeepLinkMode = "story" | "ana";

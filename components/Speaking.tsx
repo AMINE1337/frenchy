@@ -12,7 +12,7 @@ import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { withMistake, withSpeakingResult, withStreakTouch, withXp, dayKey } from "../lib/storage";
 import { enroll } from "../lib/guided";
-import { pick as L } from "../lib/i18n";
+import { darijaAr, pick as L } from "../lib/i18n";
 import { speakingScripts, emergencyPhrases, type SpeakingScript, type ScriptLine } from "../data/speaking-scripts";
 import { fillSlots, clozeLine, checkRecall, shuffleDeterministic, scriptById } from "../lib/speaking";
 import { Btn, Card, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented } from "./ui";
@@ -326,9 +326,9 @@ export function ScriptPlayer({
 
   const meaningBlock = (
     <div className="mt-3 space-y-1">
-      <Meta>🇲🇦 {fillSlots(line.darija, profileOf(state))}</Meta>
-      <Meta>🇬🇧 {fillSlots(line.en, profileOf(state))}</Meta>
-      <Meta>🇫🇷 {fillSlots(line.frFacile, profileOf(state))}</Meta>
+      <p dir="rtl" lang="ar" className="font-semibold break-words">{darijaAr(fillSlots(line.darija, profileOf(state)))}</p>
+      <Meta>{fillSlots(line.en, profileOf(state))}</Meta>
+      <Meta>{fillSlots(line.frFacile, profileOf(state))}</Meta>
     </div>
   );
 

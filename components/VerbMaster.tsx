@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { difficultyFor, type LearnerLevel } from "../lib/level";
 import { checkTyped, normalizeFr, sample, shuffle } from "../lib/evaluate";
-import { pick as L, t } from "../lib/i18n";
+import { darijaAr, pick as L, t } from "../lib/i18n";
+import type { ProgressState } from "../lib/storage";
+import { AddToDictionaryButton } from "./Dictionary";
 import { Btn, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import {
@@ -54,6 +56,8 @@ export interface VerbMasterProps {
   todayKey?: string;
   onTop30PlanStart?: (day: string) => void;
   onTop30DayDone?: (planDay: number, day: string) => void;
+  dictionaryState?: ProgressState;
+  onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }
 
 /* ---------------- helpers ---------------- */
@@ -62,6 +66,32 @@ const MASTERED_BOX = 3;
 
 function meaning(verb: MasterVerb, lang: HelpLang): string {
   return L(lang, verb.darija, verb.english, verb.francais);
+}
+
+export function verbDictionaryInput(verb: MasterVerb) {
+  return {
+    fr: verb.infinitive, pos: "verbe", darija: darijaAr(verb.darija),
+    english: verb.english, defFr: verb.francais, source: "Verb Master",
+  };
+}
+
+function VerbTranslation({ verb, lang, dictionaryState, onDictionaryUpdate }: {
+  verb: MasterVerb; lang: HelpLang;
+  dictionaryState?: ProgressState;
+  onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
+}) {
+  return (
+    <div className="grid gap-1 font-semibold break-words">
+      <p dir="rtl" lang="ar" className="text-lg">{darijaAr(verb.darija)}</p>
+      <p>{verb.english}</p>
+      <p className="text-ink2">{verb.francais}</p>
+      {dictionaryState && onDictionaryUpdate && (
+        <div className="mt-1">
+          <AddToDictionaryButton lang={lang} state={dictionaryState} update={onDictionaryUpdate} input={verbDictionaryInput(verb)} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function tenseLabel(lang: HelpLang, tense: ExtendedTense): string {
@@ -247,6 +277,8 @@ function VerbDetail({
   onBack,
   onOpenFamily,
   onFlashVerb,
+  dictionaryState,
+  onDictionaryUpdate,
 }: {
   verb: MasterVerb;
   lang: HelpLang;
@@ -255,6 +287,8 @@ function VerbDetail({
   onBack: () => void;
   onOpenFamily: (id: VerbFamilyId) => void;
   onFlashVerb: (verb: MasterVerb) => void;
+  dictionaryState?: ProgressState;
+  onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }) {
   const family = familyById[verb.family];
   const parts = irregularParts(verb);
@@ -277,8 +311,8 @@ function VerbDetail({
           ) : null}
         </div>
 
-        <div className="mt-4 space-y-1.5 font-semibold break-words">
-          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-lg">{L(lang, verb.darija, verb.english, verb.francais)}</p>
+        <div className="mt-4">
+          <VerbTranslation verb={verb} lang={lang} dictionaryState={dictionaryState} onDictionaryUpdate={onDictionaryUpdate} />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -311,7 +345,7 @@ function VerbDetail({
       </div>
 
       <h3 className="text-lg font-semibold mt-6 mb-2">
-        🕐 {L(lang, "Avant / Lbar7 / Lyoum / Ghadda (je)", "Before / Yesterday / Today / Tomorrow (je)", "Avant / Avant / Hier / Aujourd'hui / Demain (je)")}
+        🕐 {L(lang, "Avant / Lbar7 / Lyoum / Ghadda (je)", "Before / Yesterday / Today / Tomorrow (je)", "Avant / Hier / Aujourd'hui / Demain (je)")}
       </h3>
       <TrioCards verb={verb} personIndex={0} lang={lang} big />
 
@@ -1184,12 +1218,16 @@ function Top30Card({
   lang,
   progress,
   onOpen,
+  dictionaryState,
+  onDictionaryUpdate,
 }: {
   verb: MasterVerb;
   rank: number;
   lang: HelpLang;
   progress?: VerbProgress;
   onOpen: (verb: MasterVerb) => void;
+  dictionaryState?: ProgressState;
+  onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }) {
   const now = Date.now();
   const [open, setOpen] = useState(rank === 1);
@@ -1214,7 +1252,8 @@ function Top30Card({
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={verb.infinitive} className="min-w-[44px] min-h-[44px] text-muted font-semibold shrink-0">{open ? "▾" : "›"}</button>
       </div>
       {open && (
-        <div className="mt-1 anim-slide-up">
+        <div className="mt-1 anim-slide-up grid gap-2">
+          <VerbTranslation verb={verb} lang={lang} dictionaryState={dictionaryState} onDictionaryUpdate={onDictionaryUpdate} />
           <Top30TrioTable verb={verb} lang={lang} />
         </div>
       )}
@@ -1279,7 +1318,7 @@ function ChantSession({
         <div className="font-black text-3xl sm:text-4xl break-words">{verb.infinitive}</div>
         <p className="font-semibold text-muted break-words">{meaning(verb, lang)}</p>
         <p className="mt-3 font-bold text-ink2 break-words">
-          🔊 {L(lang, "9ra l 4 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 3 sentences out loud, with rhythm: HIER… AUJOURD'HUI… DEMAIN…", "Lis les 4 phrases à voix haute, avec le rythme : HIER… AUJOURD'HUI… DEMAIN…")}
+          🔊 {L(lang, "9ra l 4 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 4 sentences out loud, with rhythm: AVANT… HIER… AUJOURD'HUI… DEMAIN…", "Lis les 4 phrases à voix haute, avec le rythme : AVANT… HIER… AUJOURD'HUI… DEMAIN…")}
         </p>
         <div className="mt-3">
           <TrioCards verb={verb} personIndex={0} lang={lang} big />
@@ -1338,7 +1377,7 @@ type Screen =
   | { kind: "chant"; queue: string[]; sessionKey: number }
   | { kind: "speed"; sessionKey: number; top30?: boolean };
 
-export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone }: VerbMasterProps) {
+export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone, dictionaryState, onDictionaryUpdate }: VerbMasterProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "hub" });
   const [tab, setTab] = useState<"top30" | "all">("top30");
   const [search, setSearch] = useState("");
@@ -1377,6 +1416,8 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           onFlashVerb={(v) =>
             startFlash([v.id], `🃏 ${v.infinitive}`, "fixed")
           }
+          dictionaryState={dictionaryState}
+          onDictionaryUpdate={onDictionaryUpdate}
         />
       );
     }
@@ -1684,6 +1725,8 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                 rank={i + 1}
                 lang={lang}
                 progress={progress[verb.id]}
+                dictionaryState={dictionaryState}
+                onDictionaryUpdate={onDictionaryUpdate}
                 onOpen={(v) => setScreen({ kind: "verb", verbId: v.id, from: { kind: "hub" } })}
               />
             ))}

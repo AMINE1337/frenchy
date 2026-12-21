@@ -92,6 +92,7 @@ const NotificationSettingsCard = dynamic(
 const CurriculumMap = dynamic(() => import("../components/Curriculum").then((m) => m.CurriculumMap), { loading });
 const SpeakingHub = dynamic(() => import("../components/Speaking").then((m) => m.SpeakingHub), { loading });
 const EntretienHub = dynamic(() => import("../components/Entretien").then((m) => m.EntretienHub), { loading });
+const DictionarySection = dynamic(() => import("../components/Dictionary").then((m) => m.DictionarySection), { loading });
 const ScriptPlayer = dynamic(() => import("../components/Speaking").then((m) => m.ScriptPlayer), { loading });
 const CategoryLessonPlayer = dynamic(() => import("../components/Lessons").then((m) => m.CategoryLessonPlayer), { loading });
 const NotificationScheduler = dynamic(
@@ -118,7 +119,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien"; key: number }
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
@@ -674,6 +675,7 @@ function MainView({
           dialogue={dialogue}
           lang={lang}
           state={state}
+          update={update}
           onLearn={() => setView({ name: "learn", id: cat.id, key: Date.now() })}
           onQuiz={() => setView({ name: "quiz", id: cat.id, key: Date.now() })}
           onMatch={() => setView({ name: "match", id: cat.id, key: Date.now() })}
@@ -911,6 +913,16 @@ function MainView({
           onExit={() => setView({ name: "explore" })}
         />
       );
+    case "dictionary":
+      return (
+        <DictionarySection
+          key={view.key}
+          lang={lang}
+          state={state}
+          update={update}
+          onExit={() => setView({ name: "explore" })}
+        />
+      );
     case "script":
       return (
         <ScriptPlayer
@@ -929,6 +941,7 @@ function MainView({
           chapterId={view.id}
           lang={lang}
           state={state}
+          update={update}
           favoritePhrases={state.favoritePhrases}
           onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
           onVocabResult={(key, correct) => update((st) => withSeasonVocabResult(st, key, correct))}
@@ -959,6 +972,8 @@ function MainView({
           key={view.key}
           story={story}
           lang={lang}
+          state={state}
+          update={update}
           favoritePhrases={state.favoritePhrases}
           onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
           onExit={() => setView({ name: "stories", key: Date.now() })}
@@ -1033,6 +1048,8 @@ function MainView({
           todayKey={today}
           onTop30PlanStart={(day) => update((st) => withTop30PlanStart(st, day))}
           onTop30DayDone={(planDay, day) => update((st) => withTop30DayDone(st, planDay, day))}
+          dictionaryState={state}
+          onDictionaryUpdate={update}
           onExit={() => setView({ name: "grammar" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
           onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "verb-master", pct), xp, { name: "verbs", key: Date.now() }); }}
@@ -1045,6 +1062,8 @@ function MainView({
           lang={lang}
           progress={state.adjectiveProgress ?? {}}
           onAdjectiveResult={(id, correct) => update((st) => withAdjectiveResult(st, id, correct))}
+          dictionaryState={state}
+          onDictionaryUpdate={update}
           onExit={() => setView({ name: "grammar" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "grammaire")}
           onFinish={({ pct, xp }) => { recordSkillPct("grammaire", pct, 12); finishWith((st) => withActivity(st, "adjective-master", pct), xp, { name: "adjectives", key: Date.now() }); }}
