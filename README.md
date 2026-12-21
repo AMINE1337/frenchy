@@ -22,6 +22,22 @@ writing, vocabulary and conversation patterns instead of fake voices.
 
 ## Also inside
 
+- **Soul (الروح)** — نونو the fox companion (animated SVG moods: idle /
+  happy / proud / sleepy / thinking / celebrating) greets you with memory
+  (time of day, yesterday's XP, due reviews, the word you keep missing),
+  reacts gently to answers («قريبة!») in review/speaking/entretien and
+  celebrates finishes. Daily ritual: قهوة الصباح (morning review) +
+  مهمة اليوم الحقيقية (36 rotating real-life street missions, +XP) +
+  streak plant that grows and only wilts when missed. الطريق is now your
+  Paris: 8 illustrated districts (الحي، السوق، المحطة، المطعم، الوكالة،
+  البنك، الجامعة، باريس كاملة) unlocking with unit progress, unlock
+  scenes, returning characters (Lina/Karim/Mme Leroy/Sophie/Yassine/Nadia)
+  with relationship warmth, story choices remembered as callbacks, and
+  identity titles (أول مكالمة → جاهز للentretien → باريسي جديد).
+  Micro-interactions everywhere (spring press + shadow, XP float, word
+  flies to قاموسي, gentle shake, stagger/view transitions, snap swipe),
+  guarded haptics, reduced-motion respected, still no audio.
+
 - **Décrocher un entretien** — dialogue training Moi vs Recruteur, from
   « Bonjour » to a clear next step. 18 dialogues: 7 basics (agence nettoyage,
   restaurant plongeur/aide cuisine, intérim préparateur de commandes, hôtel

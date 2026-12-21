@@ -157,11 +157,12 @@ body {
 }
 .btn-chunky {
   font-weight: 600;
-  box-shadow: none;
-  transition: transform .12s ease, filter .15s ease, background-color .15s ease;
+  box-shadow: 0 2px 0 rgb(var(--ink) / .18);
+  transition: transform .16s cubic-bezier(.34,1.56,.64,1), filter .15s ease, background-color .15s ease, box-shadow .16s ease;
+  will-change: transform;
 }
-.btn-chunky:hover { filter: brightness(1.05); }
-.btn-chunky:active { transform: scale(.98); box-shadow: none; }
+.btn-chunky:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 3px 0 rgb(var(--ink) / .18); }
+.btn-chunky:active { transform: translateY(2px) scale(.98); box-shadow: 0 0 0 rgb(var(--ink) / .18); }
 .btn-chunky:disabled { opacity: .45; pointer-events: none; }
 
 /* Weights stay at 400/500/600: cap legacy extrabold/black/bold utilities
@@ -172,9 +173,9 @@ body {
 }
 
 /* Pressed state for cards / rows / chips */
-.pressable { transition: transform .12s ease, filter .15s ease; }
+.pressable { transition: transform .16s cubic-bezier(.34,1.56,.64,1), filter .15s ease; }
 .pressable:hover { filter: brightness(1.03); }
-.pressable:active { transform: scale(.98); }
+.pressable:active { transform: scale(.975); }
 .pressable:disabled { opacity: .45; pointer-events: none; }
 
 @keyframes pop-in { 0% { transform: scale(.85); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
@@ -269,3 +270,50 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
   letter-spacing: 0;
 }
 [dir="rtl"] { text-align: right; unicode-bidi: plaintext; }
+
+/* ---------- soul: companion, plant, map, micro-interactions ---------- */
+@keyframes soul-breath { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.015); } }
+.soul-fox-body { transform-origin: 60px 78px; animation: soul-breath 3.2s ease-in-out infinite; }
+@keyframes soul-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+.soul-fox-eyes { transform-origin: 60px 59px; animation: soul-blink 4.4s ease-in-out infinite; }
+@keyframes soul-celebrate { 0%,100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-9px) rotate(-3deg); } 60% { transform: translateY(-4px) rotate(3deg); } }
+.soul-fox-celebrating .soul-fox-body { animation: soul-celebrate .9s ease-in-out infinite; }
+@keyframes soul-happy-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.soul-fox-happy .soul-fox-body, .soul-fox-proud .soul-fox-body { animation: soul-happy-bob 1.8s ease-in-out infinite; }
+.soul-fox-sleepy .soul-fox-body { animation: soul-breath 4.6s ease-in-out infinite; }
+@keyframes soul-zzz { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+.soul-zzz { animation: soul-zzz 2.6s ease-in-out infinite; }
+@keyframes soul-think { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+.soul-think-dots { animation: soul-think 1.4s ease-in-out infinite; }
+@keyframes soul-sparkle { 0%,100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.soul-sparkles { transform-origin: 60px 50px; animation: soul-sparkle 1.2s ease-in-out infinite; }
+
+@keyframes soul-leaf-sway { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(2.5deg); } }
+.soul-leaf { transform-origin: 50px 78px; animation: soul-leaf-sway 3.4s ease-in-out infinite; }
+
+@keyframes soul-district-in { from { opacity: 0; transform: translate(-50%,-38%) scale(.8); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+.soul-district { animation: soul-district-in .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes soul-door-open { 0% { transform: scale(.7) rotate(-4deg); opacity: 0; } 60% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+.soul-door { animation: soul-door-open .7s cubic-bezier(.34,1.56,.64,1) both; }
+
+@keyframes soul-stagger-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.soul-stagger { animation: soul-stagger-in .45s ease both; }
+@keyframes soul-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.soul-view { animation: soul-view-in .32s ease both; }
+
+@keyframes soul-xp-float { 0% { opacity: 0; transform: translateY(6px) scale(.85); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1.05); } }
+.soul-xp-float { animation: soul-xp-float 1.15s ease-out both; display: inline-block; }
+@keyframes soul-fly-dict { 0% { opacity: 1; transform: translate(0,0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(46px,-58px) scale(.55) rotate(8deg); } }
+.soul-fly-dict { animation: soul-fly-dict .85s cubic-bezier(.3,.7,.4,1) both; }
+
+/* story swipe: physics-feel snap */
+.soul-snap { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scroll-snap-type: y mandatory; }
+.soul-snap > * { scroll-snap-stop: always; }
+
+@media (prefers-reduced-motion: reduce) {
+  .soul-fox-body, .soul-fox-eyes, .soul-zzz, .soul-think-dots, .soul-sparkles,
+  .soul-leaf, .soul-district, .soul-door, .soul-stagger, .soul-view,
+  .soul-xp-float, .soul-fly-dict { animation: none !important; }
+  .btn-chunky:hover, .btn-chunky:active, .pressable:active { transform: none; }
+  .soul-snap { scroll-behavior: auto; }
+}

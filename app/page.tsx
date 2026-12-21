@@ -393,6 +393,7 @@ export default function Page() {
           {!ready ? (
             <SkeletonCards />
           ) : (
+            <div key={`${view.name}-${"key" in view ? view.key : ""}-${"id" in view ? view.id : ""}`} className="soul-view">
             <MainView
               view={view}
               lang={lang}
@@ -412,6 +413,7 @@ export default function Page() {
               openGuided={openGuided}
               onPickLevel={pickLevel}
             />
+            </div>
           )}
         </Sheet>
       </main>
@@ -575,7 +577,7 @@ function MainView({
   switch (view.name) {
     case "home":
       return (
-        <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided} onPickLevel={onPickLevel}
+        <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided} onPickLevel={onPickLevel} update={update}
           onExplore={() => setView({ name: "explore" })} />
       );
     case "session":

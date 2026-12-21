@@ -16,6 +16,8 @@ import { withUnitResult, type ProgressState } from "../lib/storage";
 import { currentLevel, type LearnerLevel } from "../lib/level";
 import { Btn, Confetti, Heading, Meta, Pill, Progress, Row, Tabs } from "./ui";
 import { nodeState, sessionStars, unitPct } from "../lib/game";
+import { pendingUnlock, withDistrictSeen } from "../lib/soul";
+import { CharactersRow, CompanionReaction, DistrictUnlockScene, ParisMap, TitlesRow } from "./Soul";
 import {
   CURRICULUM_LEVELS,
   currentUnit, doneCountForLevel, unitsForLevel,
@@ -39,6 +41,7 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
   const recommended = currentUnit(state.unitProgress, level);
   const doneCount = doneCountForLevel(state.unitProgress, level);
   const visible = units.filter((u) => showDone || !state.unitProgress?.[u.id]?.done);
+  const unlock = pendingUnlock(state);
 
   return (
     <div className="w-full max-w-3xl mx-auto pb-10">
@@ -59,6 +62,13 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
         <Meta className="mt-2">{doneCount}/8 {L(lang, "وحدات سالاو", "units done", "unités terminées")}</Meta>
       </div>
 
+      <ParisMap lang={lang} state={state} onOpen={(view) => onOpen(view, "")} />
+      {unlock && (
+        <DistrictUnlockScene lang={lang} district={unlock}
+          onClose={() => update((st) => withDistrictSeen(st, unlock.id))}
+          onExplore={(view) => { update((st) => withDistrictSeen(st, unlock.id)); onOpen(view, ""); }} />
+      )}
+
       {/* Game map: connected nodes on one rail */}
       <div className="mt-6 relative">
         <div aria-hidden className="absolute left-[19px] top-3 bottom-3 w-0.5 bg-line" />
@@ -70,6 +80,9 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
           <p className="py-6 text-ink2">{L(lang, "ساليتي هاد المستوى.", "Level done.", "Niveau terminé.")}</p>
         )}
       </div>
+
+      <CharactersRow lang={lang} state={state} />
+      <TitlesRow lang={lang} state={state} />
 
       {doneCount > 0 && (
         <Btn variant="link" className="mt-4" onClick={() => setShowDone(!showDone)}>
@@ -231,6 +244,9 @@ function ExitCheck({ lang, unit: u, done, update }: {
             ? L(lang, "Bravo! Had l'unité salat ✓", "Bravo! This unit is done ✓", "Bravo ! Cette unité est terminée ✓")
             : L(lang, "9rib! Raj3 lchapitre w 3awed — khass 4/5.", "Close! Review the chapter and retry — you need 4/5.", "Presque ! Revois le chapitre et réessaie — il faut 4/5.")}
         </p>
+        <div className="mt-3 text-left">
+          <CompanionReaction lang={lang} event={passed ? "finish" : "wrong"} />
+        </div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Btn variant="secondary" onClick={restart}>
             ↺ {L(lang, "3awed", "Retry", "Réessayer")}
@@ -260,7 +276,7 @@ function ExitCheck({ lang, unit: u, done, update }: {
               aria-pressed={isPicked}
               className={`pressable rounded-[var(--r)] px-4 py-3 min-h-[52px] font-medium text-left text-base border break-words ${
                 revealed && isAnswer ? "bg-good border-line"
-                : revealed && isPicked ? "bg-bad text-bad border-line"
+                : revealed && isPicked ? "bg-bad text-bad border-line anim-shake"
                 : "bg-surface text-ink border-line"}`}>
               {choice}
               {revealed && isAnswer ? " ✓" : revealed && isPicked ? " ✗" : ""}

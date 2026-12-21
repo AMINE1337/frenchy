@@ -18,6 +18,7 @@ import {
 } from "../lib/dictionary";
 import type { Grade } from "../lib/guided";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented } from "./ui";
+import { haptic } from "../lib/soul";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 
@@ -47,13 +48,21 @@ export function AddToDictionaryButton({ lang, state, update, input, variant = "o
   className?: string;
 }) {
   const saved = isInDictionary(state, input.fr, input.pos);
+  const [flying, setFlying] = useState(false);
   return (
+    <span className="relative inline-flex">
+      {flying && (
+        <span aria-hidden className="soul-fly-dict pointer-events-none absolute -top-2 left-2 z-10 rounded-pill bg-primary px-2.5 py-1 text-xs font-semibold text-onPrimary">
+          {input.fr}
+        </span>
+      )}
     <Btn
       variant={variant}
       className={`min-h-[44px] ${className}`}
       aria-pressed={saved}
       onClick={(e?: unknown) => {
         (e as { stopPropagation?: () => void } | undefined)?.stopPropagation?.();
+        if (!saved) { setFlying(true); haptic(12); setTimeout(() => setFlying(false), 900); }
         update((s) => saved
           ? removeFromDictionary(s, dictionaryId(input.fr, input.pos))
           : addToDictionary(s, input));
@@ -63,6 +72,7 @@ export function AddToDictionaryButton({ lang, state, update, input, variant = "o
         ? L(lang, "في قاموسي ✓", "In my dictionary ✓", "Dans mon dictionnaire ✓")
         : L(lang, "زيد للقاموس", "Add to dictionary", "Ajouter au dictionnaire")}
     </Btn>
+    </span>
   );
 }
 

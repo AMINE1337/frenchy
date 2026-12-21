@@ -24,6 +24,7 @@ import {
   slotValues, summarize, trainingEnding, type AnswerCheck, type VisaStatus,
 } from "../lib/entretien";
 import { Btn, CountPill, Empty, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
+import { CompanionReaction } from "./Soul";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 
@@ -423,7 +424,8 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
         </div>
       ) : (
         <Panel className="mt-4">
-          <p dir="rtl" className="break-words">{feedback.correctionDarija}</p>
+          <CompanionReaction lang={lang} event={feedback.ok ? "correct" : "wrong"} seed={idx} />
+          <p dir="rtl" className="break-words mt-3">{feedback.correctionDarija}</p>
           <p className="mt-2 font-semibold break-words">« {modelFor(step, profile, slots)} »</p>
           {step.pron && <Meta className="mt-1"><span dir="rtl">النطق تقريبا: {fillEntretien(step.pron, slots)}</span></Meta>}
           <Meta className="mt-1">{L(lang, "عاود قول هاد الجملة بصوت عالي، من بعد كمّل.", "Repeat this sentence aloud, then continue.", "Répète cette phrase à voix haute, puis continue.")}</Meta>

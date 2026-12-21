@@ -145,7 +145,11 @@ describe("top2 honest levels", () => {
     const src = readFileSync("components/Guided.tsx", "utf8");
     expect(src).not.toContain("Salam Adam");
     expect(src).not.toContain("Hi Adam");
-    expect(src).toContain("سلام");
+    // greeting now lives in the companion (lib/soul), still neutral, Darija Arabic
+    const soul = readFileSync("lib/soul.ts", "utf8");
+    expect(soul).toContain("صباح الخير");
+    expect(soul).not.toContain("سلام آدم");
+    expect(src).toContain("companionGreeting");
   });
 });
 

@@ -579,7 +579,7 @@ export function ScrollFeed({
       {/* snap feed — the only vertical scroller */}
       <div
         ref={containerRef}
-        className="h-full snap-y snap-mandatory no-scrollbar overscroll-contain overflow-y-auto"
+        className="h-full snap-y snap-mandatory soul-snap no-scrollbar overscroll-contain overflow-y-auto"
       >
         {cards.map((card, index) => {
           const mounted = Math.abs(index - activeIndex) <= 2;

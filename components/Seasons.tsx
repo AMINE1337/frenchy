@@ -28,6 +28,7 @@ import { Modal } from "./Modal";
 import { AddToDictionaryButton } from "./Dictionary";
 import { inputFromLookup } from "../lib/dictionary";
 import { darijaAr } from "../lib/i18n";
+import { withChoice } from "../lib/soul";
 
 type Finish = (r: { pct: number; xp: number }) => void;
 
@@ -567,6 +568,9 @@ export function ChapterPlayer({
               onClick={() => {
                 setDecisionPick(i);
                 if (opt.good) setDecisionGood((g) => g + 1);
+                const who = (season.characters ?? []).find((c: string) => !c.startsWith("Adam"))?.split(" (")[0] ?? "Lina";
+                update?.((st) => withChoice(st, `${ch.id}:${decisionIdx}`, who,
+                  L(lang, opt.outcome.darija, opt.outcome.english, opt.outcome.francais)));
               }}
               className={`text-left rounded-2xl border px-4 py-3.5 font-semibold break-words min-h-[52px] ${
                 decisionPick === i ? (opt.good ? "border-leaf bg-good" : "border-sun bg-surface2") : "border-line bg-surface2"

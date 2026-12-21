@@ -15,6 +15,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { darijaAr } from "../lib/darija-ar";
 import { mascotLines } from "../lib/i18n";
+import { SoulFox } from "./SoulFox";
+import { haptic } from "../lib/soul";
 
 type Tone = "ok" | "warning" | "error" | "neutral" | "sky" | "accent";
 type BtnVariant = "primary" | "secondary" | "outline" | "small" | "link" | "danger" | "icon";
@@ -191,7 +193,7 @@ export function Row({
   className?: string;
 }) {
   const cls = cx(
-    "flex items-center gap-3 w-full text-left text-ink py-3 min-w-0",
+    "soul-stagger flex items-center gap-3 w-full text-left text-ink py-3 min-w-0",
     divider && "border-b border-line last:border-b-0",
     (onClick || href) && "pressable",
     className,
@@ -403,15 +405,16 @@ export function Btn({
       {children}
     </>
   );
+  const press = () => { if (variant === "primary") haptic(10); onClick?.(); };
   if (href && !disabled) {
     return (
-      <a href={href} onClick={onClick} className={cls} style={mergedStyle} {...rest}>
+      <a href={href} onClick={press} className={cls} style={mergedStyle} {...rest}>
         {inner}
       </a>
     );
   }
   return (
-    <button type={type} disabled={disabled} onClick={onClick} className={cls} style={mergedStyle} {...rest}>
+    <button type={type} disabled={disabled} onClick={press} className={cls} style={mergedStyle} {...rest}>
       {inner}
     </button>
   );
@@ -716,9 +719,7 @@ export function Mascot({ lang, line, size = "text-6xl" }: { lang: HelpLang; line
   const text = lang === "darija" ? darijaAr(raw) : raw;
   return (
     <div className="flex items-end gap-3 anim-slide-up">
-      <div className={`${size} anim-float leading-none`} aria-hidden>
-        🦊
-      </div>
+      <SoulFox mood="happy" size={size === "text-5xl" ? 56 : 72} />
       <div dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="relative bg-surface2 text-ink rounded-lg rounded-bl-sm px-4 py-3 font-medium max-w-[82%] sm:max-w-[75%] min-w-0 break-words">
         {text}
       </div>
@@ -783,15 +784,19 @@ export function FeedbackBanner({
   onContinue: () => void;
   continueLabel: string;
 }) {
+  useEffect(() => { haptic(ok ? 14 : [12, 40, 12]); }, [ok]);
   return (
     <div
       className={`fixed bottom-0 left-0 right-0 z-40 anim-slide-up shadow-float border-t border-line ${ok ? "bg-good" : "bg-bad"}`}
       role="status"
     >
       <div className="mx-auto max-w-2xl px-3 sm:px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 sm:gap-3">
-        <div className="text-3xl sm:text-4xl shrink-0" aria-hidden>{ok ? "🎉" : "🦊"}</div>
+        <SoulFox mood={ok ? "celebrating" : "thinking"} size={52} />
         <div className="flex-1 min-w-0">
-          <div className={`font-semibold text-lg ${ok ? "text-good" : "text-bad"}`}>{title}</div>
+          <div className={`font-semibold text-lg ${ok ? "text-good" : "text-bad"}`}>
+            {title}
+            {ok && <span aria-hidden className="soul-xp-float ml-2 text-sm font-bold text-[rgb(var(--warn))]">+XP</span>}
+          </div>
           {detail && <div className="text-ink2 font-medium break-words">{detail}</div>}
         </div>
         <Btn variant="primary" onClick={onContinue}>
@@ -807,7 +812,7 @@ export function SkeletonCards({ label = "Chargement…" }: { label?: string }) {
   return (
     <div role="status" aria-label={label} className="py-2">
       <div className="flex items-center gap-3">
-        <span className="text-4xl anim-bounce-soft" aria-hidden>🦊</span>
+        <SoulFox mood="thinking" size={48} />
         <div className="flex-1 min-w-0">
           <div className="h-5 w-2/5 max-w-[180px] rounded-pill bg-control animate-pulse" />
           <div className="h-4 w-3/5 max-w-[240px] rounded-pill bg-control animate-pulse mt-2" />

@@ -111,12 +111,12 @@ describe("tokens", () => {
     }
   });
 
-  it(".btn-chunky is a pill with no shadow at weight 600", () => {
+  it(".btn-chunky is a pill with a press shadow at weight 600 (soul feel)", () => {
     expect(globals).toMatch(/@layer components \{\s*\.btn-chunky \{ color: inherit; \}/);
     expect(globals).toContain(".btn-chunky { border-radius: var(--pill); }");
     const rule = globals.match(/\n\.btn-chunky \{([^}]*)\}/);
     expect(rule).not.toBeNull();
-    expect(rule![1]).toContain("box-shadow: none");
+    expect(rule![1]).toContain("box-shadow: 0 2px 0"); // physical press depth, collapses on :active
     expect(rule![1]).toContain("font-weight: 600");
   });
 });

@@ -183,7 +183,27 @@ export interface ProgressState {
   entretienResume: { dialogueId: string; step: number; scores: number[] } | null;
   /* --- قاموسي personal dictionary (optional in old saves) --- */
   myDictionary: Record<string, DictionaryEntry>;
+  /* --- soul: companion / ritual / Paris world (optional in old saves) --- */
+  soul: SoulState;
 }
+
+/** Living-app state: daily ritual, district unlock scenes, story choices. */
+export interface SoulState {
+  /** dayKey -> real-life mission id completed that day */
+  missionDone: Record<string, string>;
+  /** dayKeys where قهوة الصباح was taken */
+  coffeeDays: string[];
+  /** district ids whose unlock scene was already shown */
+  seenDistricts: string[];
+  /** story decision key -> who remembers it + callback line */
+  choices: Record<string, { character: string; line: string; at: number }>;
+  /** last dayKey the app was opened (first-open-of-day detection) */
+  lastSeenDay: string | null;
+}
+
+export const emptySoul: SoulState = {
+  missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null,
+};
 
 export interface DictionaryEntry {
   id: string;
@@ -349,6 +369,7 @@ export const emptyProgress: ProgressState = {
   entretienProfile: { visaStatus: "", disponibilites: "" },
   entretienResume: null,
   myDictionary: {},
+  soul: { missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null },
 };
 
 /**
@@ -576,7 +597,39 @@ export function mergeProgress(parsed: unknown): ProgressState {
         } satisfies DictionaryEntry];
       }),
   );
+  merged.soul = mergeSoul(merged.soul);
   return merged;
+}
+
+/** Validate/repair soul state from any (old/junk) save; never throws. */
+export function mergeSoul(raw: unknown): SoulState {
+  const out: SoulState = { missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const r = raw as Partial<SoulState>;
+  const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+  if (r.missionDone && typeof r.missionDone === "object" && !Array.isArray(r.missionDone)) {
+    for (const [k, v] of Object.entries(r.missionDone).slice(-120)) {
+      if (dayRe.test(k) && typeof v === "string" && v.trim()) out.missionDone[k] = v.slice(0, 60);
+    }
+  }
+  if (Array.isArray(r.coffeeDays)) {
+    out.coffeeDays = [...new Set(r.coffeeDays.filter((d): d is string => typeof d === "string" && dayRe.test(d)))].slice(-120);
+  }
+  if (Array.isArray(r.seenDistricts)) {
+    out.seenDistricts = [...new Set(r.seenDistricts.filter((d): d is string => typeof d === "string" && !!d.trim()))].slice(0, 32);
+  }
+  if (r.choices && typeof r.choices === "object" && !Array.isArray(r.choices)) {
+    for (const [k, v] of Object.entries(r.choices).slice(-96)) {
+      if (v && typeof v === "object" && typeof v.character === "string" && typeof v.line === "string") {
+        out.choices[k.slice(0, 120)] = {
+          character: v.character.slice(0, 40), line: v.line.slice(0, 240),
+          at: typeof v.at === "number" && Number.isFinite(v.at) ? v.at : 0,
+        };
+      }
+    }
+  }
+  out.lastSeenDay = typeof r.lastSeenDay === "string" && dayRe.test(r.lastSeenDay) ? r.lastSeenDay : null;
+  return out;
 }
 
 /** Validate/repair story-reading resume state from any (old/junk) save. */

@@ -13,6 +13,12 @@ import {
 } from "../lib/guided";
 import { Btn, Confetti, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { basicsProgress, hud, sessionStars } from "../lib/game";
+import { dueCount as guidedDueCount } from "../lib/guided";
+import {
+  coffeeAvailable, companionGreeting, currentTitle, latestCallback, missionDoneToday,
+  missionForDay, tri as soulTri, withCoffeeTaken, withMissionComplete,
+} from "../lib/soul";
+import { CompanionBubble, CompanionReaction, StreakPlant } from "./Soul";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 /** Darija-mode display: convert Arabizi prompts/hints/answers to Arabic script. */
 function showAr(lang: HelpLang, text: string): string {
@@ -28,9 +34,10 @@ function showChoice(lang: HelpLang, text: string): string {
 type Open = (view: string, id?: string) => void;
 
 /* ---------------- Guided home: one next step, nothing else ---------------- */
-export function GuidedHome({ lang, state, today, onOpen }: {
+export function GuidedHome({ lang, state, today, onOpen, update }: {
   lang: HelpLang; state: ProgressState; today: string; onOpen: Open; onExplore?: () => void;
   onPickLevel?: (l: LearnerLevel) => void; // level lives in header only
+  update?: (fn: (s: ProgressState) => ProgressState) => void;
 }) {
   const level = currentLevel(state);
   const rec = recommendNext(state);
@@ -43,20 +50,28 @@ export function GuidedHome({ lang, state, today, onOpen }: {
   const game = hud(state, today);
   const basics = basicsProgress(state);
   const ring = 2 * Math.PI * 9;
+  const hour = new Date().getHours();
+  const greeting = companionGreeting(state, today, hour, guidedDueCount(state), nextTitle);
+  const mission = missionForDay(today);
+  const missionDone = missionDoneToday(state, today);
+  const coffee = coffeeAvailable(state, today, hour);
+  const callback = latestCallback(state);
 
   return (
     <div className="pt-6 sm:pt-10">
-      <p className="text-lg text-ink2">{L(lang, "سلام", "Hi", "Salut")}</p>
+      <CompanionBubble lang={lang} mood={greeting.mood}
+        line={soulTri(lang, greeting.line)} sub={soulTri(lang, greeting.next)} />
+      {callback && (
+        <p className="mt-3 text-ink2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
+          <span className="font-semibold">{callback.character}</span>
+          {L(lang, " باقي كيتذكر: ", " still remembers: ", " se souvient encore : ")}{callback.line}
+        </p>
+      )}
 
       {/* Game HUD: one compact line, no cards */}
       <div className="mt-4 flex items-center gap-4 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
         <span>{game.xp} XP</span>
-        <span className="inline-flex items-center gap-1">
-          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden className="text-[rgb(var(--warn))]">
-            <path fill="currentColor" d="M12 2c1 4-3 5.5-3 9a3 3 0 0 0 6 0c0-1.5-1-2.5-1-2.5s3 1.8 3 5a5.5 5.5 0 0 1-11 0C6 8 11 6 12 2z" />
-          </svg>
-          {game.streak}
-        </span>
+        <Pill tone="accent">{soulTri(lang, currentTitle(state).label)}</Pill>
         <span className="inline-flex items-center gap-1.5">
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="-rotate-90">
             <circle cx="11" cy="11" r="9" fill="none" strokeWidth="3" className="stroke-[rgb(var(--control))]" />
@@ -66,6 +81,9 @@ export function GuidedHome({ lang, state, today, onOpen }: {
           </svg>
           {game.xpToday}/{game.dailyGoal}
         </span>
+      </div>
+      <div className="mt-4">
+        <StreakPlant lang={lang} state={state} today={today} />
       </div>
 
       <div className="lg:grid lg:grid-cols-[1.15fr_.85fr] lg:gap-14 lg:items-start"><div className="mt-10 sm:mt-14 lg:mt-12">
@@ -105,6 +123,39 @@ export function GuidedHome({ lang, state, today, onOpen }: {
         </div>
       </section>
       </div>
+
+      {(
+        <section className="mt-12" aria-label={L(lang, "طقوس اليوم", "Today's ritual", "Rituel du jour")}>
+          <h2 className="text-sm font-semibold text-muted">{L(lang, "طقوس اليوم", "Today's ritual", "Rituel du jour")}</h2>
+          <div className="mt-1 divide-y divide-line">
+            {coffee && (
+              <Row
+                onClick={() => { update?.((st) => withCoffeeTaken(st, today)); onOpen("guided-review"); }}
+                title={L(lang, "قهوة الصباح", "Morning coffee", "Café du matin")}
+                meta={L(lang, "مراجعة خفيفة مع نونو، خمس دقائق", "A light review with Nounou, five minutes", "Révision légère avec Nounou, cinq minutes")}
+                trailing={<span aria-hidden className="text-muted">›</span>}
+              />
+            )}
+            <div className="py-3">
+              <p className="t-row">{L(lang, "مهمة اليوم الحقيقية", "Today's real-life mission", "Mission réelle du jour")}</p>
+              <p className="mt-1 text-ink2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
+                {soulTri(lang, mission.text)}
+              </p>
+              <p className="mt-1 font-semibold">« {mission.phrase} »</p>
+              {missionDone ? (
+                <div className="mt-3">
+                  <CompanionReaction lang={lang} event="finish" quiet />
+                </div>
+              ) : (
+                <Btn variant="secondary" className="mt-3 min-h-[48px]"
+                  onClick={() => update?.((st) => withMissionComplete(st, today))}>
+                  {L(lang, `درتها +${mission.xp} XP`, `I did it +${mission.xp} XP`, `Je l'ai fait +${mission.xp} XP`)}
+                </Btn>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="mt-10">
         <Progress value={doneUnits / 8} />
@@ -183,7 +234,8 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
         </div>
         {picked !== null && (
           <div className="mt-4">
-            <p className="font-semibold">{picked === question.answer ? "✓ Bravo!" : `✗ ${L(lang, "Ljawab", "Answer", "Réponse")} : ${showChoice(lang, question.answer)}`}</p>
+            <CompanionReaction lang={lang} event={picked === question.answer ? "correct" : "wrong"} seed={idx} />
+            <p className="font-semibold mt-3">{picked === question.answer ? "✓ Bravo!" : `✗ ${L(lang, "Ljawab", "Answer", "Réponse")} : ${showChoice(lang, question.answer)}`}</p>
             <p className="text-ink2 mt-1">{L(lang, "Kifach kant? Jawbek kaybadal wa9t review jay (1/3/7/14/30 jours).",
               "How was it? Your answer sets the next review (1/3/7/14/30 days).",
               "C'était comment ? Ta réponse fixe la prochaine révision (1/3/7/14/30 jours).")}</p>
@@ -346,7 +398,8 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
 
         {stage === "result" && analysis && (
           <div className="mt-4">
-            <p className="font-semibold text-lg">{analysis.ok ? "✅ Bravo!" : "💡 " + L(lang, "9rib — chouf modèle w 3awedha b soutek.", "Close — see the model and say it again.", "Presque — regarde le modèle et redis-la.")}</p>
+            <CompanionReaction lang={lang} event={analysis.ok ? "correct" : "wrong"} seed={idx} />
+            <p className="font-semibold text-lg mt-3">{analysis.ok ? "✅ Bravo!" : "💡 " + L(lang, "9rib — chouf modèle w 3awedha b soutek.", "Close — see the model and say it again.", "Presque — regarde le modèle et redis-la.")}</p>
             {analysis.notes.map((n, i) => <p key={i} className="text-ink2 mt-1 break-words">{n}</p>)}
             <p className="mt-3 break-words">🎩 {L(lang, "Formel", "Formal", "Formel")} : « <span className="font-semibold">{item.formal}</span> »</p>
             <p className="mt-1 break-words">🗣️ Oral : « <span className="font-semibold">{item.oral}</span> »</p>
@@ -512,6 +565,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
           ))}
         </div>
         <h3 className="font-semibold text-2xl mt-3">{L(lang, "ساليتي session اليوم", "Today's session done", "Session du jour terminée")}</h3>
+        <div className="mt-4 text-left"><CompanionReaction lang={lang} event="finish" /></div>
         <p className="mt-3 text-lg font-semibold tabular-nums">+{session.xp} XP · {game.xp} XP</p>
         <p className="mt-1 text-ink2 tabular-nums">
           {L(lang, `أيام متتالية: ${game.streak}`, `Streak: ${game.streak} days`, `Série : ${game.streak} jours`)}
