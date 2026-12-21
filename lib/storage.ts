@@ -215,6 +215,8 @@ export interface ProgressState {
   streetSessionDone: Record<string, { score: number; total: number; fast: number }>;
   streetBookProgress: Record<string, { paragraph: number; done: boolean; best: number }>;
   streetBookBookmark: { chapterId: string; paragraph: number } | null;
+  /* --- street pedagogy skills (optional in old saves) --- */
+  streetSkillProgress: Record<string, { best: number; done: boolean; attempts: number }>;
   customName: string;
   /** Google/Firebase display name, remembered for personalization + sync */
   accountName: string;
@@ -417,6 +419,7 @@ export const emptyProgress: ProgressState = {
   streetSessionDone: {},
   streetBookProgress: {},
   streetBookBookmark: null,
+  streetSkillProgress: {},
   accountPromptSeen: false,
   adminEpoch: 0,
   customName: "",
@@ -631,7 +634,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
         }
       : null;
   // street French: junk-safe progress
-  for (const k of ["streetProgress", "streetStoriesProgress", "streetSimProgress", "streetSeasonProgress"] as const) {
+  for (const k of ["streetProgress", "streetStoriesProgress", "streetSimProgress", "streetSeasonProgress", "streetSkillProgress"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }

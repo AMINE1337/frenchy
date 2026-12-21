@@ -48,6 +48,153 @@ function TapText({ text, onWord, className = "" }: { text: string; onWord: OnWor
   );
 }
 
+
+/* ---------------- continuous book-style reading ----------------
+ * Shared by the short street stories (Street.tsx) and the season
+ * episodes below: the whole text is on the page at once, tapping a
+ * line saves the reading place (localStorage, guarded), reopening
+ * scrolls back to the highlighted line, and a sticky bar tracks
+ * reading progress (scroll position, never behind the saved place). */
+
+export const streetStoryPlaceKey = (id: string) => `frenchy:street-story-place:${id}`;
+export const streetSeasonPlaceKey = (id: string) => `frenchy:street-season-place:${id}`;
+
+export function useReadingPlace(storageKey: string, total: number) {
+  const [place, setPlace] = useState<number | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const readerRef = useRef<HTMLDivElement | null>(null);
+  const placeRef = useRef<HTMLDivElement | null>(null);
+
+  // Restore the saved place and scroll back to it on open.
+  useEffect(() => {
+    let saved: number | null = null;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const n = raw === null ? Number.NaN : Number(raw);
+      if (Number.isInteger(n) && n >= 0 && n < total) saved = n;
+    } catch {
+      saved = null;
+    }
+    setPlace(saved);
+    if (saved !== null && saved > 0) {
+      const t = window.setTimeout(() => {
+        placeRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+      }, 80);
+      return () => window.clearTimeout(t);
+    }
+  }, [storageKey, total]);
+
+  // Scroll-based progress through the whole reader block.
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = readerRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const view = window.innerHeight || 1;
+        const span = rect.height - view * 0.55;
+        if (span <= 0) {
+          setScrollProgress(rect.top < view ? 1 : 0);
+          return;
+        }
+        const read = -rect.top + view * 0.45;
+        setScrollProgress(Math.min(1, Math.max(0, read / span)));
+      });
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [storageKey]);
+
+  const savePlace = (index: number) => {
+    setPlace(index);
+    try {
+      window.localStorage.setItem(storageKey, String(index));
+    } catch {
+      /* storage unavailable (private mode): place still holds for this visit */
+    }
+  };
+  const clearPlace = () => {
+    setPlace(null);
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      /* ignore */
+    }
+  };
+  const placeProgress = place !== null && total > 0 ? (place + 1) / total : 0;
+  return {
+    place, savePlace, clearPlace, readerRef, placeRef,
+    progress: Math.max(scrollProgress, placeProgress),
+  };
+}
+
+/** Notes toggle + restart + hint, then the sticky reading-progress bar. */
+export function ReadingToolbar({ lang, progress, showNotes, onToggleNotes, canRestart, onRestart }: {
+  lang: HelpLang;
+  progress: number;
+  /** null hides the toggle (register notes only exist in Darija). */
+  showNotes: boolean | null;
+  onToggleNotes: () => void;
+  canRestart: boolean;
+  onRestart: () => void;
+}) {
+  const pct = Math.min(100, Math.max(0, Math.round(progress * 100)));
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 mt-4">
+        {showNotes !== null && (
+          <button
+            type="button"
+            aria-pressed={showNotes}
+            onClick={onToggleNotes}
+            className={`pressable rounded-full min-h-[40px] px-4 py-2 text-sm font-semibold ${
+              showNotes ? "bg-primary text-onPrimary" : "bg-control text-ink hover:bg-controlHover"
+            }`}
+          >
+            {showNotes
+              ? L(lang, "شرح المقام: باين", "Register notes: on", "Notes de registre : oui")
+              : L(lang, "شرح المقام: مخبي", "Register notes: off", "Notes de registre : non")}
+          </button>
+        )}
+        {canRestart && (
+          <button
+            type="button"
+            onClick={onRestart}
+            className="pressable rounded-full min-h-[40px] px-4 py-2 text-sm font-semibold bg-control text-ink hover:bg-controlHover"
+          >
+            {L(lang, "من الأول", "From the start", "Depuis le début")}
+          </button>
+        )}
+      </div>
+      <Meta className="mt-2">
+        {L(lang,
+          "كليكي على كلمة باش تشوف معناها، وعلى سطر باش تحفظ بلاصتك وترجع ليها ملي تفتح مرة أخرى",
+          "Tap a word for its meaning, tap a line to save your place and come back to it next time.",
+          "Touche un mot pour son sens, une ligne pour garder ta place et y revenir.")}
+      </Meta>
+      <div className="sticky top-[calc(3.8125rem+env(safe-area-inset-top))] md:top-[calc(6.625rem+env(safe-area-inset-top))] z-20 -mx-1 px-1 py-2.5 mt-3 bg-surface/95 backdrop-blur">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold text-muted shrink-0">
+            {L(lang, "تقدم القراءة", "Reading progress", "Progression")}
+          </span>
+          <div className="flex-1">
+            <Progress value={progress} label={L(lang, "تقدم القراءة", "Reading progress", "Progression")} />
+          </div>
+          <span className="text-sm font-semibold text-muted tabular-nums shrink-0">{pct}%</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
 const eraLabel = (lang: HelpLang, era: string) =>
   era === "dated" ? L(lang, "قديمة، ما تقولهاش", "Dated, do not say it", "Daté, à éviter")
     : era === "new" ? L(lang, "جديدة عند الشباب", "New youth word", "Nouveau chez les jeunes")
@@ -219,130 +366,206 @@ export function SeasonReader({ id, lang, state, update, onExit, onWord }: {
   id: string; lang: HelpLang; state: ProgressState; update: Update; onExit: () => void; onWord: OnWord;
 }) {
   const ep = streetSeason.find((e) => e.id === id) ?? streetSeason[0];
-  const [sceneIdx, setSceneIdx] = useState(0);
-  const [revealed, setRevealed] = useState(4);
+  const darija = lang === "darija";
+  const totalLines = ep.scenes.reduce((n, s) => n + s.lines.length, 0);
+  const { place, savePlace, clearPlace, readerRef, placeRef, progress } =
+    useReadingPlace(streetSeasonPlaceKey(ep.id), totalLines);
+  const [showNotes, setShowNotes] = useState(true);
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [challengeText, setChallengeText] = useState("");
   const [finished, setFinished] = useState(false);
-  const scene = ep.scenes[Math.min(sceneIdx, ep.scenes.length - 1)];
-  const last = sceneIdx >= ep.scenes.length - 1;
-  const darija = lang === "darija";
+  const done = Boolean(state.streetSeasonProgress?.[ep.id]?.done);
 
   function finish() {
     setFinished(true);
+    clearPlace();
     update((s) => withSeasonResult(s, ep.id, 100, 30));
   }
 
+  // Global line index across scenes, so the saved place is one number.
+  let lineIndex = -1;
+
   return (
     <div className="pb-10">
-      <Btn variant="link" onClick={onExit}>← {L(lang, "موسم الحومة", "The season", "La saison")}</Btn>
-      <Heading title={`${ep.number}. ${darija ? ep.titleDarija : ep.titleFr}`} />
-      <Meta className="mt-1">{ep.level} · {darija ? ep.summaryDarija : ep.titleFr}</Meta>
-      {ep.callbackDarija && darija && (
-        <Panel className="mt-3"><p dir="rtl" lang="ar" className="font-semibold">{ep.callbackDarija}</p></Panel>
-      )}
-      <div className="flex items-center gap-3 mt-3">
-        <div className="flex-1"><Progress value={(sceneIdx + 1) / ep.scenes.length} /></div>
-        <span className="font-semibold text-muted text-sm">{sceneIdx + 1}/{ep.scenes.length}</span>
-      </div>
+      <div className="max-w-3xl mx-auto">
+        <Btn variant="link" onClick={onExit}>← {L(lang, "موسم الحومة", "The season", "La saison")}</Btn>
+        <Heading title={`${ep.number}. ${darija ? ep.titleDarija : ep.titleFr}`} />
+        <Meta className="mt-1">
+          {ep.level} · {ep.scenes.length} {L(lang, "مشهد", "scenes", "scènes")} · {totalLines}{" "}
+          {L(lang, "سطر", "lines", "lignes")}
+          {done ? ` · ${L(lang, "ساليتيها ✓", "finished ✓", "terminé ✓")}` : ""}
+        </Meta>
+        {darija && (
+          <p dir="rtl" lang="ar" className="mt-3 font-semibold text-ink2 leading-8 break-words">
+            {ep.summaryDarija}
+          </p>
+        )}
+        {ep.callbackDarija && darija && (
+          <p dir="rtl" lang="ar" className="mt-3 rounded-2xl bg-surface2 px-4 py-3 font-semibold leading-7 break-words">
+            {ep.callbackDarija}
+          </p>
+        )}
+        <ReadingToolbar
+          lang={lang}
+          progress={finished ? 1 : progress}
+          showNotes={darija ? showNotes : null}
+          onToggleNotes={() => setShowNotes(!showNotes)}
+          canRestart={place !== null && place > 0}
+          onRestart={() => { clearPlace(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+        />
 
-      {!finished ? (
-        <>
-          <Panel className="mt-4" title={darija ? scene.placeDarija : ep.titleFr}>
-            <div className="grid gap-3">
-              {scene.lines.slice(0, revealed).map((line, i) => (
-                <div key={i} className={line.speaker === "Adam" ? "text-right" : ""}>
-                  <div className="text-xs font-semibold text-muted">{personalize(line.speaker)}</div>
-                  <div className={`inline-block rounded-2xl px-3 py-2 font-semibold break-words ${line.speaker === "Adam" ? "bg-primary text-onPrimary" : "bg-surface2"}`}>
-                    <TapText text={line.fr} onWord={onWord} />
-                  </div>
-                  {line.noteDarija && darija && (
-                    <p dir="rtl" lang="ar" className="text-sm font-semibold text-muted mt-1">{line.noteDarija}</p>
-                  )}
-                </div>
-              ))}
+      <div ref={readerRef} className="mt-2">
+        {ep.scenes.map((scene, sceneIdx) => (
+          <section key={scene.id} className={sceneIdx === 0 ? "" : "mt-10"}>
+            <div className="flex items-center gap-3 mb-4">
+              <span aria-hidden className="flex-1 h-px bg-line" />
+              <h3 dir="auto" className="text-sm font-bold tracking-wide text-muted text-center break-words">
+                {darija
+                  ? scene.placeDarija
+                  : lang === "english" ? `Scene ${sceneIdx + 1}` : `Scène ${sceneIdx + 1}`}
+              </h3>
+              <span aria-hidden className="flex-1 h-px bg-line" />
             </div>
-            {revealed < scene.lines.length && (
-              <Btn variant="secondary" className="mt-3 w-full" onClick={() => setRevealed(revealed + 4)}>
-                {L(lang, "كمل المشهد", "Continue the scene", "Continuer la scène")}
-              </Btn>
-            )}
-            {scene.choice && revealed >= scene.lines.length && (
-              <div className="mt-4 grid gap-2">
-                <p dir="auto" className="font-semibold">{darija ? scene.choice.promptDarija : "Que dis-tu ?"}</p>
-                {scene.choice.options.map((opt, i) => {
-                  const picked = choices[scene.id] === i;
-                  return (
-                    <div key={i}>
-                      <Btn variant={picked ? "primary" : "secondary"} className="w-full"
-                        onClick={() => {
-                          setChoices({ ...choices, [scene.id]: i });
-                          update((s) => withStreetChoice(s, `${ep.id}:${scene.id}`, opt.flag));
-                        }}>
-                        « {personalize(opt.fr)} »
-                      </Btn>
-                      {picked && darija && (
-                        <p dir="rtl" lang="ar" className="font-semibold text-muted mt-1">{opt.resultDarija}</p>
-                      )}
-                    </div>
-                  );
-                })}
+            <div className="grid gap-1">
+              {scene.lines.map((line, i) => {
+                lineIndex += 1;
+                const index = lineIndex;
+                const saved = place === index;
+                const sameSpeaker = i > 0 && scene.lines[i - 1].speaker === line.speaker;
+                return (
+                  <div
+                    key={i}
+                    ref={saved ? placeRef : undefined}
+                    aria-current={saved || undefined}
+                    onClick={() => savePlace(index)}
+                    className={`cursor-pointer rounded-2xl px-3 py-2.5 -mx-3 transition-colors ${
+                      saved
+                        ? "bg-surface2 shadow-[inset_3px_0_0_rgb(var(--accent))]"
+                        : "hover:bg-surface2/60"
+                    }`}
+                  >
+                    {!sameSpeaker && (
+                      <div className="text-xs font-bold uppercase tracking-[0.14em] text-muted mb-0.5">
+                        {personalize(line.speaker)}
+                      </div>
+                    )}
+                    <p className="text-lg leading-9 font-medium break-words">
+                      « <TapText text={line.fr} onWord={onWord} /> »
+                    </p>
+                    {showNotes && darija && line.noteDarija && (
+                      <p dir="rtl" lang="ar" className="mt-1 text-[15px] font-semibold leading-7 text-muted break-words">
+                        {line.noteDarija}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {scene.choice && (
+              <div className="mt-6 rounded-2xl border border-line bg-surface px-4 py-4 sm:px-5">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+                  {L(lang, "دورك دابا", "Your turn", "À toi")}
+                </p>
+                <p dir="auto" className="mt-1 text-xl font-semibold leading-8 break-words">
+                  {darija ? scene.choice.promptDarija : lang === "english" ? "What do you say?" : "Qu'est-ce que tu dis ?"}
+                </p>
+                <div className="grid gap-2.5 mt-4">
+                  {scene.choice.options.map((opt, i) => {
+                    const picked = choices[scene.id] === i;
+                    return (
+                      <div key={i}>
+                        <button
+                          type="button"
+                          aria-pressed={picked}
+                          onClick={() => {
+                            setChoices({ ...choices, [scene.id]: i });
+                            haptic(12);
+                            update((s) => withStreetChoice(s, `${ep.id}:${scene.id}`, opt.flag));
+                          }}
+                          className={`pressable w-full text-left rounded-2xl border px-4 py-3.5 min-h-[52px] text-lg font-semibold break-words ${
+                            picked
+                              ? "border-leaf bg-good"
+                              : "border-line bg-surface2 hover:border-muted"
+                          }`}
+                        >
+                          « {personalize(opt.fr)} »
+                        </button>
+                        {picked && darija && (
+                          <p dir="rtl" lang="ar" className="mt-2 font-semibold leading-7 text-ink2 break-words anim-pop">
+                            {opt.resultDarija}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
-          </Panel>
+          </section>
+        ))}
 
-          <Panel className="mt-4" title={L(lang, "عبارات هاد الحلقة", "Key phrases", "Phrases clés")}>
-            <div className="divide-y divide-line">
-              {ep.keyPhrases.map((k, i) => (
-                <div key={i} className="py-2 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold break-words">« <TapText text={k.fr} onWord={onWord} /> »</span>
-                  <RegPill lang={lang} register={k.register === "formal" ? "safe" : k.register} />
-                  {darija && <span dir="rtl" lang="ar" className="font-semibold text-muted">{k.meaningDarija}</span>}
-                  <span className="ml-auto">
-                    <AddToDictionaryButton lang={lang} state={state} update={update}
-                      input={{ fr: k.fr, pos: "expression", darija: k.meaningDarija, english: "", defFr: k.fr, example: k.fr, source: "فرنسية الشارع والعبارات" }} />
+        <section className="mt-12 border-t border-line pt-6">
+          <h3 className="text-xl font-bold break-words">
+            {L(lang, "عبارات هاد الحلقة", "Key phrases", "Phrases clés")}
+          </h3>
+          <div className="divide-y divide-line mt-2">
+            {ep.keyPhrases.map((k, i) => (
+              <div key={i} className="py-3 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-semibold break-words">
+                  « <TapText text={k.fr} onWord={onWord} /> »
+                </span>
+                <RegPill lang={lang} register={k.register === "formal" ? "safe" : k.register} />
+                {darija && (
+                  <span dir="rtl" lang="ar" className="font-semibold text-muted break-words">
+                    {k.meaningDarija}
                   </span>
-                </div>
-              ))}
-            </div>
-          </Panel>
-
-          <div className="flex flex-wrap gap-2 mt-4">
-            {sceneIdx > 0 && (
-              <Btn variant="secondary" onClick={() => { setSceneIdx(sceneIdx - 1); setRevealed(4); }}>
-                {L(lang, "المشهد اللي قبل", "Previous scene", "Scène précédente")}
-              </Btn>
-            )}
-            {!last ? (
-              <Btn variant="primary" onClick={() => { setSceneIdx(sceneIdx + 1); setRevealed(4); }}>
-                {L(lang, "المشهد الجاي", "Next scene", "Scène suivante")}
-              </Btn>
-            ) : (
-              <Btn variant="primary" onClick={finish}>
-                {L(lang, "سالي الحلقة", "Finish the episode", "Terminer l'épisode")} · +30 XP
-              </Btn>
-            )}
-          </div>
-        </>
-      ) : (
-        <Panel className="mt-4" title={L(lang, "تحدي الهضرة", "Speaking challenge", "Défi oral")}>
-          <CompanionBubble lang={lang} mood="celebrating" size={52}
-            line={L(lang, "ساليتي الحلقة. دابا دورك تهضر بصوتك", "Episode done. Now speak in your own voice.", "Épisode terminé. À toi de parler.")} />
-          {darija && <p dir="rtl" lang="ar" className="font-semibold mt-2">{ep.challenge.promptDarija}</p>}
-          <textarea value={challengeText} onChange={(e) => setChallengeText(e.target.value)} rows={3}
-            placeholder={L(lang, "كتب جوابك هنا من بعد ما تقولو بصوت عالي", "Write your answer after saying it aloud", "Écris ta réponse après l'avoir dite")}
-            className="mt-3 w-full rounded-xl border border-line bg-surface2 px-4 py-3 text-base font-semibold outline-none focus:border-muted" />
-          <div className="grid gap-1 mt-3">
-            <Meta>{L(lang, "جمل تعاونك:", "Lines to help you:", "Phrases pour t'aider :")}</Meta>
-            {ep.challenge.model.map((m, i) => (
-              <p key={i} className="font-semibold break-words">« <TapText text={m} onWord={onWord} /> »</p>
+                )}
+                <span className="ml-auto">
+                  <AddToDictionaryButton lang={lang} state={state} update={update} variant="small"
+                    input={{ fr: k.fr, pos: "expression", darija: k.meaningDarija, english: "", defFr: k.fr, example: k.fr, source: "فرنسية الشارع والعبارات" }} />
+                </span>
+              </div>
             ))}
           </div>
-          <Btn variant="primary" className="mt-4" onClick={onExit}>
-            {L(lang, "رجع للحلقات", "Back to episodes", "Retour aux épisodes")}
+        </section>
+
+        {!finished ? (
+          <Btn variant="primary" className="mt-6 w-full" onClick={finish}>
+            {L(lang, "سالي الحلقة", "Finish the episode", "Terminer l'épisode")} · +30 XP
           </Btn>
-        </Panel>
-      )}
+        ) : (
+          <section className="mt-8 rounded-2xl border border-line bg-surface px-4 py-4 sm:px-5 anim-pop">
+            <h3 className="text-xl font-bold break-words">
+              {L(lang, "تحدي الهضرة", "Speaking challenge", "Défi oral")}
+            </h3>
+            <div className="mt-3">
+              <CompanionBubble lang={lang} mood="celebrating" size={52}
+                line={L(lang, "ساليتي الحلقة. دابا دورك تهضر بصوتك", "Episode done. Now speak in your own voice.", "Épisode terminé. À toi de parler.")} />
+            </div>
+            {darija && (
+              <p dir="rtl" lang="ar" className="font-semibold leading-7 mt-3 break-words">
+                {ep.challenge.promptDarija}
+              </p>
+            )}
+            <textarea value={challengeText} onChange={(e) => setChallengeText(e.target.value)} rows={3}
+              placeholder={L(lang, "كتب جوابك هنا من بعد ما تقولو بصوت عالي", "Write your answer after saying it aloud", "Écris ta réponse après l'avoir dite")}
+              className="mt-3 w-full rounded-xl border border-line bg-surface2 px-4 py-3 text-base font-semibold outline-none focus:border-muted" />
+            <div className="grid gap-1 mt-3">
+              <Meta>{L(lang, "جمل تعاونك:", "Lines to help you:", "Phrases pour t'aider :")}</Meta>
+              {ep.challenge.model.map((m, i) => (
+                <p key={i} className="text-lg font-semibold leading-8 break-words">
+                  « <TapText text={m} onWord={onWord} /> »
+                </p>
+              ))}
+            </div>
+            <Btn variant="primary" className="mt-4 w-full" onClick={onExit}>
+              {L(lang, "رجع للحلقات", "Back to episodes", "Retour aux épisodes")}
+            </Btn>
+          </section>
+        )}
+      </div>
+      </div>
     </div>
   );
 }

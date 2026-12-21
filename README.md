@@ -288,7 +288,19 @@ Live on Vercel: https://frenchy.vercel.app
   and dialogue (23,275 French words, ~179 reading minutes), cover +
   contents, exact-paragraph bookmark resume, tap-any-word dictionary,
   register notes, key phrases and an end-of-chapter speaking challenge.
-  Short stories/season remain secondary.
+  Short stories/season remain secondary and now read continuous
+  book-style (no scene gating), with reading progress, notes toggle
+  and tap-to-save-place resume.
+  **Pedagogy layer (speak like a native):** noticing (safe vs street
+  side by side, contractions highlighted), 12 collocation families
+  (74 chunks), pronunciation/rhythm from the decoder (respelling,
+  liaisons, elisions, minimal pairs), hearing-in-head gap-fill,
+  timed speed ladder with interleaved old+new review, retell/opinion
+  pushed output, 16 conversation-repair phrases, one-minute fluency
+  talks, 14 micro-readings (messages/signs/menus/ads), and a
+  weak-point diagnosis (register/contractions/vocab/speed/
+  interaction/fluency) with can-do milestones and a daily
+  prescription on اليوم; deep training group in اكتشف.
 - **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,

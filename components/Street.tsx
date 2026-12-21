@@ -24,10 +24,12 @@ import {
   type StreetCategoryId, type StreetPhrase, type StreetRegister,
 } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
-import { DeepLessons, OutsideMissions, QuickReply, RegisterMap, SeasonList, SeasonReader, Simulations, StreetPath } from "./StreetPlan";
+import { DeepLessons, OutsideMissions, QuickReply, ReadingToolbar, RegisterMap, SeasonList, SeasonReader, Simulations, StreetPath, streetStoryPlaceKey, useReadingPlace } from "./StreetPlan";
 import { streetPlanStats, pathStageStates } from "../lib/street-plan";
 import { bookProgressPct, bookStats, streetProductionMetrics, streetSessionForDay } from "../lib/street-method";
 import { BookCover, BookReader, DailyStreetSession } from "./StreetMethod";
+import { StreetPedagogy } from "./StreetPedagogy";
+import { MODE_LABEL, diagnose, type PedagogyMode } from "../lib/street-pedagogy";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
@@ -52,7 +54,8 @@ type View =
   | { name: "path" }
   | { name: "session" }
   | { name: "book" }
-  | { name: "chapter"; id: string };
+  | { name: "chapter"; id: string }
+  | { name: "pedagogy"; mode: PedagogyMode };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -615,121 +618,168 @@ function DialogueView({ id, mode, lang, update, onExit, onWord, onMistake }: {
   }
 }
 
-/* ---------------- street story ---------------- */
+/* ---------------- street story: continuous book-style reading ---------------- */
 
 function StoryView({ id, lang, state, update, onExit, onWord }: {
   id: string; lang: HelpLang; state: ProgressState; update: Update;
   onExit: () => void; onWord: (r: LookupResult) => void;
 }) {
   const story = storyById(id);
-  const [revealed, setRevealed] = useState(3);
+  const darija = lang === "darija";
+  const { place, savePlace, clearPlace, readerRef, placeRef, progress } =
+    useReadingPlace(streetStoryPlaceKey(id), story?.scenes.length ?? 0);
+  const [showNotes, setShowNotes] = useState(true);
   const [choice, setChoice] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   if (!story) return null;
-  const allShown = revealed >= story.scenes.length;
+  const done = Boolean(state.streetStoriesProgress?.[story.id]?.done);
 
   return (
     <div className="pb-10">
-      <Btn variant="link" onClick={onExit}>← {L(lang, "قصص الشارع", "Street stories", "Histoires de rue")}</Btn>
-      <Heading title={L(lang, story.titleDarija, story.titleEn, story.titleEn)} />
-      <Meta className="mt-1">{L(lang, story.placeDarija, story.titleEn, story.titleEn)}</Meta>
-      <div className="grid gap-2.5 mt-4">
-        {story.scenes.slice(0, revealed).map((scene, i) => {
-          const isNarration = scene.speaker === "الراوي";
-          return (
-            <div
-              key={i}
-              className={`anim-slide-up rounded-2xl px-4 py-3 ${isNarration ? "bg-surface2" : "bg-surface border border-line max-w-[94%]"}`}
-            >
-              {!isNarration && (
-                <div className="text-xs font-semibold text-muted">{personalize(scene.speaker)}</div>
-              )}
-              <p className={`break-words ${isNarration ? "font-medium text-[17px] leading-relaxed" : "font-semibold text-lg"}`}>
-                <TapText text={scene.text} onWord={onWord} />
-              </p>
-              {scene.registerNoteDarija && (
-                <p dir="auto" className="text-sm font-semibold text-muted break-words mt-1">
-                  {L(lang, scene.registerNoteDarija, "", "")}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {!allShown && (
-        <Btn variant="primary" className="mt-4 w-full" onClick={() => setRevealed(Math.min(story.scenes.length, revealed + 3))}>
-          {L(lang, "كمل القصة", "Continue the story", "Continuer l'histoire")} ({revealed}/{story.scenes.length})
-        </Btn>
-      )}
-      {allShown && (
-        <>
-          <Panel className="mt-4 anim-pop">
-            <p dir="auto" className="font-semibold text-lg break-words">
-              {L(lang, story.choice.questionDarija, "What do you say?", "Qu'est-ce que tu dis ?")}
-            </p>
-            <div className="grid gap-2.5 mt-3">
-              {story.choice.options.map((opt, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => { setChoice(i); haptic(12); }}
-                  className={`text-left rounded-2xl border px-4 py-3 font-semibold break-words min-h-[52px] pressable ${
-                    choice === i ? "border-leaf bg-good" : "border-line bg-surface2 hover:border-muted"
-                  }`}
-                >
-                  <span dir="auto" className="block">{L(lang, opt.textDarija, opt.replyFr, opt.replyFr)}</span>
-                  <span className="block mt-0.5">« {personalize(opt.replyFr)} »</span>
-                </button>
-              ))}
-            </div>
-            {choice !== null && (
-              <p dir="auto" className="font-semibold break-words mt-3 anim-pop">
-                {L(lang, story.choice.options[choice].consequenceDarija, "", "")}
-              </p>
-            )}
-          </Panel>
-          <Panel className="mt-4">
-            <p dir="auto" className="font-semibold break-words">
-              {L(lang, story.cliffhangerDarija, "To be continued…", "À suivre…")}
-            </p>
-            <div className="grid gap-2 mt-3">
-              {story.keyPhrases.map((kp) => (
-                <div key={kp} className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold break-words flex-1 min-w-0">
-                    <TapText text={kp} onWord={onWord} />
-                  </span>
-                  <AddToDictionaryButton
-                    lang={lang} state={state} update={update} variant="small"
-                    input={{
-                      fr: kp, pos: "expression", darija: "", english: "",
-                      defFr: kp, source: L(lang, story.titleDarija, story.titleEn, story.titleEn),
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-            {!finished ? (
-              <Btn
-                variant="primary" className="mt-4 w-full"
-                onClick={() => {
-                  update((s) => withStreetStoryResult(s, story.id, choice !== null ? 100 : 70, 30));
-                  setFinished(true);
-                  haptic(16);
-                }}
+      <div className="max-w-3xl mx-auto">
+        <Btn variant="link" onClick={onExit}>← {L(lang, "قصص الشارع", "Street stories", "Histoires de rue")}</Btn>
+        <Heading title={L(lang, story.titleDarija, story.titleEn, story.titleEn)} />
+        <Meta className="mt-1">
+          {darija ? `${story.placeDarija} · ` : ""}
+          {story.scenes.length} {L(lang, "سطر", "lines", "lignes")}
+          {done ? ` · ${L(lang, "ساليتيها ✓", "finished ✓", "terminé ✓")}` : ""}
+        </Meta>
+        <ReadingToolbar
+          lang={lang}
+          progress={finished ? 1 : progress}
+          showNotes={darija ? showNotes : null}
+          onToggleNotes={() => setShowNotes(!showNotes)}
+          canRestart={place !== null && place > 0}
+          onRestart={() => { clearPlace(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+        />
+
+      <div ref={readerRef} className="mt-2">
+        <article className="grid gap-1">
+          {story.scenes.map((scene, i) => {
+            const isNarration = scene.speaker === "الراوي";
+            const saved = place === i;
+            const sameSpeaker = i > 0 && story.scenes[i - 1].speaker === scene.speaker;
+            return (
+              <div
+                key={i}
+                ref={saved ? placeRef : undefined}
+                aria-current={saved || undefined}
+                onClick={() => savePlace(i)}
+                className={`cursor-pointer rounded-2xl px-3 py-2.5 -mx-3 transition-colors ${
+                  isNarration && i > 0 ? "mt-3" : ""
+                } ${
+                  saved
+                    ? "bg-surface2 shadow-[inset_3px_0_0_rgb(var(--accent))]"
+                    : "hover:bg-surface2/60"
+                }`}
               >
-                {L(lang, "ساليت الحلقة", "Finish the episode", "Finir l'épisode")} · +30 XP
-              </Btn>
-            ) : (
-              <div className="mt-4">
-                <CompanionReaction lang={lang} event="finish" seed={story.id.length} />
-                <Btn variant="secondary" className="mt-3" onClick={onExit}>
-                  {L(lang, "رجع للقصص", "Back to stories", "Retour aux histoires")}
-                </Btn>
+                {!isNarration && !sameSpeaker && (
+                  <div className="text-xs font-bold uppercase tracking-[0.14em] text-muted mb-0.5">
+                    {personalize(scene.speaker)}
+                  </div>
+                )}
+                {isNarration ? (
+                  <p className="text-lg leading-9 break-words">
+                    <TapText text={scene.text} onWord={onWord} />
+                  </p>
+                ) : (
+                  <p className="text-lg leading-9 font-medium break-words">
+                    « <TapText text={scene.text} onWord={onWord} /> »
+                  </p>
+                )}
+                {showNotes && darija && scene.registerNoteDarija && (
+                  <p dir="rtl" lang="ar" className="mt-1 text-[15px] font-semibold leading-7 text-muted break-words">
+                    {scene.registerNoteDarija}
+                  </p>
+                )}
               </div>
-            )}
-          </Panel>
-        </>
-      )}
+            );
+          })}
+        </article>
+
+        <section className="mt-10 rounded-2xl border border-line bg-surface px-4 py-4 sm:px-5">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+            {L(lang, "دورك دابا", "Your turn", "À toi")}
+          </p>
+          <p dir="auto" className="mt-1 text-xl font-semibold leading-8 break-words">
+            {L(lang, story.choice.questionDarija, "What do you say?", "Qu'est-ce que tu dis ?")}
+          </p>
+          <div className="grid gap-2.5 mt-4">
+            {story.choice.options.map((opt, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={choice === i}
+                onClick={() => { setChoice(i); haptic(12); }}
+                className={`pressable w-full text-left rounded-2xl border px-4 py-3.5 min-h-[52px] break-words ${
+                  choice === i
+                    ? "border-leaf bg-good"
+                    : "border-line bg-surface2 hover:border-muted"
+                }`}
+              >
+                {darija && (
+                  <span dir="auto" className="block font-semibold text-ink2">{opt.textDarija}</span>
+                )}
+                <span className="block text-lg font-semibold">« {personalize(opt.replyFr)} »</span>
+              </button>
+            ))}
+          </div>
+          {choice !== null && darija && (
+            <p dir="rtl" lang="ar" className="mt-4 rounded-2xl bg-surface2 px-4 py-3 font-semibold leading-7 break-words anim-pop">
+              {story.choice.options[choice].consequenceDarija}
+            </p>
+          )}
+        </section>
+
+        <p aria-hidden className="mt-10 text-center tracking-[0.5em] text-muted">· · ·</p>
+        <p dir="auto" className="mt-2 text-center font-semibold leading-7 text-ink2 break-words">
+          {L(lang, story.cliffhangerDarija, "To be continued…", "À suivre…")}
+        </p>
+
+        <section className="mt-10 border-t border-line pt-6">
+          <h3 className="text-xl font-bold break-words">
+            {L(lang, "العبارات اللي تبقى معاك", "Key phrases to keep", "Phrases à garder")}
+          </h3>
+          <div className="divide-y divide-line mt-2">
+            {story.keyPhrases.map((kp) => (
+              <div key={kp} className="py-3 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-semibold break-words flex-1 min-w-0">
+                  « <TapText text={kp} onWord={onWord} /> »
+                </span>
+                <AddToDictionaryButton
+                  lang={lang} state={state} update={update} variant="small"
+                  input={{
+                    fr: kp, pos: "expression", darija: "", english: "",
+                    defFr: kp, source: L(lang, story.titleDarija, story.titleEn, story.titleEn),
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {!finished ? (
+          <Btn
+            variant="primary" className="mt-6 w-full"
+            onClick={() => {
+              update((s) => withStreetStoryResult(s, story.id, choice !== null ? 100 : 70, 30));
+              clearPlace();
+              setFinished(true);
+              haptic(16);
+            }}
+          >
+            {L(lang, "ساليت الحلقة", "Finish the episode", "Finir l'épisode")} · +30 XP
+          </Btn>
+        ) : (
+          <div className="mt-6 anim-pop">
+            <CompanionReaction lang={lang} event="finish" seed={story.id.length} />
+            <Btn variant="secondary" className="mt-3 w-full" onClick={onExit}>
+              {L(lang, "رجع للقصص", "Back to stories", "Retour aux histoires")}
+            </Btn>
+          </div>
+        )}
+      </div>
+      </div>
     </div>
   );
 }
@@ -751,6 +801,21 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
   const [openGroup, setOpenGroup] = useState<string>("phrases");
   const [showDoneStages, setShowDoneStages] = useState(false);
   const [tapped, setTapped] = useState<LookupResult | null>(null);
+  const [storyPlaces, setStoryPlaces] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (view.name !== "stories") return;
+    const places: Record<string, number> = {};
+    for (const s of streetStories) {
+      try {
+        const raw = window.localStorage.getItem(streetStoryPlaceKey(s.id));
+        const n = raw === null ? Number.NaN : Number(raw);
+        if (Number.isInteger(n) && n > 0 && n < s.scenes.length) places[s.id] = n;
+      } catch {
+        /* storage unavailable: no resume markers */
+      }
+    }
+    setStoryPlaces(places);
+  }, [view.name]);
   const stats = useMemo(() => streetStats(), []);
   const plan = useMemo(() => streetPlanStats(), []);
   const today = dayKey(new Date());
@@ -761,6 +826,11 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
     <WordSheet result={tapped} lang={lang} state={state} update={update} onClose={() => setTapped(null)} />
   );
 
+  if (view.name === "pedagogy") {
+    return <><StreetPedagogy mode={view.mode} lang={lang} state={state} update={update}
+      onExit={() => setView({ name: "home" })} onWord={onWord}
+      onMode={(mode) => setView({ name: "pedagogy", mode })} />{sheet}</>;
+  }
   if (view.name === "session") {
     return <><DailyStreetSession lang={lang} state={state} update={update}
       onExit={() => setView({ name: "home" })} onWord={onWord} onMistake={onMistake} />{sheet}</>;
@@ -868,23 +938,33 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
         <Heading title={L(lang, "قصص الشارع", "Street stories", "Histoires de rue")} />
         <Meta className="mt-1">
           {L(lang,
-            "حلقات قصيرة مع الأصحاب والزملاء، بهضرة حقيقية ديال الشارع",
-            "Short episodes with friends and colleagues, in real street French.",
-            "Épisodes courts, en vrai français de rue.")}
+            "حلقات قصيرة كتقرأ كاملة من الأول للآخر بهضرة حقيقية ديال الشارع. كليكي على سطر باش تحفظ بلاصتك وترجع ليها",
+            "Short episodes you read start to finish in real street French. Tap a line to save your place and come back to it.",
+            "Épisodes courts à lire du début à la fin. Touche une ligne pour garder ta place.")}
         </Meta>
         <Panel className="mt-4">
           <div className="divide-y divide-line">
             {streetStories.map((s, i) => {
               const prog = state.streetStoriesProgress?.[s.id];
+              const savedPlace = storyPlaces[s.id];
+              const meta = [
+                lang === "darija" ? s.placeDarija : "",
+                `${s.scenes.length} ${L(lang, "سطر", "lines", "lignes")}`,
+                savedPlace && !prog?.done
+                  ? L(lang, "وقفتي في النص، كمّل منين وقفتي", "You stopped mid-story — continue where you left off", "Tu t'es arrêté en plein milieu — continue")
+                  : "",
+              ].filter(Boolean).join(" · ");
               return (
                 <Row
                   key={s.id}
                   onClick={() => setView({ name: "story", id: s.id })}
                   title={`${i + 1}. ${L(lang, s.titleDarija, s.titleEn, s.titleEn)}`}
-                  meta={L(lang, s.placeDarija, s.titleEn, s.titleEn)}
+                  meta={meta}
                   trailing={prog?.done
                     ? <Stars n={prog.best >= 90 ? 3 : prog.best >= 70 ? 2 : 1} />
-                    : <span aria-hidden className="text-muted">›</span>}
+                    : savedPlace
+                      ? <Pill>{L(lang, "كمّل", "Continue", "Continuer")}</Pill>
+                      : <span aria-hidden className="text-muted">›</span>}
                 />
               );
             })}
@@ -1024,6 +1104,22 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
             </div>
           </Panel>
 
+          {(() => { const diag = diagnose(state); return (
+          <Panel className="mt-3" title={L(lang, "وصفة اليوم", "Today's prescription", "Prescription du jour")}>
+            <p dir="auto" className="font-semibold break-words">
+              {lang === "darija" ? diag.prescriptionDarija
+                : L(lang, diag.prescriptionDarija, "Train your weakest skill today.", "Entraîne ton point faible.")}
+            </p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <Btn variant="primary" onClick={() => setView({ name: "pedagogy", mode: diag.prescriptionMode })}>
+                {L(lang, MODE_LABEL[diag.prescriptionMode].darija, MODE_LABEL[diag.prescriptionMode].en, MODE_LABEL[diag.prescriptionMode].fr)}
+              </Btn>
+              <Btn variant="secondary" onClick={() => setView({ name: "pedagogy", mode: "diagnosis" })}>
+                {L(lang, "تشخيصي كامل", "My full diagnosis", "Mon diagnostic")}
+              </Btn>
+            </div>
+          </Panel> ); })()}
+
           <Panel className="mt-3" title={L(lang, "مهمة الشارع ديال اليوم", "Today's street mission", "Mission de rue du jour")}>
             <p dir="auto" className="font-semibold break-words">
               {L(lang, mission.missionDarija, mission.missionEn, mission.missionEn)}
@@ -1125,6 +1221,17 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
               {navRow(L(lang, "خريطة المقامات", "Register map", "Carte des registres"),
                 L(lang, "شنو يتقال وشنو ما يتقالش", "What to say, what to avoid.", "À dire, à éviter."),
                 () => setView({ name: "register-map" }))}
+            </>)}
+          {groupRow("pedagogy",
+            L(lang, "تدريب عميق", "Deep training", "Entraînement profond"),
+            "",
+            <>
+              {(["noticing","families","pronunciation","dictation","ladder","retell","repair","fluency","micro","diagnosis"] as PedagogyMode[]).map((mode) => (
+                <Row key={mode} onClick={() => setView({ name: "pedagogy", mode })}
+                  title={L(lang, MODE_LABEL[mode].darija, MODE_LABEL[mode].en, MODE_LABEL[mode].fr)}
+                  meta={lang === "darija" ? MODE_LABEL[mode].descDarija : MODE_LABEL[mode].en}
+                  trailing={<span aria-hidden className="text-muted">›</span>} />
+              ))}
             </>)}
           {groupRow("challenges",
             L(lang, "تحديات", "Challenges", "Défis"),
