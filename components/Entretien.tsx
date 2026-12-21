@@ -226,7 +226,7 @@ function LireExemple({ dialogue, lang, state, update, onTrain }: {
       id: `phrase:entretien:${dialogue.id}:${step.id}`,
       kind: "phrase",
       front: modelFor(step, profile, slots),
-      back: step.darija,
+      back: step.darija, backDarija: step.darija,
       source: `Décrocher un entretien — ${dialogue.titleFr}`,
     }]));
   };
@@ -342,7 +342,7 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
           id: `phrase:entretien:${dialogue.id}:${st.id}`,
           kind: "phrase" as const,
           front: modelFor(st, profile, slots),
-          back: st.darija,
+          back: st.darija, backDarija: st.darija,
           source: `Décrocher un entretien — ${dialogue.titleFr}`,
         })));
         return withStreakTouch(withXp(n, Math.max(5, Math.round(summary.pct / 4)), today), today);

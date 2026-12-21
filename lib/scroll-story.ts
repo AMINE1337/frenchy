@@ -763,12 +763,12 @@ function narrationFormat(
 export function weakStoryPhrases(
   state: ProgressState,
   now: number = Date.now(),
-): { id: string; front: string; back: string; source?: string }[] {
+): { id: string; front: string; back: string; backDarija?: string; source?: string }[] {
   return Object.values(state.srs ?? {})
     .filter((e) => e.kind === "phrase" && (e.dueAt <= now || (e.lapses ?? 0) > 0 || e.box <= 1))
     .sort((a, b) =>
       (b.lapses ?? 0) - (a.lapses ?? 0) || a.dueAt - b.dueAt || a.front.localeCompare(b.front))
-    .map((e) => ({ id: e.id, front: e.front, back: e.back, source: e.source }));
+    .map((e) => ({ id: e.id, front: e.front, back: e.back, backDarija: e.backDarija, source: e.source }));
 }
 
 const FUNNY_OPTION = {
@@ -858,7 +858,7 @@ function phraseDrafts(
         step: {
           type: "phrase",
           format: "phrase",
-          phrase: { fr: weak.front, darija: weak.back, english: weak.back },
+          phrase: { fr: weak.front, darija: weak.backDarija ?? weak.back, english: weak.back },
           part: chosen.length + 1,
           totalParts: chosen.length + 1,
           echo: true,
@@ -1345,7 +1345,7 @@ export function enrollStoryPhrase(
     id: `phrase:story-reading:${slug}`,
     kind: "phrase",
     front: phrase.fr,
-    back: phrase.english,
+    back: phrase.english, backDarija: phrase.darija,
     source: `📖 ${source}`,
   }], now);
 }
@@ -1389,14 +1389,14 @@ export function completeEpisode(
           id: `phrase:${chapter.id}:kp${i}`,
           kind: "phrase" as const,
           front: kp.fr,
-          back: kp.english,
+          back: kp.english, backDarija: kp.darija,
           source: chapter.titleFr,
         })),
         ...chapter.vocab.map((v) => ({
           id: `phrase:${chapter.id}:${v.fr.toLowerCase()}`,
           kind: "phrase" as const,
           front: v.fr,
-          back: v.english,
+          back: v.english, backDarija: v.darija, backFr: v.defFr,
           source: chapter.titleFr,
         })),
       ];
@@ -1426,14 +1426,14 @@ export function completeEpisode(
           id: `phrase:story:${story.id}:kp${i}`,
           kind: "phrase" as const,
           front: kp.fr,
-          back: kp.english,
+          back: kp.english, backDarija: kp.darija,
           source: story.titleFr,
         })),
         ...story.glossary.map((g) => ({
           id: `phrase:story:${story.id}:${g.word.toLowerCase()}`,
           kind: "phrase" as const,
           front: g.word,
-          back: g.english,
+          back: g.english, backDarija: g.darija,
           source: story.titleFr,
         })),
       ];

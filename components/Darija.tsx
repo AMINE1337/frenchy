@@ -80,7 +80,7 @@ export function DarijaSection({
 function enrollWord(update: (fn: (s: ProgressState) => ProgressState) => void, w: Loanword) {
   update((s) => enroll(s, [{
     id: loanSrsId(w.id), kind: "word", front: w.french,
-    back: `${w.darija} ${w.arabic} — ${w.english}`, example: w.exampleFr, source: "🇲🇦 Darija",
+    back: w.english, backDarija: `${w.darija} ${w.arabic}`, example: w.exampleFr, source: "🇲🇦 Darija",
   }]));
 }
 
@@ -238,7 +238,7 @@ function VerbsTab({ lang, state, update, onXp }: {
                   <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">🇫🇷 {v.exampleFr}</p>
                   <Btn variant="outline" disabled={enrolled}
                     onClick={() => {
-                      update((s) => enroll(s, [{ id: loanVerbSrsId(v.id), kind: "verb", front: v.french, back: `${v.darija} — ${v.english}`, example: v.exampleFr, source: "🇲🇦 Darija" }]));
+                      update((s) => enroll(s, [{ id: loanVerbSrsId(v.id), kind: "verb", front: v.french, back: v.english, backDarija: v.darija, example: v.exampleFr, source: "🇲🇦 Darija" }]));
                       onXp(1);
                     }}
                     >

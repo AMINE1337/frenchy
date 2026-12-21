@@ -155,7 +155,7 @@ export function withStreetPhraseKnown(state: ProgressState, phrase: StreetPhrase
     id: streetPhraseSrsId(phrase.id),
     kind: "phrase",
     front: phrase.street,
-    back: phrase.meaningEn || phrase.meaningDarija,
+    back: phrase.meaningEn || phrase.meaningDarija, backDarija: phrase.meaningDarija,
     example: phrase.example,
     source: "فرنسية الشارع والعبارات",
   }], now);

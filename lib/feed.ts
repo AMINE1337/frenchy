@@ -689,17 +689,17 @@ export function generateFeed(
 /** Human label for a card kind, trilingual. */
 export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
   const labels: Record<FeedCardKind, [string, string, string]> = {
-    verb: ["🏃 Verbe · 4 temps", "🏃 Verb · 4 tenses", "🏃 Verbe · 4 temps"],
-    adjective: ["🎨 Adjectif", "🎨 Adjective", "🎨 Adjectif"],
+    verb: ["🏃 فعل · 4 أزمنة", "🏃 Verb · 4 tenses", "🏃 Verbe · 4 temps"],
+    adjective: ["🎨 صفة", "🎨 Adjective", "🎨 Adjectif"],
     conversation: ["💬 Mohadata", "💬 Conversation", "💬 Conversation"],
-    oral: ["🗣️ Français oral", "🗣️ Spoken French", "🗣️ Français oral"],
+    oral: ["🗣️ فرنسية الشارع", "🗣️ Spoken French", "🗣️ Français oral"],
     word: ["📚 Kelma", "📚 Word", "📚 Mot"],
     reading: ["📖 9raya", "📖 Reading", "📖 Lecture"],
-    story: ["🦊 Histoire", "🦊 Story", "🦊 Histoire"],
-    quiz: ["🎯 Micro-quiz", "🎯 Micro-quiz", "🎯 Micro-quiz"],
-    darija: ["🇲🇦 Français f Darija", "🇲🇦 French in your Darija", "🇲🇦 Le français dans ta darija"],
+    story: ["🦊 قصة", "🦊 Story", "🦊 Histoire"],
+    quiz: ["🎯 اختبار صغير", "🎯 Micro-quiz", "🎯 Micro-quiz"],
+    darija: ["🇲🇦 الفرنسية في الدارجة", "🇲🇦 French in your Darija", "🇲🇦 Le français dans ta darija"],
     ana: ["🗣️ Ana kandwi — jawb nta", "🗣️ I speak — your answer", "🗣️ C'est moi qui parle — ta réponse"],
-    episode: ["📖 Histoire — 9ra w swipe", "📖 Story — read & swipe", "📖 Histoire — lis et swipe"],
+    episode: ["📖 قصة — قرا ومرر", "📖 Story — read & swipe", "📖 Histoire — lis et swipe"],
   };
   const [darija, english, francais] = labels[kind];
   return lang === "darija" ? darijaAr(darija) : lang === "francais" ? francais : english;

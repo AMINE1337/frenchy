@@ -169,6 +169,17 @@ function cleanHeading(heading: string, lang: HelpLang): string {
   return lang === "darija" ? darijaAr(clean) : clean;
 }
 
+/**
+ * French column: pure French renders raw (never converted). Only when the
+ * authored left side also contains Arabizi explanation do we convert — the
+ * converter protects the French example runs inside it.
+ */
+function frColumn(text: string, lang: HelpLang): string {
+  if (lang !== "darija") return text;
+  return /[a-z][379]\b|\b(dyal|dyali|machi|kayn|bzaf|khass\w*|ghadi|bach|kifach|chno|kay\w+|kat\w+)\b/i.test(text)
+    ? darijaAr(text) : text;
+}
+
 function LessonLine({ line, lang }: { line: string; lang: HelpLang }) {
   const { fr, darija, english } = parseLessonLine(line);
   const meaning = lang === "darija" ? darija : lang === "english" ? english : "";
@@ -181,7 +192,7 @@ function LessonLine({ line, lang }: { line: string; lang: HelpLang }) {
   }
   return (
     <li className="grid sm:grid-cols-2 gap-x-6 gap-y-1 py-3">
-      <span className="text-[17px] leading-relaxed font-semibold break-words">{lang === "darija" ? darijaAr(fr) : fr}</span>
+      <span className="text-[17px] leading-relaxed font-semibold break-words" dir="auto">{frColumn(fr, lang)}</span>
       <span
         className="text-[17px] leading-relaxed text-ink2 break-words"
         dir={lang === "darija" ? "rtl" : undefined}
@@ -349,7 +360,7 @@ export function GrammarPlayer({
             <div className="mt-3 overflow-hidden rounded-xl border border-line divide-y divide-line">
               {lesson.table.rows.map((row, i) => (
                 <div key={i} className={`grid sm:grid-cols-2 ${i % 2 ? "bg-surface2" : "bg-surface"}`}>
-                  <div className="min-w-0 break-words px-4 py-3 font-semibold text-[17px]">{lang === "darija" ? darijaAr(row[0]) : row[0]}</div>
+                  <div className="min-w-0 break-words px-4 py-3 font-semibold text-[17px]" dir="auto">{frColumn(row[0], lang)}</div>
                   <div className="min-w-0 break-words px-4 py-3 font-medium text-ink2 text-[17px]">{lang === "darija" ? darijaAr(row[1]) : row[1]}</div>
                 </div>
               ))}

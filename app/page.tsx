@@ -899,7 +899,7 @@ function MainView({
           lang={lang}
           onExit={() => setView(view.back)}
           onFinish={({ pct, xp }) => { recordSkillPct("conversation", pct);
-            finishWith((s) => ({ ...withDialogue(enroll(s, dialogue.keyPhrases.map((kp, i) => ({ id: `phrase:dlg:${dialogue.id}:${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, source: dialogue.titleFr }))), dialogue.id, pct),
+            finishWith((s) => ({ ...withDialogue(enroll(s, dialogue.keyPhrases.map((kp, i) => ({ id: `phrase:dlg:${dialogue.id}:${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, backDarija: kp.darija, source: dialogue.titleFr }))), dialogue.id, pct),
               learnedLog: [...s.learnedLog, { day: today, label: dialogue.titleFr, at: Date.now() }] }), xp, view.back); }}
         />
       );
@@ -1032,8 +1032,8 @@ function MainView({
             finishWith((st) => {
               const found = chapterById(view.id);
               const enrolled = found ? enroll(st, [
-                ...found.chapter.keyPhrases.map((kp, i) => ({ id: `phrase:${view.id}:kp${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, source: found.chapter.titleFr })),
-                ...found.chapter.vocab.map((v) => ({ id: `phrase:${view.id}:${v.fr.toLowerCase()}`, kind: "phrase" as const, front: v.fr, back: v.english, source: found.chapter.titleFr })),
+                ...found.chapter.keyPhrases.map((kp, i) => ({ id: `phrase:${view.id}:kp${i}`, kind: "phrase" as const, front: kp.fr, back: kp.english, backDarija: kp.darija, source: found.chapter.titleFr })),
+                ...found.chapter.vocab.map((v) => ({ id: `phrase:${view.id}:${v.fr.toLowerCase()}`, kind: "phrase" as const, front: v.fr, back: v.english, backDarija: v.darija, backFr: v.defFr, source: found.chapter.titleFr })),
               ]) : st;
               return { ...withSeasonChapter(enrolled, view.id, pct),
                 lastActivity: enrolled.lastActivity ? { ...enrolled.lastActivity, done: true } : null,

@@ -5,7 +5,11 @@ import { checkRecall, fillSlots, normalizeFr, shuffleDeterministic } from "./spe
 import { allWords, wordById } from "../data/content";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
-import { oralEntries } from "../data/oral";
+import { chunks, oralEntries } from "../data/oral";
+import { dialogues } from "../data/dialogues";
+import { stories } from "../data/stories";
+import { darijaAr } from "./darija-ar";
+import type { HelpLang } from "./types";
 import { seasons, allChapters } from "../data/seasons";
 import { grammarLessons } from "../data/grammar";
 import { currentLevel, difficultyFor, grammarLevel, levelMastery, sortByLevel, wordLevel, chapterLevel, chapterChallengeLevel, type LearnerLevel } from "./level";
@@ -32,14 +36,77 @@ export function gradeEntry(e: SrsEntry, grade: Grade, now = Date.now()): SrsEntr
   return { ...e, box: nextBox, dueAt, lapses, reviews: (e.reviews || 0) + 1, lastReviewedAt: now, lastGrade: grade };
 }
 
-export interface EnrollItem { id: string; kind: SrsKind; front: string; back: string; example?: string; source?: string }
+export interface EnrollItem {
+  id: string; kind: SrsKind;
+  /** French being taught — rendered raw. */
+  front: string;
+  /** English meaning. */
+  back: string;
+  /** Darija meaning (Arabizi or Arabic script). */
+  backDarija?: string;
+  /** Français-facile meaning. */
+  backFr?: string;
+  example?: string; source?: string;
+}
+
+/**
+ * Language separation: an SRS entry carries each meaning in its own tagged
+ * field. French (`front`/`example`) is NEVER run through the Darija
+ * converter; Darija meanings convert Arabizi -> Arabic script; English
+ * shows only in EN mode. Old saves (front+back only) are enriched here by
+ * looking the item up in the authored data by id, then by French front.
+ */
+const normKey = (v: string) => v.trim().toLowerCase();
+let meaningIndex: Map<string, { darija: string; fr?: string }> | null = null;
+function meaningsByFront(): Map<string, { darija: string; fr?: string }> {
+  if (meaningIndex) return meaningIndex;
+  const m = new Map<string, { darija: string; fr?: string }>();
+  const put = (fr: string | undefined, darija: string | undefined, frFacile?: string) => {
+    if (fr && darija && !m.has(normKey(fr))) m.set(normKey(fr), { darija, fr: frFacile });
+  };
+  for (const w of allWords) put(w.fr, w.darija, w.definitionFr);
+  for (const v of masterVerbs) put(v.infinitive, v.darija, v.francais);
+  for (const a of adjectives) { put(a.masc, a.darija, a.francais); put(`${a.masc} / ${a.fem}`, a.darija, a.francais); }
+  for (const o of oralEntries) { put(o.written, o.darija, o.francais); put(o.oral, o.darija, o.francais); }
+  for (const c of chunks) put(c.fr, c.darija, c.francais);
+  for (const ch of allChapters) {
+    for (const v of ch.vocab) put(v.fr, v.darija, v.defFr);
+    for (const kp of ch.keyPhrases) put(kp.fr, kp.darija);
+    for (const ex of ch.expressions) put(ex.text, ex.darija, ex.defFr);
+  }
+  for (const st of stories) {
+    for (const kp of st.keyPhrases) put(kp.fr, kp.darija);
+    for (const g of st.glossary) put(g.word, g.darija);
+  }
+  for (const d of dialogues) for (const kp of d.keyPhrases) put(kp.fr, kp.darija);
+  for (const sc of speakingScripts) for (const l of sc.lines) { put(l.fr, l.darija, l.frFacile); put(l.oral, l.darija, l.frFacile); }
+  meaningIndex = m;
+  return m;
+}
+
+export function withMeanings<T extends EnrollItem>(it: T): T {
+  if (it.backDarija) return it;
+  const hit = meaningsByFront().get(normKey(it.front))
+    ?? meaningsByFront().get(normKey(it.front.split(" / ")[0]));
+  return hit ? { ...it, backDarija: hit.darija, backFr: it.backFr ?? hit.fr } : it;
+}
+
+/** Meaning of an entry in the learner's help language (never converted French). */
+export function meaningFor(e: Pick<SrsEntry, "back" | "backDarija" | "backFr" | "front">, lang: HelpLang): string {
+  if (lang === "darija") {
+    const d = e.backDarija ?? withMeanings<EnrollItem>({ id: "", kind: "word", front: e.front, back: e.back }).backDarija;
+    return d ? darijaAr(d) : e.back;
+  }
+  if (lang === "francais") return e.backFr ?? e.back;
+  return e.back;
+}
 
 export function enroll(state: ProgressState, items: EnrollItem[], now = Date.now()): ProgressState {
   const srs = { ...state.srs };
   const addedIds: string[] = [];
   for (const it of items) {
     if (!it.front?.trim() || srs[it.id]) continue;
-    srs[it.id] = { ...it, box: 0, dueAt: now + DAY_MS, lapses: 0, reviews: 0, enrolledAt: now };
+    srs[it.id] = { ...withMeanings(it), box: 0, dueAt: now + DAY_MS, lapses: 0, reviews: 0, enrolledAt: now };
     addedIds.push(it.id);
   }
   if (!addedIds.length) return state;
@@ -54,29 +121,30 @@ export function enroll(state: ProgressState, items: EnrollItem[], now = Date.now
 
 /** Migrate existing per-section progress into the unified queue (no loss). */
 export function migratedSrs(state: ProgressState, now = Date.now()): Record<string, SrsEntry> {
-  const srs: Record<string, SrsEntry> = { ...state.srs };
+  const srs: Record<string, SrsEntry> = {};
+  for (const [id, e] of Object.entries(state.srs)) srs[id] = withMeanings(e);
   const add = (it: EnrollItem, box: number, dueAt?: number) => {
     if (srs[it.id]) return;
-    srs[it.id] = { ...it, box: Math.max(0, Math.min(4, (box || 1) - 1)), dueAt: dueAt ?? now, lapses: 0, reviews: 0, enrolledAt: now };
+    srs[it.id] = { ...withMeanings(it), box: Math.max(0, Math.min(4, (box || 1) - 1)), dueAt: dueAt ?? now, lapses: 0, reviews: 0, enrolledAt: now };
   };
   for (const [id, p] of Object.entries(state.words)) {
     const w = wordById.get(id);
-    if (w && p.seen > 0) add({ id: `word:${id}`, kind: "word", front: w.fr, back: w.english, example: w.exampleFr }, p.box, p.dueAt);
+    if (w && p.seen > 0) add({ id: `word:${id}`, kind: "word", front: w.fr, back: w.english, backDarija: w.darija, backFr: w.definitionFr, example: w.exampleFr }, p.box, p.dueAt);
   }
   for (const [id, p] of Object.entries(state.verbProgress)) {
     const v = masterVerbs.find((x) => x.id === id);
-    if (v && p.seen > 0) add({ id: `verb:${id}`, kind: "verb", front: v.infinitive, back: v.english }, p.box, p.dueAt);
+    if (v && p.seen > 0) add({ id: `verb:${id}`, kind: "verb", front: v.infinitive, back: v.english, backDarija: v.darija, backFr: v.francais }, p.box, p.dueAt);
   }
   for (const [id, p] of Object.entries(state.adjectiveProgress)) {
     const a = adjectives.find((x) => x.id === id);
-    if (a && p.seen > 0) add({ id: `adj:${id}`, kind: "adjective", front: `${a.masc} / ${a.fem}`, back: a.english, example: a.example }, p.box, p.dueAt);
+    if (a && p.seen > 0) add({ id: `adj:${id}`, kind: "adjective", front: `${a.masc} / ${a.fem}`, back: a.english, backDarija: a.darija, backFr: a.francais, example: a.example }, p.box, p.dueAt);
   }
   for (const [key, p] of Object.entries(state.seasonVocab)) {
     if (p.seen > 0) {
       const [chapterId, fr] = key.split(/:(.+)/);
       const ch = allChapters.find((c) => c.id === chapterId);
       const voc = ch?.vocab.find((v) => v.fr.toLowerCase() === (fr || "").toLowerCase());
-      if (voc) add({ id: `phrase:${key}`, kind: "phrase", front: voc.fr, back: voc.english, source: ch?.titleFr }, p.box, p.dueAt);
+      if (voc) add({ id: `phrase:${key}`, kind: "phrase", front: voc.fr, back: voc.english, backDarija: voc.darija, backFr: voc.defFr, source: ch?.titleFr }, p.box, p.dueAt);
     }
   }
   return srs;
@@ -131,7 +199,10 @@ export function contextVariant(e: SrsEntry, seed = 0): string {
   return CONTEXTS[Math.abs(seed + e.front.length) % CONTEXTS.length];
 }
 
-export function reviewQuestion(e: SrsEntry, pool: SrsEntry[], rng: () => number = Math.random, level: LearnerLevel = "A1"): ReviewQuestion {
+export function reviewQuestion(
+  e: SrsEntry, pool: SrsEntry[], rng: () => number = Math.random,
+  level: LearnerLevel = "A1", lang: HelpLang = "english",
+): ReviewQuestion {
   const style = difficultyFor(level).reviewStyle;
   const all = TYPES_BY_KIND[e.kind];
   const types = style === "recognition" ? all.filter((t) => t === "fr-en" || t === "read" || t === "accord")
@@ -141,36 +212,44 @@ export function reviewQuestion(e: SrsEntry, pool: SrsEntry[], rng: () => number 
   const type = usable[(e.reviews || 0) % usable.length];
   const others = shuffle(pool.filter((p) => p.id !== e.id), rng);
   const mkChoices = (answer: string, pick: (p: SrsEntry) => string) =>
-    shuffle([answer, ...others.slice(0, 3).map(pick)], rng);
+    shuffle([...new Set([answer, ...others.map(pick)])].slice(0, 4), rng);
   const base = { entryId: e.id, type, source: e.source };
+  // Language separation: `front`/`example` are French being taught and stay
+  // raw Latin in every mode. Meanings/instructions follow the help language:
+  // Darija meanings in Darija mode, English only in EN mode.
+  const meaning = meaningFor(e, lang);
+  const meaningOf = (p: SrsEntry) => meaningFor(p, lang);
+  const say = (darija: string, english: string, francais: string) =>
+    lang === "darija" ? darijaAr(darija) : lang === "francais" ? francais : english;
   switch (type) {
     case "en-fr":
-      return { ...base, prompt: `🇬🇧 ${e.back}`, hint: "Kifach katgolha b français?", answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+      return { ...base, prompt: meaning, hint: say("Kifach katgolha b lfrançais?", "How do you say it in French?", "Comment on dit ça en français ?"), answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
     case "cloze": {
-      const sentence = e.example && e.example.toLowerCase().includes(e.front.split(" / ")[0].toLowerCase())
-        ? e.example.replace(new RegExp(e.front.split(" / ")[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "___")
-        : `${contextVariant(e, e.reviews)} Complète : « ___ » (${e.back})`;
-      return { ...base, prompt: sentence, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+      const head = e.front.split(" / ")[0];
+      const sentence = e.example && e.example.toLowerCase().includes(head.toLowerCase())
+        ? e.example.replace(new RegExp(head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "___")
+        : `${contextVariant(e, e.reviews)} ${say("Kammel ljomla", "Complete the sentence", "Complète la phrase")} : « ___ » (${meaning})`;
+      return { ...base, prompt: sentence, hint: meaning, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
     }
     case "tense": {
-      // PC (finished) vs imparfait (background/habit) contrast, rotating by history
       const contrast = (e.reviews || 0) % 2 === 0;
       return contrast
-        ? { ...base, prompt: `🟣 Avant, chaque jour, je ___ (${e.front}) — imparfait = habitude/background, machi action salat`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) }
-        : { ...base, prompt: `🟠 Hier, une fois, je ___ (${e.front}) — passé composé = action salat`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+        ? { ...base, prompt: `🟣 Avant, chaque jour, je ___ (${e.front})`, hint: say("L3ada wla lwasf f lpassé, machi haja salat", "Habit or background in the past, not a finished action", "Habitude ou décor au passé, pas une action finie"), answer: e.front, choices: mkChoices(e.front, (p) => p.front) }
+        : { ...base, prompt: `🟠 Hier, une fois, je ___ (${e.front})`, hint: say("Haja w9e3at w salat", "Something that happened and finished", "Une action finie"), answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
     }
     case "formal-oral": {
       const oral = oralEntries.find((o) => o.id === e.id.replace("oral:", ""));
-      return { ...base, prompt: `🗣️ Formel : « ${oral?.written ?? e.front} » — kifach katgal b l'oral?`, answer: oral?.oral ?? e.back, choices: mkChoices(oral?.oral ?? e.back, (p) => p.back) };
+      const answer = oral?.oral ?? e.front;
+      return { ...base, prompt: `« ${oral?.written ?? e.front} »`, hint: say("Kifach katgal b l'oral?", "How is it said when speaking?", "Comment on dit ça à l'oral ?"), answer, choices: mkChoices(answer, (p) => p.front) };
     }
     case "accord":
-      return { ...base, prompt: `🎨 Une maison ___ (${e.front.split(" / ")[0]})`, hint: e.back, answer: e.front.split(" / ")[1] ?? e.front, choices: mkChoices(e.front.split(" / ")[1] ?? e.front, (p) => p.front.split(" / ")[1] ?? p.front) };
+      return { ...base, prompt: `🎨 Une maison ___ (${e.front.split(" / ")[0]})`, hint: meaning, answer: e.front.split(" / ")[1] ?? e.front, choices: mkChoices(e.front.split(" / ")[1] ?? e.front, (p) => p.front.split(" / ")[1] ?? p.front) };
     case "read":
-      return { ...base, prompt: `📖 9ra b soutek, puis choisis le sens : « ${e.front} »`, hint: "Lecture à voix haute — pas d'audio, c'est toi la voix.", answer: e.back, choices: mkChoices(e.back, (p) => p.back) };
+      return { ...base, prompt: `« ${e.front} »`, hint: say("9ra b soutek, men be3d khtar lma3na", "Read aloud, then choose the meaning", "Lis à voix haute, puis choisis le sens"), answer: meaning, choices: mkChoices(meaning, meaningOf) };
     case "roleplay":
-      return { ...base, prompt: `${contextVariant(e, e.reviews + 1)} Réponds en utilisant : « ${e.front} »`, hint: e.back, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
+      return { ...base, prompt: `${contextVariant(e, e.reviews + 1)} ${say("Jawb w sta3mel hadi", "Reply using this", "Réponds en utilisant ceci")} : « ${e.front} »`, hint: meaning, answer: e.front, choices: mkChoices(e.front, (p) => p.front) };
     default:
-      return { ...base, prompt: `🇫🇷 ${e.front}`, hint: e.example, answer: e.back, choices: mkChoices(e.back, (p) => p.back) };
+      return { ...base, prompt: e.front, hint: e.example, answer: meaning, choices: mkChoices(meaning, meaningOf) };
   }
 }
 
@@ -233,7 +312,7 @@ export function seedPool(state: ProgressState): SrsEntry[] {
   const lvl = currentLevel(state);
   const exact = allWords.filter((w) => wordLevel(w) === lvl);
   return (exact.length >= 4 ? exact : sortByLevel(allWords, wordLevel, lvl)).slice(0, 12).map((w) => ({
-    id: `word:${w.id}`, kind: "word" as const, front: w.fr, back: w.english, example: w.exampleFr,
+    id: `word:${w.id}`, kind: "word" as const, front: w.fr, back: w.english, backDarija: w.darija, backFr: w.definitionFr, example: w.exampleFr,
     box: 0, dueAt: Date.now(), lapses: 0, reviews: 0, enrolledAt: Date.now(),
   }));
 }
@@ -341,7 +420,7 @@ export function gradeSpeakingLine(
   state: ProgressState, item: SpeakingItem, analysis: SpeakingAnalysis, typed: string, now = Date.now(),
 ): ProgressState {
   let next = enroll(state, [{
-    id: item.id, kind: "phrase", front: item.formal, back: item.line.en,
+    id: item.id, kind: "phrase", front: item.formal, back: item.line.en, backDarija: item.line.darija, backFr: item.line.frFacile,
     source: `🗣️ ${item.script.titleFr}`,
   }], now);
   const entry = next.srs[item.id] ?? migratedSrs(next, now)[item.id];

@@ -60,11 +60,11 @@ export function ProfilePicker({
       <PanelTitle>{L(lang, "Khtar tri9ek", "Choose your path", "Choisis ton parcours")}</PanelTitle>
       <p className="font-semibold text-muted text-sm mt-1">
         {L(lang,
-          "Profession + niveau + objectifs — l'app ghadi t9addem lik les histoires li kaynfa3ouk kter.",
+          "المهنة والمستوى والأهداف — التطبيق غادي يقدم ليك القصص اللي غادي تنفعك كتر.",
           "Profession + level + goals — the app puts the stories you need most first.",
           "Profession + niveau + objectifs : l'app met d'abord les histoires utiles pour toi.")}
       </p>
-      <Field label={L(lang, "Profession / tri9", "Profession / path", "Profession / parcours")}>
+      <Field label={L(lang, "المهنة / الطريق", "Profession / path", "Profession / parcours")}>
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
         {PATHS.map((p) => (
           <button key={p.id} type="button" aria-pressed={path === p.id} onClick={() => setPath(p.id)} className={chip(path === p.id)}>
@@ -73,7 +73,7 @@ export function ProfilePicker({
         ))}
       </div>
       </Field>
-      <Field label={L(lang, "Niveau dyalek", "Your level", "Ton niveau")}>
+      <Field label={L(lang, "المستوى ديالك", "Your level", "Ton niveau")}>
         <Segmented options={(["A1", "A2", "B1", "B2"] as LearnerLevel[]).map((lv) => ({ value: lv, label: lv }))} value={level} onChange={(v) => setLevel(v as LearnerLevel)} />
       </Field>
       <p className="font-semibold text-muted text-xs mt-1.5">
@@ -142,7 +142,7 @@ export function SeasonsHub({
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title={`${L(lang, "Histoires dyal hyat b sah", "Real-life story seasons", "Histoires de la vraie vie")}`} />
+      <Heading title={`${L(lang, "قصص ديال الحياة بصح", "Real-life story seasons", "Histoires de la vraie vie")}`} />
 
       <div className="mt-2 divide-y divide-line">
         {onOpenStoryMode && (

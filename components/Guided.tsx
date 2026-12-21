@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { dayKey } from "../lib/storage";
-import { darijaAr, pick as L } from "../lib/i18n";
+import { pick as L } from "../lib/i18n";
 import {
   analyzeSpeaking, dueEntries, forecast, forgotten,
-  gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels,
+  gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels, meaningFor,
   masteredCounts, migratedSrs, recommendNext, reviewQuestion, sameDayRecallQueue,
   seedPool, speakingDailySet, type Grade, type SpeakingAnalysis, type SpeakingItem,
 } from "../lib/guided";
@@ -21,15 +21,11 @@ import {
 import { CompanionBubble, CompanionReaction, StreakPlant } from "./Soul";
 import { identityFromState, nameInitial, personalize } from "../lib/identity";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
-/** Darija-mode display: convert Arabizi prompts/hints/answers to Arabic script. */
-function showAr(lang: HelpLang, text: string): string {
-  return lang === "darija" ? darijaAr(text) : text;
-}
-function showChoice(lang: HelpLang, text: string): string {
-  if (lang !== "darija") return text;
-  return /[0-9][a-z]|[a-z][379]\b|\b(dyal|dyali|dyalek|kayn|bzaf|machi|khass|khassek|ghir|daba|lyoum|ghedda|walo|safi|wakha)\b/i.test(text)
-    ? darijaAr(text) : text;
-}
+/**
+ * Language separation: reviewQuestion already returns language-tagged text —
+ * French prompts/choices raw, Darija meanings converted, English only in EN
+ * mode. The UI must render them as-is (dir="auto"), never re-convert.
+ */
 
 
 type Open = (view: string, id?: string) => void;
@@ -201,8 +197,8 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
   const entry = queue[idx];
   const reviewLevel = currentLevel(state);
   const question = useMemo(
-    () => (entry ? reviewQuestion(entry, pool, () => 0.42, reviewLevel) : null),
-    [entry, pool, reviewLevel],
+    () => (entry ? reviewQuestion(entry, pool, () => 0.42, reviewLevel, lang) : null),
+    [entry, pool, reviewLevel, lang],
   );
 
   if (!entry || !question) {
@@ -225,15 +221,18 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="Review" />
+        <Heading className="flex-1" title={L(lang, "المراجعة", "Review", "Révision")} />
         <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <div className="mt-3"><Progress value={idx / queue.length} /></div>
       <Panel className="mt-4">
-        <Pill>{question.type} · {entry.kind}</Pill>
-        {question.source && <Meta className="inline ml-2">{showAr(lang, question.source)}</Meta>}
-        <p className="font-semibold text-xl mt-3 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.prompt)}</p>
-        {question.hint && <p className="text-ink2 mt-2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.hint)}</p>}
+        <Pill>{L(lang,
+          ({ "fr-en": "المعنى", "en-fr": "قولها بالفرنسية", cloze: "كمل الجملة", tense: "الزمن", "formal-oral": "الشفوي", accord: "المطابقة", read: "القراءة", roleplay: "تمثيل" } as Record<string, string>)[question.type] ?? question.type,
+          question.type,
+          ({ "fr-en": "Sens", "en-fr": "Dis-le en français", cloze: "Complète", tense: "Temps", "formal-oral": "Oral", accord: "Accord", read: "Lecture", roleplay: "Jeu de rôle" } as Record<string, string>)[question.type] ?? question.type)}</Pill>
+        {question.source && <Meta className="inline ml-2">{question.source}</Meta>}
+        <p className="font-semibold text-xl mt-3 break-words" dir="auto">{question.prompt}</p>
+        {question.hint && <p className="text-ink2 mt-2 break-words" dir="auto">{question.hint}</p>}
         <div className="grid gap-2 mt-4">
           {question.choices.map((c) => (
             <button key={c} type="button" disabled={picked !== null} onClick={() => setPicked(c)}
@@ -241,19 +240,19 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
                 picked === null ? "border-line bg-surface2"
                  : c === question.answer ? "border-line bg-good"
                 : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>
-              {showChoice(lang, c)}
+              {c}
             </button>
           ))}
         </div>
         {picked !== null && (
           <div className="mt-4">
             <CompanionReaction lang={lang} event={picked === question.answer ? "correct" : "wrong"} seed={idx} />
-            <p className="font-semibold mt-3">{picked === question.answer ? "✓ Bravo!" : `✗ ${L(lang, "Ljawab", "Answer", "Réponse")} : ${showChoice(lang, question.answer)}`}</p>
-            <p className="text-ink2 mt-1">{L(lang, "Kifach kant? Jawbek kaybadal wa9t review jay (1/3/7/14/30 jours).",
+            <p className="font-semibold mt-3">{picked === question.answer ? "✓ Bravo!" : `✗ ${L(lang, "الجواب", "Answer", "Réponse")} : ${question.answer}`}</p>
+            <p className="text-ink2 mt-1">{L(lang, "كيفاش كانت؟ جوابك كيبدل وقت المراجعة الجاية (1/3/7/14/30 يوم).",
               "How was it? Your answer sets the next review (1/3/7/14/30 days).",
               "C'était comment ? Ta réponse fixe la prochaine révision (1/3/7/14/30 jours).")}</p>
             <div className="grid grid-cols-4 gap-2 mt-3">
-              {([["again", "↺ Again"], ["hard", "Hard"], ["good", "✓ Good"], ["easy", "Easy"]] as [Grade, string][]).map(([g, label]) => (
+              {([["again", L(lang, "↺ عاود", "↺ Again", "↺ Encore")], ["hard", L(lang, "صعيبة", "Hard", "Difficile")], ["good", L(lang, "✓ مزيان", "✓ Good", "✓ Bien")], ["easy", L(lang, "ساهلة", "Easy", "Facile")]] as [Grade, string][]).map(([g, label]) => (
                 <Btn key={g} variant={g === "again" ? "danger" : g === "hard" ? "outline" : "secondary"}
                   onClick={() => grade(g)} className="min-h-[52px] text-sm sm:text-base">
                   {label}
@@ -311,7 +310,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
     const correct = results.filter((r) => r.ok).length;
     return (
       <div>
-        <Heading title="Speaking — résumé" />
+        <Heading title={L(lang, "الهضرة — الخلاصة", "Speaking — summary", "Oral — résumé")} />
         <Panel className="mt-4 text-center">
           <Figure className="justify-center">{correct}/{results.length}</Figure>
           <Meta className="justify-center mt-1">{L(lang,
@@ -343,7 +342,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="Speaking" />
+        <Heading className="flex-1" title={L(lang, "الهضرة", "Speaking", "Oral")} />
         <CountPill>{Math.min(idx + 1, queue.length)}/{queue.length}{item.retry ? " 🔁" : ""}</CountPill>
       </div>
       <div className="mt-3"><Progress value={idx / Math.max(1, mainTotal)} /></div>
@@ -441,11 +440,11 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
   const [stats, setStats] = useState({ correct: 0, total: 0 });
   const entry = queue[idx];
   const question = useMemo(
-    () => (entry ? reviewQuestion(entry, pool, () => 0.42, currentLevel(state)) : null),
-    [entry, pool, state]);
+    () => (entry ? reviewQuestion(entry, pool, () => 0.42, currentLevel(state), lang) : null),
+    [entry, pool, state, lang]);
   if (!entry || !question) {
     return (
-      <Empty icon="🔁🎉" title={L(lang, "Recall dyal lyoum salat!", "Today's recall is done!", "Rappel du jour terminé !")}
+      <Empty icon="🔁🎉" title={L(lang, "تذكر اليوم سالا!", "Today's recall is done!", "Rappel du jour terminé !")}
         action={<Btn variant="primary" onClick={() => onDone(stats)}>✓ {L(lang, "Kammel", "Continue", "Continuer")}</Btn>} />
     );
   }
@@ -460,7 +459,7 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title={L(lang, "Recall dyal lyoum", "Today's recall", "Rappel du jour")} />
+        <Heading className="flex-1" title={L(lang, "تذكر اليوم", "Today's recall", "Rappel du jour")} />
         <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <p className="text-ink2 mt-2">{L(lang,
@@ -468,16 +467,16 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
         "What you learned today, recall it now (~3 min) before tomorrow's SRS.",
         "Ce que tu as appris aujourd'hui, rappelle-le maintenant (~3 min).")}</p>
       <Panel className="mt-3">
-        <Pill>{question.type}</Pill>
-        <p className="font-semibold text-xl mt-3 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.prompt)}</p>
-        {question.hint && <p className="text-ink2 mt-2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.hint)}</p>}
+        <Pill>{L(lang, "التذكر", "Recall", "Rappel")}</Pill>
+        <p className="font-semibold text-xl mt-3 break-words" dir="auto">{question.prompt}</p>
+        {question.hint && <p className="text-ink2 mt-2 break-words" dir="auto">{question.hint}</p>}
         <div className="grid gap-2 mt-4">
           {question.choices.map((c) => (
             <button key={c} type="button" disabled={picked !== null} onClick={() => answer(c)}
               className={`pressable text-left rounded-[var(--r)] border px-4 py-3.5 font-medium min-h-[52px] break-words ${
                 picked === null ? "border-line bg-surface2"
                 : c === question.answer ? "border-line bg-good"
-                : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>{showChoice(lang, c)}</button>
+                : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>{c}</button>
           ))}
         </div>
         {picked !== null && (
@@ -516,7 +515,10 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
       <div className="flex gap-2 mt-3 flex-wrap">
         {phases.map((p, i) => (
           <Pill key={p} tone={i < phaseIdx ? "ok" : i === phaseIdx ? "accent" : "neutral"}>
-            {i < phaseIdx ? "✓" : i + 1} {p === "review" ? "Review" : p === "continue" ? "Continue" : p === "speaking" ? "Speaking" : "Recall"}
+            {i < phaseIdx ? "✓" : i + 1} {L(lang,
+              ({ review: "المراجعة", continue: "كمّل", speaking: "الهضرة", recall: "التذكر" } as Record<string, string>)[p],
+              ({ review: "Review", continue: "Continue", speaking: "Speaking", recall: "Recall" } as Record<string, string>)[p],
+              ({ review: "Révision", continue: "Continue", speaking: "Oral", recall: "Rappel" } as Record<string, string>)[p])}
           </Pill>
         ))}
       </div>
@@ -528,7 +530,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
       <div className="mt-4"><GuidedReview lang={lang} state={state} update={update} onExit={onExit}
         onDone={(r) => setPhase("continue", { reviewed: r.reviewed, correct: r.correct, forgotten: r.forgotten, xp: session.xp + Math.round(r.correct * 5 * difficultyFor(currentLevel(state)).xpMultiplier) })} /></div>
       <Btn variant="link" className="w-full mt-3" onClick={() => setPhase("continue")}>
-        {L(lang, "Skip review →", "Skip review →", "Passer la révision →")}</Btn>
+        {L(lang, "تخطى المراجعة", "Skip review →", "Passer la révision →")}</Btn>
     </div>);
   }
   if (session.phase === "continue") {
@@ -542,7 +544,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
           ▶️ {L(lang, "Bda", "Start", "Commencer")}
         </Btn>
         <Btn variant="link" className="w-full mt-2" onClick={() => setPhase("speaking")}>
-          {L(lang, "Salit / Skip → Speaking", "Done / Skip → Speaking", "Terminé / Passer → Speaking")}</Btn>
+          {L(lang, "ساليت / تخطى للهضرة", "Done / Skip → Speaking", "Terminé / Passer à l'oral")}</Btn>
       </Panel>
     </div>);
   }
@@ -560,7 +562,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
       <div className="mt-4"><SameDayRecall lang={lang} state={state} today={today} update={update} onExit={onExit}
         onDone={(r) => setPhase("done", { recallCorrect: r.correct, recallTotal: r.total })} /></div>
       <Btn variant="link" className="w-full mt-3" onClick={() => setPhase("done")}>
-        {L(lang, "Skip recall →", "Skip recall →", "Passer le rappel →")}</Btn>
+        {L(lang, "تخطى التذكر", "Skip recall →", "Passer le rappel →")}</Btn>
     </div>);
   }
   const tomorrow = forecast(state)[1] ?? 0;
@@ -587,7 +589,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
         {(session.speakingTotal ?? 0) > 0 && (
           <Meta className="mt-2">
             {L(lang, "هضرة", "Speaking", "Oral")} {session.speakingCorrect}/{session.speakingTotal}
-            {(session.recallTotal ?? 0) > 0 ? ` · Recall ${session.recallCorrect}/${session.recallTotal}` : ""}
+            {(session.recallTotal ?? 0) > 0 ? ` · ${L(lang, "التذكر", "Recall", "Rappel")} ${session.recallCorrect}/${session.recallTotal}` : ""}
           </Meta>
         )}
         <Meta className="mt-4">
@@ -631,7 +633,7 @@ export function GuidedProgress({ lang, state, today }: { lang: HelpLang; state: 
           <div className="divide-y divide-line">
             {forgot.map((e) => (
               <Row key={e.id} className="py-2" title={e.front}
-                meta={<>({showChoice(lang, e.back)}){e.source ? ` · ${showAr(lang, e.source)}` : ""}</>}
+                meta={<>({meaningFor(e, lang)}){e.source ? ` · ${e.source}` : ""}</>}
                 trailing={<Pill tone="warning">↺{e.lapses}</Pill>} />
             ))}
           </div>

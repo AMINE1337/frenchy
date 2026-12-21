@@ -242,7 +242,7 @@ export function ScriptPlayer({
         id: `phrase:script:${script.id}:${l.id}`,
         kind: "phrase" as const,
         front: lineText(s, script, l),
-        back: l.en,
+        back: l.en, backDarija: l.darija, backFr: l.frFacile,
         source: script.titleFr,
       })));
       return withStreakTouch(withXp(next, Math.max(5, Math.round(pct / 4)), today), today);

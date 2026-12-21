@@ -123,11 +123,11 @@ export interface Season {
 
 export const PATHS: { id: PathId; emoji: string; fr: string; darija: string; english: string }[] = [
   { id: "emploi", emoji: "🔍", fr: "Recherche d'emploi", darija: "T9elleb 3la khedma", english: "Job search" },
-  { id: "restaurant", emoji: "🍽️", fr: "Restaurant & cuisine", darija: "Restaurant w cuisine", english: "Restaurant & kitchen" },
-  { id: "hotel", emoji: "🏨", fr: "Hôtel & housekeeping", darija: "Hôtel w nettoyage dyal chambres", english: "Hotel & housekeeping" },
-  { id: "retail", emoji: "🛍️", fr: "Retail & service client", darija: "Magasin w service client", english: "Retail & customer service" },
-  { id: "logistique", emoji: "📦", fr: "Logistique & livraison", darija: "Logistique w livraison", english: "Logistics & delivery" },
-  { id: "etudiant", emoji: "🎓", fr: "Étudiant & tech/dev", darija: "Étudiant w tech/dev", english: "Student & tech/dev" },
+  { id: "restaurant", emoji: "🍽️", fr: "Restaurant & cuisine", darija: "مطعم وكوزينة", english: "Restaurant & kitchen" },
+  { id: "hotel", emoji: "🏨", fr: "Hôtel & housekeeping", darija: "فندق وتنظيف الغرف", english: "Hotel & housekeeping" },
+  { id: "retail", emoji: "🛍️", fr: "Retail & service client", darija: "محل وخدمة الزبناء", english: "Retail & customer service" },
+  { id: "logistique", emoji: "📦", fr: "Logistique & livraison", darija: "اللوجستيك والتوصيل", english: "Logistics & delivery" },
+  { id: "etudiant", emoji: "🎓", fr: "Étudiant & tech/dev", darija: "طالب وتقنية وبرمجة", english: "Student & tech/dev" },
   { id: "quotidien", emoji: "🏠", fr: "Vie quotidienne", darija: "Hyat yawmiya", english: "Everyday life" },
 ];
 
@@ -135,14 +135,14 @@ export const GOALS: { id: GoalId; emoji: string; fr: string; darija: string; eng
   { id: "travail", emoji: "💼", fr: "Trouver un travail", darija: "Nl9a khedma", english: "Find a job" },
   { id: "parler-travail", emoji: "🗣️", fr: "Parler au travail", darija: "Nehder f lkhedma", english: "Speak at work" },
   { id: "quotidien", emoji: "🏠", fr: "Vie quotidienne", darija: "Hyat yawmiya", english: "Everyday life" },
-  { id: "etudes", emoji: "🎓", fr: "Études", darija: "9raya / études", english: "Studies" },
-  { id: "delf", emoji: "📜", fr: "DELF", darija: "Examen DELF", english: "DELF exam" },
+  { id: "etudes", emoji: "🎓", fr: "Études", darija: "القراية والدراسة", english: "Studies" },
+  { id: "delf", emoji: "📜", fr: "DELF", darija: "امتحان الشهادة", english: "DELF exam" },
   { id: "amis", emoji: "😄", fr: "Amis & humour", darija: "Shab w dehk", english: "Friends & humour" },
 ];
 
 export const TENSE_META: Record<TenseId, { emoji: string; fr: string; darija: string; english: string; color: string }> = {
   present: { emoji: "🟢", fr: "Présent", darija: "Daba", english: "Present", color: "#178A4C" },
-  passeCompose: { emoji: "🟠", fr: "Passé composé", darija: "F lpassé, tsala", english: "Past (finished)", color: "#C75B12" },
-  futurSimple: { emoji: "🔵", fr: "Futur simple", darija: "Ghadda / men be3d", english: "Future", color: "#2563EB" },
-  imparfait: { emoji: "🟣", fr: "Imparfait", darija: "Expérience / habitude f lpassé", english: "Past habits/experience", color: "#9B5DE5" },
+  passeCompose: { emoji: "🟠", fr: "Passé composé", darija: "في الماضي، سالا", english: "Past (finished)", color: "#C75B12" },
+  futurSimple: { emoji: "🔵", fr: "Futur simple", darija: "غدا / من بعد", english: "Future", color: "#2563EB" },
+  imparfait: { emoji: "🟣", fr: "Imparfait", darija: "العادة والوصف في الماضي", english: "Past habits/experience", color: "#9B5DE5" },
 };

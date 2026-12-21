@@ -61,7 +61,7 @@ export function addToDictionary(state: ProgressState, input: DictionaryInput, no
     id: `dict-srs:${id}`,
     kind: srsKindFor(entry.pos),
     front: entry.fr,
-    back: entry.english || entry.darija,
+    back: entry.english || entry.darija, backDarija: entry.darija, backFr: entry.defFr,
     example: entry.example,
     source: entry.source ?? "قاموسي",
   }], now);

@@ -56,7 +56,15 @@ export interface LearnerProfile {
 
 export type SrsKind = "word" | "verb" | "adjective" | "oral" | "phrase";
 export interface SrsEntry {
-  id: string; kind: SrsKind; front: string; back: string;
+  id: string; kind: SrsKind;
+  /** French being taught — always rendered raw, never converted. */
+  front: string;
+  /** English meaning (EN mode only). */
+  back: string;
+  /** Darija meaning, Arabizi or Arabic script (Darija mode). */
+  backDarija?: string;
+  /** Français-facile meaning (FR mode), when authored. */
+  backFr?: string;
   example?: string; source?: string; // e.g. chapter title / character
   box: number; dueAt: number; lapses: number; reviews: number;
   enrolledAt: number; lastReviewedAt?: number; lastGrade?: "again" | "hard" | "good" | "easy";

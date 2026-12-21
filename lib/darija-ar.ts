@@ -110,6 +110,21 @@ const WORDS: Record<string, string> = {
   nos: "نص", tajriba: "تجربة", da3fin: "ضعاف", jawabatek: "جواباتك",
   smitak: "سميتك", smitek: "سميتك", rakkez: "ركز", maktoub: "مكتوب",
   sift: "صيفط", lih: "ليه", liha: "ليها", lik: "ليك", liya: "ليا",
+  lmessage: "الرسالة", sah: "صح", bsah: "بصح", tri9: "طريق", tri9ek: "طريقك", tri9i: "طريقي",
+  khtar: "اختار", khtarti: "اخترتي", lhyat: "الحياة",
+  hder: "هضر", tehder: "تهضر", nehder: "نهضر", kayhder: "كيهضر",
+  wasaf: "وصف", nwasaf: "نوصف", twasaf: "توصف", familti: "عائلتي",
+  sahlin: "ساهلين", tafasil: "تفاصيل", btafasil: "بتفاصيل",
+  tajribti: "تجربتي", tajriba2: "تجربة", khisal: "خصال", tari9a: "طريقة",
+  "9der": "قدر", n9der2: "نقدر", ymken2: "يمكن", mosta9bal: "المستقبل",
+  lmosta9bal: "المستقبل", projets2: "مشاريع", routin: "الروتين",
+  jadwal: "جدول", simana2: "سيمانة", sakan: "السكن", bank: "البنك",
+  moshkil: "مشكل", mouchkil: "مشكل", tahwil: "التحويل", ghalat2: "غلط",
+  sihha: "الصحة", wasfa: "وصفة", tbib: "الطبيب", voyage2: "السفر",
+  mahatta: "المحطة", retard2: "التأخير", tran: "القطار", train2: "القطار",
+  araa: "الآراء", sahlin2: "ساهلين", n9aren: "نقارن", jouj2: "جوج",
+  hwayej: "حوايج", ngol: "نقول", ahsen: "أحسن", "3lach2": "علاش",
+  aham: "أهم", hadaf: "هدف", ahdaf: "أهداف", khtarna: "اخترنا",
 };
 
 /** French words that stay in Latin letters inside Darija explanations. */
@@ -285,6 +300,49 @@ const FRENCH_IN_DARIJA: Record<string, string> = {
   futur2: "المستقبل", proche: "القريب", simple2: "البسيط",
   associer: "الربط", defis: "تحديات", niveaux2: "مستويات",
   doucement: "بشوية", lentement: "بشوية", vite: "بالزربة", deja2: "ديجا",
+  profession: "مهنة", professions: "مهن", professionnel: "مهني",
+  professionnelle: "مهنية", professionnels: "مهنيين",
+  symptomes: "الأعراض", symptome: "عرض",
+  etudes: "الدراسة", etude: "دراسة", cours: "دروس",
+  simple: "بسيط", simples: "بسيطة",
+  projet: "مشروع", projets: "مشاريع",
+  formation: "التكوين",
+  service: "خدمة", client2: "زبون",
+  housekeeping: "تنظيف الغرف", chambres: "الغرف", chambre: "غرفة",
+  magasin2: "محل", logistique: "اللوجستيك", livraison2: "التوصيل",
+  tech: "التقنية", dev: "البرمجة", examen2: "امتحان",
+  rencontrer: "rencontrer",
+  nationalites: "الجنسيات", voisins: "الجيران",
+  pieces: "البيوت", meubles: "الأثاث", courses2: "التقضية", boissons: "المشروبات",
+  commande2: "الطلب", billet: "التذكرة", directions: "الاتجاهات",
+  instructions: "التعليمات", outils: "الأدوات", securite: "السلامة",
+  urgence2: "الحالات المستعجلة", corps: "الجسم", douleur: "الألم",
+  loisirs: "الهوايات", meteo: "الجو", invitations: "الدعوات",
+  admin: "الإدارة", prefecture: "المحافظة", weekend: "نهاية الأسبوع",
+  plans: "الخطط", ambiance: "الأجواء", evenements: "الأحداث",
+  changements: "التغييرات", shifts: "المناوبات", repos: "الراحة",
+  charges: "المصاريف", facture: "الفاتورة", fuite: "التسرب",
+  reparation: "الإصلاح", medicaments: "الأدوية", medical: "طبي",
+  voyages: "السفر", retard: "التأخير", correspondance: "التبديل",
+  abonnement: "الاشتراك", controle: "المراقبة",
+  preferences: "التفضيلات", gouts: "الأذواق", approfondi: "معمق",
+  nuance: "الدقة", rapports: "التقارير", synthese: "الخلاصة",
+  argumenter: "النقاش", precision: "الدقة", ecrit2: "الكتابة",
+  boulangerie2: "المخبزة", routine2: "الروتين", planning2: "جدول الخدمة",
+  logement2: "السكن", banque2: "البنك", sante2: "الصحة",
+  transport3: "المواصلات", cafe2: "القهوة", merci2: "شكرا",
+  competences: "الكفاءات", responsabilites: "المسؤوليات", resultats: "النتائج",
+  reclamation: "الشكاية", solution: "الحل", delai: "الأجل", delais: "الآجال",
+  hypotheses: "الافتراضات", rapporte: "المنقول", debat: "النقاش",
+  clauses: "البنود", dossier: "الملف", reunion: "الاجتماع",
+  argument: "الحجة", argumentation: "الحجاج", concession: "التنازل",
+  conclusion: "الخلاصة", these: "الأطروحة", negocier: "التفاوض",
+  negociation: "التفاوض", compromis: "الحل الوسط", conditions: "الشروط",
+  augmentation: "الزيادة", concordance: "التوافق", recit: "الحكاية",
+  presentation: "العرض", nominalisation: "التحويل لاسم", decision: "القرار",
+  societe: "المجتمع", droits: "الحقوق", publics: "العمومية",
+  les: "", des: "",
+  merci: "شكرا", lpasse: "الماضي", sale: "سالي", registres: "أساليب الهضرة", officiel: "رسمي",
 };
 
 /** Multi-word French explanation phrases -> pure Darija (longest first). */
@@ -367,6 +425,12 @@ const PHRASES_IN_DARIJA: [RegExp, string][] = [
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])quantité et intensité(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الكمية والقوة"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])connecteurs oraux(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "روابط الهضرة"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])argot poli(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "كلمات الشارع المهذبة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])futur simple(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "المستقبل البسيط"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])futur proche(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "المستقبل القريب"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])expérience professionnelle(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "التجربة المهنية"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])experience professionnelle(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "التجربة المهنية"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])service client(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "خدمة الزبناء"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])vie quotidienne(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحياة اليومية"],
 ];
 
 function frenchInDarija(raw: string): string | null {
@@ -477,7 +541,7 @@ function convertWord(raw: string): string {
   }
   if (WORDS[lower]) return WORDS[lower];
   const pure = frenchInDarija(raw);
-  if (pure) return pure;
+  if (pure !== null) return pure;
   if (isFrenchWord(raw)) return raw;
   if (/^\d+$/.test(raw)) return raw; // numbers stay
   return phonetic(lower);
