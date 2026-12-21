@@ -110,6 +110,14 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
   const local = mergeProgress(localRaw);
   if (!cloudRaw || typeof cloudRaw !== "object") return local;
   const cloud = mergeProgress(cloudRaw);
+  // Admin reset / set-level: the state with the higher adminEpoch was
+  // deliberately rewritten by the admin, so it wins wholesale (otherwise
+  // the never-lose merge below would resurrect reset progress). Device
+  // help language stays local.
+  if ((cloud.adminEpoch ?? 0) !== (local.adminEpoch ?? 0)) {
+    const winner = (cloud.adminEpoch ?? 0) > (local.adminEpoch ?? 0) ? cloud : local;
+    return mergeProgress({ ...winner, helpLang: local.helpLang });
+  }
   const out: ProgressState = { ...cloud, ...local };
 
   // counters: never go backwards
@@ -261,6 +269,8 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
 
   // flags: once true, stays true
   out.onboarded = local.onboarded || cloud.onboarded;
+  out.accountPromptSeen = local.accountPromptSeen || cloud.accountPromptSeen;
+  out.adminEpoch = Math.max(local.adminEpoch ?? 0, cloud.adminEpoch ?? 0);
   out.placementDone = local.placementDone || cloud.placementDone;
   out.installDismissed = local.installDismissed || cloud.installDismissed;
   out.calibration = num(cloud.calibration?.at) > num(local.calibration?.at) ? cloud.calibration : (local.calibration ?? cloud.calibration);

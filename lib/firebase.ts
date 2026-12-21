@@ -98,3 +98,32 @@ export function getFirebase(): Promise<FirebaseServices | null> {
   }
   return servicesPromise;
 }
+
+/* ---------------- admin allowlist ----------------
+ * Who sees the admin dashboard. NEXT_PUBLIC_ADMIN_EMAILS (comma list)
+ * when set, otherwise the owner default. This only gates UI — the real
+ * guard is firestore.rules, which hardcodes the same emails.
+ */
+export const DEFAULT_ADMIN_EMAILS = ["lkolchi99@gmail.com"];
+
+export function parseAdminEmails(raw: string | undefined | null): string[] {
+  const list = (raw ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes("@"));
+  return [...new Set(list)];
+}
+
+export function adminEmails(): string[] {
+  // Next.js inlines NEXT_PUBLIC_* at build time; read it literally.
+  const fromEnv = parseAdminEmails(process.env.NEXT_PUBLIC_ADMIN_EMAILS);
+  return fromEnv.length > 0 ? fromEnv : DEFAULT_ADMIN_EMAILS;
+}
+
+export function isAdminEmail(
+  email: string | null | undefined,
+  allowlist: string[] = adminEmails(),
+): boolean {
+  if (!email) return false;
+  return allowlist.includes(email.trim().toLowerCase());
+}

@@ -27,6 +27,13 @@ never-lose merge, realtime updates and offline queueing. Without the
 `NEXT_PUBLIC_FIREBASE_*` env vars the app stays fully local/offline and
 nothing leaves the device. Activation steps: **SETUP-FIREBASE.md**
 (rules in `firestore.rules`, template in `.env.example`).
+  New users get a calm نونو onboarding (goal → level → métier → Google
+  login, skippable); existing users are never forced through it.
+  **Admin dashboard** (اكتشف → أدوات → إدارة, admin email only):
+  users list/stats/search/sort, per-user detail, set level, reset
+  progress, disable/enable flag, delete app data, CSV export. Requires
+  publishing the admin `firestore.rules` (see SETUP-FIREBASE.md §7);
+  Auth accounts themselves can only be deleted in Firebase Console.
 
 ## Also inside
 

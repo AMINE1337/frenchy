@@ -57,7 +57,10 @@ export function HomeTab({
   state,
   onExtra,
   onGoal,
+  showAdmin = false,
 }: {
+  /** admin entry row in أدوات — only for the signed-in admin */
+  showAdmin?: boolean;
   categories?: Category[];
   dialogues?: Dialogue[];
   lang: HelpLang;
@@ -90,7 +93,10 @@ export function HomeTab({
         <section key={group.id} className="mt-9" aria-label={group.title(lang)}>
           <h2 className="text-sm font-semibold text-muted">{group.title(lang)}</h2>
           <div className="mt-1 divide-y divide-line">
-            {group.entries.map((entry) => (
+            {(group.id === "tools" && showAdmin
+              ? [...group.entries, { view: "admin", title: (l: HelpLang) => L(l, "إدارة", "Admin", "Admin") }]
+              : group.entries
+            ).map((entry) => (
               <Row
                 key={entry.view}
                 onClick={() => onExtra(entry.view)}

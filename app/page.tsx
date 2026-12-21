@@ -65,6 +65,11 @@ import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, w
 import { chapterById } from "../data/seasons";
 import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
 import { useCloudSync, type CloudSync } from "../lib/cloud-sync";
+import {
+  markExistingUserOnboarded,
+  needsOnboarding,
+  shouldShowAccountPrompt,
+} from "../lib/onboarding";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
@@ -95,6 +100,10 @@ const SpeakingHub = dynamic(() => import("../components/Speaking").then((m) => m
 const EntretienHub = dynamic(() => import("../components/Entretien").then((m) => m.EntretienHub), { loading });
 const DictionarySection = dynamic(() => import("../components/Dictionary").then((m) => m.DictionarySection), { loading });
 const AccountCard = dynamic(() => import("../components/Account").then((m) => m.AccountCard), { loading });
+const Onboarding = dynamic(() => import("../components/Onboarding").then((m) => m.Onboarding), { loading });
+const AccountPrompt = dynamic(() => import("../components/Onboarding").then((m) => m.AccountPrompt), { loading });
+const BlockedScreen = dynamic(() => import("../components/Onboarding").then((m) => m.BlockedScreen), { loading });
+const AdminDashboard = dynamic(() => import("../components/Admin").then((m) => m.AdminDashboard), { loading });
 const ScriptPlayer = dynamic(() => import("../components/Speaking").then((m) => m.ScriptPlayer), { loading });
 const CategoryLessonPlayer = dynamic(() => import("../components/Lessons").then((m) => m.CategoryLessonPlayer), { loading });
 const NotificationScheduler = dynamic(
@@ -121,7 +130,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary"; key: number }
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
@@ -162,7 +171,9 @@ export default function Page() {
   const prevAchievements = useRef<number | null>(null);
 
   useEffect(() => {
-    setState(loadProgress());
+    // Existing users with progress skip onboarding (marked silently);
+    // genuinely new users get نونو's welcome steps below.
+    setState(markExistingUserOnboarded(loadProgress()));
     setReady(true);
     // Notification deep links: /?go=verbs|adjectives|dialogues|scroll|…
     import("../lib/notifications")
@@ -396,8 +407,32 @@ export default function Page() {
         <Sheet className={isScroll ? "" : "px-3 sm:px-4 lg:px-8 pt-5 pb-28 md:pb-12"}>
           {!ready ? (
             <SkeletonCards />
+          ) : cloud.disabled ? (
+            <BlockedScreen lang={lang} cloud={cloud} />
+          ) : needsOnboarding(state) && cloud.configured && cloud.status === "loading" ? (
+            // wait for a possible cloud merge before onboarding a returning user
+            <SkeletonCards />
+          ) : needsOnboarding(state) ? (
+            <Onboarding
+              lang={lang}
+              cloud={cloud}
+              update={update}
+              onDone={() => { setView({ name: "home" }); window.scrollTo({ top: 0 }); }}
+              onPlacement={() => { setView({ name: "placement", key: Date.now() }); window.scrollTo({ top: 0 }); }}
+            />
           ) : (
             <div key={`${view.name}-${"key" in view ? view.key : ""}-${"id" in view ? view.id : ""}`} className="soul-view">
+            {view.name === "home" && shouldShowAccountPrompt(state, {
+              configured: cloud.configured,
+              signedIn: !!cloud.user,
+              authResolved: cloud.status !== "loading",
+            }) && (
+              <AccountPrompt
+                lang={lang}
+                cloud={cloud}
+                onDismiss={() => update((st) => ({ ...st, accountPromptSeen: true }))}
+              />
+            )}
             <MainView
               view={view}
               lang={lang}
@@ -619,6 +654,7 @@ function MainView({
           onReview={() => setView({ name: "review", key: Date.now() })}
           onDialogue={(d) => openDialogue(d, { name: "home" })}
           onExtra={goExtra}
+          showAdmin={cloud.isAdmin}
           onGoal={(xp) => update((st) => ({ ...st, onboarded: true, dailyGoalXp: xp }))}
           onDismissInstall={() => update((st) => ({ ...st, installDismissed: true }))}
           onMission={(missionId, xp) =>
@@ -920,6 +956,15 @@ function MainView({
           lang={lang}
           state={state}
           update={update}
+          onExit={() => setView({ name: "explore" })}
+        />
+      );
+    case "admin":
+      return (
+        <AdminDashboard
+          key={view.key}
+          lang={lang}
+          cloud={cloud}
           onExit={() => setView({ name: "explore" })}
         />
       );

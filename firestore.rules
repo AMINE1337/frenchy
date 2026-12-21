@@ -1,15 +1,59 @@
 rules_version = '2';
 
 // Frenchy: each signed-in user can read/write ONLY their own documents.
-//   users/{uid}                  profile (name, email, createdAt, lastSeen, level)
+//   users/{uid}                  profile (name, email, createdAt, lastSeen, level, disabled…)
 //   users/{uid}/state/progress   full progress JSON + sync metadata
+//
+// Admin: the owner email below can read/write ALL users' documents
+// (admin dashboard: list users, set level, reset, disable flag, delete data).
+// Rules cannot read env vars, so this allowlist is hardcoded here — keep it
+// in sync with NEXT_PUBLIC_ADMIN_EMAILS in Vercel (see SETUP-FIREBASE.md).
+//
+// Disabled accounts: the owner can still READ their own docs (so the app
+// can show the paused screen) but cannot WRITE until re-enabled.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'lkolchi99@gmail.com'
+        ];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // True when this user's profile doc has disabled == true.
+    function isDisabled(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.get('disabled', false) == true;
+    }
+
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Admin sees everyone; a user sees only themselves (even when disabled,
+      // so the app can read the disabled flag and show the paused screen).
+      allow read: if isAdmin() || isOwner(userId);
+
+      // Admin manages everyone. A user writes only their own profile, and
+      // not while disabled. Creating the first profile doc is allowed
+      // (resource does not exist yet, so there is no disabled flag).
+      allow create: if isAdmin() || isOwner(userId);
+      allow update: if isAdmin()
+        || (isOwner(userId) && resource.data.get('disabled', false) != true);
+      allow delete: if isAdmin();
 
       match /state/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read: if isAdmin() || isOwner(userId);
+        allow write: if isAdmin()
+          || (isOwner(userId) && !isDisabled(userId));
       }
     }
 

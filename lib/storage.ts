@@ -185,6 +185,11 @@ export interface ProgressState {
   myDictionary: Record<string, DictionaryEntry>;
   /* --- soul: companion / ritual / Paris world (optional in old saves) --- */
   soul: SoulState;
+  /* --- onboarding + admin (optional in old saves) --- */
+  /** gentle account prompt already shown/dismissed (once only) */
+  accountPromptSeen: boolean;
+  /** admin reset / set-level epoch: a higher epoch state wins wholesale in sync merge */
+  adminEpoch: number;
 }
 
 /** Living-app state: daily ritual, district unlock scenes, story choices. */
@@ -370,6 +375,8 @@ export const emptyProgress: ProgressState = {
   entretienResume: null,
   myDictionary: {},
   soul: { missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null },
+  accountPromptSeen: false,
+  adminEpoch: 0,
 };
 
 /**
@@ -598,6 +605,11 @@ export function mergeProgress(parsed: unknown): ProgressState {
       }),
   );
   merged.soul = mergeSoul(merged.soul);
+  merged.accountPromptSeen = merged.accountPromptSeen === true;
+  merged.adminEpoch =
+    typeof merged.adminEpoch === "number" && Number.isFinite(merged.adminEpoch) && merged.adminEpoch > 0
+      ? Math.floor(merged.adminEpoch) : 0;
+  merged.onboarded = merged.onboarded === true;
   return merged;
 }
 

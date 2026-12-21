@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getFirebase, isFirebaseConfigured } from "./firebase";
+import { getFirebase, isAdminEmail, isFirebaseConfigured } from "./firebase";
 import { mergeProgressStates, progressFingerprint } from "./sync-merge";
 import { currentLevel } from "./level";
 import type { ProgressState } from "./storage";
@@ -13,7 +13,8 @@ export type SyncStatus =
   | "saving"
   | "saved"
   | "offline"
-  | "error";
+  | "error"
+  | "disabled"; // admin disabled this account (app data kept, sync blocked)
 
 export interface CloudUser {
   uid: string;
@@ -24,6 +25,10 @@ export interface CloudUser {
 export interface CloudSync {
   configured: boolean;
   user: CloudUser | null;
+  /** signed-in email is on the admin allowlist (UI gate; rules are the real guard) */
+  isAdmin: boolean;
+  /** admin disabled this account: show blocked screen, do not sync */
+  disabled: boolean;
   status: SyncStatus;
   error: string | null;
   signInGoogle: () => Promise<void>;
@@ -59,6 +64,8 @@ export function useCloudSync(
 ): CloudSync {
   const configured = isFirebaseConfigured();
   const [user, setUser] = useState<CloudUser | null>(null);
+  const [disabled, setDisabled] = useState(false);
+  const disabledRef = useRef(false);
   const [status, setStatus] = useState<SyncStatus>(configured ? "loading" : "unconfigured");
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +81,7 @@ export function useCloudSync(
 
   const saveNow = useCallback(async (snapshot: ProgressState) => {
     const u = userRef.current;
-    if (!u) return;
+    if (!u || disabledRef.current) return;
     const fingerprint = progressFingerprint(snapshot);
     if (fingerprint === lastSyncedRef.current) {
       setStatus((s) => (s === "saving" ? "saved" : s));
@@ -102,6 +109,11 @@ export function useCloudSync(
           name: u.name ?? "",
           email: u.email ?? "",
           level: currentLevel(snapshot),
+          xp: snapshot.xp,
+          streakCount: snapshot.streakCount,
+          streakLastDay: snapshot.streakLastDay ?? "",
+          goal: snapshot.profile?.goals?.[0] ?? "",
+          path: snapshot.profile?.path ?? "",
           lastSeen: serverTimestamp(),
         },
         { merge: true },
@@ -132,6 +144,7 @@ export function useCloudSync(
     let cancelled = false;
     let unsubAuth: (() => void) | undefined;
     let unsubDoc: (() => void) | undefined;
+    let unsubProfile: (() => void) | undefined;
     (async () => {
       const services = await getFirebase();
       if (!services || cancelled) { if (!cancelled) setStatus("error"); return; }
@@ -140,10 +153,14 @@ export function useCloudSync(
       unsubAuth = onAuthStateChanged(services.auth, async (fbUser) => {
         unsubDoc?.();
         unsubDoc = undefined;
+        unsubProfile?.();
+        unsubProfile = undefined;
         if (!fbUser) {
           userRef.current = null;
           hydratedForUid.current = null;
           lastSyncedRef.current = "";
+          disabledRef.current = false;
+          setDisabled(false);
           setUser(null);
           setStatus("signed-out");
           return;
@@ -161,6 +178,35 @@ export function useCloudSync(
           const progressRef = doc(services.db, "users", fbUser.uid, "state", "progress");
           const [profileSnap, progressSnap] = await Promise.all([getDoc(profileRef), getDoc(progressRef)]);
           if (cancelled || userRef.current?.uid !== fbUser.uid) return;
+          // Admin-disabled account (admins themselves are never blocked):
+          // keep data, block sync + app behind a calm screen. A profile
+          // listener lifts the block live when the admin re-enables.
+          const isDisabledNow = () =>
+            profileSnap.exists() &&
+            (profileSnap.data() as { disabled?: unknown }).disabled === true &&
+            !isAdminEmail(cloudUser.email);
+          unsubProfile = onSnapshot(profileRef, (snap) => {
+            if (cancelled || userRef.current?.uid !== fbUser.uid) return;
+            const d = snap.exists() ? (snap.data() as { disabled?: unknown }) : null;
+            const nowDisabled = d?.disabled === true && !isAdminEmail(cloudUser.email);
+            if (nowDisabled !== disabledRef.current) {
+              disabledRef.current = nowDisabled;
+              setDisabled(nowDisabled);
+              if (nowDisabled) setStatus("disabled");
+              else if (hydratedForUid.current === fbUser.uid) setStatus("saved");
+              // enabled after being blocked at sign-in: reload once so the
+              // normal hydrate/merge path runs cleanly
+              else if (typeof window !== "undefined") window.location.reload();
+            }
+          }, () => { /* profile listener is a bonus */ });
+          if (isDisabledNow()) {
+            disabledRef.current = true;
+            setDisabled(true);
+            setStatus("disabled");
+            return;
+          }
+          disabledRef.current = false;
+          setDisabled(false);
           if (!profileSnap.exists()) {
             await setDoc(profileRef, {
               name: cloudUser.name ?? "",
@@ -217,18 +263,19 @@ export function useCloudSync(
       cancelled = true;
       unsubAuth?.();
       unsubDoc?.();
+      unsubProfile?.();
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
   }, [configured, ready, saveNow, scheduleSave]);
 
   // Debounced save on every progress change while signed in.
   useEffect(() => {
-    if (!configured || !ready || !user) return;
+    if (!configured || !ready || !user || disabled) return;
     if (hydratedForUid.current !== user.uid) return;
     if (progressFingerprint(state) === lastSyncedRef.current) return;
     setStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "saving");
     scheduleSave(state);
-  }, [state, configured, ready, user, scheduleSave]);
+  }, [state, configured, ready, user, disabled, scheduleSave]);
 
   // Online/offline status.
   useEffect(() => {
@@ -284,5 +331,9 @@ export function useCloudSync(
     await signOut(services.auth);
   }, [saveNow]);
 
-  return { configured, user, status, error, signInGoogle, signInEmail, signUpEmail, signOutUser };
+  return {
+    configured, user, status, error, disabled,
+    isAdmin: isAdminEmail(user?.email),
+    signInGoogle, signInEmail, signUpEmail, signOutUser,
+  };
 }
