@@ -26,7 +26,7 @@ import { pick } from "../lib/i18n";
 import type { ProgressState } from "../lib/storage";
 import { readingDueIds, starsForScore } from "../lib/storage";
 import type { HelpLang } from "../lib/types";
-import { Btn, Card, Confetti, Empty, Heading, Meta, Panel, PanelTitle, Pill, Progress, Segmented, Stars } from "./ui";
+import { Btn, Card, Confetti, Empty, Heading, Meta, Panel, Pill, Progress, Segmented, Stars, Row } from "./ui";
 import { UniversalDecoder } from "./UniversalDecoder";
 import { currentLevel, difficultyFor, passageLevel, readingUnitLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 
@@ -48,6 +48,7 @@ export interface ReadingProps {
   onFinishGame: (activityId: string, result: ReadingFinish) => void;
   initialMode?: "hub" | "universal";
   onDecoderHistory?: (entry: string) => void;
+  onOpenPronunciation?: () => void;
 }
 
 type Mode =
@@ -1174,6 +1175,7 @@ export function ReadingSection({
   onFinishGame,
   initialMode,
   onDecoderHistory,
+  onOpenPronunciation,
 }: ReadingProps) {
   const [mode, setMode] = useState<Mode>(initialMode ?? "hub");
   const [unitId, setUnitId] = useState(readingUnits[0].id);
@@ -1314,7 +1316,7 @@ export function ReadingSection({
     return (
       <div className="pb-10">
         <Btn variant="link" onClick={backHub}>← {tx(lang, "Apprendre à lire", "Learn to read", "Apprendre à lire")}</Btn>
-        <Heading title={`🎮 ${tx(lang, "Jeux dyal l9raya", "Reading fluency games", "Jeux de lecture")}`} />
+        <Heading title={`${tx(lang, "Jeux dyal l9raya", "Reading fluency games", "Jeux de lecture")}`} />
         <div className="grid gap-3 mt-5">
           {[
             ["flash", "⚡", tx(lang, "Kelma flash (1 seconde)", "Flash word (1 second)", "Mot flash (1 seconde)"), tx(lang, "Chouf lkelma kamla w tfekker lma3na.", "See the whole word and recall its meaning.", "Vois le mot entier et rappelle le sens.")],
@@ -1344,7 +1346,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`🗺️ ${tx(lang, "Parcours dyal l9raya", "Reading path", "Parcours de lecture")}`} />
+        <Heading title={`${tx(lang, "Parcours dyal l9raya", "Reading path", "Parcours de lecture")}`} />
         <p className="font-semibold text-muted mt-1">
           {doneUnits}/12 {tx(lang, "unités salaw", "units done", "unités terminées")} · {tx(lang, "kammel unité bach t7ell li ba3dha", "finish a unit to unlock the next", "finis une unité pour ouvrir la suivante")}
         </p>
@@ -1393,7 +1395,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`🗺️ ${tx(lang, "Carte des sons", "Sound map", "Carte des sons")}`} />
+        <Heading title={`${tx(lang, "Carte des sons", "Sound map", "Carte des sons")}`} />
         <p className="font-semibold text-muted mt-1">
           {readingCounts.sounds} {tx(lang, "aswat w règles", "sounds & rules", "sons et règles")} · {readingCounts.spellings} {tx(lang, "ktabat", "spellings", "écritures")} · {readingCounts.spellingExamples} {tx(lang, "amtila", "examples", "exemples")}
         </p>
@@ -1445,7 +1447,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`🔎 ${tx(lang, "Décodeur dyal lkalemat", "Word decoder", "Décodeur de mots")}`} />
+        <Heading title={`${tx(lang, "Décodeur dyal lkalemat", "Word decoder", "Décodeur de mots")}`} />
         <p className="font-semibold text-muted mt-1">
           {decodedWords.length} {tx(lang, "kalemat mqassmin l chunks, syllabes, skatin w nasal.", "words split into chunks, syllables, silent and nasal parts.", "mots coupés en morceaux, syllabes, muets et nasaux.")}
         </p>
@@ -1514,7 +1516,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`👯 ${tx(lang, "Homophones", "Homophones", "Homophones")}`} />
+        <Heading title={`${tx(lang, "Homophones", "Homophones", "Homophones")}`} />
         <p className="font-semibold text-muted mt-1">
           {tx(lang, "Nafs ssout, ktaba w ma3na mkhtalfin.", "Same sound, different spelling and meaning.", "Même son, écriture et sens différents.")}
         </p>
@@ -1550,7 +1552,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`🪤 ${tx(lang, "Mots pièges", "Tricky words", "Mots pièges")}`} />
+        <Heading title={`${tx(lang, "Mots pièges", "Tricky words", "Mots pièges")}`} />
         <p className="font-semibold text-muted mt-1">
           {trickyWords.length} {tx(lang, "kalemat li lktaba dyalhom katkhada3. Star ⭐ li s3ab 3lik.", "words whose spelling tricks you. Star ⭐ the hard ones.", "mots dont l'écriture trompe. Mets ⭐ sur les difficiles.")}
         </p>
@@ -1594,7 +1596,7 @@ export function ReadingSection({
     return (
       <div className="pb-10 min-w-0">
         {header}
-        <Heading title={`🗣️ ${tx(lang, "9ra b sout 3ali", "Read aloud", "Lire à voix haute")}`} />
+        <Heading title={`${tx(lang, "9ra b sout 3ali", "Read aloud", "Lire à voix haute")}`} />
         <p className="font-semibold text-muted mt-1">
           {tx(lang, "Textes mn hayatak: CV, RER, marché, banque, Lina. Nta kat9ra, l'app katwrik.", "Texts from your life: CV, RER, market, bank, Lina. You read, the app guides.", "Des textes de ta vie. Tu lis, l'app te guide.")}
         </p>
@@ -1629,29 +1631,10 @@ export function ReadingSection({
   return (
     <div className="pb-10 min-w-0">
       {header}
-      <Panel className="mt-2">
-        <div className="text-6xl">📖</div>
-        <h2 className="text-3xl sm:text-4xl font-semibold mt-2 break-words">
-          {tx(lang, "Apprendre à lire · Nt3allem n9ra", "Learn to read French", "Apprendre à lire")}
-        </h2>
-        <p className="font-semibold text-ink2 mt-2">
-          {tx(
-            lang,
-            "Lfrançais ma kayt9rach harf b harf: kayt9ra b groupes. Eau = [o], ain = nasal, ill = [j], w bzaf dyal lhorof skatine.",
-            "French is not read letter by letter: it is read in groups. Eau = [o], ain = nasal, ill = [j], and many letters are silent.",
-            "Le français se lit par groupes : eau = [o], ain = nasal, ill = [j], et beaucoup de lettres sont muettes.",
-          )}
-        </p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <Pill>{readingCounts.sounds} {tx(lang, "aswat/règles", "sounds/rules", "sons/règles")}</Pill>
-          <Pill>{readingCounts.decoded} {tx(lang, "kalemat décodées", "decoded words", "mots décodés")}</Pill>
-          <Pill>{readingCounts.tricky} {tx(lang, "mots pièges", "tricky words", "mots pièges")}</Pill>
-          <Pill>{doneUnits}/12 {tx(lang, "unités", "units", "unités")}</Pill>
-          {due.length > 0 && <Pill tone="warning">⏰ {due.length} due</Pill>}
-        </div>
-      </Panel>
+      <Heading title={tx(lang, "قراءة ونطق", "Reading & pronunciation", "Lecture et prononciation")} />
+      <Meta className="mt-1">{doneUnits}/12 {tx(lang, "وحدات سالاو", "units done", "unités terminées")}</Meta>
 
-      <div className="mt-4">
+      <div className="mt-6">
         <UniversalDecoder
           lang={lang}
           history={state.decoderHistory ?? []}
@@ -1663,52 +1646,33 @@ export function ReadingSection({
         />
       </div>
 
-      <div className="bg-surface2 rounded-2xl p-4 mt-4 font-semibold text-ink2">
-        🔊 {tx(
-          lang,
-          "Bla sout fake: nta kat9ra b soutek, w l'app katwrik chunks, skatin, nasal w liaisons.",
-          "No fake voice: you read aloud, the app shows chunks, silent letters, nasals and liaisons.",
-          "Pas de fausse voix : tu lis à voix haute, l'app montre les morceaux, les muets, les nasaux et les liaisons.",
+      <div className="mt-6 divide-y divide-line">
+        {([
+          ["path", tx(lang, "Parcours 12 unités", "12-unit path", "Parcours 12 unités"), `${doneUnits}/12`],
+          ["sounds", tx(lang, "Carte des sons", "Sound map", "Carte des sons"), String(readingCounts.sounds)],
+          ["decode", tx(lang, "Décodeur", "Word decoder", "Décodeur"), String(readingCounts.decoded)],
+          ["homophones", tx(lang, "Homophones", "Homophones", "Homophones"), ""],
+          ["pieges", tx(lang, "Mots pièges", "Tricky words", "Mots pièges"), String(readingCounts.tricky)],
+          ["texts", tx(lang, "9ra b sout 3ali", "Read aloud", "Lire à voix haute"), "12"],
+          ["games", tx(lang, "Jeux dyal fluency", "Fluency games", "Jeux de fluidité"), ""],
+          ["favorites", tx(lang, "Kalemat s3iba dyali", "My tricky words", "Mes mots difficiles"), due.length ? String(due.length) : ""],
+        ] as const).map(([target, title, count]) => (
+          <Row key={target}
+            onClick={() => { setMode(target as Mode); setQuery(""); window.scrollTo({ top: 0 }); }}
+            title={title}
+            trailing={(
+              <span className="flex items-center gap-2">
+                {count && <Meta>{count}</Meta>}
+                <span aria-hidden className="text-muted">›</span>
+              </span>
+            )} />
+        ))}
+        {onOpenPronunciation && (
+          <Row onClick={onOpenPronunciation}
+            title={tx(lang, "نطق", "Pronunciation", "Prononciation")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
         )}
       </div>
-
-      <div className="grid sm:grid-cols-2 gap-3 mt-5">
-        {[
-          ["path", "🗺️", tx(lang, "Parcours 12 unités", "12-unit path", "Parcours 12 unités"), tx(lang, "Mn horof sahlin l phrases kamlin, b locks w stars.", "From simple letters to full sentences, with locks and stars.", "Des lettres simples aux phrases, avec étoiles.")],
-          ["sounds", "🎵", tx(lang, "Carte des sons", "Sound map", "Carte des sons"), tx(lang, "Koll ssout w koll lktabat dyalo: beau/faux/mot = [o].", "Every sound and all its spellings: beau/faux/mot = [o].", "Chaque son et toutes ses écritures.")],
-          ["decode", "🔎", tx(lang, "Décodeur", "Word decoder", "Décodeur"), tx(lang, "Château = ch·â·t·eau. Skatin b gris, nasal b khatt.", "Château = ch·â·t·eau. Silent in grey, nasal underlined.", "Château = ch·â·t·eau. Muets en gris, nasaux soulignés.")],
-          ["homophones", "👯", tx(lang, "Homophones", "Homophones", "Homophones"), tx(lang, "Verre/vert/vers, mer/mère/maire, pain/pin…", "Verre/vert/vers, mer/mère/maire, pain/pin…", "Verre/vert/vers, mer/mère/maire…")],
-          ["pieges", "🪤", tx(lang, "Mots pièges", "Tricky words", "Mots pièges"), tx(lang, "Femme, oignon, monsieur, plus, tous, fils…", "Femme, oignon, monsieur, plus, tous, fils…", "Femme, oignon, monsieur, plus, tous…")],
-          ["texts", "🗣️", tx(lang, "9ra b sout 3ali", "Read aloud", "Lire à voix haute"), tx(lang, "12 textes b timer, WPM w question dyal lfhem.", "12 texts with timer, WPM and comprehension question.", "12 textes avec minuteur et question.")],
-          ["games", "🎮", tx(lang, "Jeux dyal fluency", "Fluency games", "Jeux de fluidité"), tx(lang, "Flash word, odd-one-out, paires minimales.", "Flash word, odd-one-out, minimal pairs.", "Mot flash, mot différent, paires minimales.")],
-          ["favorites", "⭐", tx(lang, "Kalemat s3iba dyali", "My tricky words", "Mes mots difficiles"), tx(lang, "Favorites + SRS review queue.", "Favorites + SRS review queue.", "Favoris + révision SRS.")],
-        ].map(([target, emoji, title, detail]) => (
-          <Card
-            key={target}
-            onClick={() => { setMode(target as Mode); setQuery(""); window.scrollTo({ top: 0 }); }}
-            className="min-h-[112px]"
-          >
-            <span className="text-4xl">{emoji}</span>
-            <div className="font-semibold text-xl mt-1 break-words">{title}</div>
-            <Meta>{detail}</Meta>
-          </Card>
-        ))}
-      </div>
-
-      <Panel className="mt-5">
-        <PanelTitle>{tx(lang, "Exemple: kifach t9ra «beaucoup»?", "Example: how to read “beaucoup”?", "Exemple : comment lire « beaucoup » ?")}</PanelTitle>
-        <div className="mt-3">
-          <DecodedDisplay word={fallbackDecode("beaucoup")} lang={lang} large />
-        </div>
-        <p className="font-semibold text-muted mt-3">
-          {tx(
-            lang,
-            "B + eau [o] + c + ou [u], w p skat. Ma t9rach b-e-a-u-c-o-u-p harf b harf.",
-            "B + eau [o] + c + ou [u], silent p. Do not read b-e-a-u-c-o-u-p letter by letter.",
-            "B + eau [o] + c + ou [u], p muet. Ne lis pas lettre par lettre.",
-          )}
-        </p>
-      </Panel>
     </div>
   );
 }

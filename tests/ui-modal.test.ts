@@ -141,7 +141,7 @@ describe("primary button text stays visible", () => {
   it("Guided session button is the one primary Btn with label", () => {
     expect(guided).toContain('<Btn variant="primary"');
     expect((guided.match(/variant="primary"/g) ?? []).length).toBeGreaterThanOrEqual(1);
-    expect(guided).toContain("Start Today's Session");
+    expect(guided).toContain("ابدأ");
   });
 
   it(".btn-chunky color:inherit is layered so text-white utilities win", () => {

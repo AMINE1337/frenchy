@@ -1583,7 +1583,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           ✕
         </button>
         <div className="min-w-0">
-          <Heading title="🕐 Les verbes en 4 temps" />
+          <Heading title="Les verbes en 4 temps" />
           <p className="font-semibold text-muted break-words">
             {L(
               lang,

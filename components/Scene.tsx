@@ -29,7 +29,7 @@ export function DialogueList({
   const visible = showAll ? ordered : band;
   return (
     <div>
-      <Heading title={`💬 ${t(lang, "dialogues")}`} subtitle={L(lang, "Mohadatat 7a9i9iya: khtar ljawb s7i7 w kamel lhiwar!", "Real conversations: pick the right reply and keep the chat going!", "Des conversations pour de vrai : choisis la bonne réponse et continue !")} />
+      <Heading title={`${t(lang, "dialogues")}`} />
       <div className="flex items-center gap-2 mt-4 flex-wrap">
         <Pill>{level}</Pill>
         <Meta className="flex-1">{visible.length}/{dialogues.length}</Meta>

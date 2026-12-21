@@ -947,7 +947,7 @@ export function AdjectiveMaster({
         >
           ✕
         </button>
-        <Heading className="min-w-0" title={<>🎨 {L(lang, "Adjectifs", "Adjectives", "Adjectifs")}</>} />
+        <Heading className="min-w-0" title={<>{L(lang, "Adjectifs", "Adjectives", "Adjectifs")}</>} />
       </div>
 
       <Panel className="mt-3">

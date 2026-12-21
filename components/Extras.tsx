@@ -171,7 +171,7 @@ const CHUNK_GROUP_META: Record<string, { emoji: string; label: string }> = {
   association: { emoji: "🤲", label: "Association & aide" },
 };
 
-export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; level?: LearnerLevel; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void }) {
+export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, onOpenPhrasebook, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; level?: LearnerLevel; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void; onOpenPhrasebook?: () => void }) {
   const [tab, setTab] = useState<"entries" | "chunks">("entries");
   const [section, setSection] = useState("all");
   const [group, setGroup] = useState("all");
@@ -207,10 +207,12 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="🗣️ Français oral" />
-      <p className="font-semibold text-muted mt-1">
-        {L(lang, `${oralEntries.length} expressions dyal zan9a + ${chunks.length} jomal jahza: kifach katssme3 b sah, w imta tsta3melha.`, `${oralEntries.length} street-French entries + ${chunks.length} ready chunks: how it really sounds, and when to use it.`, `${oralEntries.length} expressions de tous les jours + ${chunks.length} phrases prêtes : comment on parle pour de vrai, et quand on peut le dire.`)}
-      </p>
+      <Heading title="Français oral" />
+      {onOpenPhrasebook && (
+        <Btn variant="link" onClick={onOpenPhrasebook}>
+          {L(lang, "عبارات جاهزة", "Phrasebook", "Phrases prêtes")} ›
+        </Btn>
+      )}
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <Pill>{level}</Pill>
         <Meta className="flex-1">{entries.length} expressions · {shownChunks.length} chunks</Meta>
@@ -225,7 +227,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, f
           <div className="font-semibold text-muted break-words">{L(lang, dayPhrase.darija, dayPhrase.english, dayPhrase.francais ?? chunkFr[dayPhrase.id] ?? dayPhrase.fr)}</div>
         </div>
       )}
-      <Panel className="mt-4" title={<>📚 {L(lang, "Doros dyal oral", "Oral lessons", "Leçons d'oral")}</>} count={oralLessons.length}>
+      <Panel className="mt-4" title={<>{L(lang, "Doros dyal oral", "Oral lessons", "Leçons d'oral")}</>} count={oralLessons.length}>
         <div className="divide-y divide-line">
           {oralLessons.map((l) => (
             <Row
@@ -380,7 +382,7 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="👄 Prononciation" />
+      <Heading title="Prononciation" />
       <p className="font-semibold text-muted mt-1">
         {L(lang, "Bla sout: guide maktoub b les sons, les liaisons w les lettres muettes.", "No audio: a written guide to sounds, liaisons and silent letters.", "Sans son : un guide écrit des sons, des liaisons et des lettres muettes.")}
       </p>
@@ -476,7 +478,7 @@ export function Phrasebook({
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="📌 Phrasebook" />
+      <Heading title="Phrasebook" />
       <p className="font-semibold text-muted mt-1">
         {all.length} {L(lang, "jomal jahza l lhudra. ⭐ bach tkhali li bghiti.", "ready sentences for speaking. ⭐ to keep the ones you love.", "phrases prêtes pour parler. ⭐ pour garder tes préférées.")}
       </p>
@@ -538,7 +540,7 @@ export function StoriesSection({
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="📖 Histoires" />
+      <Heading title="Histoires" />
       <p className="font-semibold text-muted mt-1">
         {L(lang, "12 histoires fictives m3a Adam f Paris — lkhedma, lbanka, ssakan, shab… w Lina! 9iss kelma s3iba bach tchouf tarjama.", "12 fictional stories with Adam in Paris — work, bank, housing, friends… and Lina! Tap a hard word for its translation.", "12 histoires fictives avec Adam à Paris : le travail, la banque, le logement, les amis… et Lina ! Touche un mot difficile pour voir l'explication simple.")}
       </p>
@@ -784,7 +786,7 @@ export function MethodsSection({
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="🧠 Méthodes" />
+      <Heading title="Méthodes" />
       <Tabs items={[{ value: "trois", label: "⏰ Quatre temps" }, { value: "shadow", label: "🗣️ Shadowing" }, { value: "missions", label: "🎯 Missions" }]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
 
       {tab === "trois" && (
@@ -1005,7 +1007,7 @@ export function DelfMock({ lang, onFinish, onExit }: { lang: HelpLang; onFinish:
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title="🎓 DELF A1" />
+      <Heading title="DELF A1" />
       <p className="font-semibold text-muted mt-1">
         {L(lang, "Mock test ghir Lecture + Écriture (bla écoute w bla oral, hit ma kaynach sout).", "Mock test: Reading + Writing only (no listening/speaking — there is no audio).", "Examen blanc : lecture et écriture seulement, sans écoute ni oral.")}
       </p>

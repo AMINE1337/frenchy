@@ -3,145 +3,82 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
-import { currentStreak, dayKey, xpEarnedToday } from "../lib/storage";
+import { dayKey } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import {
-  analyzeSpeaking, dueCount as guidedDueCount, dueEntries, forecast, forgotten,
+  analyzeSpeaking, dueEntries, forecast, forgotten,
   gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels,
   masteredCounts, migratedSrs, recommendNext, reviewQuestion, sameDayRecallQueue,
   seedPool, speakingDailySet, type Grade, type SpeakingAnalysis, type SpeakingItem,
 } from "../lib/guided";
-import { Btn, Card, CountPill, Empty, Figure, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
+import { Btn, Card, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { LevelBadge } from "./LevelPicker";
-import { LEVEL_FOCUS, LEVEL_META, currentLevel, difficultyFor, levelCounts, type LearnerLevel } from "../lib/level";
+import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 
 type Open = (view: string, id?: string) => void;
 
-/* ---------------- Guided home: exactly 3 cards + 1 button ---------------- */
-export function GuidedHome({ lang, state, today, onOpen, onExplore, onPickLevel }: {
-  lang: HelpLang; state: ProgressState; today: string; onOpen: Open; onExplore: () => void;
+/* ---------------- Guided home: one next step, nothing else ---------------- */
+export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
+  lang: HelpLang; state: ProgressState; today: string; onOpen: Open; onExplore?: () => void;
   onPickLevel?: (l: LearnerLevel) => void;
 }) {
   const level = currentLevel(state);
-  const diff = difficultyFor(level);
-  const due = guidedDueCount(state);
   const rec = recommendNext(state);
-  const last = state.lastActivity && !state.lastActivity.done ? state.lastActivity : null;
-  // Continue follows the CURRENT LEVEL (switching level changes it);
-  // exact resume stays available as a secondary link below the card.
-  const contTitle = rec.title;
-  const contReason = L(lang, rec.reasonDarija, rec.reasonEn, rec.reasonFr);
-  const counts = levelCounts()[level];
-  const focus = LEVEL_FOCUS[level];
-  const learnedToday = state.learnedLog.filter((e) => e.day === today).length;
-  const mastered = masteredCounts(state);
+  const nextTitle = rec.title.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, "");
   const session = state.guidedSession?.day === today && state.guidedSession.phase !== "done"
     ? state.guidedSession : null;
-  const streak = currentStreak(state, today);
+  const doneUnits = Object.entries(state.unitProgress ?? {})
+    .filter(([id, u]) => id.startsWith(level.toLowerCase() + "-") && u.done).length;
+  const remaining = Math.max(0, 8 - doneUnits);
 
   return (
-    <div>
-      {/* moment: the mascot keeps its greeting */}
-      <Mascot lang={lang} line={L(lang,
-        "Salam! 👋 Ma tfekkerch chnou t9ra lyoum — ana nguidek. 👇",
-        "Hi! 👋 Don't wonder what to study today — I'll guide you. 👇",
-        "Salut ! 👋 Ne cherche pas quoi étudier — je te guide. 👇")} />
-      <div className="flex items-center gap-2 mt-4 flex-wrap">
-        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} big onOpenCurriculum={() => onOpen("curriculum")} />}
-        <Meta className="flex-1 min-w-[180px] truncate">
-          {L(lang, LEVEL_META[level].canDarija, LEVEL_META[level].canEn, LEVEL_META[level].canFr)}
-        </Meta>
+    <div className="pt-6 sm:pt-10">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-lg text-ink2">{L(lang, "سلام", "Hi", "Salut")}</p>
+        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} onOpenCurriculum={() => onOpen("curriculum")} />}
       </div>
 
-      <Panel className="mt-4">
-        <Row
-          onClick={() => onOpen("curriculum")}
-          leading={<span aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: LEVEL_META[level].color }} />}
-          title={<>🗺️ {level} · {L(lang, "Focus dyal lyoum", "Today's focus", "Objectif du jour")}</>}
-          meta={<>{L(lang, focus.darija, focus.en, focus.fr)} · 📐 {focus.grammar} · 📚 {counts.words} · 💬 {counts.dialogues} · 🗣️ {counts.oral} → {L(lang, "Parcours par niveau", "Level curriculum", "Parcours par niveau")}</>}
-          trailing={<span aria-hidden className="text-muted">›</span>}
-        />
-        <div className="flex items-center gap-2 mt-3 flex-wrap">
-          <CountPill>🔥 {streak}</CountPill>
-          <CountPill>⭐ {xpEarnedToday(state, today)}{state.dailyGoalXp ? `/${state.dailyGoalXp}` : ""} XP</CountPill>
-          {due > 0
-            ? <Pill tone="warning">🔁 {due} due</Pill>
-            : <CountPill>🔁 {due} due</CountPill>}
-        </div>
-
-        {/* the one primary action of this view */}
-        <Btn variant="primary" className="w-full mt-4 min-h-[64px] text-lg" onClick={() => onOpen("session")}>
-          ▶️ {session
-            ? L(lang, "Kammel session dyal lyoum", "Resume today's session", "Reprendre la session du jour")
-            : L(lang, "Bda session dyal lyoum", "Start Today's Session", "Commencer la session du jour")}
+      <div className="mt-10 sm:mt-14">
+        <Meta>{L(lang, "اقرأ دابا", "Read now", "À lire maintenant")} · {level}</Meta>
+        <h1 className="mt-2 text-3xl sm:text-4xl font-semibold leading-tight break-words">{nextTitle}</h1>
+        <p className="mt-3 text-ink2">
+          {L(lang, "مراجعة 5د · درس 10د · هضرة 5د", "Review 5 min · Lesson 10 min · Speaking 5 min", "Révision 5 min · Leçon 10 min · Oral 5 min")}
+        </p>
+        <Btn variant="primary" className="w-full mt-8 min-h-[64px] text-lg" onClick={() => onOpen("session")}>
+          {session
+            ? L(lang, "كمّل", "Continue", "Continuer")
+            : L(lang, "ابدأ", "Start", "Commencer")}
         </Btn>
-        <Meta className="truncate mt-2 text-center">
-          🔁 Review ({diff.reviewCap}) → ▶️ Continue → 🗣️ Speaking ({diff.speakingExpressions} lignes) → 🔁 Recall lyoum · ~18 min · ⭐×{diff.xpMultiplier}
-        </Meta>
-      </Panel>
-
-      <Panel className="mt-4">
-        <div className="divide-y divide-line">
-          <Row
-            onClick={() => onOpen("guided-review")}
-            leading={<span className="text-2xl">🔁</span>}
-            title={L(lang, "Review — raje3 li ghadi tnsa", "Review — before you forget", "Révision — avant d'oublier")}
-            meta={due > 0
-              ? L(lang, `${due} haja due daba · ~5 min`, `${due} items due now · ~5 min`, `${due} éléments à réviser · ~5 min`)
-              : L(lang, "Walo due daba — bravo! · ~5 min", "Nothing due — well done! · ~5 min", "Rien à réviser — bravo ! · ~5 min")}
-            trailing={due > 0 ? <Pill tone="warning">{due}</Pill> : <span aria-hidden className="text-muted">›</span>}
-          />
-          <Row
-            onClick={() => onOpen(rec.view, rec.id)}
-            leading={<span className="text-2xl">▶️</span>}
-            title={<>{L(lang, "Kammel t3allem", "Continue Learning", "Continuer à apprendre")} · {level} · {contTitle}</>}
-            meta={<>{contReason} · 5–10 min</>}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-          {last && last.title !== contTitle && (
-            <Row
-              onClick={() => onOpen(last.view, last.id)}
-              leading={<span className="text-2xl">↩️</span>}
-              title={<>{L(lang, "Kammel fin wa9afti", "Resume where you left off", "Reprendre où tu t'es arrêté")} : {last.title}</>}
-              trailing={<span aria-hidden className="text-muted">›</span>}
-            />
-          )}
-          <Row
-            onClick={() => onOpen("ana")}
-            leading={<span className="text-2xl">🗣️</span>}
-            title={L(lang, "Speaking — Ana li kandwi 🗣️", "Speaking — I am the one speaking 🗣️", "Pratique orale — C'est moi qui parle 🗣️")}
-            meta={L(lang, `${diff.speakingExpressions} lignes mn scripts dyalek · ~6–8 min · chunks → khabbi → dwi b soutek → kteb (bla audio)`,
-              `${diff.speakingExpressions} lines from your scripts · ~6–8 min · chunks → hide → speak aloud → type (no audio)`,
-              `${diff.speakingExpressions} lignes de tes scripts · ~6–8 min · groupes → cache → parle → écris (sans audio)`)}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-          <Row
-            onClick={() => onOpen("darija")}
-            leading={<span className="text-2xl">🇲🇦</span>}
-            title={L(lang, "Nta deja kat3raf français! Tomobil, biro, lconji…", "You already speak French! Tomobil, biro, lconji…", "Tu parles déjà français ! Tomobil, biro, lconji…")}
-            trailing={<span aria-hidden className="text-muted">→</span>}
-          />
-        </div>
-      </Panel>
-
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4">
-        <Card className="text-center">
-          <Figure className="justify-center">{learnedToday}</Figure>
-          <Meta className="truncate">{L(lang, "t3allemti lyoum", "learned today", "appris aujourd'hui")}</Meta>
-        </Card>
-        <Card className="text-center">
-          <Figure className="justify-center">{due}</Figure>
-          <Meta className="truncate">{L(lang, "khasshom review", "to review", "à réviser")}</Meta>
-        </Card>
-        <Card className="text-center">
-          <Figure className="justify-center">{mastered.total}</Figure>
-          <Meta className="truncate">{L(lang, "lessons mastered", "lessons mastered", "leçons maîtrisées")}</Meta>
-        </Card>
       </div>
 
-      <Btn variant="secondary" className="w-full mt-4 min-h-[56px]" onClick={onExplore}>
-        🧭 Explore — {L(lang, "bibliothèque kamla", "the full library", "toute la bibliothèque")}
-      </Btn>
+      <section className="mt-14" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
+        <h2 className="text-sm font-semibold text-muted">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
+        <div className="mt-1 divide-y divide-line">
+          {([
+            ["verbs", L(lang, "أفعال Top 30", "Top 30 verbs", "Top 30 verbes"), "30"],
+            ["reading", L(lang, "قراءة", "Reading", "Lecture"), "12"],
+            ["ana", L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle"), "15"],
+            ["stories", L(lang, "قصص", "Stories", "Histoires"), "48"],
+          ] as const).map(([view, title, count]) => (
+            <Row key={view} onClick={() => onOpen(view)} title={title}
+              trailing={(
+                <span className="flex items-center gap-2">
+                  <Meta>{count}</Meta>
+                  <span aria-hidden className="text-muted">›</span>
+                </span>
+              )} />
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-10">
+        <Progress value={doneUnits / 8} />
+        <Meta className="mt-2">
+          {remaining > 0
+            ? L(lang, `باقي ${remaining} وحدات في ${level}`, `${remaining} units left in ${level}`, `Plus que ${remaining} unités en ${level}`)
+            : L(lang, `ساليتي وحدات ${level}`, `${level} units done`, `Unités ${level} terminées`)}
+        </Meta>
+      </div>
     </div>
   );
 }
@@ -189,7 +126,7 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="🔁 Review" />
+        <Heading className="flex-1" title="Review" />
         <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <div className="mt-3"><Progress value={idx / queue.length} /></div>
@@ -274,7 +211,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
     const correct = results.filter((r) => r.ok).length;
     return (
       <div>
-        <Heading title="🗣️ Speaking — résumé" />
+        <Heading title="Speaking — résumé" />
         <Panel className="mt-4 text-center">
           <Figure className="justify-center">{correct}/{results.length}</Figure>
           <Meta className="justify-center mt-1">{L(lang,
@@ -306,7 +243,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="🗣️ Speaking" />
+        <Heading className="flex-1" title="Speaking" />
         <CountPill>{Math.min(idx + 1, queue.length)}/{queue.length}{item.retry ? " 🔁" : ""}</CountPill>
       </div>
       <div className="mt-3"><Progress value={idx / Math.max(1, mainTotal)} /></div>
@@ -422,7 +359,7 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="🔁 Recall dyal lyoum" />
+        <Heading className="flex-1" title="Recall dyal lyoum" />
         <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <p className="text-ink2 mt-2">{L(lang,
@@ -473,7 +410,7 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title={<>▶️ {L(lang, "Session dyal lyoum", "Today's Session", "Session du jour")}</>} />
+        <Heading className="flex-1" title={<>▶{L(lang, "Session dyal lyoum", "Today's Session", "Session du jour")}</>} />
       </div>
       <div className="flex gap-2 mt-3 flex-wrap">
         {phases.map((p, i) => (
@@ -552,7 +489,7 @@ export function GuidedProgress({ lang, state, today }: { lang: HelpLang; state: 
   const learnedToday = state.learnedLog.filter((e) => e.day === today);
   return (
     <Panel className="mt-4">
-      <PanelTitle>🧭 {L(lang, "Progress ha9i9i", "Real progress", "Progrès réel")}</PanelTitle>
+      <PanelTitle>{L(lang, "Progress ha9i9i", "Real progress", "Progrès réel")}</PanelTitle>
       <p className="mt-2">{L(lang, "Lyoum t3allemti", "Learned today", "Appris aujourd'hui")} : {learnedToday.length
         ? learnedToday.map((e) => e.label).join(" · ") : L(lang, "ba9i walo — bda session!", "nothing yet — start a session!", "rien encore — commence une session !")}</p>
       <div className="flex items-center gap-2 mt-2 flex-wrap"><span>🔁 {L(lang, "Due lyoum", "Due today", "À réviser aujourd'hui")} :</span>{fc[0] > 0 ? <Pill tone="warning">{fc[0]}</Pill> : <CountPill>{fc[0]}</CountPill>}<Meta>· {L(lang, "ghedda", "tomorrow", "demain")} : {fc[1]}</Meta></div>
@@ -567,7 +504,7 @@ export function GuidedProgress({ lang, state, today }: { lang: HelpLang; state: 
       </div>
       {forgot.length > 0 && (
         <div className="mt-4">
-          <PanelTitle>🧠 {L(lang, "Expressions li katnsa bzaf", "Expressions you keep forgetting", "Expressions que tu oublies souvent")}</PanelTitle>
+          <PanelTitle>{L(lang, "Expressions li katnsa bzaf", "Expressions you keep forgetting", "Expressions que tu oublies souvent")}</PanelTitle>
           <div className="divide-y divide-line">
             {forgot.map((e) => (
               <Row key={e.id} className="py-2" title={e.front}

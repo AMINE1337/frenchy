@@ -145,7 +145,7 @@ describe("top2 honest levels", () => {
     const src = readFileSync("components/Guided.tsx", "utf8");
     expect(src).not.toContain("Salam Adam");
     expect(src).not.toContain("Hi Adam");
-    expect(src).toContain("Salam! 👋");
+    expect(src).toContain("سلام");
   });
 });
 

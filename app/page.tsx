@@ -6,7 +6,6 @@ import { dialogues } from "../data/dialogues";
 import { grammarLessons, verbTables } from "../data/grammar";
 import type { Category, Dialogue, GrammarLesson, HelpLang, Word } from "../lib/types";
 import {
-  currentStreak,
   dayKey,
   emptyProgress,
   loadProgress,
@@ -55,7 +54,7 @@ import { stories } from "../data/stories";
 import dynamic from "next/dynamic";
 import type { SearchResult } from "../lib/search";
 import { pick } from "../lib/i18n";
-import { Btn, CountPill, Empty, Heading, Row, Segmented, Sheet, SkeletonCards } from "../components/ui";
+import { Btn, Empty, Heading, Row, Segmented, Sheet, SkeletonCards } from "../components/ui";
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
 import { allGrammarLessons } from "../lib/lessons";
@@ -64,6 +63,7 @@ import { LevelBadge } from "../components/LevelPicker";
 import { Modal } from "../components/Modal";
 import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { chapterById } from "../data/seasons";
+import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
@@ -121,13 +121,7 @@ type View =
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
-const NAV: { name: View["name"]; emoji: string; labelKey: "home" | "scroll" | "explore" | "dialogues" | "progress" }[] = [
-  { name: "home", emoji: "🏠", labelKey: "home" },
-  { name: "scroll", emoji: "📱", labelKey: "scroll" },
-  { name: "explore", emoji: "🧭", labelKey: "explore" },
-  { name: "dialogues", emoji: "💬", labelKey: "dialogues" },
-  { name: "progress", emoji: "📊", labelKey: "progress" },
-];
+const NAV = NAV_DESTINATIONS;
 
 export default function Page() {
   const [state, setState] = useState<ProgressState>(emptyProgress);
@@ -156,7 +150,7 @@ export default function Page() {
   };
   const pickLevel = (level: LearnerLevel) => {
     update((s) => withLevel(s, level));
-    setToast(`🎚️ ${levelSummary(level)}`);
+    setToast(levelSummary(level));
     setTimeout(() => setToast(null), 5000);
   };
   const prevAchievements = useRef<number | null>(null);
@@ -262,8 +256,7 @@ export default function Page() {
     window.scrollTo({ top: 0 });
   };
   const goTab = (name: View["name"]) => {
-    if (name === "scroll") setView({ name: "scroll", key: Date.now() });
-    else if (name === "games") setView({ name: "games", key: Date.now() });
+    if (name === "curriculum") setView({ name: "curriculum", key: Date.now() });
     else setView({ name } as View);
     window.scrollTo({ top: 0 });
   };
@@ -296,10 +289,10 @@ export default function Page() {
       dialogue: "id" in view ? dialogues.find((x) => x.id === view.id)?.titleFr : undefined,
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
-      verbs: "⭐ Top 30 verbes", adjectives: "🎨 Adjectifs", reading: "📖 Lecture",
-      games: "🎮 Jeux",
-      scroll: view.name === "scroll" && view.mode === "story" ? "📖 Histoires — 9ra w swipe" : "📱 Scroll",
-      oral: "🗣️ Français oral", lab: "🧪 Labo", darija: "🇲🇦 Français f Darija dyalek", ana: "🗣️ Ana li kandwi", script: "🗣️ Ana li kandwi",
+      verbs: "Top 30 verbes", adjectives: "Adjectifs", reading: "Lecture",
+      games: "Jeux",
+      scroll: view.name === "scroll" && view.mode === "story" ? "Histoires" : "Scroll",
+      oral: "Français oral", lab: "Labo", darija: "Français f Darija", ana: "Ana li kandwi", script: "Ana li kandwi",
     };
     const title = titles[view.name];
     if (title) {
@@ -307,25 +300,7 @@ export default function Page() {
     }
   }, [view, ready]);
 
-  // Bottom/top nav highlight: scroll→Scroll; every learn-ish view→Apprendre;
-  // conversation-ish→Conversations; daily/review→Accueil.
-  const activeTab: View["name"] =
-    view.name === "scroll"
-      ? "scroll"
-      : view.name === "progress"
-        ? "progress"
-        : view.name === "dialogues" || view.name === "dialogue" || view.name === "stories" ||
-            view.name === "story" || view.name === "chapter" || view.name === "phrasebook" || view.name === "ana" || view.name === "script"
-          ? "dialogues"
-          : view.name === "categories" || view.name === "category" || view.name === "learn" ||
-              view.name === "quiz" || view.name === "match" || view.name === "grammar" ||
-              view.name === "lesson" || view.name === "drill" || view.name === "oral" ||
-              view.name === "pronunciation" || view.name === "verbs" || view.name === "adjectives" ||
-              view.name === "reading" || view.name === "decoder" || view.name === "lab" ||
-              view.name === "methods" || view.name === "games" || view.name === "placement" || view.name === "curriculum" || view.name === "catlesson" ||
-              view.name === "delf"
-            ? "explore"
-            : "home"; // home, daily, review
+  const activeTab = destinationForView(view.name);
   const isScroll = view.name === "scroll";
 
   return (
@@ -335,24 +310,19 @@ export default function Page() {
       <header className="sticky top-0 z-30 bg-canvas border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="mx-auto max-w-3xl lg:max-w-4xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
           <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 shrink-0 rounded-full">
-            <span className="text-[22px] min-[400px]:text-2xl sm:text-3xl anim-wiggle leading-none shrink-0" aria-hidden>🦊</span>
-            <span className="hidden min-[700px]:block font-semibold text-xl sm:text-2xl tracking-tight whitespace-nowrap">
+            <span className="font-semibold text-xl sm:text-2xl tracking-tight whitespace-nowrap">
               Frenchy<span aria-hidden>.</span>
             </span>
           </button>
           <LevelBadge lang={lang} state={state} onPick={pickLevel} onOpenCurriculum={() => goExtra("curriculum")} />
           <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* streak + XP in ONE pill (fits 320px) */}
-            <span className="hidden sm:inline-block" aria-label={`${pick(lang, "Streak", "Streak", "Jours de suite")} ${currentStreak(state, today)} · ${state.xp} XP`}>
-              <CountPill>🔥{currentStreak(state, today)} · ⭐{state.xp}</CountPill>
-            </span>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
               className="pressable bg-control text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-medium text-base leading-none shrink-0"
             >
-              🔎
+              ⌕
             </button>
             <Segmented
               ariaLabel="Help language"
@@ -361,7 +331,7 @@ export default function Page() {
               options={[
                 { value: "darija", label: (<><span className="min-[400px]:hidden">Da</span><span className="hidden min-[400px]:inline">Darija</span></>) },
                 { value: "english", label: "EN" },
-                { value: "francais", label: (<>🇫🇷<span className="hidden min-[400px]:inline"> FR</span></>) },
+                { value: "francais", label: "FR" },
               ]}
             />
             <button
@@ -387,7 +357,7 @@ export default function Page() {
                 className={`pressable relative px-4 py-2.5 min-h-[44px] ${active ? "text-ink font-semibold" : "text-muted font-medium"}`}
               >
                 {active && <span aria-hidden className="absolute top-0 left-3 right-3 h-0.5 bg-ink rounded-full" />}
-                {item.emoji} {t(lang, item.labelKey)}
+                {item.label(lang)}
               </button>
             );
           })}
@@ -401,12 +371,12 @@ export default function Page() {
         <div className="fixed left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw] bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-auto md:top-[7.75rem]">
           {toast && (
             <div role="status" aria-live="polite" className="pointer-events-none bg-surface text-ink border border-line font-medium rounded-[var(--r-xl)] px-5 py-3 shadow-float anim-pop max-w-[92vw] text-center">
-              🏅 {toast}
+              {toast}
             </div>
           )}
           {updateReady && (
             <div role="status" className="pointer-events-none bg-surface text-ink border border-line font-medium rounded-[var(--r-xl)] px-4 py-3 shadow-float anim-pop max-w-[92vw] flex items-center gap-3">
-              <span className="text-sm sm:text-base">✨ {pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
+              <span className="text-sm sm:text-base">{pick(lang, "Version jdida! Recharger?", "New version! Reload?", "Nouvelle version ! Recharger ?")}</span>
               <Btn variant="secondary" className="pointer-events-auto shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
                 {pick(lang, "Recharger", "Reload", "Recharger")}
               </Btn>
@@ -463,9 +433,9 @@ export default function Page() {
           }
         >
               {searchQuery.trim().length < 2 ? (
-                <p className="text-muted py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al 🦊", "Type at least two letters 🦊", "Écris au moins deux lettres 🦊")}</p>
+                <p className="text-muted py-4 text-center">{pick(lang, "Kteb jouj horof 3la l'a9al", "Type at least two letters", "Écris au moins deux lettres")}</p>
               ) : (searchFn ? searchFn(searchQuery, lang) : []).length === 0 ? (
-                <Empty icon="🦊" title={pick(lang, "Ma l9ina walo 🦊 Jarreb kelma okhra.", "Nothing found 🦊 Try another word.", "Rien trouvé 🦊 Essaie un autre mot.")}
+                <Empty title={pick(lang, "Ma l9ina walo. Jarreb kelma okhra.", "Nothing found. Try another word.", "Rien trouvé. Essaie un autre mot.")}
                   action={(
                     <Btn variant="secondary" onClick={() => setSearchQuery("")}>
                       {pick(lang, "Msa7 w 3awed", "Clear and retry", "Effacer et réessayer")}
@@ -476,7 +446,6 @@ export default function Page() {
                   {(searchFn ? searchFn(searchQuery, lang) : []).map((r: SearchResult) => (
                     <li key={r.id}>
                       <Row
-                        leading={<span className="text-2xl">{r.emoji}</span>}
                         title={r.title}
                         meta={r.subtitle}
                         trailing={<span className="text-xs font-medium text-muted">{r.group}</span>}
@@ -504,7 +473,7 @@ export default function Page() {
       {/* bottom nav (mobile) — hidden in Scroll, feed has its own exit */}
       {!isScroll && (
       <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas border-t border-line pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5 px-1">
+        <div className="grid grid-cols-3 px-1">
           {NAV.map((item) => {
             const active = activeTab === item.name;
             return (
@@ -516,9 +485,8 @@ export default function Page() {
                 className={`pressable relative min-h-[56px] px-0.5 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0 ${active ? "text-ink" : "text-muted"}`}
               >
                 {active && <span aria-hidden className="absolute -top-px left-1/2 -translate-x-1/2 w-8 h-0.5 bg-ink rounded-full" />}
-                <span className="text-xl min-[380px]:text-2xl leading-none" aria-hidden>{item.emoji}</span>
-                <span className={`max-w-full truncate leading-tight text-[10px] min-[380px]:text-[11px] ${active ? "font-semibold" : "font-medium"}`}>
-                  {t(lang, item.labelKey)}
+                <span className={`max-w-full truncate leading-tight text-sm ${active ? "font-semibold" : "font-medium"}`}>
+                  {item.label(lang)}
                 </span>
               </button>
             );
@@ -797,7 +765,7 @@ function MainView({
     case "daily":
       return (
         <div>
-          <Heading className="mb-4" title={<>🎯 {t(lang, "daily")}</>} />
+          <Heading className="mb-4" title={t(lang, "daily")} />
           <QuizSession
             key={view.key}
             questions={quizQuestions}
@@ -820,17 +788,17 @@ function MainView({
     case "review": {
       if (quizQuestions.length === 0) {
         return (
-          <Empty icon="🦊" title={t(lang, "nothingReview")}
+          <Empty title={t(lang, "nothingReview")}
             action={(
               <Btn variant="secondary" onClick={() => setView({ name: "categories" })}>
-                🗂️ {t(lang, "categories")}
+                {t(lang, "categories")}
               </Btn>
             )} />
         );
       }
       return (
         <div>
-          <Heading className="mb-4" title={<>↺ {t(lang, "review")}</>} />
+          <Heading className="mb-4" title={t(lang, "review")} />
           <QuizSession
             key={view.key}
             questions={quizQuestions}
@@ -882,7 +850,8 @@ function MainView({
           onToggleOral={(id) => update((st) => toggleFavoriteOral(st, id))}
           favoritePhrases={state.favoritePhrases}
           onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
-          onExit={() => setView({ name: "home" })}
+          onOpenPhrasebook={() => setView({ name: "phrasebook", key: Date.now() })}
+          onExit={() => setView({ name: "explore" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "oral")}
           onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" }); }}
         />
@@ -1079,6 +1048,7 @@ function MainView({
           state={state}
           initialMode={view.name === "decoder" ? "universal" : "hub"}
           onDecoderHistory={(entry) => update((st) => withDecoderHistory(st, entry))}
+          onOpenPronunciation={() => setView({ name: "pronunciation", key: Date.now() })}
           onExit={() => setView({ name: "home" })}
           onToggleFavorite={(id) => update((st) => toggleFavoriteReading(st, id))}
           onReadingResult={(id, correct) => update((st) => withReadingResult(st, id, correct))}
@@ -1146,6 +1116,7 @@ function MainView({
           onExit={() => setView({ name: "home" })}
           onReview={() => setView({ name: "review", key: Date.now() })}
           onOpenStory={(storyId) => setView({ name: "story", id: storyId, key: Date.now() })}
+          onOpenMethods={() => setView({ name: "methods", key: Date.now() })}
         />
       );
   }

@@ -55,7 +55,7 @@ import { verbConjugations } from "../data/verbs";
 import { pick, t } from "../lib/i18n";
 import { storyGlossaryFr, theoryFr } from "../data/fr-explain";
 import { definitionsFr } from "../data/definitions-fr";
-import { Btn, Card, Heading, Mascot, Meta, PanelTitle, Pill, Progress, Segmented, Stars } from "./ui";
+import { Btn, Card, Heading, Meta, PanelTitle, Pill, Progress, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 
 const L = pick;
@@ -68,6 +68,7 @@ export interface LabProps {
   onExit: () => void;
   onReview: () => void;
   onOpenStory: (storyId: string) => void;
+  onOpenMethods?: () => void;
 }
 
 type Updater = LabProps["update"];
@@ -1512,17 +1513,14 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-2">
         <button type="button" onClick={onExit} className="text-2xl font-semibold text-muted min-w-[44px] min-h-[44px] shrink-0" aria-label="Back">←</button>
-        <Heading title="🧪 Labo des méthodes" />
+        <Heading title="Labo des méthodes" />
       </div>
-      <p className="font-bold text-muted mb-4" dir="rtl" lang="ar">مختبر الطرق — نظريات التعلم ولّات ألعاب</p>
-      <Mascot
-        lang={lang}
-        line={L(lang,
-          "Hna les théories dyal ta3allom wllaw jeux. Khtar théorie, fhem lfikra, w bda tsta3melha daba!",
-          "Here learning theories become games. Pick a theory, get the idea, and use it right away!",
-          "Ici, les idées pour mieux apprendre deviennent des jeux. Choisis une idée, comprends-la, et utilise-la tout de suite !")}
-      />
 
+      {props.onOpenMethods && (
+        <Btn variant="link" onClick={props.onOpenMethods}>
+          {L(lang, "طرق الحفظ", "Memorization methods", "Méthodes")} ›
+        </Btn>
+      )}
       <button
         type="button"
         onClick={() => start("srs")}

@@ -14,9 +14,9 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { withUnitResult, type ProgressState } from "../lib/storage";
 import { currentLevel, type LearnerLevel } from "../lib/level";
-import { Btn, Figure, Heading, Meta, Panel, Pill, Progress, Row, Tabs } from "./ui";
+import { Btn, Heading, Meta, Pill, Progress, Row, Tabs } from "./ui";
 import {
-  CURRICULUM_LEVELS, LEVEL_CURRICULUM_META, SPIRAL_NOTE,
+  CURRICULUM_LEVELS,
   currentUnit, doneCountForLevel, unitsForLevel,
   type CurriculumUnit, type TriText,
 } from "../data/curriculum";
@@ -33,19 +33,15 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
   initialLevel?: LearnerLevel;
 }) {
   const [level, setLevel] = useState<LearnerLevel>(() => initialLevel ?? currentLevel(state));
-  const meta = LEVEL_CURRICULUM_META[level];
+  const [showDone, setShowDone] = useState(false);
   const units = useMemo(() => unitsForLevel(level), [level]);
   const recommended = currentUnit(state.unitProgress, level);
   const doneCount = doneCountForLevel(state.unitProgress, level);
+  const visible = units.filter((u) => showDone || !state.unitProgress?.[u.id]?.done);
 
   return (
     <div className="w-full max-w-2xl mx-auto pb-10">
-      <Heading
-        title={<>🗺️ {L(lang, "Kharita dyal les niveaux", "Level curriculum map", "Carte des niveaux")}</>}
-        subtitle={tri(lang, SPIRAL_NOTE)}
-      />
-
-      {/* level tabs: plain words on a hairline, ink bar on the open one */}
+      <Heading title={L(lang, "الطريق", "Path", "Parcours")} />
       <Tabs
         className="mt-4"
         ariaLabel={L(lang, "Khtar niveau", "Choose a level", "Choisis un niveau")}
@@ -53,44 +49,32 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
         onChange={(lv) => setLevel(lv as LearnerLevel)}
         items={CURRICULUM_LEVELS.map((lv) => ({
           id: lv,
-          label: <>{LEVEL_CURRICULUM_META[lv].emoji} {lv}</>,
-          count: `${doneCountForLevel(state.unitProgress, lv)}/8 ✓`,
+          label: lv,
+          count: `${doneCountForLevel(state.unitProgress, lv)}/8`,
         }))}
       />
+      <div className="mt-6">
+        <Progress value={doneCount / 8} />
+        <Meta className="mt-2">{doneCount}/8 {L(lang, "وحدات سالاو", "units done", "unités terminées")}</Meta>
+      </div>
 
-      <Panel className="mt-4">
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* level color lives only in this small dot */}
-          <span aria-hidden className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
-          <p className="font-semibold text-lg flex-1 min-w-0 truncate">{meta.emoji} {level} — {tri(lang, meta.title)}</p>
-          <Figure value={`${doneCount}/8`} label={L(lang, "unités salaw", "units done", "unités terminées")} />
-        </div>
-        <div className="mt-3"><Progress value={doneCount / 8} /></div>
-        <Meta className="truncate mt-2">📚 {tri(lang, meta.vocabNote)}</Meta>
-        {recommended ? (
-          <p className="mt-2 flex items-center gap-2 flex-wrap">
-            <Pill tone="warning">⭐ {L(lang, "Bda hna", "Start here", "Commence ici")}</Pill>
-            <span className="min-w-0 truncate">{recommended.emoji} {tri(lang, recommended.title)}</span>
-          </p>
-        ) : (
-          <p className="mt-2">
-            <Pill tone="ok">🏆 {L(lang, "Saliti had niveau kamel, bravo!", "Whole level done, bravo!", "Niveau terminé, bravo !")}</Pill>
-          </p>
-        )}
-        <Meta className="mt-2">
-          {L(lang,
-            "T9der tferrej f koulchi b horriya — tartib ghir recommandation.",
-            "Browse everything freely — the order is only a recommendation.",
-            "Regarde tout librement — l'ordre est seulement une recommandation.")}
-        </Meta>
-      </Panel>
-
-      <Panel className="mt-4" bodyClassName="divide-y divide-line">
-        {units.map((u) => (
+      <div className="mt-4 divide-y divide-line">
+        {visible.map((u) => (
           <UnitCard key={u.id} lang={lang} unit={u} state={state} update={update}
             onOpen={onOpen} recommended={recommended?.id === u.id} />
         ))}
-      </Panel>
+        {visible.length === 0 && (
+          <p className="py-6 text-ink2">{L(lang, "ساليتي هاد المستوى.", "Level done.", "Niveau terminé.")}</p>
+        )}
+      </div>
+
+      {doneCount > 0 && (
+        <Btn variant="link" className="mt-4" onClick={() => setShowDone(!showDone)}>
+          {showDone
+            ? L(lang, "خبي اللي سالا", "Hide done", "Masquer les terminées")
+            : L(lang, `بين اللي سالا (${doneCount})`, `Show done (${doneCount})`, `Voir les terminées (${doneCount})`)}
+        </Btn>
+      )}
     </div>
   );
 }
@@ -105,92 +89,51 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
 }) {
   const progress = state.unitProgress?.[u.id];
   const done = progress?.done === true;
+  const [open, setOpen] = useState(recommended && !done);
   const isChallengeChapter = u.level === "B1" || u.level === "B2";
 
   return (
-    <section className="py-4 first:pt-0 last:pb-0 break-words" aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
+    <section className={`py-1 break-words ${done ? "opacity-60" : ""}`} aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
       <Row
-        className="py-0"
-        leading={<span className="text-3xl">{u.emoji}</span>}
-        title={<>{u.level} · {u.n}. {tri(lang, u.title)}{done && <span aria-label={L(lang, "sala", "done", "terminé")}> ✅</span>}</>}
-        meta={tri(lang, u.situation)}
+        onClick={() => setOpen(!open)}
+        title={<>{u.n}. {tri(lang, u.title)}{done ? " ✓" : ""}</>}
+        meta={tri(lang, u.canDo)}
         trailing={recommended && !done
-          ? <Pill tone="warning">⭐ {L(lang, "Bda hna", "Start here", "Commence ici")}</Pill>
-          : done
-            ? <Pill tone="ok">✓ {L(lang, "sala", "done", "terminé")}</Pill>
-            : undefined}
+          ? <Pill tone="warning">{L(lang, "ابدأ هنا", "Start here", "Commence ici")}</Pill>
+          : <span aria-hidden className="text-muted">{open ? "⌄" : "›"}</span>}
       />
-
-      <p className="mt-3 text-ink2">
-        🎯 {L(lang, "Ghadi t9der", "You will be able to", "Tu pourras")} : {tri(lang, u.canDo)}
-      </p>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <Pill>🧩 {u.grammarFocus.label}</Pill>
-        <Pill>
-          📚 +{u.vocabTarget.count} {L(lang, "kelma", "words", "mots")} · {tri(lang, u.vocabTarget.theme)}
-        </Pill>
-        <Pill>
-          🗓️ ≈{u.estimatedDays} {L(lang, "iyam", "days", "jours")}
-        </Pill>
-        {progress && progress.best > 0 && (
-          <Pill>
-            🏁 {L(lang, "A7sen score", "Best score", "Meilleur score")} : {progress.best}/5
-          </Pill>
-        )}
-      </div>
-
-      {/* links into existing content */}
-      <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
-        <LinkButton onClick={() => onOpen("chapter", u.links.chapterId)}>
-          📖 {L(lang, "Chapitre (histoire)", "Chapter (story)", "Chapitre (histoire)")}
-          {isChallengeChapter && (
-            <span className="block text-xs font-normal text-muted">
-              {L(lang,
-                "Chapitre A1/A2 core — l3bou ka défi B",
-                "A1/A2 core chapter — replay it as a B challenge",
-                "Chapitre de base A1/A2 — rejoue-le en défi B")}
-            </span>
-          )}
-        </LinkButton>
-        <LinkButton onClick={() => onOpen("dialogue", u.links.dialogueId)}>
-          💬 {L(lang, "Conversation", "Conversation", "Conversation")}
-        </LinkButton>
-        <LinkButton onClick={() => onOpen("lesson", u.grammarFocus.lessonId)}>
-          🧩 {L(lang, "Grammaire", "Grammar", "Grammaire")} : {u.grammarFocus.label}
-        </LinkButton>
-        {(u.links.chunkGroup ?? u.links.oralSection) && (
-          <LinkButton
-            onClick={() => onOpen("oral", (u.links.chunkGroup ?? u.links.oralSection) as string)}>
-            🗣️ {u.links.chunkGroup
-              ? L(lang, "Phrases orales (chunks)", "Spoken chunks", "Phrases orales")
-              : L(lang, "Français oral", "Spoken French", "Français oral")}
-          </LinkButton>
-        )}
-        {(u.grammarFocus.extraLessonIds ?? []).map((id) => (
-          <LinkButton key={id} onClick={() => onOpen("lesson", id)}>
-            🧩 + {id}
-          </LinkButton>
-        ))}
-      </div>
-
-      <p className="mt-3 text-ink2">
-        <span className="font-semibold">🎤 {L(lang, "Tkallem", "Speaking task", "À toi de parler")} : </span>
-        {tri(lang, u.speakingTask)}
-      </p>
-
-      <ExitCheck lang={lang} unit={u} done={done} update={update} />
+      {open && (
+        <div className="pb-4 pl-1">
+          <div className="divide-y divide-line">
+            <Row onClick={() => onOpen("chapter", u.links.chapterId)}
+              title={L(lang, "قصة", "Story chapter", "Chapitre")}
+              meta={isChallengeChapter ? L(lang, "تحدي B", "B challenge", "Défi B") : undefined}
+              trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => onOpen("dialogue", u.links.dialogueId)}
+              title={L(lang, "محادثة", "Conversation", "Conversation")}
+              trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => onOpen("lesson", u.grammarFocus.lessonId)}
+              title={`${L(lang, "قواعد", "Grammar", "Grammaire")} · ${u.grammarFocus.label}`}
+              trailing={<span aria-hidden className="text-muted">›</span>} />
+            {(u.links.chunkGroup ?? u.links.oralSection) && (
+              <Row onClick={() => onOpen("oral", (u.links.chunkGroup ?? u.links.oralSection) as string)}
+                title={L(lang, "عبارات", "Spoken phrases", "Phrases orales")}
+                trailing={<span aria-hidden className="text-muted">›</span>} />
+            )}
+            {(u.grammarFocus.extraLessonIds ?? []).map((id) => (
+              <Row key={id} onClick={() => onOpen("lesson", id)}
+                title={`${L(lang, "قواعد", "Grammar", "Grammaire")} · ${id}`}
+                trailing={<span aria-hidden className="text-muted">›</span>} />
+            ))}
+          </div>
+          <p className="mt-3 text-ink2">
+            <span className="font-semibold">{L(lang, "اهضر", "Speaking", "À toi de parler")} : </span>
+            {tri(lang, u.speakingTask)}
+          </p>
+          <ExitCheck lang={lang} unit={u} done={done} update={update} />
+        </div>
+      )}
     </section>
-  );
-}
-
-function LinkButton({ children, onClick }: {
-  children: React.ReactNode; onClick: () => void;
-}) {
-  return (
-    <Btn variant="outline" onClick={onClick} className="justify-start text-left text-sm sm:text-base">
-      <span className="min-w-0">{children}</span>
-    </Btn>
   );
 }
 
@@ -232,8 +175,8 @@ function ExitCheck({ lang, unit: u, done, update }: {
   if (!open) {
     return (
       <Btn variant="secondary" className="mt-3 w-full" onClick={() => { restart(); setOpen(true); }}>
-        🏁 {L(lang, "Exit check — 5 questions", "Exit check — 5 questions", "Test de sortie — 5 questions")}
-        {done ? " ✅" : ` (${L(lang, "khass 4/5 bach tsali", "need 4/5 to finish", "il faut 4/5 pour terminer")})`}
+        {L(lang, "Exit check — 5 questions", "Exit check — 5 questions", "Test de sortie — 5 questions")}
+        {done ? " ✓" : ` (${L(lang, "khass 4/5 bach tsali", "need 4/5 to finish", "il faut 4/5 pour terminer")})`}
       </Btn>
     );
   }
@@ -243,7 +186,7 @@ function ExitCheck({ lang, unit: u, done, update }: {
     return (
       <div className="mt-3 rounded-lg bg-surface2 p-4 text-center break-words" role="status">
         <p className="font-semibold text-xl">
-          {passed ? "🎉" : "💪"} {correct}/{total}
+          {correct}/{total}
         </p>
         <p className="mt-1">
           {passed
@@ -265,7 +208,7 @@ function ExitCheck({ lang, unit: u, done, update }: {
   return (
     <div className="mt-3 rounded-lg bg-surface2 p-4 break-words">
       <Meta>
-        🏁 {idx + 1}/{total} · ✓ {correct}
+        {idx + 1}/{total} · ✓ {correct}
       </Meta>
       <p className="mt-1 font-medium text-base sm:text-lg">{q.prompt}</p>
       <div className="mt-3 flex flex-col gap-2">

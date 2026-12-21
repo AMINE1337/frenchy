@@ -249,19 +249,12 @@ export function GamesHub(props: GamesHubProps) {
         <Btn variant="small" onClick={props.onExit} className="!px-3 !py-2 text-sm shrink-0">
           ← {L("Accueil", "Home", "Accueil")}
         </Btn>
-        <Heading className="flex-1 min-w-0" title={<>🎮 {L("Les Jeux", "Games", "Les jeux")}</>} />
+        <Heading className="flex-1 min-w-0" title={<>{L("Les Jeux", "Games", "Les jeux")}</>} />
       </div>
-      <p className="text-muted font-semibold">
-        {L(
-          "L3ab, rba7 XP, w lkalemat li s3ab ghadi yrj3ou kter. Bla sout, ghir b 3inik w sba3ek!",
-          "Play, earn XP, and your weak words come back more often. No audio — just your eyes and fingers!",
-          "Joue, gagne des XP, et tes mots difficiles reviennent plus souvent. Sans audio, juste tes yeux et tes doigts !",
-        )}
-      </p>
 
       <Card
         onClick={() => setScreen(dailyId)}
-        title={<>⭐ {L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {dailyMeta.emoji}{" "}{dailyMeta.title[lang]}</>}
+        title={<>{L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {dailyMeta.emoji}{" "}{dailyMeta.title[lang]}</>}
         meta={dailyClaimed
           ? L("Bonus dyal lyoum tkhad ✓ Rje3 ghadda!", "Today's bonus claimed ✓ Come back tomorrow!", "Bonus du jour pris ✓ Reviens demain !")
           : L(
@@ -271,13 +264,6 @@ export function GamesHub(props: GamesHubProps) {
             )}
       />
 
-      <div className="flex flex-wrap gap-2">
-        <StatChip>🎮 {state.gamesPlayed ?? 0} {L("jeux tsalaw", "games finished", "jeux finis")}</StatChip>
-        <StatChip>👑 {state.bossWins ?? 0} {L("boss trba7", "boss wins", "boss gagnés")}</StatChip>
-        <Pill>
-          🎚️ {currentLevel(state)} · ⏱️{difficultyFor(currentLevel(state)).gameSeconds}s · 👑{difficultyFor(currentLevel(state)).bossQuestions}Q/{difficultyFor(currentLevel(state)).bossHp}HP
-        </Pill>
-      </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {GAMES.map((meta) => {

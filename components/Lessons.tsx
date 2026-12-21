@@ -61,7 +61,7 @@ export function CategoryLessonPlayer({
     <div>
       <Btn variant="link" onClick={onExit}>← {category.emoji} {category.titleFr}</Btn>
       <Heading
-        title={`${["🔎", "💬", "🎭", "🎯"][step - 1]} ${L(lang, lesson.titleDarija, lesson.titleEn, lesson.titleFr)}`}
+        title={`${["", "", "", ""][step - 1]} ${L(lang, lesson.titleDarija, lesson.titleEn, lesson.titleFr)}`}
         subtitle={`${L(lang, "Dars", "Lesson", "Leçon")} ${step}/4 · ${category.titleFr}`}
       />
       <div className="flex items-center gap-3 mt-3">

@@ -49,7 +49,7 @@ export function GrammarList({
     .filter((g) => g.items.length > 0);
   return (
     <div>
-      <Heading title={`📐 ${t(lang, "grammar")}`} subtitle={L(lang, "Dourous sghar w sahlin, b amtila w tamarin sghar.", "Short, friendly lessons with examples and quick practice.", "Des leçons courtes et simples, avec des exemples et des petits exercices.")} />
+      <Heading title={`${t(lang, "grammar")}`} />
       <div className="flex items-center gap-2 mt-4 flex-wrap">
         <Pill>{level}</Pill>
         <Meta className="flex-1">{visible.length}/{lessons.length} {L(lang, "leçons", "lessons", "leçons")}</Meta>

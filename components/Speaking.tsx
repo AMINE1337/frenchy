@@ -77,13 +77,7 @@ export function SpeakingHub({
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {L(lang, "Histoires", "Stories", "Histoires")}</Btn>
       <Heading
-        title={`🗣️ ${L(lang, "Ana li kandwi", "I am the one speaking", "C'est moi qui parle")}`}
-        subtitle={L(
-          lang,
-          "Machi 9isa 3la chnou tra lik — hado jawabatek nta, bach t7afdhom w t39al 3lihom f appel w entretien.",
-          "Not a story about you — these are YOUR answers, to memorize for the call and the interview.",
-          "Pas une histoire sur toi — ce sont TES réponses, à mémoriser pour l'appel et l'entretien.",
-        )}
+        title={`${L(lang, "Ana li kandwi", "I am the one speaking", "C'est moi qui parle")}`}
       />
 
       <div className="flex items-center gap-3 mt-4">
@@ -92,7 +86,7 @@ export function SpeakingHub({
       </div>
 
       {/* Emergency phrases, pinned */}
-      <Panel className="mt-4" title={<>🆘 {L(lang, "Phrases dyal secours — 7fadhom lawal", "Emergency phrases — learn these first", "Phrases de secours — apprends-les d'abord")}</>}>
+      <Panel className="mt-4" title={<>{L(lang, "Phrases dyal secours — 7fadhom lawal", "Emergency phrases — learn these first", "Phrases de secours — apprends-les d'abord")}</>}>
         <div className="divide-y divide-line">
           {emergencyPhrases.map((e, i) => (
             <Row
@@ -107,7 +101,7 @@ export function SpeakingHub({
       {/* Personalization */}
       <Panel className="mt-4">
         <div className="flex items-center gap-3">
-          <PanelTitle className="flex-1">✏️ {L(lang, "Les infos dyalek f scripts", "Your info inside the scripts", "Tes infos dans les scripts")}</PanelTitle>
+          <PanelTitle className="flex-1">{L(lang, "Les infos dyalek f scripts", "Your info inside the scripts", "Tes infos dans les scripts")}</PanelTitle>
           <Btn variant="small" onClick={() => setShowProfile(!showProfile)} className="min-h-[44px]">
             {showProfile ? L(lang, "Sedd", "Close", "Fermer") : L(lang, "Bdel", "Edit", "Modifier")}
           </Btn>

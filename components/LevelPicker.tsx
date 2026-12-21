@@ -58,7 +58,7 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
       label={L(lang, "Khtar niveau", "Choose your level", "Choisis ton niveau")}
       onClose={onClose}
       title={
-        <Heading title={<>🎚️ {L(lang, "Niveau dyalek", "Your level", "Ton niveau")}</>} />
+        <Heading title={<>{L(lang, "Niveau dyalek", "Your level", "Ton niveau")}</>} />
       }
       footer={onOpenCurriculum ? (
         <Btn variant="secondary" className="w-full min-h-[52px]" onClick={() => { onClose(); onOpenCurriculum(); }}>

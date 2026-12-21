@@ -137,47 +137,23 @@ export function SeasonsHub({
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
-      <Heading title={`🎬 ${L(lang, "Histoires dyal hyat b sah", "Real-life story seasons", "Histoires de la vraie vie")}`} />
-      <p className="font-semibold text-muted mt-1">
-        {L(lang,
-          "Saisons mrabtin: CV → appel → entretien → khedma → mochkil → hall. Khtar, jawb b français, w t3allem lfrançais dyal zen9a w lkhedma — machu français académique.",
-          "Connected seasons: CV → call → interview → first day → problem → solution. Decide, reply in French, learn the French of the street and the workplace — not academic French.",
-          "Des saisons connectées : CV → appel → entretien → premier jour → problème → solution. Décide, réponds en français, apprends le français de la rue et du travail — pas le français académique.")}
-      </p>
+      <Heading title={`${L(lang, "Histoires dyal hyat b sah", "Real-life story seasons", "Histoires de la vraie vie")}`} />
 
-      {onOpenStoryMode && (
-        <Card
-          onClick={onOpenStoryMode}
-          className="mt-4"
-          icon={<span className="text-4xl">📖</span>}
-          title={L(lang, "📖 Histoires — 9ra w swipe f Scroll", "📖 Stories — read & swipe in Scroll", "📖 Histoires — lis et swipe dans Scroll")}
-          meta={L(lang,
-            state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Kammel l'histoire dyalek mn scène ${state.scrollEpisode.cardIndex + 1} — 9ra, swipe, w l'histoire jaya moraha. Bla quiz, bla blocage.`
-              : "Histoires ma kayssaliwch: scène b scène, chat, appel, panneau, décisions khfifa — 9ra bla ma tmel.",
-            state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Resume your story at scene ${state.scrollEpisode.cardIndex + 1} — read, swipe, next story right after. No quiz, no blocking.`
-              : "Stories that never end: scene by scene, chat, call, sign, light choices — read without getting bored.",
-            state.scrollEpisode && !state.scrollEpisode.completedAt
-              ? `Reprends ton histoire à la scène ${state.scrollEpisode.cardIndex + 1} — lis, swipe, la suivante juste après. Sans quiz, sans blocage.`
-              : "Des histoires sans fin : scène par scène, chat, appel, panneau, petits choix — lis sans t'ennuyer.")}
-          pill={<Pill tone="accent">📱 📖</Pill>}
-        />
-      )}
-
-      {onOpenAna && (
-        <Card
-          onClick={onOpenAna}
-          className="mt-4"
-          icon={<span className="text-4xl">🗣️</span>}
-          title={L(lang, "Ana li kandwi — jawabatek nta", "I am the one speaking — your answers", "C'est moi qui parle — tes réponses")}
-          meta={L(lang,
-            "Appel recruteur, entretien, khedma: scripts b soutek nta bach t7afdhom w t39al 3lihom.",
-            "Recruiter call, interview, work: scripts in YOUR voice to memorize.",
-            "Appel recruteur, entretien, travail : des scripts avec TA voix, à mémoriser.")}
-          pill={<Pill tone="accent">📞 🤝</Pill>}
-        />
-      )}
+      <div className="mt-2 divide-y divide-line">
+        {onOpenStoryMode && (
+          <Row onClick={onOpenStoryMode}
+            title={L(lang, "قصص Scroll", "Scroll stories", "Histoires Scroll")}
+            meta={state.scrollEpisode && !state.scrollEpisode.completedAt
+              ? L(lang, `كمّل من المشهد ${state.scrollEpisode.cardIndex + 1}`, `Resume at scene ${state.scrollEpisode.cardIndex + 1}`, `Reprends à la scène ${state.scrollEpisode.cardIndex + 1}`)
+              : undefined}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+        )}
+        {onOpenAna && (
+          <Row onClick={onOpenAna}
+            title={L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+        )}
+      </div>
 
       {showPicker ? (
         <div className="mt-4">
