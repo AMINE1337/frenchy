@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Frenchy — Français A1–B2",
   description:
-    "تعلم الفرنسية A1–B2: كلمات، محادثات، قصص ساهلة وقاموسي — بالدارجة بالحروف العربية، English و français facile.",
+    "تعلم الفرنسية A1–B2: كلمات، محادثات، قصص ساهلة وقاموسي — بالدارجة بالحروف العربية، الإنجليزية و فرنسية ساهلة.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

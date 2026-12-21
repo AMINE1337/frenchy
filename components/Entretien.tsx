@@ -396,7 +396,7 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
       {!feedback ? (
         <div className="grid gap-2 mt-4">
           <label className="block">
-            <span className="t-meta block mb-1">{L(lang, "جوابك بالفرنسية (بـ vous)", "Your answer in French (with vous)", "Ta réponse en français (avec vous)")}</span>
+            <span className="t-meta block mb-1">{L(lang, "جوابك بالفرنسية بصيغة الاحترام", "Your answer in French (with vous)", "Ta réponse en français (avec vous)")}</span>
             <textarea
               value={typed}
               onChange={(e) => setTyped(e.target.value)}

@@ -3,10 +3,11 @@
  *
  * Authored Darija in the data files is Arabizi (Latin + digits: 3=ع 7=ح 9=ق…).
  * The learner reads Arabic script far more easily, so every Darija string is
- * converted at display time. French words embedded in a Darija explanation
- * stay in Latin letters (they are the thing being learned); everything else
- * becomes Arabic. Search/storage keep the original Arabizi — this is a
- * presentation layer only.
+ * converted at display time. Darija explanations/UI must be pure Darija:
+ * French loanwords used as explanation (entretien, niveau, verbe, oral…)
+ * are replaced with Darija equivalents. French stays Latin ONLY when it is
+ * the thing being learned: quoted phrases, example sentences, headwords.
+ * Search/storage keep the original Arabizi — presentation layer only.
  */
 
 /** Whole-word overrides: common Darija whose spelling is not purely phonetic. */
@@ -104,6 +105,9 @@ const WORDS: Record<string, string> = {
   t2akked: "تأكد", "9alleb": "قلب", msa7: "مسح", "3awed": "عاود", l3ab: "لعب",
   dor: "دور", dyalek2: "ديالك", a7sen: "أحسن", horriya: "حرية",
   tferrej: "تفرج", categories2: "الأصناف",
+  nos: "نص", tajriba: "تجربة", da3fin: "ضعاف", jawabatek: "جواباتك",
+  smitak: "سميتك", smitek: "سميتك", rakkez: "ركز", maktoub: "مكتوب",
+  sift: "صيفط", lih: "ليه", liha: "ليها", lik: "ليك", liya: "ليا",
 };
 
 /** French words that stay in Latin letters inside Darija explanations. */
@@ -137,9 +141,201 @@ const FRENCH_KEEP = new Set(
     "auxiliaire participe passe compose simple " +
     "plan flash vitesse top niveau niveaux categorie categories " +
     "contractions reductions fillers reactions accord argot verlan expressions connecteurs " +
-    "quantite intensite politesse articles pronoms possessifs demonstratifs relatifs"
+    "quantite intensite politesse articles pronoms possessifs demonstratifs relatifs " +
+    "passer fini minuit adresse merci beaucoup journee revoir plait excusez pardon accord semaine cette matin soir " +
+    "titre lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre " +
+    "travaille travaillent parle parles parlent mange manges mangent regarde regardes ecoute habite habites connais connait sais sait veux veut finis finit pars part dors dort lis lit ecris ecrit"
   ).split(/\s+/),
 );
+
+
+/**
+ * French (or English) words used as EXPLANATION inside Darija text, replaced
+ * with pure Darija. Keys are accent-stripped lowercase. The French being
+ * taught (quoted phrases, example sentences with a pronoun/verb, headword
+ * lists like «Mon, ma, mes») is protected before this dictionary applies.
+ */
+const FRENCH_IN_DARIJA: Record<string, string> = {
+  // job / daily life
+  entretien: "مقابلة الخدمة", entretiens: "مقابلات الخدمة",
+  cv: "السيرة الذاتية",
+  recruteur: "مسؤول التوظيف", recruteuse: "مسؤولة التوظيف",
+  responsable: "المسؤول", responsables: "المسؤولين",
+  mission: "مهمة", missions: "مهام",
+  agence: "وكالة", agences: "وكالات",
+  niveau: "مستوى", niveaux: "مستويات",
+  metier: "مهنة", metiers: "مهن",
+  disponible: "متاح", disponibles: "متاحين", disponibilite: "التفرغ",
+  experience: "تجربة", experiences: "تجارب",
+  nettoyage: "التنظيف",
+  poste: "منصب", postes: "مناصب",
+  plongeur: "غاسل الماعن",
+  preparateur: "محضر", commandes: "الطلبات", commande: "طلب",
+  interim: "الخدمة المؤقتة",
+  lingerie: "قسم الغسيل",
+  comptoir: "طاولة البيع",
+  patisserie: "محل الحلويات",
+  livreur: "الموصل", livraison: "التوصيل",
+  polyvalent: "متعدد المهام", equipier: "عامل",
+  hotel: "فندق", restaurant: "مطعم", cuisine: "كوزينة", cafe: "قهوة",
+  equipe: "فريق", manager: "المدير", planning: "جدول الخدمة",
+  proprio: "مول الدار", collegue: "زميل في الخدمة", collegues: "زملاء في الخدمة",
+  salaire: "الخلاص", horaires: "التوقيت", horaire: "التوقيت",
+  transport: "المواصلات", transports: "المواصلات",
+  telephone: "هاتف", ville: "مدينة", travail: "خدمة",
+  semaine: "سيمانة", journee: "نهار", matin: "صباح", soir: "عشية", nuit: "ليل",
+  heure: "ساعة", heures: "ساعات", jour: "نهار", jours: "أيام",
+  client: "زبون", clients: "زبناء", chef: "الشاف",
+  machine: "ماكينة", machines: "ماكينات", caisse: "الصندوق",
+  vitrine: "واجهة", vitrines: "الواجهات", colis: "طرد", rayon: "قسم",
+  stock: "المخزون", inventaire: "الجرد",
+  document: "وثيقة", documents: "وثائق", passeport: "جواز السفر",
+  visa: "التأشيرة", sejour: "الإقامة", adresse: "عنوان",
+  email: "الإيميل", site: "الموقع", application: "التطبيق", compte: "حساب",
+  banque: "البنك", virement: "التحويل", loyer: "الكرا", caution: "الضمان",
+  medecin: "طبيب", pharmacie: "الصيدلية", magasin: "محل", marche: "السوق",
+  gare: "المحطة", boulangerie: "المخبزة", supermarche: "السوق الكبير",
+  entrepot: "المستودع", bureau: "المكتب",
+  diplome: "شهادة", certificat: "شهادة", examen: "امتحان",
+  universite: "الجامعة", etudiant: "طالب", professeur: "أستاذ",
+  // grammar / learning terms
+  verbe: "فعل", verbes: "أفعال",
+  adjectif: "صفة", adjectifs: "صفات",
+  pronom: "ضمير", pronoms: "ضمائر",
+  article: "أداة", articles: "أدوات",
+  nom: "اسم", noms: "أسماء",
+  phrase: "جملة", phrases: "جمل",
+  mot: "كلمة", mots: "كلمات",
+  lettre: "حرف", lettres: "حروف",
+  sons: "أصوات",
+  voyelle: "حرف متحرك", voyelles: "حروف متحركة",
+  consonne: "حرف ساكن", consonnes: "حروف ساكنة",
+  syllabe: "مقطع", syllabes: "مقاطع", accent: "علامة",
+  liaison: "الربط", liaisons: "الربط بين الكلمات",
+  negation: "النفي", masculin: "مذكر", feminin: "مؤنث",
+  pluriel: "جمع", singulier: "مفرد",
+  present: "الحاضر", passe: "الماضي", futur: "المستقبل",
+  imparfait: "الماضي ديال العادة",
+  conditionnel: "صيغة الشرط", subjonctif: "الصيغة الخاصة",
+  infinitif: "المصدر", conjugaison: "التصريف", grammaire: "القواعد",
+  temps: "الأزمنة", accord: "المطابقة", auxiliaire: "فعل مساعد",
+  sujet: "موضوع", objet: "مفعول به", complement: "تتمة",
+  argot: "كلام الزنقة", verlan: "الكلام المقلوب",
+  expression: "عبارة", expressions: "عبارات",
+  connecteur: "رابط", connecteurs: "روابط",
+  contraction: "اختصار", contractions: "اختصارات",
+  reduction: "تقصير", reductions: "تقصير الكلمات",
+  fillers: "كلمات الحشو", reaction: "رد فعل", reactions: "ردود فعل",
+  quantite: "الكمية", politesse: "الأدب",
+  categorie: "صنف", categories: "أصناف",
+  groupe: "مجموعة", groupes: "مجموعات",
+  famille: "عائلة", familles: "عائلات",
+  session: "حصة", sessions: "حصص",
+  exemple: "مثال", exemples: "أمثلة",
+  regle: "قاعدة", regles: "قواعد",
+  exercice: "تمرين", exercices: "تمارين",
+  lecon: "درس", lecons: "دروس",
+  question: "سؤال", questions: "أسئلة",
+  reponse: "جواب", reponses: "أجوبة",
+  histoire: "قصة", histoires: "قصص",
+  conversation: "محادثة", conversations: "محادثات",
+  oral: "الشفوي", ecrit: "المكتوب", lecture: "القراءة",
+  francais: "الفرنسية", francaise: "الفرنسية",
+  message: "رسالة", messages: "رسائل",
+  guide: "دليل", structure: "البنية", erreurs: "أخطاء", erreur: "غلط",
+  choix: "اختيار", option: "اختيار", options: "اختيارات",
+  flash: "بطاقات", chunk: "مقطع", chunks: "مقاطع",
+  due: "للمراجعة", revision: "مراجعة", revisions: "مراجعات",
+  dialogue: "حوار", dialogues: "حوارات",
+  vocabulaire: "الكلمات", prononciation: "النطق",
+  comprehension: "الفهم", production: "الإنتاج",
+  objectif: "هدف", objectifs: "أهداف", defi: "تحدي",
+  parcours: "الطريق", etape: "خطوة", etapes: "خطوات",
+  depart: "البداية", arrivee: "الوصول",
+  automatiquement: "تلقائيا", directement: "مباشرة", vraiment: "بصح",
+  accents: "العلامات", carte: "بطاقة", donc: "إذن", attention: "انتبه",
+  formule: "صيغة", role: "دور", personnes: "الأشخاص", personne: "شخص",
+  contrat: "العقد", participe: "صيغة الماضي", irreguliers: "الشاذة",
+  irregulier: "شاذ", reflechis: "منعكسة", adverbe: "حال", adverbes: "أحوال",
+  mail: "إيميل", pro: "مهني", facile: "ساهل", difficile: "صعيب", normal: "عادي",
+  pendant: "pendant",
+  doucement: "بشوية", lentement: "بشوية", vite: "بالزربة", deja2: "ديجا",
+};
+
+/** Multi-word French explanation phrases -> pure Darija (longest first). */
+const PHRASES_IN_DARIJA: [RegExp, string][] = [
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])passé composé(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الماضي المركب"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])passe compose(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الماضي المركب"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])participe passé(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "صيغة الماضي"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])participe passe(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "صيغة الماضي"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])français facile(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "فرنسية ساهلة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])francais facile(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "فرنسية ساهلة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])français oral(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الفرنسية الشفوية"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])titre de séjour(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بطاقة الإقامة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])carte de séjour(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بطاقة الإقامة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])préparateur de commandes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "محضر الطلبات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])aide de cuisine(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "مساعد في الكوزينة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])mise en place(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "التحضير"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])équipier de nuit(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "عامل الليل"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])arrêt de travail(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "شهادة التوقف على الخدمة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])lettre recommandée(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "رسالة مضمونة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])mot de passe(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "كلمة السر"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les lettres muettes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحروف الصامتة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])lettres muettes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحروف الصامتة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])voyelles nasales(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأصوات الأنفية"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])b les sons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بالأصوات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les sons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأصوات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les liaisons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الربط بين الكلمات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les lettres(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحروف"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les verbes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأفعال"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les mots(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الكلمات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les phrases(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الجمل"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les questions(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأسئلة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les articles(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأدوات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les pronoms(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الضمائر"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les adjectifs(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الصفات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les catégories(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأصناف"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les categories(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأصناف"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les groupes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "المجموعات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les familles(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "العائلات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les exemples(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأمثلة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les règles(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "القواعد"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les exercices(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "التمارين"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les leçons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الدروس"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les voyelles(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحروف المتحركة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les consonnes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الحروف الساكنة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les connecteurs(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الروابط"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les expressions(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "العبارات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les contractions(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الاختصارات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les réactions(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "ردود الفعل"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les heures(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الساعات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les jours(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأيام"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les commandes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الطلبات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les vitrines(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الواجهات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])la caisse(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الصندوق"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])la plonge(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "غسيل الماعن"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])le linge(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "البياضات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])l['’]oral(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الشفوي"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])l['’]écrit(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "المكتوب"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])week-end(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "نهاية الأسبوع"],
+  [/machi tu(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "ماشي صيغة الأصحاب"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])rendez-vous(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "موعد"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])lettre de motivation(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "رسالة التحفيز"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les accents(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "العلامات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])carte des sons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بطاقة الأصوات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])pas sûr(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "ماشي متأكد"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])verbes réfléchis(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "أفعال منعكسة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les personnes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأشخاص"],
+  [/\bb vous(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بصيغة الاحترام"],
+];
+
+function frenchInDarija(raw: string): string | null {
+  if (raw === "VOUS") return "صيغة الاحترام";
+  if (raw === "EN") return "الإنجليزية";
+  if (raw === "SRS") return "المراجعة المتباعدة";
+  const key = stripAccents(raw.toLowerCase()).replace(/['’]$/, "");
+  return FRENCH_IN_DARIJA[key] ?? null;
+}
 
 function stripAccents(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -236,10 +432,12 @@ function convertWord(raw: string): string {
   const apos = lower.match(/^([a-z])['’](.+)$/);
   if (apos && ["l", "d", "f", "b"].includes(apos[1])) {
     const head = apos[1] === "l" ? "ال" : apos[1] === "f" ? "في " : apos[1] === "b" ? "ب" : "ديال ";
-    const tail = WORDS[apos[2]] ?? (isFrenchWord(apos[2]) ? apos[2] : phonetic(apos[2]));
+    const tail = frenchInDarija(apos[2]) ?? WORDS[apos[2]] ?? (isFrenchWord(apos[2]) ? apos[2] : phonetic(apos[2]));
     return head + tail;
   }
   if (WORDS[lower]) return WORDS[lower];
+  const pure = frenchInDarija(raw);
+  if (pure) return pure;
   if (isFrenchWord(raw)) return raw;
   if (/^\d+$/.test(raw)) return raw; // numbers stay
   return phonetic(lower);
@@ -252,10 +450,56 @@ function convertWord(raw: string): string {
 export function darijaAr(text: string): string {
   if (!text) return text;
   const keeps: string[] = [];
-  text = text.replace(/\b(?:Mon, ma, mes|ton, ta, tes|son, sa, ses|notre, nos|votre, vos|leur, leurs)\b/g, (m) => {
+  const protect = (m: string) => {
     keeps.push(m);
     return `\uE000${keeps.length - 1}\uE001`;
-  }).replace(/«kount kan\.\.\.»/g, "«كنت كن...»");
+  };
+  // Quoted French being taught stays French; quoted Darija still converts.
+  text = text.replace(/«([^»]+)»|“([^”]+)”/g, (m, a, b) => {
+    const inner: string = a ?? b ?? "";
+    const words = inner.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g) ?? [];
+    const frenchish = words.some((w) => isFrenchWord(w) || frenchInDarija(w));
+    const arabizi = /\b(kay\w*|kat\w*|dyal\w*|bach|bzaf|chno|kifach|bghit|khass\w*|ghadi|machi|daba|hadi|hada)\b/i.test(inner) || /[379][a-z]|[a-z][379]\b/i.test(inner);
+    return frenchish && !arabizi ? protect(m) : m;
+  });
+  text = text.replace(/\b(?:bonne journée|au revoir|s['’]il vous plaît|merci beaucoup|excusez-moi|est-ce que|il faut|en revanche|par conséquent|d['’]accord|bonne chance|à bientôt)\b/gi, protect);
+  text = text.replace(/\b(?:Mon, ma, mes|ton, ta, tes|son, sa, ses|notre, nos|votre, vos|leur, leurs)\b/g, protect)
+    .replace(/«kount kan\.\.\.»/g, "«كنت كن...»");
+  // Example sentences: a run of 3+ French words containing a pronoun or a
+  // conjugated auxiliary is French being taught, not explanation — protect it.
+  const PRONOUN_AUX = new Set("je tu il elle on nous vous ils elles me te se lui leur moi toi votre vos est sont suis es sommes etes ai as a avons avez ont vais vas va allons allez vont veux veut voulez peux peut pouvez dois doit devez envoyez passez demandez montrez regardez ecoutez repetez appelez venez j'ai j'habite c'est d'accord s'il".split(" "));
+  const wordRe = /[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*/g;
+  const tokens: { word: string; start: number; end: number; french: boolean }[] = [];
+  let tm: RegExpExecArray | null;
+  while ((tm = wordRe.exec(text))) {
+    const w = tm[0];
+    const full = stripAccents(w.toLowerCase());
+    const key = full.replace(/['’].*$/, "");
+    tokens.push({ word: w, start: tm.index, end: tm.index + w.length, french: isFrenchWord(w) || !!frenchInDarija(w) || PRONOUN_AUX.has(key) || PRONOUN_AUX.has(full) || /^[jldns]['’]/.test(full) });
+  }
+  const protectedSpans: [number, number][] = [];
+  let run: typeof tokens = [];
+  const flush = () => {
+    if (run.length >= 3 && run.some((t) => { const f = stripAccents(t.word.toLowerCase()); return PRONOUN_AUX.has(f) || PRONOUN_AUX.has(f.replace(/['’].*$/, "")); })) {
+      const IMPERATIVE = new Set("envoyez passez demandez montrez regardez ecoutez repetez appelez venez".split(" "));
+      const imp = run.findIndex((t) => IMPERATIVE.has(stripAccents(t.word.toLowerCase())));
+      const from = imp > 0 ? run[imp] : run[0];
+      protectedSpans.push([from.start, run[run.length - 1].end]);
+    }
+    run = [];
+  };
+  for (const t of tokens) {
+    if (!t.french) { flush(); continue; }
+    if (run.length && !/^[\s,\/·\-]+$/.test(text.slice(run[run.length - 1].end, t.start))) flush();
+    run.push(t);
+  }
+  flush();
+  for (const [a, b] of protectedSpans.reverse()) {
+    text = text.slice(0, a) + protect(text.slice(a, b)) + text.slice(b);
+  }
+  // Multi-word explanation phrases -> pure Darija.
+  for (const [re, ar] of PHRASES_IN_DARIJA) text = text.replace(re, ar);
+  text = text.replace(/\bles\s+(\d+)\s+verbes\b/gi, "$1 أفعال");
   // split keeping separators; words may contain digits/apostrophes/accents
   const converted = text.replace(/[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*/g, (m) => {
     // pure number or level code (A1, B2, 60s handled below)
