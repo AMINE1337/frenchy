@@ -24,6 +24,8 @@ import {
   type StreetCategoryId, type StreetPhrase, type StreetRegister,
 } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
+import { DeepLessons, OutsideMissions, QuickReply, RegisterMap, SeasonList, SeasonReader, Simulations, StreetPath } from "./StreetPlan";
+import { streetPlanStats } from "../lib/street-plan";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
@@ -37,7 +39,15 @@ type View =
   | { name: "right-level"; category?: StreetCategoryId }
   | { name: "fast"; category?: StreetCategoryId }
   | { name: "stories" }
-  | { name: "story"; id: string };
+  | { name: "story"; id: string }
+  | { name: "deep" }
+  | { name: "season" }
+  | { name: "episode"; id: string }
+  | { name: "simulations" }
+  | { name: "quick" }
+  | { name: "register-map" }
+  | { name: "missions" }
+  | { name: "path" };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -734,6 +744,7 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
   const [shown, setShown] = useState(40);
   const [tapped, setTapped] = useState<LookupResult | null>(null);
   const stats = useMemo(() => streetStats(), []);
+  const plan = useMemo(() => streetPlanStats(), []);
   const today = dayKey(new Date());
   const mission = useMemo(() => streetMissionForDay(today), [today]);
   const missionDone = Boolean(state.streetMissionDone?.[today]);
@@ -780,6 +791,14 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
       </>
     );
   }
+  if (view.name === "deep") return <><DeepLessons lang={lang} state={state} update={update} onExit={() => setView({ name: "home" })} onWord={onWord} />{sheet}</>;
+  if (view.name === "season") return <><SeasonList lang={lang} state={state} onExit={() => setView({ name: "home" })} onOpen={(id) => setView({ name: "episode", id })} />{sheet}</>;
+  if (view.name === "episode") return <><SeasonReader id={view.id} lang={lang} state={state} update={update} onExit={() => setView({ name: "season" })} onWord={onWord} />{sheet}</>;
+  if (view.name === "simulations") return <><Simulations lang={lang} state={state} update={update} onExit={() => setView({ name: "home" })} onWord={onWord} onMistake={onMistake} />{sheet}</>;
+  if (view.name === "quick") return <><QuickReply lang={lang} state={state} update={update} onExit={() => setView({ name: "home" })} onMistake={onMistake} />{sheet}</>;
+  if (view.name === "register-map") return <><RegisterMap lang={lang} onExit={() => setView({ name: "home" })} onWord={onWord} />{sheet}</>;
+  if (view.name === "missions") return <><OutsideMissions lang={lang} state={state} update={update} onExit={() => setView({ name: "home" })} onWord={onWord} />{sheet}</>;
+  if (view.name === "path") return <><StreetPath lang={lang} state={state} onExit={() => setView({ name: "home" })} />{sheet}</>;
   if (view.name === "dialogues") {
     return (
       <div className="pb-10">
@@ -930,6 +949,8 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
         <Pill>{stats.total} {L(lang, "عبارة", "phrases", "phrases")}</Pill>
         <Pill>{stats.dialogues} {L(lang, "محادثة", "dialogues", "dialogues")}</Pill>
         <Pill>{stats.stories} {L(lang, "حلقة", "episodes", "épisodes")}</Pill>
+        <Pill>{plan.deep.total} {L(lang, "درس عميق", "deep lessons", "leçons profondes")} · B1 {plan.deep.byLevel.B1}</Pill>
+        <Pill>{plan.season.episodes} {L(lang, "حلقة طويلة", "long episodes", "épisodes longs")}</Pill>
         <Meta>{totalSeen} {L(lang, "تعلمتها", "known", "apprises")}</Meta>
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
@@ -972,6 +993,34 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
 
       <Panel className="mt-4" title={L(lang, "تدرب", "Train", "S'entraîner")}>
         <div className="divide-y divide-line">
+          <Row onClick={() => setView({ name: "path" })}
+            title={L(lang, "طريق الشارع", "The street path", "Le chemin de la rue")}
+            meta={L(lang, "من الأساسي حتى المتقدم، مرحلة بعد مرحلة", "Basic to advanced, stage by stage.", "Du débutant à l'avancé.")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "deep" })}
+            title={L(lang, "دروس عميقة", "Deep lessons", "Leçons profondes")}
+            meta={`${plan.deep.total} ${L(lang, "عبارة بشرح كامل، منها", "phrases fully explained,", "phrases expliquées,")} B1 ${plan.deep.byLevel.B1}`}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "season" })}
+            title={L(lang, "موسم الحومة", "The neighbourhood season", "La saison du quartier")}
+            meta={`${plan.season.episodes} ${L(lang, "حلقة طويلة", "long episodes", "épisodes longs")} · ${plan.season.scenes} ${L(lang, "مشهد", "scenes", "scènes")}`}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "simulations" })}
+            title={L(lang, "محاكاة المواقف", "Situation simulations", "Simulations")}
+            meta={`${plan.simulations} ${L(lang, "موقف حقيقي بتصحيح المقام", "real situations with register feedback", "situations réelles")}`}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "quick" })}
+            title={L(lang, "تحدي الرد السريع", "Quick-reply challenge", "Défi réponse rapide")}
+            meta={L(lang, "جاوب بسرعة بحال الحقيقة", "Answer fast, like real life.", "Réponds vite, comme en vrai.")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "register-map" })}
+            title={L(lang, "خريطة المقامات", "Register map", "Carte des registres")}
+            meta={L(lang, "المدير، الزميل، الصديق، الغريب، الكبير في السن", "Boss, colleague, friend, stranger, elder.", "Chef, collègue, ami, inconnu, aîné.")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setView({ name: "missions" })}
+            title={L(lang, "مهمات حقيقية برا", "Real outside missions", "Missions réelles dehors")}
+            meta={L(lang, "استعمل عبارة اليوم وارجع احك شنو وقع", "Use a phrase today, come back and tell.", "Utilise une phrase, puis raconte.")}
+            trailing={<span aria-hidden className="text-muted">›</span>} />
           <Row
             onClick={() => setView({ name: "right-level" })}
             title={L(lang, "اختار المستوى الصحيح", "Pick the right level", "Choisis le bon niveau")}

@@ -14,6 +14,8 @@ import { seasons } from "../data/seasons";
 import { theories } from "../data/lab";
 import { chunks, oralEntries } from "../data/oral";
 import { streetDialogues, streetPhrases, streetStories } from "../data/street";
+import { streetDeepEntries } from "../data/street-deep";
+import { streetSeason } from "../data/street-season";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
 import { decodedWords, homophoneGroups, readingPassages, readingSounds, readingUnits, trickyWords } from "../data/reading";
@@ -209,6 +211,24 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("قصص الشارع", "Street stories", "Histoires de rue"),
       target: { kind: "extra", name: "oral" },
       haystack: normalizeFr(`${st.titleEn} ${st.keyPhrases.join(" ")}`) + " " + st.titleDarija,
+    });
+  }
+  for (const e of streetDeepEntries) {
+    entries.push({
+      id: `street-deep-${e.id}`, emoji: "🗣️", title: e.street,
+      subtitle: sub(e.meaningDarija, e.meaningEn, e.safe),
+      group: sub("فرنسية الشارع والعبارات", "Street French", "Français de rue"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${e.street} ${e.safe} ${e.meaningEn} ${e.level}`) + " " + e.meaningDarija + " " + e.whenDarija,
+    });
+  }
+  for (const ep of streetSeason) {
+    entries.push({
+      id: `street-season-${ep.id}`, emoji: "📖", title: sub(ep.titleDarija, ep.titleFr, ep.titleFr),
+      subtitle: sub(ep.summaryDarija, ep.titleFr, ep.titleFr),
+      group: sub("موسم الحومة", "Neighbourhood season", "Saison du quartier"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${ep.titleFr} ${ep.keyPhrases.map((k) => k.fr).join(" ")}`) + " " + ep.titleDarija,
     });
   }
   for (const v of masterVerbs) {

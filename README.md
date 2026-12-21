@@ -269,6 +269,13 @@ Live on Vercel: https://frenchy.vercel.app
   line at a time with progressive help), **10 street stories** (episodes
   with friends/colleagues, register notes, choices, cliffhangers) and a
   daily street mission. Insults are understand-only with warnings.
+  **Full street plan:** 219 deep phrase lessons (real meaning, origin,
+  who says it, 3 examples, Moroccan mistake; B1 irony/hinting/comebacks,
+  B2 labelled challenge, dated/new slang marked), a 12-episode long
+  season (20+ scenes each, choices with callbacks, speaking challenge),
+  16 situation simulations with register correction, quick-reply
+  challenge, register map (boss/colleague/friend/stranger/elder),
+  outside missions with report-back, and a basic-to-advanced path.
 - **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,

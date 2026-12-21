@@ -205,6 +205,10 @@ export interface ProgressState {
   streetSeen: string[]; // street phrase ids marked known / enrolled
   streetStoriesProgress: Record<string, { best: number; done: boolean; attempts: number }>;
   streetMissionDone: Record<string, string>; // dayKey -> street phrase id
+  streetSimProgress: Record<string, { best: number; done: boolean; attempts: number }>;
+  streetSeasonProgress: Record<string, { best: number; done: boolean; attempts: number }>;
+  streetMissionReports: Record<string, string>; // mission id -> report-back note (dayKey prefixed)
+  streetChoices: Record<string, string>; // episode/scene flag -> chosen flag
   customName: string;
   /** Google/Firebase display name, remembered for personalization + sync */
   accountName: string;
@@ -399,6 +403,10 @@ export const emptyProgress: ProgressState = {
   streetSeen: [],
   streetStoriesProgress: {},
   streetMissionDone: {},
+  streetSimProgress: {},
+  streetSeasonProgress: {},
+  streetMissionReports: {},
+  streetChoices: {},
   accountPromptSeen: false,
   adminEpoch: 0,
   customName: "",
@@ -613,7 +621,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
         }
       : null;
   // street French: junk-safe progress
-  for (const k of ["streetProgress", "streetStoriesProgress"] as const) {
+  for (const k of ["streetProgress", "streetStoriesProgress", "streetSimProgress", "streetSeasonProgress"] as const) {
     if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
       (merged as unknown as Record<string, unknown>)[k] = {};
     }
@@ -636,6 +644,12 @@ export function mergeProgress(parsed: unknown): ProgressState {
   merged.streetMissionDone = Object.fromEntries(
     Object.entries(merged.streetMissionDone).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "string").slice(-120),
   );
+  for (const k of ["streetMissionReports", "streetChoices"] as const) {
+    if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) merged[k] = {};
+    merged[k] = Object.fromEntries(
+      Object.entries(merged[k]).filter(([a,b]) => typeof a === "string" && typeof b === "string").map(([a,b]) => [a.slice(0,120), (b as string).slice(0,500)]).slice(-300),
+    );
+  }
   // قاموسي: junk-safe personal dictionary
   if (!merged.myDictionary || typeof merged.myDictionary !== "object" || Array.isArray(merged.myDictionary)) {
     merged.myDictionary = {};
