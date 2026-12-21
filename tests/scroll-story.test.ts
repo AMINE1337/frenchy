@@ -66,10 +66,10 @@ const sceneSentences = (card: EpisodeFeedCard): string[] => {
   return [];
 };
 
-describe("fun story reading: bite-size scenes from all 48 stories", () => {
-  it("covers 36 chapters + 12 stories, title first, cliffhanger last, sequential", () => {
+describe("fun story reading: bite-size scenes from all 53 stories", () => {
+  it("covers 41 chapters + 12 stories, title first, cliffhanger last, sequential", () => {
     const ids = allEpisodeIds();
-    expect(ids).toHaveLength(48);
+    expect(ids).toHaveLength(53);
     for (const id of ids) {
       const cards = buildEpisode(fresh(), id, { now: NOW });
       expect(cards.length, id).toBeGreaterThanOrEqual(10);
@@ -212,7 +212,7 @@ describe("fun story reading: bite-size scenes from all 48 stories", () => {
     const title = cards[0].step;
     if (title.type !== "title") throw new Error("first scene must be title");
     expect(title.optionGroups).toHaveLength(seasons.length + 1);
-    expect(title.optionGroups.reduce((n, g) => n + g.episodes.length, 0)).toBe(48);
+    expect(title.optionGroups.reduce((n, g) => n + g.episodes.length, 0)).toBe(53);
     const b2Title = buildEpisode(withLevel("B2"), "chapter:emploi-cv-envoi", { now: NOW })[0].step;
     if (b2Title.type === "title") expect(b2Title.extension?.line.length).toBeGreaterThan(0);
     if (title.type === "title") expect(title.extension).toBeUndefined();
@@ -224,21 +224,21 @@ describe("infinite story stream", () => {
     const state = fresh();
     state.profile = { path: "hotel", goals: [], level: "A1", gloss: "full", setAt: 1 };
     const order = storyStreamOrder(state);
-    expect(order).toHaveLength(48);
-    expect(new Set(order).size).toBe(48);
+    expect(order).toHaveLength(53);
+    expect(new Set(order).size).toBe(53);
     const hotel = seasons.find((s) => s.path === "hotel")!;
-    expect(order.slice(0, 6)).toEqual(hotel.chapters.map((c) => `chapter:${c.id}`));
+    expect(order.slice(0, hotel.chapters.length)).toEqual(hotel.chapters.map((c) => `chapter:${c.id}`));
     expect(order.slice(-12)).toEqual(stories.map((s) => `story:${s.id}`));
-    expect(nextInStoryStream(state, order[47])).toEqual({ episodeId: order[0], wrapped: true });
+    expect(nextInStoryStream(state, order[order.length - 1])).toEqual({ episodeId: order[0], wrapped: true });
     expect(nextInStoryStream(state, order[0]).wrapped).toBe(false);
   });
 
   it("stream flows story -> cliffhanger -> next title seamlessly and loops with cycle+1", () => {
     const state = fresh();
     const order = storyStreamOrder(state);
-    const stream = buildStoryStream(state, { startEpisodeId: order[46], storyCount: 4, now: NOW });
+    const stream = buildStoryStream(state, { startEpisodeId: order[order.length - 2], storyCount: 4, now: NOW });
     const storyIds = [...new Set(stream.map((c) => `${c.episodeId}:c${c.cycle}`))];
-    expect(storyIds).toEqual([`${order[46]}:c0`, `${order[47]}:c0`, `${order[0]}:c1`, `${order[1]}:c1`]);
+    expect(storyIds).toEqual([`${order[order.length - 2]}:c0`, `${order[order.length - 1]}:c0`, `${order[0]}:c1`, `${order[1]}:c1`]);
     // Every cliffhanger is immediately followed by the next story title.
     stream.forEach((card, i) => {
       if (card.step.type === "cliffhanger" && i + 1 < stream.length) {

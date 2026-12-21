@@ -16,6 +16,8 @@
  * chunks join (with spaces) back into fr; keywords are whole words of fr.
  */
 
+import { cvScripts } from "./speaking-cv";
+
 export type ScriptTense =
   | "present"
   | "passeCompose"
@@ -48,6 +50,8 @@ export interface SpeakingScript {
   emoji: string;
   situation: "appel" | "entretien" | "travail" | "vie";
   metier?: string;
+  /** story path this script belongs to (guided speaking weighting) */
+  path?: string;
   level: "A1" | "A2" | "B1";
   introDarija: string;
   introEn: string;
@@ -82,7 +86,7 @@ function L(
   };
 }
 
-export const speakingScripts: SpeakingScript[] = [
+const baseScripts: SpeakingScript[] = [
   {
     id: "appel-recruteur",
     titleFr: "Le recruteur m'appelle",
@@ -1907,6 +1911,8 @@ export const speakingScripts: SpeakingScript[] = [
     ],
   },
 ];
+
+export const speakingScripts: SpeakingScript[] = [...baseScripts, ...cvScripts];
 
 /**
  * Phrases de secours — when you are blocked mid-conversation.

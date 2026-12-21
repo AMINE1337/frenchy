@@ -32,7 +32,7 @@ describe("level packs", () => {
         expect(categories.some((c) => c.id === w.categoryId), w.fr).toBe(true);
       }
     }
-    expect(allWords).toHaveLength(1402);
+    expect(allWords).toHaveLength(1445);
   });
 
   it("grammar: 42 lessons tagged, new A2/B1/B2 complete", () => {

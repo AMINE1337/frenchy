@@ -114,6 +114,13 @@ export function SpeakingHub({
         </Meta>
         {showProfile && (
           <div className="grid sm:grid-cols-2 gap-3 mt-3">
+            <datalist id="cv-metiers">
+              <option value="vendeur au comptoir" />
+              <option value="livreur coursier" />
+              <option value="plongeur" />
+              <option value="équipier de nuit" />
+              <option value="étudiant polyvalent" />
+            </datalist>
             {([
               ["prenom", L(lang, "Prénom (smiytek)", "First name", "Prénom"), "Adam"],
               ["metier", L(lang, "Métier", "Job", "Métier"), "plongeur"],
@@ -124,6 +131,7 @@ export function SpeakingHub({
               <label key={k} className="block">
                 <span className="t-meta block mb-1">{label}</span>
                 <input
+                  {...(k === "metier" ? { list: "cv-metiers" } : {})}
                   value={p[k]}
                   onChange={(e) => setField(k, e.target.value)}
                   placeholder={ph}

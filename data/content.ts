@@ -5,6 +5,7 @@ import { vocabC } from "./vocab-c";
 import { vocabD } from "./vocab-d";
 import { definitionsFr } from "./definitions-fr";
 import { levelVocab, type PackLevel } from "./vocab-levels";
+import { cvVocab } from "./vocab-cv";
 
 interface CategoryMeta {
   id: string;
@@ -73,6 +74,17 @@ export const categories: Category[] = categoryMeta.map((meta) => {
           definitionFr: w.definitionFr, level: lvl,
         });
       });
+  }
+  // CV-based job words (pâtisserie, livreur, plonge, hôtel nuit, polyvalent)
+  if (meta.id === "travail") {
+    cvVocab.forEach((w, i) => {
+      words.push({
+        id: `cv:${w.role}:${i}`, categoryId: meta.id,
+        fr: w.fr, darija: w.darija, english: w.english,
+        exampleFr: w.exampleFr, exampleEn: w.exampleEn,
+        definitionFr: w.definitionFr, level: "A2",
+      });
+    });
   }
   return { ...meta, words };
 });

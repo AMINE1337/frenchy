@@ -394,7 +394,7 @@ export function ScrollFeed({
     if (filter === "story") {
       // Infinite story stream: append the next stories after the last
       // queued one (pool loops with cycle+1 variations, never repeats
-      // until all 48 stories have flowed past).
+      // until all 53 stories have flowed past).
       const last = [...prev].reverse().find(
         (c): c is EpisodeFeedCard => c.kind === "episode",
       );

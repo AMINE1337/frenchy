@@ -14,7 +14,8 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { withUnitResult, type ProgressState } from "../lib/storage";
 import { currentLevel, type LearnerLevel } from "../lib/level";
-import { Btn, Heading, Meta, Pill, Progress, Row, Tabs } from "./ui";
+import { Btn, Confetti, Heading, Meta, Pill, Progress, Row, Tabs } from "./ui";
+import { nodeState, sessionStars, unitPct } from "../lib/game";
 import {
   CURRICULUM_LEVELS,
   currentUnit, doneCountForLevel, unitsForLevel,
@@ -58,7 +59,9 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
         <Meta className="mt-2">{doneCount}/8 {L(lang, "وحدات سالاو", "units done", "unités terminées")}</Meta>
       </div>
 
-      <div className="mt-4 divide-y divide-line">
+      {/* Game map: connected nodes on one rail */}
+      <div className="mt-6 relative">
+        <div aria-hidden className="absolute left-[19px] top-3 bottom-3 w-0.5 bg-line" />
         {visible.map((u) => (
           <UnitCard key={u.id} lang={lang} unit={u} state={state} update={update}
             onOpen={onOpen} recommended={recommended?.id === u.id} />
@@ -92,18 +95,35 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
   const [open, setOpen] = useState(recommended && !done);
   const isChallengeChapter = u.level === "B1" || u.level === "B2";
 
+  const node = nodeState(done, recommended && !done);
+  const pct = unitPct(progress, u.exitCheck.length);
   return (
-    <section className={`py-1 break-words ${done ? "opacity-60" : ""}`} aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
-      <Row
-        onClick={() => setOpen(!open)}
-        title={<>{u.n}. {tri(lang, u.title)}{done ? " ✓" : ""}</>}
-        meta={tri(lang, u.canDo)}
-        trailing={recommended && !done
-          ? <Pill tone="warning">{L(lang, "ابدأ هنا", "Start here", "Commence ici")}</Pill>
-          : <span aria-hidden className="text-muted">{open ? "⌄" : "›"}</span>}
-      />
+    <section className="relative py-1 break-words" aria-label={`${u.level} ${u.n}. ${tri(lang, u.title)}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden
+          className={`relative z-10 mt-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
+            node === "done" ? "bg-[rgb(var(--ok-dot))] text-white"
+            : node === "current" ? "bg-primary text-onPrimary anim-node-pulse"
+            : "bg-control text-muted"}`}>
+          {done ? "✓" : u.n}
+        </span>
+        <div className={`min-w-0 flex-1 ${node === "future" ? "opacity-60" : ""}`}>
+          <Row
+            onClick={() => setOpen(!open)}
+            title={tri(lang, u.title)}
+            meta={tri(lang, u.canDo)}
+            trailing={node === "current"
+              ? <Pill tone="warning">{L(lang, "ابدأ هنا", "Start here", "Commence ici")}</Pill>
+              : <span className="flex items-center gap-2">
+                  <Meta>{pct}%</Meta>
+                  <span aria-hidden className="text-muted">{open ? "⌄" : "›"}</span>
+                </span>}
+          />
+          <div className="pb-2 pr-1"><Progress value={pct / 100} height={5} /></div>
+        </div>
+      </div>
       {open && (
-        <div className="pb-4 pl-1">
+        <div className="pb-4 pl-[52px]">
           <div className="divide-y divide-line">
             <Row onClick={() => onOpen("chapter", u.links.chapterId)}
               title={L(lang, "قصة", "Story chapter", "Chapitre")}
@@ -185,8 +205,14 @@ function ExitCheck({ lang, unit: u, done, update }: {
     const passed = correct >= 4;
     return (
       <div className="mt-3 rounded-lg bg-surface2 p-4 text-center break-words" role="status">
-        <p className="font-semibold text-xl">
-          {correct}/{total}
+        {passed && <Confetti pieces={24} />}
+        <div className="text-3xl tracking-[0.2em] anim-pop" aria-label={`${sessionStars(correct, total)} stars`}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={i < sessionStars(correct, total) ? "text-[rgb(var(--warn))]" : "text-control"}>★</span>
+          ))}
+        </div>
+        <p className="font-semibold text-xl mt-1 tabular-nums">
+          {correct}/{total}{passed ? ` · +${correct * 5} XP` : ""}
         </p>
         <p className="mt-1">
           {passed

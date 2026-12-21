@@ -208,6 +208,9 @@ body {
 .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; position: absolute; inset: 0; }
 .flip-back { transform: rotateY(180deg); }
 
+@keyframes node-pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(var(--accent) / .45); } 50% { box-shadow: 0 0 0 7px rgb(var(--accent) / 0); } }
+.anim-node-pulse { animation: node-pulse 2s ease-in-out infinite; }
+
 @keyframes bounce-soft { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-10px) scale(1.05); } }
 .anim-bounce-soft { animation: bounce-soft 1s ease-in-out infinite; }
 
@@ -233,7 +236,7 @@ input, textarea, select { font-size: 16px; }
 :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .anim-pop, .anim-slide-up, .anim-shake, .anim-float, .anim-wiggle, .anim-bounce-soft,
-  .anim-heart-burst, .confetti-piece, .animate-pulse { animation: none !important; }
+  .anim-heart-burst, .confetti-piece, .animate-pulse, .anim-node-pulse { animation: none !important; }
   .btn-chunky, .pressable { transition: none; }
   .flip-inner { transition: none; }
   html { scroll-behavior: auto; }

@@ -13,7 +13,7 @@ A fun, game-like French **A1** learning app for Moroccans: well-organized
 categories, a full everyday vocabulary, and interactive conversations you
 can actually speak with. Help languages: **Darija b l7orof (Arabizi)** and
 **English**, and **🇫🇷 Français facile** — French explained using simple
-French (simple-French definitions for all 1,402 words, simple explanations for grammar,
+French (simple-French definitions for all 1,445 words, simple explanations for grammar,
 oral French, pronunciation, dialogues, stories and the Methods Lab).
 
 **No audio by design.** There is no AI speaker and no microphone: since we
@@ -25,11 +25,20 @@ writing, vocabulary and conversation patterns instead of fake voices.
 - **🗣️ Ana li kandwi (I am the one speaking)** — first-person scripts
   YOU speak and memorize, not stories about you: recruiter/agency call,
   full job interview (+ plongeur, housekeeping, retail, logistics,
-  student/dev variants), at work, daily life (15 scripts, 151 lines (10–11 answers each), formal + oral variants, Darija/EN/français facile,
+  student/dev variants), at work, daily life (21 scripts, 223 lines, formal + oral variants, Darija/EN/français facile,
   personalization slots for your name/job/city/experience/phone, editable
   my-version). Modes: read aloud chunk by chunk, cloze, reorder, write
   from memory, roleplay, flashcards → unified SRS. Emergency phrases
   pinned on top. Entry: Histoires top card, every chapter, home Speaking.
+  Includes CV-based job content (fictionalised Adam): pâtisserie comptoir,
+  livreur coursier, plongeur/aide cuisine, hôtel nuit/lingerie, étudiant
+  polyvalent — short appel/entretien/premier-jour scripts, honest equipment
+  answers (« Au Maroc, je lavais à la main. Je ne connais pas encore votre
+  machine. Montrez-moi une fois, j'apprends vite. »), a 30-second experience
+  pitch, one story chapter per role and 43 job words. Gamified calm UX:
+  home HUD (XP/streak/daily-goal ring), basics mini-bars, path as a
+  connected game map (done/current/future nodes, unit %), reward screen
+  with stars/XP/streak/next unlock and confetti-lite.
 - **🗣️ Guided speaking + same-day recall** — daily session ends with an
   8–10 line Ana-script block (chunks → hide → speak-aloud timer → typed
   recall or self-grade, error patterns for missing keywords / tense /
@@ -68,7 +77,7 @@ writing, vocabulary and conversation patterns instead of fake voices.
   written→spoken reveal, word flip, reading decode reveal, story/Lina
   mini-scene, Darija loanword, micro-quiz every 5 cards with streak
   flame, and **🗣️ Ana kandwi cards ~1 in 6** (NPC prompt from the
-  15 speaking scripts → your answer: choices with wrong-register/
+  21 speaking scripts → your answer: choices with wrong-register/
   wrong-tense distractors or typed recall, model formal + oral reveal,
   personalization slots, script mastery + SRS + mistake notebook;
   weak/due scripts weighted). Double-tap ❤️, ⭐ save, share/copy;
@@ -78,14 +87,14 @@ writing, vocabulary and conversation patterns instead of fake voices.
   **📖 Histoires — fun story reading** (`?go=scroll&mode=story`,
   📖 Histoires chip, Histoires entry card): stories to READ without
   getting bored — an infinite swipe stream generated from the existing
-  36 chapters + 12 stories. Each scene is only 2–3 big sentences
+  41 chapters + 12 stories. Each scene is only 2–3 big sentences
   (A1 shorter), formats rotate (narration, 💬 chat bubbles, 📞 call,
   ✉️ message, 📍 sign, 🤔 light decision → consequence, 🔑 key phrase,
   😱 cliffhanger), tap any word for Darija/EN/FR-facile gloss, subtle
   tense colors, formal↔oral toggle on dialogue. Swipe is NEVER gated:
   choices are optional and only branch the next scene. A story ends →
   small stars toast → the next story auto-starts (profile path first,
-  then other seasons, then Saison 1; no repeat until all 48 loop with
+  then other seasons, then Saison 1; no repeat until all 53 loop with
   variations). Resume at the exact scene; weak SRS phrases resurface
   as echo scenes; phrase scenes save to SRS; header shows scenes/stories
   read today + streak; completion syncs Seasons/story progress.
@@ -117,7 +126,7 @@ Live on Vercel: https://frenchy.vercel.app
 - **🗺️ Learning path** — 25 category units in a sensible order, each with
   stars and progress, plus free browsing of all categories. A placement
   test can unlock the path up to your level.
-- **📚 Vocabulary** — **1,402 unique words** (852 core + A2/B1/B2 level packs) across 25 categories
+- **📚 Vocabulary** — **1,445 unique words** (852 core + A2/B1/B2 level packs + 43 CV job words) across 25 categories
   (salutations, routine, nombres, calendrier, famille, émotions,
   nourriture, restaurant, maison, technologie, ville, urgence, transport,
   shopping, quantités, vêtements, corps & santé, travail, professions,
@@ -134,7 +143,7 @@ Live on Vercel: https://frenchy.vercel.app
 - **🎬 Histoires — saisons real-life** — personalization first (path:
   restaurant, hôtel, retail, logistique, étudiant/tech, recherche
   d'emploi, vie quotidienne; level A1–B2; goals), then **6 connected
-  seasons × 6 chapters = 36 chapters** (🔍 emploi: CV → appel
+  seasons, 41 chapters (6 each + 5 CV-role chapters)** (🔍 emploi: CV → appel
   recruteur/intérim → entretien → CDI/CDD/intérim, brut/net → documents
   RIB/carte vitale → premier jour; 🍽️ restaurant plongeur → rush →
   casse/excuses → fermeture; 🏨 hôtel housekeeping → linge → client →

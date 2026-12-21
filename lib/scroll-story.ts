@@ -4,7 +4,7 @@
  * Stories are GENERATED into bite-size reading scenes from the existing
  * content, never re-authored: 36 season chapters + 12 original stories
  * flow as one infinite swipe stream (see the story section below).
- * Ana cards come from the 15 speaking scripts (NPC prompt -> my answer)
+ * Ana cards come from the 21 speaking scripts (NPC prompt -> my answer)
  * and live in the Kolchi feed. No audio anywhere: Adam reads himself.
  */
 import { seasons, chapterById } from "../data/seasons";
@@ -278,6 +278,7 @@ export function anaPoolItems(
     else if (!progress.done) scriptWeight += 3.5; // weak / in progress
     else scriptWeight *= 0.45; // mastered rests
     if (script.metier && path && script.metier === path) scriptWeight += 2.5;
+    if (script.path && path && script.path === path) scriptWeight += 4;
     if (script.situation === "appel" || script.situation === "entretien") {
       if (path === "emploi" || path === "restaurant" || path === "hotel" || path === "retail" || path === "logistique") {
         scriptWeight += 1.2;
@@ -382,7 +383,7 @@ export function applyAnaResult(
  * to READ, in a fun way, so reading never bores him. One story flows scene
  * by scene (2–3 big sentences max), then the next story auto-starts. Swipe
  * ALWAYS works — decisions are light and optional, they only branch the
- * next scene. Scenes are GENERATED from the 36 chapters + 12 stories,
+ * next scene. Scenes are GENERATED from the 41 chapters + 12 stories,
  * never re-authored; formats rotate (narration / chat / call / email /
  * sign / decision / cliffhanger / key phrase) so the reading surface
  * keeps changing. No audio: he reads aloud himself if he wants.
@@ -515,7 +516,7 @@ export interface EpisodeFeedCard extends ScrollCardBase {
   index: number;
   /** scenes in this story */
   total: number;
-  /** pool loop number (0 = first pass through the 48 stories) */
+  /** pool loop number (0 = first pass through the 53 stories) */
   cycle: number;
   format: StorySceneFormat;
   titleFr: string;

@@ -26,8 +26,8 @@ import { mergeProgress } from "../lib/storage";
 import { searchAll } from "../lib/search";
 
 describe("français facile definitions", () => {
-  it("covers every vocabulary word (852 core + 550 level packs), non-empty", () => {
-    expect(allWords.length).toBe(1402);
+  it("covers every vocabulary word (852 core + 550 level packs + 43 CV job words), non-empty", () => {
+    expect(allWords.length).toBe(1445);
     for (const w of allWords) {
       expect(w.definitionFr, w.fr).toBeTruthy();
       expect(w.definitionFr.trim().length, w.fr).toBeGreaterThan(8);

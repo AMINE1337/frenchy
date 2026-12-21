@@ -123,13 +123,13 @@ describe("top2 honest levels", () => {
     expect(c.A1.stories + c.A2.stories).toBe(stories.length);
   });
 
-  it("français facile 1402/1402 incl A2/B1/B2 packs", () => {
-    expect(allWords).toHaveLength(1402);
+  it("français facile 1445/1445 incl A2/B1/B2 packs", () => {
+    expect(allWords).toHaveLength(1445);
     for (const w of allWords) {
       expect(w.definitionFr.trim().length, w.fr).toBeGreaterThan(8);
       expect(definitionsFr[w.fr], w.fr).toBe(w.definitionFr);
     }
-    expect(allWords.filter((w) => w.level).length).toBe(550);
+    expect(allWords.filter((w) => w.level).length).toBe(593); // 550 packs + 43 CV
   });
 
   it("placement can reach B2 with harder items; nearest level helper", () => {

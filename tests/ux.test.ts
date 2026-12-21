@@ -91,4 +91,22 @@ describe("path", () => {
     expect(curriculum).toContain("ابدأ هنا");
     expect(curriculum).not.toContain("SPIRAL_NOTE");
   });
+
+  it("game map: connected nodes, current pulses, done check, unit %", () => {
+    expect(curriculum).toContain("anim-node-pulse");
+    expect(curriculum).toContain("nodeState");
+    expect(curriculum).toContain("unitPct");
+    expect(curriculum).toContain("left-[19px]"); // connected rail
+    const css = read("app/globals.css");
+    expect(css).toContain("@keyframes node-pulse");
+    expect(css).toContain("prefers-reduced-motion");
+  });
+
+  it("home HUD one line + basics mini-bars, reward screen stars/confetti-lite", () => {
+    expect(guided).toContain("hud(state, today)");
+    expect(guided).toContain("basicsProgress");
+    expect(guided).toContain("sessionStars");
+    expect(guided).toContain("Confetti pieces={24}");
+    expect(guided).toContain("اللي جاي"); // next unlock
+  });
 });

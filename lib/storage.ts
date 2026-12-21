@@ -182,7 +182,7 @@ export interface ScrollEpisodeProgress {
   episodeId: string;
   /** scene index inside the current story (legacy name kept for old saves) */
   cardIndex: number;
-  /** how many times the 48-story pool has looped (0 = first pass) */
+  /** how many times the 53-story pool has looped (0 = first pass) */
   cycle?: number;
   /** decision scene key -> chosen option index (optional, never blocks) */
   decisions: Record<string, number>;

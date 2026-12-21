@@ -11,7 +11,8 @@ import {
   masteredCounts, migratedSrs, recommendNext, reviewQuestion, sameDayRecallQueue,
   seedPool, speakingDailySet, type Grade, type SpeakingAnalysis, type SpeakingItem,
 } from "../lib/guided";
-import { Btn, Card, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
+import { Btn, Confetti, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
+import { basicsProgress, hud, sessionStars } from "../lib/game";
 import { LevelBadge } from "./LevelPicker";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 
@@ -30,12 +31,35 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
   const doneUnits = Object.entries(state.unitProgress ?? {})
     .filter(([id, u]) => id.startsWith(level.toLowerCase() + "-") && u.done).length;
   const remaining = Math.max(0, 8 - doneUnits);
+  const game = hud(state, today);
+  const basics = basicsProgress(state);
+  const ring = 2 * Math.PI * 9;
 
   return (
     <div className="pt-6 sm:pt-10">
       <div className="flex items-center justify-between gap-3">
         <p className="text-lg text-ink2">{L(lang, "سلام", "Hi", "Salut")}</p>
         {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} onOpenCurriculum={() => onOpen("curriculum")} />}
+      </div>
+
+      {/* Game HUD: one compact line, no cards */}
+      <div className="mt-4 flex items-center gap-4 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
+        <span>{game.xp} XP</span>
+        <span className="inline-flex items-center gap-1">
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden className="text-[rgb(var(--warn))]">
+            <path fill="currentColor" d="M12 2c1 4-3 5.5-3 9a3 3 0 0 0 6 0c0-1.5-1-2.5-1-2.5s3 1.8 3 5a5.5 5.5 0 0 1-11 0C6 8 11 6 12 2z" />
+          </svg>
+          {game.streak}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="-rotate-90">
+            <circle cx="11" cy="11" r="9" fill="none" strokeWidth="3" className="stroke-[rgb(var(--control))]" />
+            <circle cx="11" cy="11" r="9" fill="none" strokeWidth="3" strokeLinecap="round"
+              className="stroke-[rgb(var(--accent))]"
+              strokeDasharray={ring} strokeDashoffset={ring * (1 - game.goalPct)} />
+          </svg>
+          {game.xpToday}/{game.dailyGoal}
+        </span>
       </div>
 
       <div className="mt-10 sm:mt-14">
@@ -55,19 +79,23 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
         <h2 className="text-sm font-semibold text-muted">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
         <div className="mt-1 divide-y divide-line">
           {([
-            ["verbs", L(lang, "أفعال Top 30", "Top 30 verbs", "Top 30 verbes"), "30"],
-            ["reading", L(lang, "قراءة", "Reading", "Lecture"), "12"],
-            ["ana", L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle"), "15"],
-            ["stories", L(lang, "قصص", "Stories", "Histoires"), "48"],
-          ] as const).map(([view, title, count]) => (
-            <Row key={view} onClick={() => onOpen(view)} title={title}
-              trailing={(
-                <span className="flex items-center gap-2">
-                  <Meta>{count}</Meta>
-                  <span aria-hidden className="text-muted">›</span>
-                </span>
-              )} />
-          ))}
+            ["verbs", L(lang, "أفعال Top 30", "Top 30 verbs", "Top 30 verbes")],
+            ["reading", L(lang, "قراءة", "Reading", "Lecture")],
+            ["ana", L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle")],
+            ["stories", L(lang, "قصص", "Stories", "Histoires")],
+          ] as const).map(([view, title]) => {
+            const b = basics[view];
+            return (
+              <Row key={view} onClick={() => onOpen(view)} title={title}
+                trailing={(
+                  <span className="flex items-center gap-2">
+                    <span className="hidden min-[380px]:block w-14"><Progress value={b.pct} height={5} /></span>
+                    <Meta>{b.done}/{b.total}</Meta>
+                    <span aria-hidden className="text-muted">›</span>
+                  </span>
+                )} />
+            );
+          })}
         </div>
       </section>
 
@@ -463,19 +491,40 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     </div>);
   }
   const tomorrow = forecast(state)[1] ?? 0;
+  const totalAnswered = session.reviewed + (session.speakingTotal ?? 0) + (session.recallTotal ?? 0);
+  const totalCorrect = session.correct + (session.speakingCorrect ?? 0) + (session.recallCorrect ?? 0);
+  const stars = sessionStars(totalCorrect, totalAnswered);
+  const game = hud(state, today);
   return (
     <div>{header}
+      <Confetti pieces={24} />
       <Panel className="text-center mt-4">
-        <div className="text-7xl anim-float">🦊🎉</div>
-        <h3 className="font-semibold text-xl mt-3">{L(lang, "Session salat! Bravo! 🎉", "Session complete! Bravo! 🎉", "Session terminée ! Bravo ! 🎉")}</h3>
-        <div className="grid grid-cols-3 gap-2 mt-4">
-          <Card><Figure>{session.correct}</Figure><Meta className="truncate">{L(lang, "t3allemti", "learned", "appris")}</Meta></Card>
-          <Card><Figure>{session.reviewed}</Figure><Meta className="truncate">reviewed</Meta></Card>
-          <Card><Figure>{session.forgotten}</Figure><Meta className="truncate">{L(lang, "nsiti (ghadi yrje3ou)", "forgotten (they'll return)", "oubliés (ils reviendront)")}</Meta></Card>
+        <div className="text-5xl tracking-[0.2em] anim-pop" aria-label={`${stars} stars`}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={i < stars ? "text-[rgb(var(--warn))]" : "text-control"}>★</span>
+          ))}
         </div>
-        {(session.speakingTotal ?? 0) > 0 && <p className="mt-3">🗣️ Speaking : {session.speakingCorrect}/{session.speakingTotal}{(session.recallTotal ?? 0) > 0 ? ` · 🔁 Recall : ${session.recallCorrect}/${session.recallTotal}` : ""}</p>}
-        <p className="mt-3">⭐ +{session.xp} XP · 🔁 {L(lang, `Ghedda: ${tomorrow} review`, `Tomorrow: ${tomorrow} reviews`, `Demain : ${tomorrow} révisions`)}</p>
-        <Btn variant="primary" className="w-full mt-4" onClick={onExit}>🏠 {L(lang, "Rje3 l Accueil", "Back home", "Retour à l'accueil")}</Btn>
+        <h3 className="font-semibold text-2xl mt-3">{L(lang, "ساليتي session اليوم", "Today's session done", "Session du jour terminée")}</h3>
+        <p className="mt-3 text-lg font-semibold tabular-nums">+{session.xp} XP · {game.xp} XP</p>
+        <p className="mt-1 text-ink2 tabular-nums">
+          {L(lang, `أيام متتالية: ${game.streak}`, `Streak: ${game.streak} days`, `Série : ${game.streak} jours`)}
+          {" · "}{L(lang, `غدا: ${tomorrow} مراجعة`, `Tomorrow: ${tomorrow} reviews`, `Demain : ${tomorrow} révisions`)}
+        </p>
+        {(session.speakingTotal ?? 0) > 0 && (
+          <Meta className="mt-2">
+            {L(lang, "هضرة", "Speaking", "Oral")} {session.speakingCorrect}/{session.speakingTotal}
+            {(session.recallTotal ?? 0) > 0 ? ` · Recall ${session.recallCorrect}/${session.recallTotal}` : ""}
+          </Meta>
+        )}
+        <Meta className="mt-4">
+          {L(lang, "اللي جاي", "Next unlock", "Prochain déblocage")} : {rec.title.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, "")}
+        </Meta>
+        <Btn variant="primary" className="w-full mt-4 min-h-[56px]" onClick={onExit}>
+          {L(lang, "رجع لليوم", "Back to today", "Retour à aujourd'hui")}
+        </Btn>
+        <Btn variant="link" className="w-full mt-1" onClick={() => onOpen("curriculum")}>
+          {L(lang, "شوف الطريق", "See the path", "Voir le parcours")}
+        </Btn>
       </Panel>
     </div>
   );

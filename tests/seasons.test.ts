@@ -8,10 +8,10 @@ import { searchAll } from "../lib/search";
 import { generateFeed } from "../lib/feed";
 
 describe("story seasons data", () => {
-  it("has at least 6 seasons of 6 chapters with unique ids", () => {
+  it("has at least 6 seasons of 6+ chapters with unique ids", () => {
     expect(seasons.length).toBeGreaterThanOrEqual(6);
-    for (const s of seasons) expect(s.chapters.length).toBe(6);
-    expect(allChapters.length).toBeGreaterThanOrEqual(36);
+    for (const s of seasons) expect(s.chapters.length).toBeGreaterThanOrEqual(6);
+    expect(allChapters.length).toBeGreaterThanOrEqual(41);
     expect(new Set(allChapters.map((c) => c.id)).size).toBe(allChapters.length);
     expect(new Set(seasons.map((s) => s.id)).size).toBe(seasons.length);
   });

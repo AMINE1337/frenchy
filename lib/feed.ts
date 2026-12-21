@@ -597,7 +597,7 @@ export const ANA_KOLCHI_SLOTS = [5, 11, 17];
  *   question cards sprinkled in.
  * - "story": the infinite story-reading stream — consecutive stories as
  *   bite-size scenes (title → … → cliffhanger → next title), authored
- *   order, no repeats until the 48-story pool loops.
+ *   order, no repeats until the 53-story pool loops.
  * - a specific filter: only that kind (pure), weighted, no repeats in batch.
  */
 export function generateFeed(

@@ -277,6 +277,7 @@ export function speakingDailySet(state: ProgressState, day: string, count?: numb
       -Math.abs(["A1", "A2", "B1", "B2"].indexOf(script.level) - ["A1", "A2", "B1", "B2"].indexOf(lvl)) * 5 +
       (situations.includes(script.situation) ? 6 : 0) +
       (script.metier && profile.metier && normalizeFr(script.metier) === normalizeFr(profile.metier) ? 8 : 0) +
+      (script.path && state.profile?.path && script.path === state.profile.path ? 8 : 0) +
       weak + (dailyAcc < 0.6 ? 8 : 0);
     return script.lines.map((line, i) => {
       const id = `phrase:script:${script.id}:${line.id}`;
