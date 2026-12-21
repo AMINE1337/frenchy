@@ -110,3 +110,31 @@ describe("path", () => {
     expect(guided).toContain("اللي جاي"); // next unlock
   });
 });
+
+describe("screenshot bug fixes 2026-12-21", () => {
+  it("entretien is first in Speak, level pill only in header", () => {
+    const speak = EXPLORE_GROUPS.find((g) => g.id === "speak")!;
+    expect(speak.entries[0].view).toBe("entretien");
+    const home = guided.slice(guided.indexOf("export function GuidedHome"), guided.indexOf("/* ---------------- Unified review"));
+    expect(home).not.toContain("LevelBadge");
+    expect(page).toContain("LevelBadge");
+  });
+  it("desktop wider, focus ring keyboard-only, explore two columns", () => {
+    expect(page).toContain("lg:max-w-6xl");
+    expect(read("app/globals.css")).toContain("button:focus:not(:focus-visible)");
+    expect(sections).toContain("md:grid-cols-2");
+    expect(guided).toContain("lg:grid-cols-[1.15fr_.85fr]");
+  });
+  it("stories hub calm rows: no big emoji/play buttons/subtitle descriptions", () => {
+    const seasons = read("components/Seasons.tsx");
+    const hub = seasons.slice(seasons.indexOf("export function SeasonsHub"), seasons.indexOf("/* ---------------- clickable"));
+    expect(hub).not.toContain("text-5xl");
+    expect(hub).not.toContain("▶️");
+    expect(hub).not.toContain("season.titleEn");
+    expect(hub).not.toContain("ch.titleEn");
+  });
+  it("path steps numbered, first highlighted", () => {
+    expect(curriculum).toContain("<Step n={1} active />");
+    expect(curriculum).toContain("اختبار الوحدة");
+  });
+});

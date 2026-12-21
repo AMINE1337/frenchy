@@ -60,8 +60,8 @@ export const EXPLORE_GROUPS: ExploreGroup[] = [
     id: "speak",
     title: (lang) => L(lang, "اهضر", "Speak", "Parler"),
     entries: [
-      { view: "ana", title: (lang) => L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle"), count: "21" },
       { view: "entretien", title: () => "Décrocher un entretien", count: "7" },
+      { view: "ana", title: (lang) => L(lang, "أنا اللي كنهضر", "I am the one speaking", "C'est moi qui parle"), count: "21" },
       { view: "dialogues", title: (lang) => L(lang, "محادثات", "Conversations", "Conversations"), count: "22" },
       { view: "oral", title: (lang) => L(lang, "فرنسية الشارع والعبارات", "Spoken French & phrases", "Français oral et phrases") },
     ],

@@ -84,7 +84,7 @@ export function HomeTab({
           </div>
         </div>
       )}
-      {EXPLORE_GROUPS.map((group) => (
+      <div className="md:grid md:grid-cols-2 md:gap-x-14 md:items-start">{EXPLORE_GROUPS.map((group) => (
         <section key={group.id} className="mt-9" aria-label={group.title(lang)}>
           <h2 className="text-sm font-semibold text-muted">{group.title(lang)}</h2>
           <div className="mt-1 divide-y divide-line">
@@ -103,7 +103,7 @@ export function HomeTab({
             ))}
           </div>
         </section>
-      ))}
+      ))}</div>
     </div>
   );
 }

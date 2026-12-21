@@ -258,7 +258,7 @@ export function Progress({
       aria-valuemax={100}
       aria-valuenow={pct}
       aria-label={label}
-      className={cx("w-full rounded-pill bg-control overflow-hidden", tone && `tone-${tone}`, className)}
+      className={cx("w-full rounded-pill bg-[rgb(var(--line))] overflow-hidden", tone && `tone-${tone}`, className)}
       style={{ height }}
     >
       <div

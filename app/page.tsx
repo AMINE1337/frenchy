@@ -309,9 +309,9 @@ export default function Page() {
       {/* header — hidden in Scroll (full-screen feed owns the screen) */}
       {!isScroll && (
       <header className="sticky top-0 z-30 bg-canvas border-b border-line pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-3xl lg:max-w-4xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
+        <div className="mx-auto max-w-3xl lg:max-w-6xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
           <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 shrink-0 rounded-full">
-            <span className="font-semibold text-xl sm:text-2xl tracking-tight whitespace-nowrap">
+            <span className="font-semibold text-lg min-[400px]:text-xl sm:text-2xl tracking-tight whitespace-nowrap">
               Frenchy<span aria-hidden>.</span>
             </span>
           </button>
@@ -346,7 +346,7 @@ export default function Page() {
             </button>
           </div>
         </div>
-        <nav className="hidden md:flex mx-auto max-w-3xl lg:max-w-4xl px-4 gap-1 border-t border-line" aria-label="Main">
+        <nav className="hidden md:flex mx-auto max-w-3xl lg:max-w-6xl px-4 gap-1 border-t border-line" aria-label="Main">
           {NAV.map((item) => {
             const active = activeTab === item.name;
             return (
@@ -387,8 +387,8 @@ export default function Page() {
         </div>
       )}
 
-      <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-4xl min-w-0"}>
-        <Sheet className={isScroll ? "" : "px-3 sm:px-4 pt-5 pb-28 md:pb-12"}>
+      <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-6xl min-w-0"}>
+        <Sheet className={isScroll ? "" : "px-3 sm:px-4 lg:px-8 pt-5 pb-28 md:pb-12"}>
           {!ready ? (
             <SkeletonCards />
           ) : (

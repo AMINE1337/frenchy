@@ -166,20 +166,14 @@ export function SeasonsHub({
         </div>
       ) : (
         state.profile && (
-          <Row className="mt-4 bg-surface2 rounded-2xl p-4 flex items-center gap-3">
-            <span className="text-3xl" aria-hidden>{profilePath?.emoji}</span>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold truncate">
-                {L(lang, profilePath?.darija ?? "", profilePath?.english ?? "", profilePath?.fr ?? "")} · {state.profile.level}
-              </div>
-              <div className="font-semibold text-muted text-sm truncate">
-                {state.profile.goals.map((g) => GOALS.find((x) => x.id === g)?.emoji).join(" ")}
-              </div>
-            </div>
-            <Btn variant="secondary" onClick={() => setShowPicker(true)} className="shrink-0">
-              ✏️ {L(lang, "Bdel", "Change", "Changer")}
+          <div className="mt-2 flex items-center gap-3 border-b border-line py-3">
+            <p className="flex-1 min-w-0 font-medium truncate">
+              {L(lang, profilePath?.darija ?? "", profilePath?.english ?? "", profilePath?.fr ?? "")} · {state.profile.level}
+            </p>
+            <Btn variant="link" onClick={() => setShowPicker(true)} className="shrink-0">
+              {L(lang, "بدّل", "Change", "Changer")}
             </Btn>
-          </Row>
+          </div>
         )
       )}
 
@@ -190,112 +184,92 @@ export function SeasonsHub({
           {showAllLevels ? L(lang, `Ghir ${lvl}`, `Only ${lvl}`, `Seulement ${lvl}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
         </Btn>
       </div>
-      <div className="grid gap-3 mt-5">
+      <div className="mt-2 divide-y divide-line">
         {ordered.map((season) => {
           const prog = seasonProgress(season, state);
           const open = openSeason === season.id;
           return (
-            <Panel key={season.id} className="overflow-hidden">
+            <section key={season.id} style={{ borderLeft: `2px solid ${season.color}` }} className="pl-3">
               <button
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenSeason(open ? null : season.id)}
-                className="w-full text-left p-4 flex items-center gap-4 min-w-0"
-                style={{ borderLeft: `2px solid ${season.color}` }}
+                className="pressable w-full text-left py-3.5 flex items-center gap-3 min-w-0 min-h-[56px]"
               >
-                <span className="text-5xl shrink-0" aria-hidden>{season.emoji}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-semibold text-lg leading-tight break-words">
+                  <span className="block font-medium leading-tight break-words">
                     {season.titleFr}
                     {state.profile?.path === season.path && (
-                      <Pill>⭐ {L(lang, "Tri9ek", "Your path", "Ton parcours")}</Pill>
+                      <span className="ml-2 text-xs font-semibold text-muted">{L(lang, "طريقك", "Your path", "Ton parcours")}</span>
                     )}
                   </span>
-                  <span className="block font-semibold text-muted text-sm truncate">
-                    {L(lang, season.titleDarija, season.titleEn, season.characters.join(" · "))}
-                  </span>
-                  <span className="block mt-2"><Progress value={prog.total ? prog.done / prog.total : 0} /></span>
-                  <span className="block font-semibold text-muted text-xs mt-1">
-                    {prog.done}/{prog.total} {L(lang, "chapitres", "chapters", "chapitres")} · ⭐ {prog.stars}
+                  <span className="mt-2 flex items-center gap-3">
+                    <span className="w-24 shrink-0"><Progress value={prog.total ? prog.done / prog.total : 0} height={5} /></span>
+                    <span className="text-xs text-muted tabular-nums">
+                      {prog.done}/{prog.total} · ★ {prog.stars}
+                    </span>
                   </span>
                 </span>
-                <span className="text-2xl shrink-0" aria-hidden>{open ? "▾" : "▶️"}</span>
+                <span className="text-muted shrink-0" aria-hidden>{open ? "⌄" : "›"}</span>
               </button>
               {open && (
-                <div className="px-3 pb-3 grid gap-2">
+                <div className="pb-3 divide-y divide-line">
                   {season.chapters.filter(chapterVisible).map((ch) => {
                     const p = state.seasonChapters?.[ch.id];
                     return (
                       <Row
                         key={ch.id}
                         onClick={() => onOpenChapter(ch.id)}
-                        className="text-left bg-surface2 rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
-                        >
-                        <span className="text-3xl shrink-0" aria-hidden>{ch.emoji}</span>
-                        <span className="flex-1 min-w-0">
-                          <span className="block font-semibold leading-tight break-words">{ch.n}. {ch.titleFr}{" "}
-                              <Pill>{chapterLevel(ch)}</Pill>
-                              <Pill>🚀 {chapterChallengeLevel(ch)}</Pill>
-                            </span>
-                          <span className="block font-semibold text-muted text-sm truncate">
-                            {L(lang, ch.titleDarija, ch.titleEn, ch.scene.francais)}
-                          </span>
-                        </span>
-                        {p?.done ? <Stars n={p.stars ?? starsForScore(p.best)} size="text-base" /> : <span aria-hidden>▶️</span>}
-                      </Row>
+                        title={`${ch.n}. ${ch.titleFr}`}
+                        trailing={p?.done
+                          ? <Stars n={p.stars ?? starsForScore(p.best)} size="text-sm" />
+                          : <span className="flex items-center gap-2"><Meta>{chapterLevel(ch)}</Meta><span aria-hidden className="text-muted">›</span></span>}
+                      />
                     );
                   })}
                 </div>
               )}
-            </Panel>
+            </section>
           );
         })}
 
         {/* Season 1: the original 12 stories (A1/A2 core) */}
         {(showAllLevels || lvl === "A1" || lvl === "A2") && (
-        <Panel className="overflow-hidden">
+        <section className="pl-3">
           <button
             type="button"
             aria-expanded={openSeason === "saison-1"}
             onClick={() => setOpenSeason(openSeason === "saison-1" ? null : "saison-1")}
-            className="w-full text-left p-4 flex items-center gap-4 min-w-0"
+            className="pressable w-full text-left py-3.5 flex items-center gap-3 min-w-0 min-h-[56px]"
           >
-            <span className="text-5xl shrink-0" aria-hidden>🦊</span>
             <span className="flex-1 min-w-0">
-              <span className="block font-semibold text-lg leading-tight">
+              <span className="block font-medium leading-tight">
                 {L(lang, "Saison 1 — Adam f Paris (histoires fictives)", "Season 1 — Adam in Paris (fictional stories)", "Saison 1 — Adam à Paris (histoires fictives)")}
               </span>
-              <span className="block font-semibold text-muted text-sm truncate">
-                {L(lang, "12 histoires: khedma, banka, sakan, shab… w Lina!", "12 stories: work, bank, housing, friends… and Lina!", "12 histoires : travail, banque, logement, amis… et Lina !")}
-              </span>
-              <span className="block font-semibold text-muted text-xs mt-1">
-                {stories.filter((s) => state.stories[s.id]?.done).length}/12 {L(lang, "tsalaw", "done", "terminées")}
+              <span className="block text-xs text-muted mt-1 tabular-nums">
+                {stories.filter((s) => state.stories[s.id]?.done).length}/12 {L(lang, "سالات", "done", "terminées")}
               </span>
             </span>
-            <span className="text-2xl shrink-0" aria-hidden>{openSeason === "saison-1" ? "▾" : "▶️"}</span>
+            <span className="text-muted shrink-0" aria-hidden>{openSeason === "saison-1" ? "⌄" : "›"}</span>
           </button>
           {openSeason === "saison-1" && (
-            <div className="px-3 pb-3 grid gap-2">
+            <div className="pb-3 divide-y divide-line">
               {stories.map((s, i) => {
                 const p = state.stories[s.id];
                 return (
                   <Row
                     key={s.id}
                     onClick={() => onOpenOldStory(s.id)}
-                    className="text-left bg-surface2 rounded-2xl px-4 py-3 flex items-center gap-3 min-w-0"
-                    >
-                    <span className="text-3xl shrink-0" aria-hidden>{s.emoji}</span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-semibold leading-tight break-words">{i + 1}. {s.titleFr}</span>
-                      <span className="block font-semibold text-muted text-sm truncate">{L(lang, s.titleDarija, s.titleEn, "Histoire en français facile")}</span>
-                    </span>
-                    {p?.done ? <Stars n={starsForScore(p.best)} size="text-base" /> : <span aria-hidden>▶️</span>}
-                  </Row>
+                    title={`${i + 1}. ${s.titleFr}`}
+                    trailing={p?.done
+                      ? <Stars n={starsForScore(p.best)} size="text-sm" />
+                      : <span aria-hidden className="text-muted">›</span>}
+                  />
                 );
               })}
             </div>
           )}
-        </Panel>
+        </section>
         )}
       </div>
     </div>

@@ -79,7 +79,7 @@ describe("level sheet", () => {
 
   it("exposes optional onOpenCurriculum with the parcours footer button", () => {
     expect(levelPicker).toContain("onOpenCurriculum?: () => void");
-    expect(levelPicker).toContain("🗺️ Parcours par niveau");
+    expect(levelPicker).toContain("Parcours par niveau");
     expect(levelPicker).toContain("footer={onOpenCurriculum ?");
     // footer button: neutral secondary Btn (Orbit chrome)
     expect(levelPicker).toContain('variant="secondary"');

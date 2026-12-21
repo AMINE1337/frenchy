@@ -13,15 +13,14 @@ import {
 } from "../lib/guided";
 import { Btn, Confetti, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { basicsProgress, hud, sessionStars } from "../lib/game";
-import { LevelBadge } from "./LevelPicker";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 
 type Open = (view: string, id?: string) => void;
 
 /* ---------------- Guided home: one next step, nothing else ---------------- */
-export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
+export function GuidedHome({ lang, state, today, onOpen }: {
   lang: HelpLang; state: ProgressState; today: string; onOpen: Open; onExplore?: () => void;
-  onPickLevel?: (l: LearnerLevel) => void;
+  onPickLevel?: (l: LearnerLevel) => void; // level lives in header only
 }) {
   const level = currentLevel(state);
   const rec = recommendNext(state);
@@ -37,10 +36,7 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
 
   return (
     <div className="pt-6 sm:pt-10">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-lg text-ink2">{L(lang, "سلام", "Hi", "Salut")}</p>
-        {onPickLevel && <LevelBadge lang={lang} state={state} onPick={onPickLevel} onOpenCurriculum={() => onOpen("curriculum")} />}
-      </div>
+      <p className="text-lg text-ink2">{L(lang, "سلام", "Hi", "Salut")}</p>
 
       {/* Game HUD: one compact line, no cards */}
       <div className="mt-4 flex items-center gap-4 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
@@ -62,7 +58,7 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
         </span>
       </div>
 
-      <div className="mt-10 sm:mt-14">
+      <div className="lg:grid lg:grid-cols-[1.15fr_.85fr] lg:gap-14 lg:items-start"><div className="mt-10 sm:mt-14 lg:mt-12">
         <Meta>{L(lang, "اقرأ دابا", "Read now", "À lire maintenant")} · {level}</Meta>
         <h1 className="mt-2 text-3xl sm:text-4xl font-semibold leading-tight break-words">{nextTitle}</h1>
         <p className="mt-3 text-ink2">
@@ -75,7 +71,7 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
         </Btn>
       </div>
 
-      <section className="mt-14" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
+      <section className="mt-14 lg:mt-12" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
         <h2 className="text-sm font-semibold text-muted">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
         <div className="mt-1 divide-y divide-line">
           {([
@@ -89,7 +85,7 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
               <Row key={view} onClick={() => onOpen(view)} title={title}
                 trailing={(
                   <span className="flex items-center gap-2">
-                    <span className="hidden min-[380px]:block w-14"><Progress value={b.pct} height={5} /></span>
+                    <span className="block w-16 sm:w-20"><Progress value={b.pct} height={5} /></span>
                     <Meta>{b.done}/{b.total}</Meta>
                     <span aria-hidden className="text-muted">›</span>
                   </span>
@@ -98,6 +94,7 @@ export function GuidedHome({ lang, state, today, onOpen, onPickLevel }: {
           })}
         </div>
       </section>
+      </div>
 
       <div className="mt-10">
         <Progress value={doneUnits / 8} />

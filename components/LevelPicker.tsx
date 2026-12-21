@@ -30,7 +30,7 @@ export function LevelBadge({ lang, state, onPick, big = false, onOpenCurriculum 
       >
         {/* level color lives only in this small dot */}
         <span aria-hidden className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
-        <span aria-hidden>{meta.emoji}</span> {level} <span aria-hidden>▾</span>
+        {level} <span aria-hidden>▾</span>
       </Btn>
       {open && (
         <LevelSheet lang={lang} state={state} onClose={() => setOpen(false)}
@@ -62,7 +62,7 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
       }
       footer={onOpenCurriculum ? (
         <Btn variant="secondary" className="w-full min-h-[52px]" onClick={() => { onClose(); onOpenCurriculum(); }}>
-          🗺️ Parcours par niveau
+          Parcours par niveau
         </Btn>
       ) : undefined}
     >
@@ -84,7 +84,7 @@ export function LevelSheet({ lang, state, onPick, onClose, onOpenCurriculum }: {
                   <Pill>
                     {/* level color lives only in this small dot */}
                     <span aria-hidden className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                    {m.emoji} {l}
+                    {l}
                   </Pill>
                   <span className="font-medium text-base flex-1 min-w-0 truncate">
                     {L(lang, m.titleDarija, m.titleEn, m.titleFr)}

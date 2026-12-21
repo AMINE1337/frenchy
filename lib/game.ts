@@ -29,8 +29,10 @@ export interface BasicProgress { done: number; total: number; pct: number }
 
 /** Basics rows progress (mastered/done over total), no icons needed. */
 export function basicsProgress(state: ProgressState): Record<"verbs" | "reading" | "ana" | "stories", BasicProgress> {
-  const mk = (done: number, total: number): BasicProgress => ({
-    done: Math.min(done, total), total, pct: total ? Math.min(1, done / total) : 0,
+  const mk = (done: number, total: number, started = done): BasicProgress => ({
+    done: Math.min(done, total), total,
+    // bar reflects started work too, so XP-earning activity never looks like 0
+    pct: total ? Math.min(1, Math.max(done, started * 0.5) / total) : 0,
   });
   const verbsDone = Math.min(30, Object.keys(state.top30DaysDone ?? {}).length * 5);
   const readingDone = Object.values(state.readingUnits ?? {}).filter((u) => u.done).length;
@@ -39,10 +41,11 @@ export function basicsProgress(state: ProgressState): Record<"verbs" | "reading"
     Object.values(state.seasonChapters ?? {}).filter((c) => c.done).length +
     Object.values(state.stories ?? {}).filter((s) => s.done).length;
   return {
-    verbs: mk(verbsDone, 30),
-    reading: mk(readingDone, 12),
-    ana: mk(anaDone, 21),
-    stories: mk(storiesDone, 53),
+    verbs: mk(verbsDone, 30, Math.min(30, verbsDone + Object.keys(state.verbProgress ?? {}).length)),
+    reading: mk(readingDone, 12, Object.keys(state.readingUnits ?? {}).length),
+    ana: mk(anaDone, 21, Object.keys(state.speakingProgress ?? {}).length),
+    stories: mk(storiesDone, 53,
+      Object.keys(state.seasonChapters ?? {}).length + Object.keys(state.stories ?? {}).length),
   };
 }
 

@@ -41,7 +41,7 @@ export function CurriculumMap({ lang, state, update, onOpen, initialLevel }: {
   const visible = units.filter((u) => showDone || !state.unitProgress?.[u.id]?.done);
 
   return (
-    <div className="w-full max-w-2xl mx-auto pb-10">
+    <div className="w-full max-w-3xl mx-auto pb-10">
       <Heading title={L(lang, "الطريق", "Path", "Parcours")} />
       <Tabs
         className="mt-4"
@@ -125,35 +125,47 @@ function UnitCard({ lang, unit: u, state, update, onOpen, recommended }: {
       {open && (
         <div className="pb-4 pl-[52px]">
           <div className="divide-y divide-line">
-            <Row onClick={() => onOpen("chapter", u.links.chapterId)}
+            <Row onClick={() => onOpen("chapter", u.links.chapterId)} leading={<Step n={1} active />}
               title={L(lang, "قصة", "Story chapter", "Chapitre")}
               meta={isChallengeChapter ? L(lang, "تحدي B", "B challenge", "Défi B") : undefined}
               trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => onOpen("dialogue", u.links.dialogueId)}
+            <Row onClick={() => onOpen("dialogue", u.links.dialogueId)} leading={<Step n={2} />}
               title={L(lang, "محادثة", "Conversation", "Conversation")}
               trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => onOpen("lesson", u.grammarFocus.lessonId)}
+            <Row onClick={() => onOpen("lesson", u.grammarFocus.lessonId)} leading={<Step n={3} />}
               title={`${L(lang, "قواعد", "Grammar", "Grammaire")} · ${u.grammarFocus.label}`}
               trailing={<span aria-hidden className="text-muted">›</span>} />
             {(u.links.chunkGroup ?? u.links.oralSection) && (
-              <Row onClick={() => onOpen("oral", (u.links.chunkGroup ?? u.links.oralSection) as string)}
+              <Row onClick={() => onOpen("oral", (u.links.chunkGroup ?? u.links.oralSection) as string)} leading={<Step n={4} />}
                 title={L(lang, "عبارات", "Spoken phrases", "Phrases orales")}
                 trailing={<span aria-hidden className="text-muted">›</span>} />
             )}
             {(u.grammarFocus.extraLessonIds ?? []).map((id) => (
               <Row key={id} onClick={() => onOpen("lesson", id)}
-                title={`${L(lang, "قواعد", "Grammar", "Grammaire")} · ${id}`}
+                title={`${L(lang, "قواعد", "Grammar", "Grammaire")} · ${id.replace(/-/g, " ")}`}
                 trailing={<span aria-hidden className="text-muted">›</span>} />
             ))}
           </div>
-          <p className="mt-3 text-ink2">
-            <span className="font-semibold">{L(lang, "اهضر", "Speaking", "À toi de parler")} : </span>
-            {tri(lang, u.speakingTask)}
-          </p>
+          <div className="flex items-start gap-3 py-3">
+            <Step n={5} />
+            <p className="text-ink2 min-w-0">
+              <span className="font-semibold text-ink">{L(lang, "اهضر", "Speaking", "À toi de parler")} : </span>
+              {tri(lang, u.speakingTask)}
+            </p>
+          </div>
           <ExitCheck lang={lang} unit={u} done={done} update={update} />
         </div>
       )}
     </section>
+  );
+}
+
+function Step({ n, active = false }: { n: number; active?: boolean }) {
+  return (
+    <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+      active ? "bg-primary text-onPrimary" : "bg-control text-muted"}`}>
+      {n}
+    </span>
   );
 }
 
@@ -194,9 +206,9 @@ function ExitCheck({ lang, unit: u, done, update }: {
 
   if (!open) {
     return (
-      <Btn variant="secondary" className="mt-3 w-full" onClick={() => { restart(); setOpen(true); }}>
-        {L(lang, "Exit check — 5 questions", "Exit check — 5 questions", "Test de sortie — 5 questions")}
-        {done ? " ✓" : ` (${L(lang, "khass 4/5 bach tsali", "need 4/5 to finish", "il faut 4/5 pour terminer")})`}
+      <Btn variant="secondary" className="mt-2 w-full sm:w-auto" onClick={() => { restart(); setOpen(true); }}>
+        {L(lang, "اختبار الوحدة — 5 أسئلة", "Unit check — 5 questions", "Test de l'unité — 5 questions")}
+        {done ? " ✓" : ` (${L(lang, "خاص 4/5 باش تسالي", "need 4/5 to finish", "il faut 4/5 pour terminer")})`}
       </Btn>
     );
   }
