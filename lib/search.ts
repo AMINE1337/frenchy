@@ -16,6 +16,7 @@ import { chunks, oralEntries } from "../data/oral";
 import { streetDialogues, streetPhrases, streetStories } from "../data/street";
 import { streetDeepEntries } from "../data/street-deep";
 import { streetSeason } from "../data/street-season";
+import { streetBookChapters } from "../data/street-book";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
 import { decodedWords, homophoneGroups, readingPassages, readingSounds, readingUnits, trickyWords } from "../data/reading";
@@ -229,6 +230,15 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("موسم الحومة", "Neighbourhood season", "Saison du quartier"),
       target: { kind: "extra", name: "oral" },
       haystack: normalizeFr(`${ep.titleFr} ${ep.keyPhrases.map((k) => k.fr).join(" ")}`) + " " + ep.titleDarija,
+    });
+  }
+  for (const ch of streetBookChapters) {
+    entries.push({
+      id: `street-book-${ch.id}`, emoji: "📖", title: sub(ch.titleDarija, ch.titleFr, ch.titleFr),
+      subtitle: sub("كتاب الحومة", "The Neighbourhood Book", "Le livre du quartier"),
+      group: sub("كتاب الحومة", "The Neighbourhood Book", "Le livre du quartier"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${ch.titleFr} ${ch.keyPhrases.map((k) => k.fr).join(" ")}`) + " " + ch.titleDarija,
     });
   }
   for (const v of masterVerbs) {

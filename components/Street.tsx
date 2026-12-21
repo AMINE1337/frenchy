@@ -16,7 +16,7 @@ import { lookupWord, type LookupResult } from "../lib/lookup";
 import { inputFromLookup } from "../lib/dictionary";
 import { haptic } from "../lib/soul";
 import {
-  AUDIENCE_LABEL, REGISTER_LABEL, allStreetPhrases, categoryMastery,
+  AUDIENCE_LABEL, REGISTER_LABEL, categoryMastery,
   checkStreetTyped, dialogueById, fastRecallItems, filterStreetPhrases,
   rightLevelQuestions, roleplayLines, storyById,
   streetCategories, streetDialogues, streetMissionForDay, streetStats, streetStories,
@@ -25,7 +25,9 @@ import {
 } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
 import { DeepLessons, OutsideMissions, QuickReply, RegisterMap, SeasonList, SeasonReader, Simulations, StreetPath } from "./StreetPlan";
-import { streetPlanStats } from "../lib/street-plan";
+import { streetPlanStats, pathStageStates } from "../lib/street-plan";
+import { bookProgressPct, bookStats, streetProductionMetrics, streetSessionForDay } from "../lib/street-method";
+import { BookCover, BookReader, DailyStreetSession } from "./StreetMethod";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
@@ -47,7 +49,10 @@ type View =
   | { name: "quick" }
   | { name: "register-map" }
   | { name: "missions" }
-  | { name: "path" };
+  | { name: "path" }
+  | { name: "session" }
+  | { name: "book" }
+  | { name: "chapter"; id: string };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -742,6 +747,9 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
   const [query, setQuery] = useState("");
   const [register, setRegister] = useState<StreetRegister | "all">("all");
   const [shown, setShown] = useState(40);
+  const [hub, setHub] = useState<"today" | "path" | "explore">("today");
+  const [openGroup, setOpenGroup] = useState<string>("phrases");
+  const [showDoneStages, setShowDoneStages] = useState(false);
   const [tapped, setTapped] = useState<LookupResult | null>(null);
   const stats = useMemo(() => streetStats(), []);
   const plan = useMemo(() => streetPlanStats(), []);
@@ -753,6 +761,19 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
     <WordSheet result={tapped} lang={lang} state={state} update={update} onClose={() => setTapped(null)} />
   );
 
+  if (view.name === "session") {
+    return <><DailyStreetSession lang={lang} state={state} update={update}
+      onExit={() => setView({ name: "home" })} onWord={onWord} onMistake={onMistake} />{sheet}</>;
+  }
+  if (view.name === "book") {
+    return <><BookCover lang={lang} state={state} onExit={() => setView({ name: "home" })}
+      onOpen={(id) => setView({ name: "chapter", id })} />{sheet}</>;
+  }
+  if (view.name === "chapter") {
+    return <><BookReader id={view.id} lang={lang} state={state} update={update}
+      onExit={() => setView({ name: "book" })} onWord={onWord}
+      onNextChapter={(id) => setView({ name: "chapter", id })} />{sheet}</>;
+  }
   if (view.name === "right-level") {
     return (
       <>
@@ -933,155 +954,202 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
     );
   }
 
-  /* home */
-  const totalSeen = (state.streetSeen ?? []).length;
+  /* home: one hub, three parts — اليوم / الطريق / اكتشف */
+  const metrics = streetProductionMetrics(state);
+  const sessionPlan = streetSessionForDay(state, today);
+  const sessionDoneToday = state.streetSessionDone?.[today];
+  const nextPhrase = sessionPlan.readAloud[0];
+  const stages = pathStageStates(state);
+  const book = bookStats();
+  const bookPct = bookProgressPct(state);
+  const groupRow = (group: string, title: string, meta: string, children: React.ReactNode) => (
+    <Panel key={group} className="mt-3">
+      <button type="button" className="w-full text-left pressable" aria-expanded={openGroup === group}
+        onClick={() => setOpenGroup(openGroup === group ? "" : group)}>
+        <span className="flex items-center gap-2">
+          <span className="font-semibold text-lg">{title}</span>
+          <span className="font-semibold text-muted text-sm break-words">{meta}</span>
+          <span aria-hidden className="ml-auto text-muted">{openGroup === group ? "▾" : "›"}</span>
+        </span>
+      </button>
+      {openGroup === group && <div className="divide-y divide-line mt-2 anim-slide-up">{children}</div>}
+    </Panel>
+  );
+  const navRow = (title: string, meta: string, go: () => void) => (
+    <Row onClick={go} title={title} meta={meta}
+      trailing={<span aria-hidden className="text-muted">›</span>} />
+  );
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {L(lang, "اكتشف", "Explore", "Explorer")}</Btn>
       <Heading title={L(lang, "فرنسية الشارع والعبارات", "Street French & phrases", "Français de rue et phrases")} />
-      <Meta className="mt-1">
-        {L(lang,
-          "هضرة حقيقية ديال الشارع والخدمة والأصحاب، ماشي ديال المدرسة",
-          "Real French for the street, work and friends — not school French.",
-          "Le vrai français de la rue, du travail et des amis.")}
-      </Meta>
-      <div className="flex items-center gap-2 mt-3 flex-wrap">
-        <Pill>{stats.total} {L(lang, "عبارة", "phrases", "phrases")}</Pill>
-        <Pill>{stats.dialogues} {L(lang, "محادثة", "dialogues", "dialogues")}</Pill>
-        <Pill>{stats.stories} {L(lang, "حلقة", "episodes", "épisodes")}</Pill>
-        <Pill>{plan.deep.total} {L(lang, "درس عميق", "deep lessons", "leçons profondes")} · B1 {plan.deep.byLevel.B1}</Pill>
-        <Pill>{plan.season.episodes} {L(lang, "حلقة طويلة", "long episodes", "épisodes longs")}</Pill>
-        <Meta>{totalSeen} {L(lang, "تعلمتها", "known", "apprises")}</Meta>
-      </div>
-      <div className="flex flex-wrap gap-2 mt-3">
-        <RegisterPill lang={lang} register="safe" />
-        <span className="text-sm font-semibold text-muted">
-          {L(lang, "تقولها في أي بلاصة", "say it anywhere", "partout")}
-        </span>
-        <RegisterPill lang={lang} register="street" />
-        <span className="text-sm font-semibold text-muted">
-          {L(lang, "مع الأصحاب", "with friends", "avec les amis")}
-        </span>
-        <RegisterPill lang={lang} register="understand" />
-        <span className="text-sm font-semibold text-muted">
-          {L(lang, "غير فهمها، ما تقولهاش", "understand it, do not say it", "à comprendre seulement")}
-        </span>
+      <div className="mt-3 overflow-x-auto no-scrollbar">
+        <Segmented value={hub} onChange={(v) => setHub(v as typeof hub)} options={[
+          { value: "today", label: L(lang, "اليوم", "Today", "Aujourd'hui") },
+          { value: "path", label: L(lang, "الطريق", "The path", "Le chemin") },
+          { value: "explore", label: L(lang, "اكتشف", "Explore", "Explorer") },
+        ]} />
       </div>
 
-      <Panel className="mt-4" title={L(lang, "مهمة الشارع ديال اليوم", "Today's street mission", "Mission de rue du jour")}>
-        <p dir="auto" className="font-semibold break-words">
-          {L(lang, mission.missionDarija, mission.missionEn, mission.missionEn)}
-        </p>
-        <p className="font-semibold text-xl break-words mt-2">
-          « <TapText text={mission.phrase.street} onWord={onWord} /> »
-        </p>
-        <p dir="auto" className="font-semibold text-muted break-words">
-          {L(lang, mission.phrase.meaningDarija, mission.phrase.meaningEn, mission.phrase.safe)}
-        </p>
-        <div className="mt-3">
-          {missionDone ? (
-            <span className="font-semibold">
-              {L(lang, "درتها اليوم ✓ أحسنت", "Done today ✓ Well done", "Fait aujourd'hui ✓ Bravo")}
-            </span>
-          ) : (
-            <Btn variant="primary" onClick={() => { haptic(16); update((s) => withStreetMissionDone(s, today)); }}>
-              {L(lang, "درتها", "I did it", "Je l'ai fait")} · +15 XP
+      {hub === "today" && (
+        <>
+          <Panel className="mt-4 anim-pop" title={L(lang, "حصة الشارع ديال اليوم", "Today's street session", "Séance de rue du jour")}>
+            <p dir="auto" className="font-semibold break-words">
+              {sessionDoneToday
+                ? L(lang, `ساليتيها اليوم: ${sessionDoneToday.score}/${sessionDoneToday.total}. عاودها إلا بغيتي تزيد تثبت`,
+                    `Done today: ${sessionDoneToday.score}/${sessionDoneToday.total}. Repeat it to lock it in.`,
+                    `Terminée : ${sessionDoneToday.score}/${sessionDoneToday.total}.`)
+                : L(lang, "عشر دقائق ديال الهضرة بصح: قراءة بصوت عالي، تبديل كلمة، جواب سريع، وموقف حقيقي",
+                    "Ten minutes of real speaking: read aloud, change a word, answer fast, one real situation.",
+                    "Dix minutes de vraie parole.")}
+            </p>
+            {nextPhrase && (
+              <p className="font-semibold text-muted mt-2 break-words">
+                {L(lang, "أول عبارة اليوم: ", "First phrase today: ", "Première phrase : ")}
+                « <TapText text={nextPhrase.street} onWord={onWord} /> »
+              </p>
+            )}
+            <Btn variant="primary" className="mt-4 w-full" onClick={() => { haptic(16); setView({ name: "session" }); }}>
+              {sessionDoneToday
+                ? L(lang, "عاود الحصة", "Repeat the session", "Refaire la séance")
+                : L(lang, "ابدا حصة اليوم", "Start today's session", "Commencer la séance")}
+            </Btn>
+          </Panel>
+
+          <Panel className="mt-3" title={L(lang, "تقدمك الحقيقي", "Your real progress", "Ton vrai progrès")}>
+            <div className="grid gap-1 font-semibold">
+              <div>{metrics.producible} {L(lang, "عبارة تقدر تقولها بلا ما تشوفها", "phrases you can say unseen", "phrases dites sans les voir")}</div>
+              <div>{metrics.fastSituations} {L(lang, "موقف جاوبتي فيه بسرعة", "fast situations answered", "situations répondues vite")}</div>
+              <div>{metrics.usedOutside} {L(lang, "عبارة استعملتها برا", "phrases used outside", "phrases utilisées dehors")}</div>
+            </div>
+          </Panel>
+
+          <Panel className="mt-3" title={L(lang, "مهمة الشارع ديال اليوم", "Today's street mission", "Mission de rue du jour")}>
+            <p dir="auto" className="font-semibold break-words">
+              {L(lang, mission.missionDarija, mission.missionEn, mission.missionEn)}
+            </p>
+            <p className="font-semibold text-xl break-words mt-2">
+              « <TapText text={mission.phrase.street} onWord={onWord} /> »
+            </p>
+            <div className="mt-3">
+              {missionDone ? (
+                <span className="font-semibold">{L(lang, "درتها اليوم ✓ أحسنت", "Done today ✓ Well done", "Fait aujourd'hui ✓ Bravo")}</span>
+              ) : (
+                <Btn variant="secondary" onClick={() => { haptic(16); update((s) => withStreetMissionDone(s, today)); }}>
+                  {L(lang, "درتها", "I did it", "Je l'ai fait")} · +15 XP
+                </Btn>
+              )}
+            </div>
+          </Panel>
+
+          <Panel className="mt-3">
+            <div className="divide-y divide-line">
+              {navRow(
+                L(lang, "كتاب الحومة", "The Neighbourhood Book", "Le livre du quartier"),
+                `${book.chapters} ${L(lang, "فصل طويل", "long chapters", "chapitres longs")} · ${bookPct}% ${L(lang, "قريتي", "read", "lu")}`,
+                () => setView({ name: "book" }))}
+            </div>
+          </Panel>
+        </>
+      )}
+
+      {hub === "path" && (
+        <Panel className="mt-4" title={L(lang, "طريق الشارع", "The street path", "Le chemin de la rue")}>
+          <div className="divide-y divide-line">
+            {stages.filter((st) => showDoneStages || !st.done).map((st, i) => (
+              <Row key={st.stage.id}
+                leading={<span className={`w-7 h-7 rounded-full flex items-center justify-center font-semibold text-sm ${st.done ? "bg-good" : st.unlocked ? "bg-primary text-onPrimary" : "bg-surface2 text-muted"}`}>
+                  {st.done ? "✓" : i + 1}
+                </span>}
+                title={L(lang, st.stage.titleDarija, st.stage.titleDarija, st.stage.titleDarija)}
+                meta={st.unlocked
+                  ? L(lang, st.stage.descDarija, st.stage.descDarija, st.stage.descDarija)
+                  : L(lang, "باقي مسدودة، كمّل اللي قبلها", "Still locked, finish the one before.", "Encore fermée.")}
+                trailing={st.unlocked && !st.done
+                  ? <Pill>{L(lang, "هنا دابا", "You are here", "Tu es ici")}</Pill>
+                  : <span aria-hidden className="text-muted">›</span>} />
+            ))}
+          </div>
+          {stages.some((st) => st.done) && (
+            <Btn variant="link" className="mt-2" onClick={() => setShowDoneStages(!showDoneStages)}>
+              {showDoneStages
+                ? L(lang, "خبي اللي سالا", "Hide finished stages", "Masquer les étapes finies")
+                : L(lang, "بين اللي سالا", "Show finished stages", "Voir les étapes finies")}
             </Btn>
           )}
-        </div>
-      </Panel>
+          <Btn variant="primary" className="mt-3 w-full" onClick={() => setView({ name: "session" })}>
+            {L(lang, "كمّل بحصة اليوم", "Continue with today's session", "Continuer avec la séance")}
+          </Btn>
+        </Panel>
+      )}
 
-      <Panel className="mt-4" title={L(lang, "تدرب", "Train", "S'entraîner")}>
-        <div className="divide-y divide-line">
-          <Row onClick={() => setView({ name: "path" })}
-            title={L(lang, "طريق الشارع", "The street path", "Le chemin de la rue")}
-            meta={L(lang, "من الأساسي حتى المتقدم، مرحلة بعد مرحلة", "Basic to advanced, stage by stage.", "Du débutant à l'avancé.")}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "deep" })}
-            title={L(lang, "دروس عميقة", "Deep lessons", "Leçons profondes")}
-            meta={`${plan.deep.total} ${L(lang, "عبارة بشرح كامل، منها", "phrases fully explained,", "phrases expliquées,")} B1 ${plan.deep.byLevel.B1}`}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "season" })}
-            title={L(lang, "موسم الحومة", "The neighbourhood season", "La saison du quartier")}
-            meta={`${plan.season.episodes} ${L(lang, "حلقة طويلة", "long episodes", "épisodes longs")} · ${plan.season.scenes} ${L(lang, "مشهد", "scenes", "scènes")}`}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "simulations" })}
-            title={L(lang, "محاكاة المواقف", "Situation simulations", "Simulations")}
-            meta={`${plan.simulations} ${L(lang, "موقف حقيقي بتصحيح المقام", "real situations with register feedback", "situations réelles")}`}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "quick" })}
-            title={L(lang, "تحدي الرد السريع", "Quick-reply challenge", "Défi réponse rapide")}
-            meta={L(lang, "جاوب بسرعة بحال الحقيقة", "Answer fast, like real life.", "Réponds vite, comme en vrai.")}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "register-map" })}
-            title={L(lang, "خريطة المقامات", "Register map", "Carte des registres")}
-            meta={L(lang, "المدير، الزميل، الصديق، الغريب، الكبير في السن", "Boss, colleague, friend, stranger, elder.", "Chef, collègue, ami, inconnu, aîné.")}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setView({ name: "missions" })}
-            title={L(lang, "مهمات حقيقية برا", "Real outside missions", "Missions réelles dehors")}
-            meta={L(lang, "استعمل عبارة اليوم وارجع احك شنو وقع", "Use a phrase today, come back and tell.", "Utilise une phrase, puis raconte.")}
-            trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row
-            onClick={() => setView({ name: "right-level" })}
-            title={L(lang, "اختار المستوى الصحيح", "Pick the right level", "Choisis le bon niveau")}
-            meta={L(lang,
-              "المدير، صاحبك، ولا واحد ما كتعرفوش: شنو تقول؟",
-              "Boss, friend or stranger: what do you say?",
-              "Chef, ami ou inconnu : que dis-tu ?")}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-          <Row
-            onClick={() => setView({ name: "fast" })}
-            title={L(lang, "تذكر بسرعة", "Fast recall", "Rappel rapide")}
-            meta={L(lang,
-              "شوف المعنى وقول العبارة بسرعة",
-              "See the meaning, say the phrase fast.",
-              "Vois le sens, dis la phrase vite.")}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-          <Row
-            onClick={() => setView({ name: "dialogues" })}
-            title={L(lang, "محادثات حقيقية", "Real dialogues", "Dialogues réels")}
-            meta={`${stats.dialogues} ${L(lang, "محادثة قصيرة، اقرأ والعب دورك", "short dialogues, read and play your part", "dialogues courts à jouer")}`}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-          <Row
-            onClick={() => setView({ name: "stories" })}
-            title={L(lang, "قصص الشارع", "Street stories", "Histoires de rue")}
-            meta={`${stats.stories} ${L(lang, "حلقة مع الأصحاب والزملاء", "episodes with friends and colleagues", "épisodes avec amis et collègues")}`}
-            trailing={<span aria-hidden className="text-muted">›</span>}
-          />
-        </div>
-      </Panel>
-
-      <Panel className="mt-4" title={L(lang, "الأقسام", "Categories", "Catégories")} count={streetCategories.length}>
-        <div className="divide-y divide-line">
-          {streetCategories.map((cat, i) => {
-            const mastery = categoryMastery(state, cat.id);
-            return (
-              <div key={cat.id}>
-                <Row
-                  onClick={() => { setQuery(""); setRegister("all"); setShown(40); setView({ name: "category", id: cat.id }); }}
-                  leading={<span className="font-semibold text-muted w-6 text-center">{i + 1}</span>}
-                  title={L(lang, cat.titleDarija, cat.titleEn, cat.titleFr)}
-                  meta={L(lang, cat.descDarija, cat.descEn, cat.descEn)}
-                  trailing={<span className="font-semibold text-muted text-sm">{mastery.seen}/{mastery.total}</span>}
-                />
-                <div className="pb-2 pl-9 pr-1">
-                  <Progress value={mastery.total ? mastery.seen / mastery.total : 0} height={5} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
-
-      <Meta className="mt-4">
-        {L(lang,
-          `المجموع: ${allStreetPhrases.length} عبارة. كليكي على أي كلمة باش تشوف المعنى وتزيدها لقاموسك`,
-          `${allStreetPhrases.length} phrases in total. Tap any word for its meaning and save it to your dictionary.`,
-          `${allStreetPhrases.length} phrases. Touche un mot pour son sens.`)}
-      </Meta>
+      {hub === "explore" && (
+        <>
+          {groupRow("phrases",
+            L(lang, "عبارات", "Phrases", "Phrases"),
+            `${stats.total}`,
+            <>
+              {navRow(L(lang, "دروس عميقة", "Deep lessons", "Leçons profondes"),
+                `${plan.deep.total} · B1 ${plan.deep.byLevel.B1}`, () => setView({ name: "deep" }))}
+              {streetCategories.map((cat) => {
+                const mastery = categoryMastery(state, cat.id);
+                return (
+                  <Row key={cat.id}
+                    onClick={() => { setQuery(""); setRegister("all"); setShown(40); setView({ name: "category", id: cat.id }); }}
+                    title={L(lang, cat.titleDarija, cat.titleEn, cat.titleFr)}
+                    trailing={<span className="font-semibold text-muted text-sm">{mastery.seen}/{mastery.total}</span>} />
+                );
+              })}
+            </>)}
+          {groupRow("stories",
+            L(lang, "قصص", "Stories", "Histoires"),
+            `${book.chapters} ${L(lang, "فصل", "chapters", "chapitres")}`,
+            <>
+              {navRow(L(lang, "كتاب الحومة", "The Neighbourhood Book", "Le livre du quartier"),
+                `${book.words.toLocaleString()} ${L(lang, "كلمة", "words", "mots")} · ${bookPct}%`,
+                () => setView({ name: "book" }))}
+              {navRow(L(lang, "موسم الحومة", "The neighbourhood season", "La saison du quartier"),
+                `${plan.season.episodes} ${L(lang, "حلقة", "episodes", "épisodes")}`, () => setView({ name: "season" }))}
+              {navRow(L(lang, "قصص قصيرة", "Short stories", "Histoires courtes"),
+                `${stats.stories}`, () => setView({ name: "stories" }))}
+            </>)}
+          {groupRow("simulations",
+            L(lang, "محاكاة", "Simulations", "Simulations"),
+            `${plan.simulations}`,
+            <>
+              {navRow(L(lang, "محاكاة المواقف", "Situation simulations", "Simulations"),
+                L(lang, "مواقف حقيقية بتصحيح المقام", "Real situations, register feedback.", "Situations réelles."),
+                () => setView({ name: "simulations" }))}
+              {navRow(L(lang, "محادثات حقيقية", "Real dialogues", "Dialogues réels"),
+                `${stats.dialogues}`, () => setView({ name: "dialogues" }))}
+              {navRow(L(lang, "خريطة المقامات", "Register map", "Carte des registres"),
+                L(lang, "شنو يتقال وشنو ما يتقالش", "What to say, what to avoid.", "À dire, à éviter."),
+                () => setView({ name: "register-map" }))}
+            </>)}
+          {groupRow("challenges",
+            L(lang, "تحديات", "Challenges", "Défis"),
+            "",
+            <>
+              {navRow(L(lang, "تحدي الرد السريع", "Quick-reply challenge", "Défi réponse rapide"),
+                L(lang, "جاوب بسرعة بحال الحقيقة", "Answer fast, like real life.", "Réponds vite."),
+                () => setView({ name: "quick" }))}
+              {navRow(L(lang, "اختار المستوى الصحيح", "Pick the right level", "Choisis le bon niveau"),
+                L(lang, "المدير، صاحبك، ولا غريب", "Boss, friend or stranger.", "Chef, ami ou inconnu."),
+                () => setView({ name: "right-level" }))}
+              {navRow(L(lang, "تذكر بسرعة", "Fast recall", "Rappel rapide"),
+                L(lang, "شوف المعنى وقول العبارة", "See the meaning, say the phrase.", "Vois le sens, dis la phrase."),
+                () => setView({ name: "fast" }))}
+              {navRow(L(lang, "مهمات حقيقية برا", "Real outside missions", "Missions réelles dehors"),
+                L(lang, "استعمل عبارة وارجع احك", "Use a phrase, come back and tell.", "Utilise une phrase, puis raconte."),
+                () => setView({ name: "missions" }))}
+            </>)}
+          <Meta className="mt-4">
+            {L(lang, "كليكي على أي كلمة فرنسية باش تشوف المعنى وتزيدها لقاموسك",
+              "Tap any French word for its meaning and save it to your dictionary.",
+              "Touche un mot pour son sens.")}
+          </Meta>
+        </>
+      )}
       {sheet}
     </div>
   );

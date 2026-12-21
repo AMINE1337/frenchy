@@ -173,6 +173,21 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
   out.streetSeasonProgress = mergeBestRecord(local.streetSeasonProgress ?? {}, cloud.streetSeasonProgress ?? {});
   out.streetMissionReports = { ...(cloud.streetMissionReports ?? {}), ...(local.streetMissionReports ?? {}) };
   out.streetChoices = { ...(cloud.streetChoices ?? {}), ...(local.streetChoices ?? {}) };
+  out.streetPhraseStage = { ...(cloud.streetPhraseStage ?? {}) };
+  for (const [k, v] of Object.entries(local.streetPhraseStage ?? {})) out.streetPhraseStage[k] = maxNum(out.streetPhraseStage[k], v);
+  out.streetSessionDone = { ...(cloud.streetSessionDone ?? {}) };
+  for (const [k, v] of Object.entries(local.streetSessionDone ?? {})) {
+    const c = out.streetSessionDone[k];
+    out.streetSessionDone[k] = !c || v.score > c.score ? v : c;
+  }
+  out.streetBookProgress = { ...(cloud.streetBookProgress ?? {}) };
+  for (const [k, v] of Object.entries(local.streetBookProgress ?? {})) {
+    const c = out.streetBookProgress[k];
+    out.streetBookProgress[k] = c
+      ? { paragraph: Math.max(c.paragraph, v.paragraph), done: c.done || v.done, best: Math.max(c.best, v.best) }
+      : v;
+  }
+  out.streetBookBookmark = local.streetBookBookmark ?? cloud.streetBookBookmark ?? null;
 
   // best scores: gameBest higher wins, matchBest lower (seconds) wins
   out.gameBest = { ...cloud.gameBest };

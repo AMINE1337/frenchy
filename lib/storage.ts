@@ -209,6 +209,12 @@ export interface ProgressState {
   streetSeasonProgress: Record<string, { best: number; done: boolean; attempts: number }>;
   streetMissionReports: Record<string, string>; // mission id -> report-back note (dayKey prefixed)
   streetChoices: Record<string, string>; // episode/scene flag -> chosen flag
+  /* --- street speaking method + book (optional in old saves) --- */
+  /** phrase id -> production stage 0 understand,1 say in training,2 say fast unseen,3 use outside */
+  streetPhraseStage: Record<string, number>;
+  streetSessionDone: Record<string, { score: number; total: number; fast: number }>;
+  streetBookProgress: Record<string, { paragraph: number; done: boolean; best: number }>;
+  streetBookBookmark: { chapterId: string; paragraph: number } | null;
   customName: string;
   /** Google/Firebase display name, remembered for personalization + sync */
   accountName: string;
@@ -407,6 +413,10 @@ export const emptyProgress: ProgressState = {
   streetSeasonProgress: {},
   streetMissionReports: {},
   streetChoices: {},
+  streetPhraseStage: {},
+  streetSessionDone: {},
+  streetBookProgress: {},
+  streetBookBookmark: null,
   accountPromptSeen: false,
   adminEpoch: 0,
   customName: "",
@@ -650,6 +660,26 @@ export function mergeProgress(parsed: unknown): ProgressState {
       Object.entries(merged[k]).filter(([a,b]) => typeof a === "string" && typeof b === "string").map(([a,b]) => [a.slice(0,120), (b as string).slice(0,500)]).slice(-300),
     );
   }
+  // street method + book: junk-safe
+  if (!merged.streetPhraseStage || typeof merged.streetPhraseStage !== "object" || Array.isArray(merged.streetPhraseStage)) merged.streetPhraseStage = {};
+  merged.streetPhraseStage = Object.fromEntries(Object.entries(merged.streetPhraseStage)
+    .filter(([k,v]) => typeof k === "string" && typeof v === "number" && Number.isFinite(v))
+    .map(([k,v]) => [k.slice(0,120), Math.min(3, Math.max(0, Math.floor(v as number)))]).slice(-3000));
+  if (!merged.streetSessionDone || typeof merged.streetSessionDone !== "object" || Array.isArray(merged.streetSessionDone)) merged.streetSessionDone = {};
+  merged.streetSessionDone = Object.fromEntries(Object.entries(merged.streetSessionDone)
+    .filter(([k,v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && !!v && typeof v === "object")
+    .map(([k,v]) => { const r=v as {score?:unknown;total?:unknown;fast?:unknown}; const n=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)?Math.max(0,Math.floor(x)):0;
+      return [k,{score:n(r.score),total:n(r.total),fast:n(r.fast)}]; }).slice(-180));
+  if (!merged.streetBookProgress || typeof merged.streetBookProgress !== "object" || Array.isArray(merged.streetBookProgress)) merged.streetBookProgress = {};
+  merged.streetBookProgress = Object.fromEntries(Object.entries(merged.streetBookProgress)
+    .filter(([k,v]) => typeof k === "string" && !!v && typeof v === "object")
+    .map(([k,v]) => { const r=v as {paragraph?:unknown;done?:unknown;best?:unknown};
+      return [k.slice(0,80),{paragraph:typeof r.paragraph==="number"&&Number.isFinite(r.paragraph)?Math.max(0,Math.floor(r.paragraph)):0,
+        done:r.done===true,best:typeof r.best==="number"&&Number.isFinite(r.best)?Math.min(100,Math.max(0,Math.round(r.best))):0}]; }).slice(-60));
+  const bm = merged.streetBookBookmark as ProgressState["streetBookBookmark"];
+  merged.streetBookBookmark = bm && typeof bm === "object" && typeof bm.chapterId === "string" && bm.chapterId.trim()
+    ? { chapterId: bm.chapterId.slice(0,80), paragraph: typeof bm.paragraph === "number" && Number.isFinite(bm.paragraph) ? Math.max(0,Math.floor(bm.paragraph)) : 0 }
+    : null;
   // قاموسي: junk-safe personal dictionary
   if (!merged.myDictionary || typeof merged.myDictionary !== "object" || Array.isArray(merged.myDictionary)) {
     merged.myDictionary = {};

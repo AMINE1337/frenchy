@@ -276,6 +276,19 @@ Live on Vercel: https://frenchy.vercel.app
   16 situation simulations with register correction, quick-reply
   challenge, register map (boss/colleague/friend/stranger/elder),
   outside missions with report-back, and a basic-to-advanced path.
+  **Speaking method + book:** the section is one hub — اليوم (one
+  10-minute daily session: read aloud fast chunks, substitution drills
+  changing one word, answer in 5 seconds aloud then type, one real
+  situation; mistakes return through SRS tomorrow, then next week),
+  الطريق (short path, finished stages hidden), اكتشف (collapsed groups:
+  phrases / stories / simulations / challenges). Phrases climb production
+  stages (understand → say in training → say fast unseen → use outside);
+  the measure is phrases producible unseen + fast situations, not reads.
+  **كتاب الحومة** is a real book: 12 long chapters of continuous prose
+  and dialogue (23,275 French words, ~179 reading minutes), cover +
+  contents, exact-paragraph bookmark resume, tap-any-word dictionary,
+  register notes, key phrases and an end-of-chapter speaking challenge.
+  Short stories/season remain secondary.
 - **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,
