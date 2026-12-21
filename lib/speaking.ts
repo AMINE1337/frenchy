@@ -4,6 +4,7 @@
  * cloze (blanked keywords) and typed recall with accent-insensitive scoring.
  */
 import { speakingScripts } from "../data/speaking-scripts";
+import { getPersonalName } from "./identity";
 import type { ScriptLine, SpeakingScript } from "../data/speaking-scripts";
 
 export interface ScriptProfile {
@@ -34,7 +35,8 @@ const SLOT_KEYS = Object.keys(SLOT_DEFAULTS) as (keyof ScriptProfile)[];
 export function fillSlots(text: string, p: ScriptProfile): string {
   let out = text;
   for (const key of SLOT_KEYS) {
-    const value = p[key]?.trim() ? p[key]!.trim() : SLOT_DEFAULTS[key];
+    const fallback = key === "prenom" ? (getPersonalName() ?? SLOT_DEFAULTS.prenom) : SLOT_DEFAULTS[key];
+    const value = p[key]?.trim() ? p[key]!.trim() : fallback;
     out = out.split(`{${key}}`).join(value);
   }
   return out;

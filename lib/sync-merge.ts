@@ -270,6 +270,10 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
   // flags: once true, stays true
   out.onboarded = local.onboarded || cloud.onboarded;
   out.accountPromptSeen = local.accountPromptSeen || cloud.accountPromptSeen;
+  // identity: local custom name wins, else cloud; account name/e-mail fill blanks
+  out.customName = local.customName?.trim() ? local.customName : (cloud.customName ?? "");
+  out.accountName = local.accountName?.trim() ? local.accountName : (cloud.accountName ?? "");
+  out.accountEmail = local.accountEmail?.trim() ? local.accountEmail : (cloud.accountEmail ?? "");
   out.adminEpoch = Math.max(local.adminEpoch ?? 0, cloud.adminEpoch ?? 0);
   out.placementDone = local.placementDone || cloud.placementDone;
   out.installDismissed = local.installDismissed || cloud.installDismissed;

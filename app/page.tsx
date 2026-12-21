@@ -65,6 +65,7 @@ import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, w
 import { chapterById } from "../data/seasons";
 import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
 import { useCloudSync, type CloudSync } from "../lib/cloud-sync";
+import { identityFromState, nameInitial, personalize, setPersonalName } from "../lib/identity";
 import {
   markExistingUserOnboarded,
   needsOnboarding,
@@ -243,6 +244,22 @@ export default function Page() {
 
   const lang: HelpLang = state.helpLang;
   const today = dayKey(new Date());
+  // Identity: signed-in name (or «الاسم ديالي») replaces the fictional
+  // protagonist across home/stories/scripts at presentation time.
+  const identity = identityFromState(state, cloud.user);
+  setPersonalName(identity.isPersonal ? identity.name : null);
+  useEffect(() => {
+    if (!ready || !cloud.user) return;
+    const accountName = cloud.user.name ?? "";
+    const accountEmail = cloud.user.email ?? "";
+    setState((s) => {
+      if (s.accountName === accountName && s.accountEmail === accountEmail) return s;
+      const prenom = s.scriptProfile.prenom.trim()
+        ? s.scriptProfile.prenom
+        : accountName.trim().split(" ")[0] ?? "";
+      return { ...s, accountName, accountEmail, scriptProfile: { ...s.scriptProfile, prenom } };
+    });
+  }, [ready, cloud.user]);
 
   const update = (fn: (s: ProgressState) => ProgressState) => setState((s) => fn(s));
   const recordWord = (word: Word, correct: boolean) => update((s) => withWordResult(s, word.id, correct));
@@ -351,6 +368,17 @@ export default function Page() {
                 { value: "francais", label: "FR" },
               ]}
             />
+            {cloud.user && identity.isPersonal && (
+              <button
+                type="button"
+                onClick={() => goExtra("progress")}
+                aria-label={identity.name}
+                title={identity.name}
+                className="pressable flex h-10 w-10 min-[400px]:h-11 min-[400px]:w-11 shrink-0 items-center justify-center rounded-full bg-primary text-onPrimary font-semibold"
+              >
+                {nameInitial(identity.name)}
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
@@ -490,8 +518,8 @@ export default function Page() {
                   {(searchFn ? searchFn(searchQuery, lang) : []).map((r: SearchResult) => (
                     <li key={r.id}>
                       <Row
-                        title={r.title}
-                        meta={r.subtitle}
+                        title={personalize(r.title)}
+                        meta={r.subtitle ? personalize(r.subtitle) : r.subtitle}
                         trailing={<span className="text-xs font-medium text-muted">{r.group}</span>}
                         onClick={() => {
                           setSearchOpen(false);
@@ -701,7 +729,7 @@ function MainView({
           onImport={(imported) => update(() => imported)}
           onExtra={goExtra}
           onPickLevel={onPickLevel}
-          accountCard={<AccountCard lang={lang} cloud={cloud} />}
+          accountCard={<AccountCard lang={lang} cloud={cloud} customName={state.customName} onCustomName={(name) => update((st) => ({ ...st, customName: name.slice(0, 40) }))} />}
           notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
           profileCard={
             <ProfilePicker

@@ -15,6 +15,7 @@ import { enroll } from "../lib/guided";
 import { darijaAr, pick as L } from "../lib/i18n";
 import { speakingScripts, emergencyPhrases, type SpeakingScript, type ScriptLine } from "../data/speaking-scripts";
 import { fillSlots, clozeLine, checkRecall, shuffleDeterministic, scriptById } from "../lib/speaking";
+import { getPersonalName } from "../lib/identity";
 import { Btn, Card, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented } from "./ui";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
@@ -30,10 +31,10 @@ const TENSE_LABEL: Record<string, { emoji: string; fr: string }> = {
 };
 
 const SITUATIONS = [
-  { id: "appel", emoji: "📞", darija: "Appel recruteur / agence", en: "Recruiter / agency call", fr: "Appel recruteur / agence" },
-  { id: "entretien", emoji: "🤝", darija: "Entretien d'embauche", en: "Job interview", fr: "Entretien d'embauche" },
-  { id: "travail", emoji: "🍽️", darija: "Au travail", en: "At work", fr: "Au travail" },
-  { id: "vie", emoji: "🏠", darija: "Hyat lyoumiya", en: "Daily life", fr: "Vie quotidienne" },
+  { id: "appel", emoji: "📞", darija: "مكالمة مسؤول التوظيف / الوكالة", en: "Recruiter / agency call", fr: "Appel recruteur / agence" },
+  { id: "entretien", emoji: "🤝", darija: "مقابلة الخدمة", en: "Job interview", fr: "Entretien d'embauche" },
+  { id: "travail", emoji: "🍽️", darija: "في الخدمة", en: "At work", fr: "Au travail" },
+  { id: "vie", emoji: "🏠", darija: "الحياة اليومية", en: "Daily life", fr: "Vie quotidienne" },
 ] as const;
 
 function profileOf(state: ProgressState) {
@@ -122,11 +123,11 @@ export function SpeakingHub({
               <option value="étudiant polyvalent" />
             </datalist>
             {([
-              ["prenom", L(lang, "Prénom (smiytek)", "First name", "Prénom"), "Adam"],
-              ["metier", L(lang, "Métier", "Job", "Métier"), "plongeur"],
-              ["ville", L(lang, "Ville", "City", "Ville"), "Paris"],
-              ["experience", L(lang, "Expérience", "Experience", "Expérience"), "deux ans d'expérience"],
-              ["telephone", L(lang, "Téléphone", "Phone", "Téléphone"), "06 00 00 00 00"],
+              ["prenom", L(lang, "الاسم ديالي", "My name", "Mon prénom"), getPersonalName() ?? "Adam"],
+              ["metier", L(lang, "المهنة", "Job", "Métier"), "plongeur"],
+              ["ville", L(lang, "المدينة", "City", "Ville"), "Paris"],
+              ["experience", L(lang, "التجربة", "Experience", "Expérience"), "deux ans d'expérience"],
+              ["telephone", L(lang, "الهاتف", "Phone", "Téléphone"), "06 00 00 00 00"],
             ] as const).map(([k, label, ph]) => (
               <label key={k} className="block">
                 <span className="t-meta block mb-1">{label}</span>

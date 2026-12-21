@@ -5,6 +5,7 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import type { CloudSync } from "../lib/cloud-sync";
 import { Btn, Panel } from "./ui";
+import { firstNameOf, nameFromEmail, nameInitial } from "../lib/identity";
 
 function statusLabel(lang: HelpLang, cloud: CloudSync): string {
   switch (cloud.status) {
@@ -34,7 +35,12 @@ function authErrorLabel(lang: HelpLang, code: string): string {
 }
 
 /** Calm account row for Progress & settings (Explore → أدوات). */
-export function AccountCard({ lang, cloud }: { lang: HelpLang; cloud: CloudSync }) {
+export function AccountCard({ lang, cloud, customName, onCustomName }: {
+  lang: HelpLang; cloud: CloudSync;
+  /** «الاسم ديالي» editable name (profile); shown across the app */
+  customName?: string;
+  onCustomName?: (name: string) => void;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -65,9 +71,14 @@ export function AccountCard({ lang, cloud }: { lang: HelpLang; cloud: CloudSync 
   }
 
   if (cloud.user) {
+    const shownName = (customName?.trim() ? firstNameOf(customName) : "")
+      || firstNameOf(cloud.user.name) || nameFromEmail(cloud.user.email);
     return (
       <Panel bodyClassName="py-1">
         <div className="flex items-center gap-3 flex-wrap">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-onPrimary text-lg font-semibold">
+            {nameInitial(shownName || cloud.user.email || "?")}
+          </span>
           <div className="flex-1 min-w-0">
             <p className="font-medium truncate">{cloud.user.name || cloud.user.email}</p>
             {cloud.user.name && cloud.user.email && (
@@ -79,6 +90,23 @@ export function AccountCard({ lang, cloud }: { lang: HelpLang; cloud: CloudSync 
             {L(lang, "خرج", "Sign out", "Se déconnecter")}
           </Btn>
         </div>
+        {onCustomName && (
+          <label className="block mt-3">
+            <span className="t-meta block mb-1">{L(lang, "الاسم ديالي", "My name", "Mon prénom")}</span>
+            <input
+              value={customName ?? ""}
+              onChange={(e) => onCustomName(e.target.value)}
+              placeholder={shownName || L(lang, "اسمك", "Your name", "Ton prénom")}
+              aria-label={L(lang, "الاسم ديالي", "My name", "Mon prénom")}
+              className="w-full min-h-[48px] rounded-[var(--r)] border border-line bg-surface2 px-3 py-2 text-ink outline-none"
+            />
+            <span className="t-meta block mt-1">
+              {L(lang, "هاد الاسم غادي يبان في الرئيسية والقصص. خليه خاوي باش نستعملو اسم حسابك.",
+                "This name shows on home and in stories. Leave empty to use your account name.",
+                "Ce prénom s'affiche à l'accueil et dans les histoires. Vide = prénom du compte.")}
+            </span>
+          </label>
+        )}
         {localError && <p className="text-sm mt-2" role="alert">{localError}</p>}
       </Panel>
     );

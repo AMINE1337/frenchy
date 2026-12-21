@@ -12,6 +12,7 @@ import { chapterChallengeLevel, chapterLevel, currentLevel, difficultyFor } from
 import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { pick as L, t } from "../lib/i18n";
+import { personalize } from "../lib/identity";
 import { normalizeFr } from "../lib/evaluate";
 import { lookupWord, type LookupResult } from "../lib/lookup";
 import { decodeWord } from "../lib/decoder";
@@ -202,7 +203,7 @@ export function SeasonsHub({
               >
                 <span className="flex-1 min-w-0">
                   <span className="block font-medium leading-tight break-words">
-                    {season.titleFr}
+                    {personalize(season.titleFr)}
                     {state.profile?.path === season.path && (
                       <span className="ml-2 text-xs font-semibold text-muted">{L(lang, "طريقك", "Your path", "Ton parcours")}</span>
                     )}
@@ -224,7 +225,7 @@ export function SeasonsHub({
                       <Row
                         key={ch.id}
                         onClick={() => onOpenChapter(ch.id)}
-                        title={`${ch.n}. ${ch.titleFr}`}
+                        title={`${ch.n}. ${personalize(ch.titleFr)}`}
                         trailing={p?.done
                           ? <Stars n={p.stars ?? starsForScore(p.best)} size="text-sm" />
                           : <span className="flex items-center gap-2"><Meta>{chapterLevel(ch)}</Meta><span aria-hidden className="text-muted">›</span></span>}
@@ -264,7 +265,7 @@ export function SeasonsHub({
                   <Row
                     key={s.id}
                     onClick={() => onOpenOldStory(s.id)}
-                    title={`${i + 1}. ${s.titleFr}`}
+                    title={`${i + 1}. ${personalize(s.titleFr)}`}
                     trailing={p?.done
                       ? <Stars n={starsForScore(p.best)} size="text-sm" />
                       : <span aria-hidden className="text-muted">›</span>}
@@ -398,7 +399,8 @@ export function ChapterPlayer({
   const vocabKey = (fr: string) => `${ch.id}:${normalizeFr(fr)}`;
 
   /* clickable + tense-highlighted paragraph renderer */
-  const renderText = (text: string, key: string) => {
+  const renderText = (rawText: string, key: string) => {
+    const text = personalize(rawText);
     const highlights = [
       ...ch.expressions.map((e) => ({ text: e.text, kind: "expr" as const })),
       ...(showTenses ? ch.tenses.map((tn) => ({ text: tn.form, kind: tn.tense })) : []),
@@ -446,10 +448,10 @@ export function ChapterPlayer({
 
   const header = (
     <div>
-      <Btn variant="link" onClick={onExit}>← {season.emoji} {season.titleFr}</Btn>
+      <Btn variant="link" onClick={onExit}>← {season.emoji} {personalize(season.titleFr)}</Btn>
       <Panel className="mt-2">
         <span className="text-5xl" aria-hidden>{ch.emoji}</span><span aria-hidden className="ml-2 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: season.color }} />
-        <h2 className="font-semibold text-2xl sm:text-3xl mt-2 break-words">{ch.n}. {ch.titleFr}{" "}
+        <h2 className="font-semibold text-2xl sm:text-3xl mt-2 break-words">{ch.n}. {personalize(ch.titleFr)}{" "}
           <Pill>{chapterLevel(ch)} · {chapterChallengeLevel(ch)}</Pill>
         </h2>
         <div className="font-semibold text-ink2">{L(lang, ch.titleDarija, ch.titleEn, ch.scene.francais)}</div>
@@ -542,7 +544,7 @@ export function ChapterPlayer({
         <div className="grid gap-3 mt-3">
           {ch.dialogue.map((line, i) => (
             <div key={i} className={`max-w-[92%] rounded-2xl px-4 py-3 ${i % 2 ? "ml-auto bg-surface2 rounded-br-md" : "bg-surface border border-line rounded-bl-md"}`}>
-              <div className="font-semibold text-sm text-muted">{line.speaker}</div>
+              <div className="font-semibold text-sm text-muted">{personalize(line.speaker)}</div>
               <div className="mt-0.5">{renderText(oral ? line.oral : line.formal, `d${i}`)}</div>
               <div className="font-semibold text-muted text-sm mt-1">{L(lang, line.darija, line.english, line.formal)}</div>
               <div className="font-semibold text-muted text-xs mt-1">{L(lang, line.register.darija, line.register.english, line.register.francais)}</div>
@@ -914,7 +916,7 @@ export function ChapterPlayer({
         {pct >= 70 && <Confetti />}
         <div className="text-center py-2">
           <div className="text-8xl anim-bounce-soft">{ch.emoji}</div>
-          <h3 className="text-3xl font-semibold mt-3 break-words">{ch.titleFr}</h3>
+          <h3 className="text-3xl font-semibold mt-3 break-words">{personalize(ch.titleFr)}</h3>
           <div className="mt-2"><Stars n={starsForScore(pct)} size="text-3xl" /></div>
           <p className="font-semibold text-ink2 mt-2">{pct}% · +{xp} XP ⭐</p>
         </div>

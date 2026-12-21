@@ -190,6 +190,13 @@ export interface ProgressState {
   accountPromptSeen: boolean;
   /** admin reset / set-level epoch: a higher epoch state wins wholesale in sync merge */
   adminEpoch: number;
+  /* --- identity: the app is about the signed-in user (optional in old saves) --- */
+  /** «الاسم ديالي» editable name; wins over the account name everywhere */
+  customName: string;
+  /** Google/Firebase display name, remembered for personalization + sync */
+  accountName: string;
+  /** signed-in e-mail, remembered for the name fallback + sync */
+  accountEmail: string;
 }
 
 /** Living-app state: daily ritual, district unlock scenes, story choices. */
@@ -377,6 +384,9 @@ export const emptyProgress: ProgressState = {
   soul: { missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null },
   accountPromptSeen: false,
   adminEpoch: 0,
+  customName: "",
+  accountName: "",
+  accountEmail: "",
 };
 
 /**
@@ -417,6 +427,12 @@ function fictionalizeSave(value: unknown, depth = 0): unknown {
 export function mergeProgress(parsed: unknown): ProgressState {
   if (!parsed || typeof parsed !== "object") return { ...emptyProgress };
   const p = fictionalizeSave(parsed) as Partial<ProgressState>;
+  // Identity fields carry the user's OWN account/profile name (set by them,
+  // shown back to them) — never fictionalized away.
+  const raw = parsed as Partial<ProgressState>;
+  for (const k of ["customName", "accountName", "accountEmail"] as const) {
+    if (typeof raw[k] === "string") p[k] = raw[k];
+  }
   const merged: ProgressState = { ...emptyProgress, ...p };
   // guard array/object fields against corrupted or old saves
   if (!Array.isArray(merged.favorites)) merged.favorites = [];
@@ -605,6 +621,9 @@ export function mergeProgress(parsed: unknown): ProgressState {
       }),
   );
   merged.soul = mergeSoul(merged.soul);
+  for (const k of ["customName", "accountName", "accountEmail"] as const) {
+    merged[k] = typeof merged[k] === "string" ? merged[k].replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  }
   merged.accountPromptSeen = merged.accountPromptSeen === true;
   merged.adminEpoch =
     typeof merged.adminEpoch === "number" && Number.isFinite(merged.adminEpoch) && merged.adminEpoch > 0
@@ -1149,7 +1168,7 @@ achievements.push(
   { id: "verbs-25", emoji: "🔤", darija: "25 verbes t7afdou (4 temps)", english: "25 verbs mastered (4 tenses)", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
   { id: "verbs-100", emoji: "👑", darija: "100 verbes kamlin", english: "All 100 verbs", test: (s) => Object.values(s.verbProgress ?? {}).filter((v) => v.box >= 4).length >= 100 },
   { id: "adj-25", emoji: "🎨", darija: "25 adjectifs t7afdou", english: "25 adjectives mastered", test: (s) => Object.values(s.adjectiveProgress ?? {}).filter((v) => v.box >= 4).length >= 25 },
-  { id: "oral-fav-10", emoji: "🗣️", darija: "10 expressions orales favorites", english: "10 favorite spoken expressions", test: (s) => (s.favoriteOral ?? []).length >= 10 },
+  { id: "oral-fav-10", emoji: "🗣️", darija: "10 عبارات شفوية مفضلة", english: "10 favorite spoken expressions", test: (s) => (s.favoriteOral ?? []).length >= 10 },
 );
 
 achievements.push(
@@ -1174,7 +1193,7 @@ achievements.push(
   { id: "season-first-chapter", emoji: "🎬", darija: "Awwel chapitre mn saison", english: "First season chapter", test: (s) => Object.values(s.seasonChapters ?? {}).some((c) => c.done) },
   { id: "season-6-chapters", emoji: "🍿", darija: "6 chapitres kamlin (saison wa7da)", english: "6 chapters done (a full season)", test: (s) => Object.values(s.seasonChapters ?? {}).filter((c) => c.done).length >= 6 },
   { id: "season-18-chapters", emoji: "🏆", darija: "18 chapitres — 3 saisons", english: "18 chapters — 3 seasons", test: (s) => Object.values(s.seasonChapters ?? {}).filter((c) => c.done).length >= 18 },
-  { id: "profile-set", emoji: "🧭", darija: "Khtarti tri9ek (profession + niveau)", english: "Chose your path (profession + level)", test: (s) => !!s.profile },
+  { id: "profile-set", emoji: "🧭", darija: "اخترتي طريقك (المهنة والمستوى)", english: "Chose your path (profession + level)", test: (s) => !!s.profile },
 );
 
 achievements.push(

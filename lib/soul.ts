@@ -8,6 +8,7 @@
  * optional, guarded, and respect prefers-reduced-motion.
  */
 import type { HelpLang } from "./types";
+import { personalize } from "./identity";
 import {
   addDaysKey, currentStreak, withStreakTouch, withXp,
   type ProgressState, type SoulState,
@@ -15,7 +16,7 @@ import {
 
 export type Tri = { darija: string; english: string; francais: string };
 export const tri = (lang: HelpLang, x: Tri): string =>
-  lang === "darija" ? x.darija : lang === "francais" ? x.francais : x.english;
+  personalize(lang === "darija" ? x.darija : lang === "francais" ? x.francais : x.english);
 
 /* ---------------- companion ---------------- */
 
@@ -64,7 +65,10 @@ export function companionGreeting(
   hour: number,
   due: number,
   nextTitle: string,
+  /** signed-in / set first name; greeting addresses the user by name */
+  userName?: string | null,
 ): Greeting {
+  const name = userName?.trim() && userName.trim() !== "Adam" ? userName.trim() : "";
   const yesterday = addDaysKey(today, -1);
   const learnedYesterday = (state.learnedLog ?? []).filter((e) => e.day === yesterday).length;
   const xpYesterday = (state.xpHistory ?? {})[yesterday] ?? 0;
@@ -72,8 +76,15 @@ export function companionGreeting(
   const weak = weakWord(state);
   const mood = companionMood(hour);
 
-  const hello: Tri =
-    hour >= 23 || hour < 5
+  const hello: Tri = name
+    ? hour >= 23 || hour < 5
+      ? { darija: `مساء الخير ${name}… باقي صاحي؟`, english: `Good evening ${name}… still up?`, francais: `Bonsoir ${name}… encore debout ?` }
+      : hour < 12
+        ? { darija: `صباح الخير ${name}!`, english: `Good morning ${name}!`, francais: `Bonjour ${name} !` }
+        : hour < 18
+          ? { darija: `سلام ${name}! مرحبا بيك.`, english: `Hi ${name}! Welcome back.`, francais: `Salut ${name} ! Content de te voir.` }
+          : { darija: `مساء الخير ${name}!`, english: `Good evening ${name}!`, francais: `Bonsoir ${name} !` }
+    : hour >= 23 || hour < 5
       ? { darija: "مساء الخير… باقي صاحي؟", english: "Good evening… still up?", francais: "Bonsoir… encore debout ?" }
       : hour < 12
         ? { darija: "صباح الخير!", english: "Good morning!", francais: "Bonjour !" }
@@ -313,7 +324,7 @@ export const DISTRICTS: District[] = [
     id: "agence", name: { darija: "الوكالة", english: "The agency", francais: "L'agence" },
     unlockUnits: 8, x: 84, y: 62, color: "#6A28C9", landmark: "agency", characterId: "nadia",
     unlockLine: { darija: "الوكالة كتستقبلك. نادية عندها ليك أول مهمة.", english: "The agency welcomes you. Nadia has a first mission for you.", francais: "L'agence t'accueille. Nadia a une première mission pour toi." },
-    links: [link("entretien", "تدريب entretien", "Interview training", "Entraînement entretien"), link("ana", "جمل الخدمة", "Work lines", "Phrases du travail")],
+    links: [link("entretien", "تدريب مقابلة الخدمة", "Interview training", "Entraînement entretien"), link("ana", "جمل الخدمة", "Work lines", "Phrases du travail")],
   },
   {
     id: "banque", name: { darija: "البنك", english: "The bank", francais: "La banque" },
@@ -462,7 +473,7 @@ export const TITLES: SoulTitle[] = [
     test: (s) => doneUnitsTotal(s) >= 1 },
   { id: "premier-appel", label: { darija: "أول مكالمة", english: "First phone call", francais: "Premier appel" },
     test: (s) => Object.values(s.entretienProgress ?? {}).some((e) => e.attempts >= 1) },
-  { id: "pret-entretien", label: { darija: "جاهز للentretien", english: "Ready for the interview", francais: "Prêt pour l'entretien" },
+  { id: "pret-entretien", label: { darija: "جاهز لمقابلة الخدمة", english: "Ready for the interview", francais: "Prêt pour l'entretien" },
     test: (s) => Object.values(s.entretienProgress ?? {}).filter((e) => e.done).length >= 3 },
   { id: "conteur", label: { darija: "كيقرا القصص", english: "Story reader", francais: "Lecteur d'histoires" },
     test: (s) => (s.storyStoriesTotal ?? 0) + Object.values(s.seasonChapters ?? {}).filter((c) => c.done).length >= 6 },

@@ -1113,7 +1113,7 @@ function buildStoryScenes(
   });
 
   const register: TriText = {
-    darija: "Formel m3a nass dyal khedma w l'administration; oral m3a shab w collègues.",
+    darija: "رسمي مع ناس الخدمة والإدارة؛ شفوي مع الصحاب والزملاء في الخدمة.",
     english: "Formal with work/admin people; spoken with friends and colleagues.",
     francais: "Formel au travail et à l'administration ; oral avec les amis et collègues.",
   };

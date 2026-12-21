@@ -1,3 +1,5 @@
+import { personalize } from "./identity";
+
 /**
  * Darija in Arabic letters.
  *
@@ -259,11 +261,36 @@ const FRENCH_IN_DARIJA: Record<string, string> = {
   irregulier: "شاذ", reflechis: "منعكسة", adverbe: "حال", adverbes: "أحوال",
   mail: "إيميل", pro: "مهني", facile: "ساهل", difficile: "صعيب", normal: "عادي",
   pendant: "pendant",
+  intensite: "القوة", desaccord: "الاختلاف", natifs: "الناطقين الأصليين",
+  natif: "الناطق الأصلي", patron: "المدير", patrons: "المديرين",
+  jamais: "أبدا", toujours2: "ديما", fillers2: "كلمات التفكير",
+  reductions2: "تقصير الكلمات", salutations: "التحيات", excuses: "الاعتذار",
+  clarifier: "التوضيح", quotidien: "اليومية", urgence: "الحالات المستعجلة",
+  sentiments: "المشاعر", opinions: "الآراء", association: "الجمعية",
+  sante: "الصحة", logement: "السكن", courses: "التقضية",
+  remercier: "الشكر", amis: "الأصحاب", raconter: "الحكاية",
+  chunks2: "جمل جاهزة", phrasebook: "العبارات الجاهزة",
+  rencontre: "لقاء", administration: "الإدارة", proprietaire: "مول الدار",
+  vendeur: "البائع", vendeuse: "البائعة", papiers: "الوثائق", qualites: "الخصال",
+  naturel: "طبيعي", intonation: "نغمة الصوت", inversion: "قلب الترتيب",
+  embauche: "التوظيف", routine: "الروتين", calendrier: "التقويم",
+  internet: "الإنترنت", transport2: "المواصلات", shopping: "التقضية",
+  sport: "الرياضة", resto: "المطعم", appartement: "شقة", ordonnance: "وصفة الطبيب",
+  virement2: "التحويل", bloque: "محبوس", frais: "المصاريف", declaration: "تصريح",
+  perte: "الضياع", commissariat: "مركز الشرطة", coiffeur: "الحلاق", mairie: "البلدية",
+  patterns: "الأنماط", comparatif: "المقارنة", superlatif: "الأفضلية",
+  possessifs: "كلمات الملكية", demonstratifs: "كلمات الإشارة", relatifs: "كلمات الربط",
+  modaux: "أفعال القدرة والوجوب", progressif: "الجاري", recent: "القريب",
+  imperatif: "صيغة الأمر", prepositions: "حروف الجر", lieu: "المكان",
+  futur2: "المستقبل", proche: "القريب", simple2: "البسيط",
+  associer: "الربط", defis: "تحديات", niveaux2: "مستويات",
   doucement: "بشوية", lentement: "بشوية", vite: "بالزربة", deja2: "ديجا",
 };
 
 /** Multi-word French explanation phrases -> pure Darija (longest first). */
 const PHRASES_IN_DARIJA: [RegExp, string][] = [
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])doros dyal oral(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "دروس الهضرة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])lwa9t f l'oral(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الوقت في الهضرة"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])passé composé(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الماضي المركب"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])passe compose(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الماضي المركب"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])participe passé(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "صيغة الماضي"],
@@ -322,11 +349,24 @@ const PHRASES_IN_DARIJA: [RegExp, string][] = [
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])rendez-vous(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "موعد"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])lettre de motivation(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "رسالة التحفيز"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les accents(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "العلامات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les quantités(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الكميات"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les super-verbes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأفعال القوية"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])déclaration de perte(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "تصريح بالضياع"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])entretien d'embauche(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "مقابلة الخدمة"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])carte des sons(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بطاقة الأصوات"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])pas sûr(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "ماشي متأكد"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])verbes réfléchis(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "أفعال منعكسة"],
   [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les personnes(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الأشخاص"],
   [/\bb vous(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "بصيغة الاحترام"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les Français(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الفرنسيين"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les francais(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الفرنسيين"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])les natifs(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الناطقين الأصليين"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])accord w désaccord(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الاتفاق والاختلاف"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])accord et désaccord(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الاتفاق والاختلاف"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])quantité w intensité(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الكمية والقوة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])quantité et intensité(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "الكمية والقوة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])connecteurs oraux(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "روابط الهضرة"],
+  [/(?<![A-Za-zÀ-ÖØ-öø-ÿ])argot poli(?![A-Za-zÀ-ÖØ-öø-ÿ])/gi, "كلمات الشارع المهذبة"],
 ];
 
 function frenchInDarija(raw: string): string | null {
@@ -458,7 +498,7 @@ export function darijaAr(text: string): string {
   text = text.replace(/«([^»]+)»|“([^”]+)”/g, (m, a, b) => {
     const inner: string = a ?? b ?? "";
     const words = inner.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g) ?? [];
-    const frenchish = words.some((w) => isFrenchWord(w) || frenchInDarija(w));
+    const frenchish = words.length > 0; // quoted Latin = taught example, keep as-is
     const arabizi = /\b(kay\w*|kat\w*|dyal\w*|bach|bzaf|chno|kifach|bghit|khass\w*|ghadi|machi|daba|hadi|hada)\b/i.test(inner) || /[379][a-z]|[a-z][379]\b/i.test(inner);
     return frenchish && !arabizi ? protect(m) : m;
   });
@@ -507,7 +547,7 @@ export function darijaAr(text: string): string {
     if (/^[A-C][12]$/.test(m)) return m;
     return convertWord(m);
   });
-  return converted.replace(/\uE000(\d+)\uE001/g, (_, i) => keeps[Number(i)] ?? "");
+  return personalize(converted.replace(/\uE000(\d+)\uE001/g, (_, i) => keeps[Number(i)] ?? ""));
 }
 
 /** True when the string contains Arabic script. */

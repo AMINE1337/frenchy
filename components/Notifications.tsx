@@ -40,7 +40,7 @@ const TOPIC_META: Record<NotificationTopic, { emoji: string; darija: string; eng
   conversations: { emoji: "💬", darija: "Mohadatat", english: "Conversations", francais: "Conversations" },
   verbes: { emoji: "🏃", darija: "Af3al (4 temps)", english: "Verbs (4 tenses)", francais: "Verbes (4 temps)" },
   adjectifs: { emoji: "🎨", darija: "Sifat", english: "Adjectives", francais: "Adjectifs" },
-  oral: { emoji: "🗣️", darija: "Français oral", english: "Spoken French", francais: "Français oral" },
+  oral: { emoji: "🗣️", darija: "الفرنسية الشفوية", english: "Spoken French", francais: "Français oral" },
   lecture: { emoji: "📖", darija: "9raya", english: "Reading", francais: "Lecture" },
   histoires: { emoji: "📚", darija: "Histoires · chapitres", english: "Stories · chapters", francais: "Histoires · chapitres" },
 };

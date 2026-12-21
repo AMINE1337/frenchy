@@ -36,7 +36,7 @@ export function CompanionBubble({ lang, mood, line, sub, size = 72 }: {
         dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined}
         className="relative min-w-0 flex-1 rounded-lg rounded-bl-sm bg-surface2 px-4 py-3"
       >
-        <p className="t-meta font-semibold">{tri(lang, COMPANION_NAME)}</p>
+        <p className="t-meta">{tri(lang, COMPANION_NAME)}</p>
         <p className="mt-0.5 font-medium break-words">{line}</p>
         {sub && <p className="t-meta mt-1 break-words">{sub}</p>}
       </div>

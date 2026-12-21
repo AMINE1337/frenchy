@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
 import { darijaAr, pick as L, t } from "../lib/i18n";
+import { personalize } from "../lib/identity";
 import { dialogueHintFr, dialogueIntroFr, dialogueKeyPhraseFr, dialogueTurnFr, dialogueWhyFr } from "../data/dialogue-fr";
 import { Btn, Card, Confetti, Field, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Stars } from "./ui";
 import { dialogueLevel, sortByLevel, type LearnerLevel } from "../lib/level";
@@ -47,7 +48,7 @@ export function DialogueList({
                 <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ backgroundColor: d.color }} />
                 {p?.done && <Stars n={starsForScore(p.best)} size="text-base" />}
               </div>
-              <div className="font-semibold text-lg mt-2">{d.titleFr}{" "}
+              <div className="font-semibold text-lg mt-2">{personalize(d.titleFr)}{" "}
                 <Pill>{dialogueLevel(d)}</Pill>
               </div>
               <Meta>{L(lang, d.titleDarija, d.titleEn, dialogueIntroFr[d.id] ?? d.titleEn)}</Meta>
@@ -250,7 +251,7 @@ export function DialoguePlayer({
         <Btn variant="icon" onClick={onExit} aria-label="Exit">✕</Btn>
         <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: dialogue.color }} />
         <div className="flex-1">
-          <div className="font-semibold text-lg leading-tight">{dialogue.titleFr}</div>
+          <div className="font-semibold text-lg leading-tight">{personalize(dialogue.titleFr)}</div>
           <div className="text-sm font-semibold text-muted break-words">{L(lang, dialogue.introDarija, dialogue.introEn, dialogueIntroFr[dialogue.id] ?? dialogue.introEn)}</div>
         </div>
       </div>
@@ -276,8 +277,8 @@ export function DialoguePlayer({
                   : "bg-surface border border-line rounded-bl-md"
               }`}
             >
-              {b.speaker && <div className="text-xs font-semibold tracking-wide opacity-60">{b.speaker}</div>}
-              <div className="font-semibold text-base sm:text-lg leading-snug break-words">{b.fr}</div>
+              {b.speaker && <div className="text-xs font-semibold tracking-wide opacity-60">{personalize(b.speaker)}</div>}
+              <div className="font-semibold text-base sm:text-lg leading-snug break-words">{personalize(b.fr)}</div>
               {showTranslation.has(i) && b.translation && (
                 <div className={`font-semibold mt-1 text-muted`}>{b.translation}</div>
               )}

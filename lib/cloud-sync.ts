@@ -113,6 +113,7 @@ export function useCloudSync(
           streakCount: snapshot.streakCount,
           streakLastDay: snapshot.streakLastDay ?? "",
           goal: snapshot.profile?.goals?.[0] ?? "",
+          customName: snapshot.customName ?? "",
           path: snapshot.profile?.path ?? "",
           lastSeen: serverTimestamp(),
         },

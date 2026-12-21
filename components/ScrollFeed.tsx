@@ -8,6 +8,7 @@ import { oralEntries } from "../data/oral";
 import { loanwords } from "../data/darija-loanwords";
 import { decodedById, trickyWords } from "../data/reading";
 import { stories } from "../data/stories";
+import { personalize } from "../lib/identity";
 import { chapterById } from "../data/seasons";
 import { TENSE_META } from "../data/seasons-types";
 import { trioSentences, verbById } from "../data/verb-master";
@@ -701,7 +702,7 @@ export function ScrollFeed({
           {activeEpisodeCard ? (
             <>
               <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 truncate">
-                📖 {activeEpisodeCard.index + 1}/{activeEpisodeCard.total} · {activeEpisodeCard.characterEmoji} {activeEpisodeCard.character}
+                📖 {activeEpisodeCard.index + 1}/{activeEpisodeCard.total} · {activeEpisodeCard.characterEmoji} {personalize(activeEpisodeCard.character)}
               </span>
               <span className="bg-black/35 backdrop-blur rounded-full px-3 py-1 shrink-0">
                 {readingToday.scenes} {L(lang, "scènes", "scenes", "scènes")} · {readingToday.stories} {L(lang, "histoires", "stories", "histoires")} {L(lang, "lyoum", "today", "aujourd'hui")}
@@ -1231,12 +1232,12 @@ function CardBody({
   );
 
   const tapText = (
-    text: string,
+    rawText: string,
     tenseNotes: { form: string; tense: keyof typeof TENSE_META }[] = [],
     className = "font-semibold text-xl leading-relaxed break-words [@media(max-height:640px)]:text-lg",
   ) => (
     <p className={className}>
-      {text.split(/(\s+)/).map((token, i) => {
+      {personalize(rawText).split(/(\s+)/).map((token, i) => {
         if (!token.trim()) return <span key={i}>{token}</span>;
         const core = token.toLowerCase().replace(/[^a-zà-ÿ'-]/gi, "");
         const note = tenseNotes.find((n) => {
@@ -1717,7 +1718,7 @@ function CardBody({
         main: (
           <div>
             <div className={EMOJI_BIG} aria-hidden>{story.emoji}</div>
-            <h2 className={H_MED}>{story.titleFr}</h2>
+            <h2 className={H_MED}>{personalize(story.titleFr)}</h2>
             <FeedPanel>
               <p className="font-semibold text-lg leading-relaxed break-words line-clamp-4 [@media(max-height:640px)]:text-base">{excerpt}</p>
               <p className="font-semibold text-xl mt-3 break-words [@media(max-height:640px)]:text-lg [@media(max-height:640px)]:mt-2">{question.q}</p>
@@ -1869,10 +1870,10 @@ function CardBody({
           <span className="text-4xl" aria-hidden>{card.characterEmoji}</span>
           <div className="min-w-0">
             <div className="font-semibold text-white/90 text-sm break-words">
-              📖 {card.titleFr} · {card.index + 1}/{card.total}
+              📖 {personalize(card.titleFr)} · {card.index + 1}/{card.total}
             </div>
             <div className="font-bold break-words">
-              {card.character}
+              {personalize(card.character)}
               <span className="ml-2 bg-black/30 backdrop-blur rounded-full px-2.5 py-0.5 text-xs font-semibold">
                 {L(lang, flDarija, flEn, flFr)}
               </span>
@@ -1890,14 +1891,14 @@ function CardBody({
             main: (
               <div>
                 <div className="text-7xl [@media(max-height:640px)]:text-5xl" aria-hidden>{card.emoji}</div>
-                <h2 className={H_BIG}>{card.titleFr}</h2>
-                <p className="font-bold text-white/90 mt-1 break-words">{step.chapterLabel}</p>
+                <h2 className={H_BIG}>{personalize(card.titleFr)}</h2>
+                <p className="font-bold text-white/90 mt-1 break-words">{personalize(step.chapterLabel)}</p>
                 <FeedPanel>
                   <p className="font-semibold text-2xl leading-relaxed break-words">
                     {L(lang, step.hook.darija, step.hook.english, step.hook.francais)}
                   </p>
                   <p className="font-semibold text-white/85 mt-2 break-words">
-                    👥 {step.characters.join(" · ")}
+                    👥 {step.characters.map((c) => personalize(c)).join(" · ")}
                   </p>
                   <p className="font-semibold text-xl mt-4 anim-bounce-soft">
                     👆 {L(lang,
@@ -1930,7 +1931,7 @@ function CardBody({
                             onClick={(e) => { e.stopPropagation(); setGroupId(group.id); }}
                             className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${activeGroup?.id === group.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
                           >
-                            {group.emoji} {group.label}
+                            {group.emoji} {personalize(group.label)}
                           </button>
                         ))}
                       </div>
@@ -1946,7 +1947,7 @@ function CardBody({
                             }}
                             className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${episode.current ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
                           >
-                            {episode.done ? "✓ " : ""}{episode.emoji} {episode.label}
+                            {episode.done ? "✓ " : ""}{episode.emoji} {personalize(episode.label)}
                           </button>
                         ))}
                       </div>

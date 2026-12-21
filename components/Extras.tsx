@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkTyped, normalizeFr, shuffle } from "../lib/evaluate";
 import { darijaAr, pick, t } from "../lib/i18n";
+import { personalize } from "../lib/identity";
 import { chunkFr, oralFr, pronunciationFr } from "../data/fr-explain";
 import { dialogueKeyPhraseFr } from "../data/dialogue-fr";
 import { Btn, Card, Confetti, Empty, Field, Heading, Mascot, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars, Tabs } from "./ui";
@@ -132,46 +133,46 @@ export function McQuiz({
 /* ---------------- Français oral ---------------- */
 
 const ORAL_SECTION_META: Record<string, { emoji: string; darija: string; english: string; francais: string }> = {
-  contractions: { emoji: "🗜️", darija: "Contractions", english: "Contractions", francais: "Mots courts" },
-  reductions: { emoji: "✂️", darija: "Réductions", english: "Reductions", francais: "Sons rapides" },
-  fillers: { emoji: "💭", darija: "Fillers (euh, ben…)", english: "Fillers", francais: "Petits mots pour réfléchir" },
-  reactions: { emoji: "😲", darija: "Réactions", english: "Reactions", francais: "Réactions" },
-  accord: { emoji: "🤝", darija: "Accord / désaccord", english: "Agree / disagree", francais: "D'accord ou pas" },
-  argot: { emoji: "😎", darija: "Argot poli", english: "Friendly slang", francais: "Argot gentil" },
-  verlan: { emoji: "🔄", darija: "Verlan (ghir fhem)", english: "Verlan (recognize)", francais: "Verlan (comprendre)" },
-  expressions: { emoji: "💬", darija: "Expressions", english: "Expressions", francais: "Expressions" },
-  connecteurs: { emoji: "🔗", darija: "Connecteurs", english: "Connectors", francais: "Connecteurs" },
-  quantite: { emoji: "⚖️", darija: "Quantité / intensité", english: "Quantity / intensity", francais: "Quantité" },
-  temps: { emoji: "⏰", darija: "Temps oral", english: "Time words", francais: "Le temps" },
+  contractions: { emoji: "🗜️", darija: "الاختصارات", english: "Contractions", francais: "Mots courts" },
+  reductions: { emoji: "✂️", darija: "تقصير الكلمات", english: "Reductions", francais: "Sons rapides" },
+  fillers: { emoji: "💭", darija: "كلمات التفكير", english: "Fillers", francais: "Petits mots pour réfléchir" },
+  reactions: { emoji: "😲", darija: "ردود الفعل", english: "Reactions", francais: "Réactions" },
+  accord: { emoji: "🤝", darija: "الاتفاق والاختلاف", english: "Agree / disagree", francais: "D'accord ou pas" },
+  argot: { emoji: "😎", darija: "كلمات الشارع", english: "Friendly slang", francais: "Argot gentil" },
+  verlan: { emoji: "🔄", darija: "قلب الكلمات (غير فهم)", english: "Verlan (recognize)", francais: "Verlan (comprendre)" },
+  expressions: { emoji: "💬", darija: "العبارات", english: "Expressions", francais: "Expressions" },
+  connecteurs: { emoji: "🔗", darija: "الروابط", english: "Connectors", francais: "Connecteurs" },
+  quantite: { emoji: "⚖️", darija: "الكمية والقوة", english: "Quantity / intensity", francais: "Quantité" },
+  temps: { emoji: "⏰", darija: "الوقت", english: "Time words", francais: "Le temps" },
 };
 
-const CHUNK_GROUP_META: Record<string, { emoji: string; label: string }> = {
-  salutations: { emoji: "👋", label: "Salutations" },
-  presentation: { emoji: "🙋", label: "Se présenter" },
-  demander: { emoji: "🙏", label: "Demander poliment" },
-  accepter: { emoji: "✅", label: "Accepter" },
-  refuser: { emoji: "🚫", label: "Refuser / s'excuser" },
-  excuses: { emoji: "😔", label: "Excuses" },
-  clarifier: { emoji: "❓", label: "Clarifier" },
-  politesse: { emoji: "🎩", label: "Politesse" },
-  quotidien: { emoji: "🏠", label: "Quotidien" },
-  telephone: { emoji: "📞", label: "Téléphone" },
-  travail: { emoji: "💼", label: "Travail" },
-  entretien: { emoji: "🤝", label: "Entretien" },
-  banque: { emoji: "🏦", label: "Banque & papiers" },
-  logement: { emoji: "🔑", label: "Logement" },
-  transport: { emoji: "🚆", label: "Transport & chemin" },
-  courses: { emoji: "🛒", label: "Courses & marché" },
-  restaurant: { emoji: "🍽️", label: "Restaurant" },
-  sante: { emoji: "💊", label: "Santé & pharmacie" },
-  urgence: { emoji: "🚨", label: "Urgence & problème" },
-  "rendez-vous": { emoji: "📅", label: "Rendez-vous" },
-  remercier: { emoji: "🙏", label: "Remercier" },
-  amis: { emoji: "👯", label: "Amis & inviter" },
-  sentiments: { emoji: "❤️", label: "Sentiments" },
-  opinions: { emoji: "💡", label: "Opinions" },
-  raconter: { emoji: "📖", label: "Raconter hier/demain" },
-  association: { emoji: "🤲", label: "Association & aide" },
+const CHUNK_GROUP_META: Record<string, { emoji: string; label: string; darija: string }> = {
+  salutations: { emoji: "👋", label: "Salutations", darija: "التحيات" },
+  presentation: { emoji: "🙋", label: "Se présenter", darija: "التعريف بالنفس" },
+  demander: { emoji: "🙏", label: "Demander poliment", darija: "الطلب بأدب" },
+  accepter: { emoji: "✅", label: "Accepter", darija: "القبول" },
+  refuser: { emoji: "🚫", label: "Refuser / s'excuser", darija: "الرفض والاعتذار" },
+  excuses: { emoji: "😔", label: "Excuses", darija: "الاعتذار" },
+  clarifier: { emoji: "❓", label: "Clarifier", darija: "التوضيح" },
+  politesse: { emoji: "🎩", label: "Politesse", darija: "الأدب" },
+  quotidien: { emoji: "🏠", label: "Quotidien", darija: "الحياة اليومية" },
+  telephone: { emoji: "📞", label: "Téléphone", darija: "الهاتف" },
+  travail: { emoji: "💼", label: "Travail", darija: "الخدمة" },
+  entretien: { emoji: "🤝", label: "Entretien", darija: "مقابلة الخدمة" },
+  banque: { emoji: "🏦", label: "Banque & papiers", darija: "البنك والوثائق" },
+  logement: { emoji: "🔑", label: "Logement", darija: "السكن" },
+  transport: { emoji: "🚆", label: "Transport & chemin", darija: "المواصلات والطريق" },
+  courses: { emoji: "🛒", label: "Courses & marché", darija: "التقضية والسوق" },
+  restaurant: { emoji: "🍽️", label: "Restaurant", darija: "المطعم" },
+  sante: { emoji: "💊", label: "Santé & pharmacie", darija: "الصحة والصيدلية" },
+  urgence: { emoji: "🚨", label: "Urgence & problème", darija: "الحالات المستعجلة" },
+  "rendez-vous": { emoji: "📅", label: "Rendez-vous", darija: "المواعيد" },
+  remercier: { emoji: "🙏", label: "Remercier", darija: "الشكر" },
+  amis: { emoji: "👯", label: "Amis & inviter", darija: "الأصحاب والدعوة" },
+  sentiments: { emoji: "❤️", label: "Sentiments", darija: "المشاعر" },
+  opinions: { emoji: "💡", label: "Opinions", darija: "الآراء" },
+  raconter: { emoji: "📖", label: "Raconter hier/demain", darija: "حكاية البارح وغدا" },
+  association: { emoji: "🤲", label: "Association & aide", darija: "الجمعية والمساعدة" },
 };
 
 export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, onOpenPhrasebook, favoriteOral = [], onToggleOral, favoritePhrases = [], onTogglePhrase }: { lang: HelpLang; level?: LearnerLevel; onFinish: Finish; onExit: () => void; onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void; favoriteOral?: string[]; onToggleOral?: (id: string) => void; favoritePhrases?: string[]; onTogglePhrase?: (fr: string) => void; onOpenPhrasebook?: () => void }) {
@@ -218,19 +219,19 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
       )}
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <Pill>{level}</Pill>
-        <Meta className="flex-1">{entries.length} expressions · {shownChunks.length} chunks</Meta>
+        <Meta className="flex-1">{entries.length} {L(lang, "عبارة", "expressions", "expressions")} · {shownChunks.length} {L(lang, "جملة جاهزة", "ready chunks", "phrases prêtes")}</Meta>
         <Btn variant={showAllLevels ? "primary" : "secondary"} onClick={() => setShowAllLevels(!showAllLevels)}>
           {showAllLevels ? L(lang, `Ghir ${level}`, `Only ${level}`, `Seulement ${level}`) : L(lang, "Chouf kolchi", "Show all levels", "Tous les niveaux")}
         </Btn>
       </div>
       {dayPhrase && (
         <div className="bg-surface2 rounded-2xl px-4 py-3 mt-4">
-          <div className="font-semibold text-sm text-muted">⭐ {L(lang, "Phrase dyal lyoum", "Phrase of the day", "La phrase du jour")}</div>
+          <div className="font-semibold text-sm text-muted">⭐ {L(lang, "عبارة اليوم", "Phrase of the day", "La phrase du jour")}</div>
           <div className="font-semibold text-xl break-words">« {dayPhrase.fr} »</div>
           <div className="font-semibold text-muted break-words">{L(lang, dayPhrase.darija, dayPhrase.english, dayPhrase.francais ?? chunkFr[dayPhrase.id] ?? dayPhrase.fr)}</div>
         </div>
       )}
-      <Panel className="mt-4" title={<>{L(lang, "Doros dyal oral", "Oral lessons", "Leçons d'oral")}</>} count={oralLessons.length}>
+      <Panel className="mt-4" title={<>{L(lang, "دروس الهضرة", "Oral lessons", "Leçons d'oral")}</>} count={oralLessons.length}>
         <div className="divide-y divide-line">
           {oralLessons.map((l) => (
             <Row
@@ -243,7 +244,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
           ))}
         </div>
       </Panel>
-      <Tabs items={[{ value: "entries", label: `${L(lang, "Expressions", "Expressions", "Expressions")} (${oralEntries.length})` }, { value: "chunks", label: `${L(lang, "Jomal jahza", "Ready chunks", "Phrases prêtes")} (${chunks.length})` }]} value={tab} onChange={(v) => setTab(v as "entries" | "chunks")} />
+      <Tabs items={[{ value: "entries", label: `${L(lang, "العبارات", "Expressions", "Expressions")} (${oralEntries.length})` }, { value: "chunks", label: `${L(lang, "جمل جاهزة", "Ready chunks", "Phrases prêtes")} (${chunks.length})` }]} value={tab} onChange={(v) => setTab(v as "entries" | "chunks")} />
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -297,7 +298,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
               const count = chunks.filter((c) => c.group === id).length;
               return (
                 <button key={id} type="button" onClick={() => setGroup(id)} className={chip(group === id)}>
-                  {meta.label} ({count})
+                  {L(lang, meta.darija ?? meta.label, meta.label, meta.label)} ({count})
                 </button>
               );
             })}
@@ -352,7 +353,7 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
     return (
       <div className="pb-10">
         <Btn variant="link" onClick={() => setOpenId(null)}>← Prononciation</Btn>
-        <h2 className="text-3xl font-semibold mt-2">{lesson.titleFr}</h2>
+        <h2 className="text-3xl font-semibold mt-2">{personalize(lesson.titleFr)}</h2>
         <p className="font-semibold text-muted mt-1">{L(lang, lesson.introDarija, lesson.introEn, pronunciationFr[lesson.id] ?? lesson.introEn)}</p>
         <Panel className="mt-4">
           <PanelTitle>{L(lang, "Kifach tdir fomek", "What your mouth does", "Ta bouche, simplement")}</PanelTitle>
@@ -400,7 +401,7 @@ export function PronunciationSection({ lang, onFinish, onExit, onOpenReading }: 
         {pronunciationLessons.map((l) => (
           <Card key={l.id} onClick={() => setOpenId(l.id)} className="text-left">
             
-            <div className="font-semibold text-lg mt-2">{l.titleFr}</div>
+            <div className="font-semibold text-lg mt-2">{personalize(l.titleFr)}</div>
             <Meta>{L(lang, l.titleDarija, l.titleEn, pronunciationFr[l.id] ?? l.titleEn)}</Meta>
           </Card>
         ))}
@@ -558,7 +559,7 @@ export function StoriesSection({
             >
               <span className="text-5xl">{s.emoji}</span><span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
               <span className="flex-1 min-w-0">
-                <span className="block font-semibold text-lg">{i + 1}. {s.titleFr}</span>
+                <span className="block font-semibold text-lg">{i + 1}. {personalize(s.titleFr)}</span>
                 <span className="block font-semibold text-muted">{L(lang, s.titleDarija, s.titleEn, "Histoire en français facile")}</span>
                 {p?.done && <span className="block font-semibold text-leafdark">✓ {p.best}%</span>}
               </span>
@@ -602,7 +603,7 @@ export function StoryPlayer({
     return map;
   }, [story]);
 
-  const renderParagraph = (para: string, pi: number) => (
+  const renderParagraph = (rawPara: string, pi: number) => { const para = personalize(rawPara); return (
     <p key={pi} className="text-[17px] sm:text-lg leading-[1.75] font-medium break-words">
       {para.split(/(\s+)/).map((token, i) => {
         if (!token.trim()) return <span key={i}>{token}</span>;
@@ -620,7 +621,7 @@ export function StoryPlayer({
         );
       })}
     </p>
-  );
+  ); };
 
   if (phase === "done") {
     const pct = Math.round((correct / story.questions.length) * 100);
@@ -630,7 +631,7 @@ export function StoryPlayer({
         {pct >= 70 && <Confetti />}
         <div className="text-center py-4">
           <div className="text-8xl anim-bounce-soft">{story.emoji}</div>
-          <h2 className="text-3xl font-semibold mt-3">{story.titleFr}</h2>
+          <h2 className="text-3xl font-semibold mt-3">{personalize(story.titleFr)}</h2>
           <div className="mt-2"><Stars n={starsForScore(pct)} size="text-3xl" /></div>
           <p className="font-semibold text-ink2 mt-2">{correct}/{story.questions.length} ({pct}%) · +{xp} XP ⭐</p>
         </div>
@@ -706,7 +707,7 @@ export function StoryPlayer({
       <Btn variant="link" onClick={onExit}>← Histoires</Btn>
       <Panel className="mt-3">
         <span className="text-6xl">{story.emoji}</span><span aria-hidden className="ml-2 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: story.color }} />
-        <h2 className="font-semibold text-3xl mt-2">{story.titleFr}</h2>
+        <h2 className="font-semibold text-3xl mt-2">{personalize(story.titleFr)}</h2>
         <div className="font-semibold text-ink2">{L(lang, story.titleDarija, story.titleEn, "Lis doucement. Touche les mots difficiles.")}</div>
       </Panel>
       <p className="font-semibold text-muted text-sm mt-3">{L(lang, "كليكي على أي كلمة باش تشوف المعنى وتزيدها لقاموسك.", "Tap any word to see its meaning and save it to your dictionary.", "Touche n'importe quel mot pour voir son sens et le garder dans ton dictionnaire.")}</p>

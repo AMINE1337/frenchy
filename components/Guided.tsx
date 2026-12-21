@@ -19,6 +19,7 @@ import {
   missionForDay, tri as soulTri, withCoffeeTaken, withMissionComplete,
 } from "../lib/soul";
 import { CompanionBubble, CompanionReaction, StreakPlant } from "./Soul";
+import { identityFromState, nameInitial, personalize } from "../lib/identity";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 /** Darija-mode display: convert Arabizi prompts/hints/answers to Arabic script. */
 function showAr(lang: HelpLang, text: string): string {
@@ -51,7 +52,9 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
   const basics = basicsProgress(state);
   const ring = 2 * Math.PI * 9;
   const hour = new Date().getHours();
-  const greeting = companionGreeting(state, today, hour, guidedDueCount(state), nextTitle);
+  const identity = identityFromState(state);
+  const greeting = companionGreeting(state, today, hour, guidedDueCount(state), nextTitle,
+    identity.isPersonal ? identity.name : null);
   const mission = missionForDay(today);
   const missionDone = missionDoneToday(state, today);
   const coffee = coffeeAvailable(state, today, hour);
@@ -59,7 +62,17 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
 
   return (
     <div className="pt-6 sm:pt-10">
-      <CompanionBubble lang={lang} mood={greeting.mood}
+      {identity.isPersonal && (
+        <div className="flex items-center gap-3 mb-4" dir={lang === "darija" ? "rtl" : undefined}>
+          <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-onPrimary text-xl font-semibold">
+            {nameInitial(identity.name)}
+          </span>
+          <p className="text-2xl sm:text-3xl font-semibold break-words">
+            {L(lang, `سلام ${identity.name}`, `Hi ${identity.name}`, `Salut ${identity.name}`)}
+          </p>
+        </div>
+      )}
+      <CompanionBubble lang={lang} mood={greeting.mood} size={identity.isPersonal ? 52 : 72}
         line={soulTri(lang, greeting.line)} sub={soulTri(lang, greeting.next)} />
       {callback && (
         <p className="mt-3 text-ink2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
@@ -132,7 +145,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
               <Row
                 onClick={() => { update?.((st) => withCoffeeTaken(st, today)); onOpen("guided-review"); }}
                 title={L(lang, "قهوة الصباح", "Morning coffee", "Café du matin")}
-                meta={L(lang, "مراجعة خفيفة مع نونو، خمس دقائق", "A light review with Nounou, five minutes", "Révision légère avec Nounou, cinq minutes")}
+                meta={L(lang, "مراجعة خفيفة، خمس دقائق", "A light review, five minutes", "Révision légère, cinq minutes")}
                 trailing={<span aria-hidden className="text-muted">›</span>}
               />
             )}
@@ -141,7 +154,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
               <p className="mt-1 text-ink2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
                 {soulTri(lang, mission.text)}
               </p>
-              <p className="mt-1 font-semibold">« {mission.phrase} »</p>
+              <p className="mt-1 font-semibold">« {personalize(mission.phrase)} »</p>
               {missionDone ? (
                 <div className="mt-3">
                   <CompanionReaction lang={lang} event="finish" quiet />

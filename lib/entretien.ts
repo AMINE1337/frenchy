@@ -7,6 +7,7 @@
  */
 import { entretienDialogues, VISA_LINE, type EntretienDialogue, type EntretienEnding, type EntretienStep } from "../data/entretien";
 import { normalizeFr } from "./speaking";
+import { getPersonalName } from "./identity";
 
 export type VisaStatus = "" | "vls-ts-etudiant-valide" | "autre";
 
@@ -25,7 +26,7 @@ export function slotValues(
   profile: EntretienProfile,
 ): SlotValues {
   return {
-    prenom: scriptProfile?.prenom?.trim() || "Adam",
+    prenom: scriptProfile?.prenom?.trim() || getPersonalName() || "Adam",
     ville: scriptProfile?.ville?.trim() || "…",
     disponibilites:
       profile.disponibilites.trim() ||

@@ -202,7 +202,7 @@ export function Row({
     <>
       {(leading ?? icon) != null && <span aria-hidden className="shrink-0">{leading ?? icon}</span>}
       <span className="flex-1 min-w-0">
-        {title != null && <span className="t-row block break-words">{title}</span>}
+        {title != null && <span dir="auto" className="t-row block break-words">{title}</span>}
         {(meta ?? subtitle) != null && <Meta className="mt-0.5">{meta ?? subtitle}</Meta>}
         {children}
       </span>

@@ -263,7 +263,7 @@ export function speakingDailySet(state: ProgressState, day: string, count?: numb
   const n = count ?? difficultyFor(lvl).speakingExpressions;
   const profile = state.scriptProfile ?? { prenom: "", metier: "", ville: "", experience: "", telephone: "" };
   const slots = {
-    prenom: profile.prenom || undefined, metier: profile.metier || undefined,
+    prenom: profile.prenom || state.customName?.trim() || state.accountName?.trim().split(" ")[0] || undefined, metier: profile.metier || undefined,
     ville: profile.ville || undefined, experience: profile.experience || undefined,
     telephone: profile.telephone || undefined,
   };
