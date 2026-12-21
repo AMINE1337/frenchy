@@ -9,7 +9,7 @@
 import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
-import { pick as L } from "../lib/i18n";
+import { darijaAr, pick as L } from "../lib/i18n";
 import { normalizeFr } from "../lib/evaluate";
 import { enroll } from "../lib/guided";
 import { currentLevel } from "../lib/level";
@@ -35,14 +35,14 @@ export function DarijaSection({
   const level = currentLevel(state);
   const prog = loanProgress(state);
   const tabs: { id: Tab; label: string }[] = [
-    { id: "kalemat", label: `📚 ${L(lang, "Kalemat", "Words", "Mots")} (${loanwords.length})` },
-    { id: "verbes", label: `🏃 Verbes (${loanVerbs.length})` },
-    { id: "conversations", label: `💬 Conversations (${loanDialogues.length})` },
-    { id: "quiz", label: `🎯 ${L(lang, "Ch7al kat3raf deja?", "How much do you already know?", "Tu sais déjà combien ?")}` },
+    { id: "kalemat", label: `${L(lang, "Kalemat", "Words", "Mots")} (${loanwords.length})` },
+    { id: "verbes", label: `Verbes (${loanVerbs.length})` },
+    { id: "conversations", label: `Conversations (${loanDialogues.length})` },
+    { id: "quiz", label: `${L(lang, "Ch7al kat3raf deja?", "How much do you already know?", "Tu sais déjà combien ?")}` },
   ];
   return (
     <div>
-      <Heading title="🇲🇦🇫🇷 Français f Darija dyalek" />
+      <Heading title={L(lang, "الفرنسية في الدارجة ديالك", "French in your Darija", "Le français dans ta darija")} />
       <p className="font-semibold text-muted mt-1">
         {L(lang,
           "Nta deja kat3raf français! Hadou kalemat katgolhom kol nhar b Darija — w homa f l7a9i9a français.",
@@ -52,8 +52,8 @@ export function DarijaSection({
       <Panel className="mt-4">
         <div className="flex flex-wrap items-center gap-2 font-semibold">
           <Pill>{level}</Pill>
-          <span>🎯 {prog.enrolled}/{prog.total} {L(lang, "f révision", "in review", "en révision")}</span>
-          <span>🏆 {prog.mastered} {L(lang, "t7afdou", "mastered", "maîtrisés")}</span>
+          <span>{prog.enrolled}/{prog.total} {L(lang, "f révision", "in review", "en révision")}</span>
+          <span>{prog.mastered} {L(lang, "t7afdou", "mastered", "maîtrisés")}</span>
         </div>
         <div className="mt-2"><Progress value={prog.total ? prog.enrolled / prog.total : 0} /></div>
         <p className="text-sm font-semibold text-muted mt-2">
@@ -90,8 +90,8 @@ function WordCard({ w, lang, enrolled, onEnroll }: { w: Loanword; lang: HelpLang
     <Card>
       <button type="button" onClick={() => setOpen(!open)} className="w-full text-left min-h-[44px]">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-xl">{w.darija}</span>
-          <span className="font-bold text-muted" dir="rtl" lang="ar">{w.arabic}</span>
+          <span className="font-semibold text-2xl" dir="rtl" lang="ar">{w.arabic}</span>
+          <span className="font-bold text-muted text-sm">{w.darija}</span>
           <span aria-hidden>→</span>
           <span className="font-semibold text-xl text-ink">{w.french}</span>
           {w.shift !== "same" && <span className="text-xs font-semibold bg-[#9A3412] text-white rounded-full px-2 py-0.5">⚠️ faux ami</span>}
@@ -103,8 +103,8 @@ function WordCard({ w, lang, enrolled, onEnroll }: { w: Loanword; lang: HelpLang
         <div className="mt-2 space-y-1.5 anim-slide-up">
           <p className="font-semibold">🗣️ Darija: <b>{w.pronDarija}</b> · 🇫🇷 Français: <b>{w.pronFr}</b></p>
           <p className="font-semibold text-ink2">{L(lang, w.noteDarija, w.noteEn, w.noteEn)}</p>
-          <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">🇲🇦 {w.exampleDarija}</p>
-          <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">🇫🇷 {w.exampleFr}</p>
+          <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold" dir="rtl" lang="ar">{darijaAr(w.exampleDarija)}</p>
+          <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">{w.exampleFr}</p>
           <Btn variant="outline" disabled={enrolled} onClick={onEnroll}>
             {enrolled ? `✅ ${L(lang, "F révision", "In review", "En révision")}` : `➕ ${L(lang, "Zidha l révision", "Add to review", "Ajouter à la révision")}`}
           </Btn>
@@ -159,8 +159,8 @@ function WordsTab({ lang, state, update, onXp }: {
       {card && (
         <div className="rounded-2xl p-5 mt-4 text-white shadow-float" style={{ background: "linear-gradient(135deg,#9A3412,#C1272D)" }}>
           <div className="text-sm font-semibold text-white/85">🃏 FLASHCARD · {L(lang, "chno hiya b français?", "what is it in French?", "en français ?")}</div>
-          <div className="text-3xl font-semibold mt-1">{card.darija} <span className="text-2xl" dir="rtl" lang="ar">{card.arabic}</span></div>
-          <div className="font-semibold text-white/85">{card.exampleDarija}</div>
+          <div className="text-3xl font-semibold mt-1"><span dir="rtl" lang="ar">{card.arabic}</span> <span className="text-lg opacity-80">{card.darija}</span></div>
+          <div className="font-semibold text-white/85" dir="rtl" lang="ar">{darijaAr(card.exampleDarija)}</div>
           {revealed ? (
             <div className="mt-3 anim-slide-up">
               <div className="text-2xl font-semibold">🇫🇷 {card.french}</div>
@@ -218,7 +218,7 @@ function VerbsTab({ lang, state, update, onXp }: {
             <Card key={v.id}>
               <button type="button" onClick={() => setOpen(open === v.id ? null : v.id)} className="w-full text-left min-h-[44px]">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold text-xl">{v.darija}</span>
+                  <span className="font-semibold text-xl" dir="rtl" lang="ar">{darijaAr(v.darija)}</span>
                   <span className="font-bold text-muted" dir="rtl" lang="ar">{v.arabic}</span>
                   <span aria-hidden>→</span>
                   <span className="font-semibold text-xl text-ink">{v.french}</span>
@@ -234,7 +234,7 @@ function VerbsTab({ lang, state, update, onXp }: {
                     <div className="bg-surface2 rounded-2xl px-2 py-2"><div className="text-xs font-semibold text-muted">SALIT</div><b>{v.past}</b></div>
                   </div>
                   <p className="font-semibold">🇫🇷 je → <b>{v.frenchJe}</b></p>
-                  <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">🇲🇦 {v.exampleDarija}</p>
+                  <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold" dir="rtl" lang="ar">{darijaAr(v.exampleDarija)}</p>
                   <p className="bg-surface2 rounded-2xl px-3 py-2 font-semibold">🇫🇷 {v.exampleFr}</p>
                   <Btn variant="outline" disabled={enrolled}
                     onClick={() => {
@@ -272,13 +272,13 @@ function Highlighted({ text, forms, onTap }: { text: string; forms: string[]; on
     }
   }
   return (
-    <span>
+    <span dir="rtl" lang="ar">
       {parts.map((p, i) => p.loan ? (
         <button key={i} type="button" onClick={() => onTap(p.t)}
           className="font-semibold underline decoration-[#C1272D] decoration-2 underline-offset-2 rounded px-0.5 bg-[#C1272D]/10">
-          {p.t}
+          {loanwordByDarija(p.t)?.arabic ?? darijaAr(p.t)}
         </button>
-      ) : <span key={i}>{p.t}</span>)}
+      ) : <span key={i}>{darijaAr(p.t)}</span>)}
     </span>
   );
 }
@@ -297,13 +297,13 @@ function DialoguesTab({ lang }: { lang: HelpLang }) {
       </p>
       <button type="button" onClick={() => setShowFr(!showFr)} aria-pressed={showFr}
         className="pressable rounded-full px-4 py-2 min-h-[44px] font-semibold bg-surface border border-line mt-2">
-        {showFr ? "🇫🇷 " + L(lang, "Khbi français (testi rassek)", "Hide French (test yourself)", "Cacher le français") : "🇫🇷 " + L(lang, "Werini français", "Show French", "Montrer le français")}
+        {showFr ? L(lang, "Khbi français (testi rassek)", "Hide French (test yourself)", "Cacher le français") : L(lang, "Werini français", "Show French", "Montrer le français")}
       </button>
       {tapped && (
         <Card className="p-4 mt-3 anim-slide-up">
           <div className="font-semibold text-lg">{tapped.darija} <span dir="rtl" lang="ar">{tapped.arabic}</span> → <span className="text-ink">{tapped.french}</span></div>
           <p className="font-semibold text-ink2">{L(lang, tapped.noteDarija, tapped.noteEn, tapped.noteEn)}</p>
-          <p className="font-semibold">🇫🇷 {tapped.exampleFr}</p>
+          <p className="font-semibold">{tapped.exampleFr}</p>
           <button type="button" onClick={() => setTapped(null)} className="font-semibold text-muted mt-1 min-h-[44px]">✕ {L(lang, "Sed", "Close", "Fermer")}</button>
         </Card>
       )}
@@ -312,7 +312,6 @@ function DialoguesTab({ lang }: { lang: HelpLang }) {
           <div key={d.id} className="bg-surface border border-line rounded-2xl overflow-hidden">
             <button type="button" onClick={() => setOpenId(openId === d.id ? null : d.id)}
               className="w-full text-left px-4 py-3.5 min-h-[52px] flex items-center gap-2">
-              <span className="text-2xl">{d.emoji}</span>
               <span className="font-semibold">{L(lang, d.titleDarija, d.titleEn, d.titleFr)}</span>
               <span className="ml-auto font-semibold text-muted">{openId === d.id ? "▲" : "▼"}</span>
             </button>
@@ -325,7 +324,7 @@ function DialoguesTab({ lang }: { lang: HelpLang }) {
                       <Highlighted text={t.darija} forms={t.loanwords}
                         onTap={(form) => setTapped(loanwordByDarija(form) ?? null)} />
                     </p>
-                    {showFr && <p className="font-semibold text-ink mt-1">🇫🇷 {t.french}</p>}
+                    {showFr && <p className="font-semibold text-ink mt-1">{t.french}</p>}
                   </div>
                 ))}
               </div>
@@ -349,7 +348,6 @@ function QuizTab({ lang, state, update, onXp }: {
   if (!questions) {
     return (
       <Card className="p-6 text-center mt-3 space-y-3">
-        <div className="text-6xl" aria-hidden>🇲🇦🇫🇷</div>
         <p className="font-semibold text-xl">{L(lang, "Ch7al kat3raf deja?", "How much do you already know?", "Tu sais déjà combien ?")}</p>
         <p className="font-semibold text-muted">
           {L(lang,

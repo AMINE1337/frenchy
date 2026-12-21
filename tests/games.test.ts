@@ -74,7 +74,7 @@ describe("memory pairs", () => {
       expect(game.cards).toHaveLength(12);
       expect(new Set(game.words.map((w) => w.id)).size).toBe(6);
       expect(new Set(game.words.map((w) => normalizeFr(w.fr))).size).toBe(6);
-      expect(new Set(game.words.map((w) => normalizeFr(gameMeaning(w, lang)))).size).toBe(6);
+      expect(new Set(game.words.map((w) => gameMeaning(w, lang))).size).toBe(6);
       for (const word of game.words) {
         const pair = game.cards.filter((c) => c.wordId === word.id);
         expect(pair).toHaveLength(2);
@@ -155,7 +155,7 @@ describe("vrai ou faux", () => {
     expect(statements.some((s) => s.isTrue)).toBe(true);
     expect(statements.some((s) => !s.isTrue)).toBe(true);
     for (const s of statements) {
-      expect(s.isTrue, s.text).toBe(normalizeFr(s.shown) === normalizeFr(s.correct));
+      expect(s.isTrue, s.text).toBe(s.shown === s.correct);
       expect(s.correction.length).toBeGreaterThan(0);
       if (s.kind === "translation") {
         expect(s.correct).toBe(gameMeaning(s.word!, lang));
@@ -219,7 +219,7 @@ describe("bingo des mots", () => {
       expect(game.words).toHaveLength(9);
       expect(new Set(game.words.map((w) => w.id)).size).toBe(9);
       expect(new Set(game.words.map((w) => normalizeFr(w.fr))).size).toBe(9);
-      expect(new Set(game.words.map((w) => normalizeFr(gameMeaning(w, lang))))).toHaveLength(9);
+      expect(new Set(game.words.map((w) => gameMeaning(w, lang)))).toHaveLength(9);
       expect(game.prompts).toHaveLength(9);
       expect(new Set(game.prompts.map((w) => w.id))).toEqual(new Set(game.words.map((w) => w.id)));
     }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { dayKey } from "../lib/storage";
-import { pick as L } from "../lib/i18n";
+import { darijaAr, pick as L } from "../lib/i18n";
 import {
   analyzeSpeaking, dueEntries, forecast, forgotten,
   gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels,
@@ -14,6 +14,16 @@ import {
 import { Btn, Confetti, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row } from "./ui";
 import { basicsProgress, hud, sessionStars } from "../lib/game";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
+/** Darija-mode display: convert Arabizi prompts/hints/answers to Arabic script. */
+function showAr(lang: HelpLang, text: string): string {
+  return lang === "darija" ? darijaAr(text) : text;
+}
+function showChoice(lang: HelpLang, text: string): string {
+  if (lang !== "darija") return text;
+  return /[0-9][a-z]|[a-z][379]\b|\b(dyal|dyali|dyalek|kayn|bzaf|machi|khass|khassek|ghir|daba|lyoum|ghedda|walo|safi|wakha)\b/i.test(text)
+    ? darijaAr(text) : text;
+}
+
 
 type Open = (view: string, id?: string) => void;
 
@@ -157,9 +167,9 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
       <div className="mt-3"><Progress value={idx / queue.length} /></div>
       <Panel className="mt-4">
         <Pill>{question.type} · {entry.kind}</Pill>
-        {question.source && <Meta className="inline ml-2">📚 {question.source}</Meta>}
-        <p className="font-semibold text-xl mt-3 break-words">{question.prompt}</p>
-        {question.hint && <p className="text-ink2 mt-2 break-words">{question.hint}</p>}
+        {question.source && <Meta className="inline ml-2">{showAr(lang, question.source)}</Meta>}
+        <p className="font-semibold text-xl mt-3 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.prompt)}</p>
+        {question.hint && <p className="text-ink2 mt-2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.hint)}</p>}
         <div className="grid gap-2 mt-4">
           {question.choices.map((c) => (
             <button key={c} type="button" disabled={picked !== null} onClick={() => setPicked(c)}
@@ -167,18 +177,18 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
                 picked === null ? "border-line bg-surface2"
                  : c === question.answer ? "border-line bg-good"
                 : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>
-              {c}
+              {showChoice(lang, c)}
             </button>
           ))}
         </div>
         {picked !== null && (
           <div className="mt-4">
-            <p className="font-semibold">{picked === question.answer ? "✅ Bravo!" : `❌ ${L(lang, "Ljawab", "Answer", "Réponse")} : ${question.answer}`}</p>
+            <p className="font-semibold">{picked === question.answer ? "✓ Bravo!" : `✗ ${L(lang, "Ljawab", "Answer", "Réponse")} : ${showChoice(lang, question.answer)}`}</p>
             <p className="text-ink2 mt-1">{L(lang, "Kifach kant? Jawbek kaybadal wa9t review jay (1/3/7/14/30 jours).",
               "How was it? Your answer sets the next review (1/3/7/14/30 days).",
               "C'était comment ? Ta réponse fixe la prochaine révision (1/3/7/14/30 jours).")}</p>
             <div className="grid grid-cols-4 gap-2 mt-3">
-              {([["again", "↺ Again"], ["hard", "😓 Hard"], ["good", "✓ Good"], ["easy", "😎 Easy"]] as [Grade, string][]).map(([g, label]) => (
+              {([["again", "↺ Again"], ["hard", "Hard"], ["good", "✓ Good"], ["easy", "Easy"]] as [Grade, string][]).map(([g, label]) => (
                 <Btn key={g} variant={g === "again" ? "danger" : g === "hard" ? "outline" : "secondary"}
                   onClick={() => grade(g)} className="min-h-[52px] text-sm sm:text-base">
                   {label}
@@ -384,7 +394,7 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title="Recall dyal lyoum" />
+        <Heading className="flex-1" title={L(lang, "Recall dyal lyoum", "Today's recall", "Rappel du jour")} />
         <CountPill>{idx + 1}/{queue.length}</CountPill>
       </div>
       <p className="text-ink2 mt-2">{L(lang,
@@ -393,15 +403,15 @@ export function SameDayRecall({ lang, state, today, update, onDone, onExit }: {
         "Ce que tu as appris aujourd'hui, rappelle-le maintenant (~3 min).")}</p>
       <Panel className="mt-3">
         <Pill>{question.type}</Pill>
-        <p className="font-semibold text-xl mt-3 break-words">{question.prompt}</p>
-        {question.hint && <p className="text-ink2 mt-2 break-words">{question.hint}</p>}
+        <p className="font-semibold text-xl mt-3 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.prompt)}</p>
+        {question.hint && <p className="text-ink2 mt-2 break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{showAr(lang, question.hint)}</p>}
         <div className="grid gap-2 mt-4">
           {question.choices.map((c) => (
             <button key={c} type="button" disabled={picked !== null} onClick={() => answer(c)}
               className={`pressable text-left rounded-[var(--r)] border px-4 py-3.5 font-medium min-h-[52px] break-words ${
                 picked === null ? "border-line bg-surface2"
                 : c === question.answer ? "border-line bg-good"
-                : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>{c}</button>
+                : c === picked ? "border-line bg-bad" : "border-line bg-surface2 opacity-60"}`}>{showChoice(lang, c)}</button>
           ))}
         </div>
         {picked !== null && (
@@ -435,12 +445,12 @@ export function TodaySession({ lang, state, today, update, onOpen, onExit }: {
     <div>
       <div className="flex items-center gap-3">
         <Btn variant="icon" onClick={onExit} aria-label="✕">✕</Btn>
-        <Heading className="flex-1" title={<>▶{L(lang, "Session dyal lyoum", "Today's Session", "Session du jour")}</>} />
+        <Heading className="flex-1" title={<>{L(lang, "Session dyal lyoum", "Today's Session", "Session du jour")}</>} />
       </div>
       <div className="flex gap-2 mt-3 flex-wrap">
         {phases.map((p, i) => (
           <Pill key={p} tone={i < phaseIdx ? "ok" : i === phaseIdx ? "accent" : "neutral"}>
-            {i < phaseIdx ? "✓" : i + 1} {p === "review" ? "🔁 Review" : p === "continue" ? "▶️ Continue" : p === "speaking" ? "🗣️ Speaking" : "🔁 Recall"}
+            {i < phaseIdx ? "✓" : i + 1} {p === "review" ? "Review" : p === "continue" ? "Continue" : p === "speaking" ? "Speaking" : "Recall"}
           </Pill>
         ))}
       </div>
@@ -538,7 +548,7 @@ export function GuidedProgress({ lang, state, today }: { lang: HelpLang; state: 
       <PanelTitle>{L(lang, "Progress ha9i9i", "Real progress", "Progrès réel")}</PanelTitle>
       <p className="mt-2">{L(lang, "Lyoum t3allemti", "Learned today", "Appris aujourd'hui")} : {learnedToday.length
         ? learnedToday.map((e) => e.label).join(" · ") : L(lang, "ba9i walo — bda session!", "nothing yet — start a session!", "rien encore — commence une session !")}</p>
-      <div className="flex items-center gap-2 mt-2 flex-wrap"><span>🔁 {L(lang, "Due lyoum", "Due today", "À réviser aujourd'hui")} :</span>{fc[0] > 0 ? <Pill tone="warning">{fc[0]}</Pill> : <CountPill>{fc[0]}</CountPill>}<Meta>· {L(lang, "ghedda", "tomorrow", "demain")} : {fc[1]}</Meta></div>
+      <div className="flex items-center gap-2 mt-2 flex-wrap"><span>{L(lang, "Due lyoum", "Due today", "À réviser aujourd'hui")} :</span>{fc[0] > 0 ? <Pill tone="warning">{fc[0]}</Pill> : <CountPill>{fc[0]}</CountPill>}<Meta>· {L(lang, "ghedda", "tomorrow", "demain")} : {fc[1]}</Meta></div>
       <div className="flex items-end gap-1.5 mt-3" aria-label="Review forecast 7 days">
         {fc.map((n, i) => (
           <div key={i} className="flex-1 text-center">
@@ -554,13 +564,13 @@ export function GuidedProgress({ lang, state, today }: { lang: HelpLang; state: 
           <div className="divide-y divide-line">
             {forgot.map((e) => (
               <Row key={e.id} className="py-2" title={e.front}
-                meta={<>({e.back}){e.source ? ` · 📚 ${e.source}` : ""}</>}
+                meta={<>({showChoice(lang, e.back)}){e.source ? ` · ${showAr(lang, e.source)}` : ""}</>}
                 trailing={<Pill tone="warning">↺{e.lapses}</Pill>} />
             ))}
           </div>
         </div>
       )}
-      <Meta className="truncate mt-3">🏆 {mastered.chapters} {L(lang, "chapitres", "chapters", "chapitres")} · {mastered.lessons} {L(lang, "leçons", "lessons", "leçons")} · {mastered.stories} {L(lang, "histoires", "stories", "histoires")} · {mastered.words} {L(lang, "kalemat mastered", "words mastered", "mots maîtrisés")}</Meta>
+      <Meta className="truncate mt-3">{mastered.chapters} {L(lang, "chapitres", "chapters", "chapitres")} · {mastered.lessons} {L(lang, "leçons", "lessons", "leçons")} · {mastered.stories} {L(lang, "histoires", "stories", "histoires")} · {mastered.words} {L(lang, "kalemat mastered", "words mastered", "mots maîtrisés")}</Meta>
       <div className="mt-3 space-y-2">
         {guidedLevels(state).map(({ level, pct }) => (
           <div key={level} className="flex items-center gap-2">

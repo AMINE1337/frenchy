@@ -5,7 +5,7 @@ import type { HelpLang } from "../lib/types";
 import { difficultyFor, type LearnerLevel } from "../lib/level";
 import { checkTyped, normalizeFr, sample, shuffle } from "../lib/evaluate";
 import { pick as L, t } from "../lib/i18n";
-import { Btn, Card, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
+import { Btn, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import {
   PERSONS,
@@ -278,14 +278,12 @@ function VerbDetail({
         </div>
 
         <div className="mt-4 space-y-1.5 font-semibold break-words">
-          <p>🇲🇦 <span className="text-muted font-bold">Darija :</span> {verb.darija}</p>
-          <p>🇬🇧 <span className="text-muted font-bold">English :</span> {verb.english}</p>
-          <p>🇫🇷 <span className="text-muted font-bold">Français facile :</span> {verb.francais}</p>
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-lg">{L(lang, verb.darija, verb.english, verb.francais)}</p>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Btn variant="outline" onClick={() => onOpenFamily(verb.family)}>
-            {family.emoji} {family.titleFr} →
+            {family.titleFr} →
           </Btn>
           <span className="bg-surface2 rounded-full px-4 py-2 font-semibold min-h-[44px] inline-flex items-center">
             {L(lang, "Passé composé b", "Passé composé with", "Passé composé avec")} {verb.auxiliary} +{" "}
@@ -460,9 +458,9 @@ function VerbList({
                   <span className="flex flex-col items-end gap-1">
                     <Pill>{verb.auxiliary}</Pill>
                     {isDue(p, now) ? (
-                      <span className="text-xs font-semibold">⏰ {L(lang, "due", "due", "à réviser")}</span>
+                      <span className="text-xs font-semibold">{L(lang, "due", "due", "à réviser")}</span>
                     ) : isMastered(p) ? (
-                      <span className="text-xs font-semibold">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
+                      <span className="text-xs font-semibold">✓ {L(lang, "t7afdat", "mastered", "appris")}</span>
                     ) : p?.seen ? (
                       <span className="text-xs font-bold text-muted">
                         {L(lang, "boîte", "box", "boîte")} {p.box}
@@ -547,7 +545,7 @@ function FlashSession({
       {/* moment: flash card in family color; shadow kept on the floating card */}
       <div className="mt-3 rounded-2xl shadow-float p-5 sm:p-7 text-white text-center" style={{ backgroundColor: family.color }}>
         <div className="text-sm font-semibold opacity-85">
-          {family.emoji} {family.titleFr} · {verb.auxiliary}
+          {family.titleFr} · {verb.auxiliary}
         </div>
         <div className="text-3xl sm:text-5xl font-black mt-2 break-words">{verb.infinitive}</div>
         <div className="mt-2 font-bold text-lg break-words">{meaning(verb, lang)}</div>
@@ -1138,9 +1136,10 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
         <thead>
           <tr>
             <th className="text-left text-xs font-semibold text-muted w-8" aria-label="personne" />
-            {TOP30_TENSES.map((t) => (
+            {TOP30_TENSES.map((t, ti) => (
               <th key={t.tense} className="text-left text-xs sm:text-sm font-semibold text-muted break-words">
-                {t.emoji} {t.label}
+                <span aria-hidden className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ background: ["#8B5CF6", "#F59E0B", "#22C55E", "#3B82F6"][ti] }} />
+                {t.label}
               </th>
             ))}
           </tr>
@@ -1193,27 +1192,32 @@ function Top30Card({
   onOpen: (verb: MasterVerb) => void;
 }) {
   const now = Date.now();
+  const [open, setOpen] = useState(rank === 1);
   return (
-    <li className="bg-surface border border-line rounded-2xl p-3 sm:p-4 min-w-0">
-      <button type="button" onClick={() => onOpen(verb)} className="w-full text-left min-h-[44px]">
+    <li className="py-3 min-w-0">
+      <div className="flex items-start gap-2">
+      <button type="button" onClick={() => onOpen(verb)} className="flex-1 min-w-0 text-left min-h-[44px]">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="bg-primary text-onPrimary rounded-full px-2 py-0.5 text-xs font-semibold shrink-0">#{rank}</span>
           <span className="font-semibold text-xl sm:text-2xl break-words">{verb.infinitive}</span>
-          {isIrregular(verb) && <span aria-label="irrégulier">⭐</span>}
+          {isIrregular(verb) && <Pill>irrégulier</Pill>}
           {isMastered(progress) ? (
-            <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✅ {L(lang, "t7afdat", "mastered", "appris")}</span>
+            <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✓ {L(lang, "t7afdat", "mastered", "appris")}</span>
           ) : isDue(progress, now) ? (
-            <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">⏰ {L(lang, "due", "due", "à réviser")}</span>
+            <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">{L(lang, "due", "due", "à réviser")}</span>
           ) : progress?.seen ? (
             <span className="text-xs font-bold text-muted">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
           ) : null}
-          <span className="ml-auto text-muted font-semibold" aria-hidden>›</span>
         </span>
-        <span className="block font-semibold text-muted break-words mt-0.5">{meaning(verb, lang)}</span>
+        <span className="block font-semibold text-muted break-words mt-0.5" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{meaning(verb, lang)}</span>
       </button>
-      <div className="mt-1">
-        <Top30TrioTable verb={verb} lang={lang} />
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={verb.infinitive} className="min-w-[44px] min-h-[44px] text-muted font-semibold shrink-0">{open ? "▾" : "›"}</button>
       </div>
+      {open && (
+        <div className="mt-1 anim-slide-up">
+          <Top30TrioTable verb={verb} lang={lang} />
+        </div>
+      )}
     </li>
   );
 }
@@ -1233,7 +1237,7 @@ function MasteryRing({ value, total }: { value: number; total: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="font-semibold text-xl leading-none">{value}/{total}</span>
-        <span className="text-[10px] font-semibold text-muted">⭐ TOP 30</span>
+        <span className="text-[10px] font-semibold text-muted">TOP 30</span>
       </div>
     </div>
   );
@@ -1399,7 +1403,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
     if (screen.origin === "weak" && screen.queue.length === 0) {
       return (
         <div className="anim-slide-up">
-          <BackBar title={`💪 ${L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles")}`} onBack={backToHub} lang={lang} />
+          <BackBar title={`${L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles")}`} onBack={backToHub} lang={lang} />
           <div className="bg-surface border border-line rounded-2xl p-6 text-center">
             <div className="text-7xl" aria-hidden>🌟</div>
             <p className="mt-4 font-bold text-lg break-words">
@@ -1526,7 +1530,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
 
   const modes: { emoji: string; title: string; desc: string; action: () => void }[] = [
     {
-      emoji: "🃏",
+      emoji: "",
       title: "Flash 4 temps",
       desc: L(lang, "12 verbes: due w da3fin lwel", "12 verbs: due & weak first", "12 verbes : à réviser d'abord"),
       action: () => startFlash(buildSmartQueue(progress), "🃏 Flash 4 temps", "smart"),
@@ -1538,19 +1542,19 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       action: () => setScreen({ kind: "transform", sessionKey: Date.now() }),
     },
     {
-      emoji: "💬",
+      emoji: "",
       title: "Conversation",
       desc: L(lang, "Jawb 3la as2ila bhal l7ayat", "Answer real-life questions", "Réponds à des questions de la vraie vie"),
       action: () => setScreen({ kind: "conversation", sessionKey: Date.now() }),
     },
     {
-      emoji: "⚡",
+      emoji: "",
       title: L(lang, "Défi vitesse 60s", "Speed challenge 60s", "Défi vitesse 60 s"),
       desc: L(lang, "Ch7al men verbe f 60 taniya?", "How many verbs in 60 seconds?", "Combien de verbes en 60 secondes ?"),
       action: () => setScreen({ kind: "speed", sessionKey: Date.now() }),
     },
     {
-      emoji: "💪",
+      emoji: "",
       title: L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles"),
       desc:
         weakIds.length > 0
@@ -1559,14 +1563,14 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       action: () =>
         startFlash(
           weakIds.slice(0, 12),
-          `💪 ${L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles")}`,
+          `${L(lang, "Verbes faibles", "Weak verbs", "Verbes faibles")}`,
           "weak",
         ),
     },
     {
-      emoji: "🧩",
+      emoji: "",
       title: L(lang, "Apprendre par famille", "Learn by family", "Apprendre par famille"),
-      desc: L(lang, "8 familles, 8 tricks 💡", "8 families, 8 memory tricks 💡", "8 familles, 8 astuces 💡"),
+      desc: L(lang, "8 familles, 8 tricks", "8 families, 8 memory tricks", "8 familles, 8 astuces"),
       action: () => document.getElementById("verb-families")?.scrollIntoView({ behavior: "smooth" }),
     },
   ];
@@ -1588,7 +1592,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             {L(
               lang,
               "Avant / Hier / Aujourd'hui / Demain — t3allem les verbes b 4 jomal!",
-              "Avant / Hier / Aujourd'hui / Demain — learn verbs as 3 sentences!",
+              "Avant / Hier / Aujourd'hui / Demain — learn verbs as 4 sentences!",
               "Avant / Hier / Aujourd'hui / Demain — apprends les verbes en 4 phrases !",
             )}
           </p>
@@ -1601,49 +1605,39 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         value={tab}
         onChange={(v) => setTab(v as "top30" | "all")}
         options={[
-          { value: "top30", label: "⭐ Top 30 — 4 temps" },
-          { value: "all", label: <>📚 {L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
+          { value: "top30", label: "Top 30 — 4 temps" },
+          { value: "all", label: <>{L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
         ]}
       />
 
       {tab === "top30" ? (
         <div>
-          <Panel>
-            <div className="flex items-center gap-4">
-              <MasteryRing value={top30Mastered} total={30} />
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-xl sm:text-2xl break-words">
-                  ⭐ {L(lang, "Les 30 verbes li kaytsta3mlou bzaf", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
-                </h3>
-                <p className="font-semibold text-muted break-words mt-1">
-                  {L(lang,
-                    "Hado homa les verbes dyal l7ayat lyawmiya. 7fedhom b 4 jomal: Avant / Hier / Aujourd'hui / Demain, w ghadi t9der tdwi.",
-                    "These are the verbs of daily life. Learn each as 3 sentences — Avant / Hier / Aujourd'hui / Demain — and you can talk.",
-                    "Ce sont les verbes de la vie de tous les jours. Apprends-les en 4 phrases : Avant / Hier / Aujourd'hui / Demain.")}
-                </p>
-                {top30Due > 0 && (
-                  <Pill tone="error" className="mt-2">
-                    ⏰ {top30Due} {L(lang, "due l moraja3a", "due for review", "à réviser")}
-                  </Pill>
-                )}
-              </div>
+          <div className="flex items-center gap-4">
+            <MasteryRing value={top30Mastered} total={30} />
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-xl break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
+                {L(lang, "Les 30 verbes li kaytsta3mlou bzaf", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
+              </h3>
+              <p className="font-semibold text-muted break-words mt-1">Avant · Hier · Aujourd&apos;hui · Demain</p>
+              {top30Due > 0 && (
+                <Pill tone="error" className="mt-2">
+                  {top30Due} {L(lang, "due l moraja3a", "due for review", "à réviser")}
+                </Pill>
+              )}
             </div>
-          </Panel>
+          </div>
 
           <Panel className="mt-3">
             <h3 className="font-semibold text-lg break-words">
-              📅 {L(lang, "Plan: 5 verbes f nhar × 6 iyam", "Plan: 5 verbs a day × 6 days", "Plan : 5 verbes par jour × 6 jours")}
+              {L(lang, "Plan: 5 verbes f nhar × 6 iyam", "Plan: 5 verbs a day × 6 days", "Plan : 5 verbes par jour × 6 jours")}
             </h3>
             {!top30PlanStart ? (
               <>
                 <p className="font-semibold text-ink2 break-words mt-1">
-                  {L(lang,
-                    "Bda lyoum: nhar 1 = être, avoir, aller, faire, pouvoir. F 6 iyam ghadi tsali Top 30 kamel, men ba3d moraja3a.",
-                    "Start today: day 1 = être, avoir, aller, faire, pouvoir. In 6 days you cover all 30, then review.",
-                    "Commence aujourd'hui : jour 1 = être, avoir, aller, faire, pouvoir. En 6 jours, les 30 sont faits, puis révision.")}
+                  {L(lang, "Nhar 1: être, avoir, aller, faire, pouvoir", "Day 1: être, avoir, aller, faire, pouvoir", "Jour 1 : être, avoir, aller, faire, pouvoir")}
                 </p>
                 <Btn variant="primary" className="mt-3 w-full" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
-                  🚀 {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
+                  {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
                 </Btn>
               </>
             ) : (
@@ -1651,54 +1645,38 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                 <div className="flex flex-wrap gap-1.5 mt-3" aria-label="plan days">
                   {[1, 2, 3, 4, 5, 6].map((d) => (
                     <span key={d} className={`rounded-full px-3 py-1.5 font-semibold text-sm ${top30DaysDone?.[String(d)] ? "bg-good" : d === planDayToday ? "bg-primary text-onPrimary" : "bg-surface"}`}>
-                      {top30DaysDone?.[String(d)] ? "✅" : d === planDayToday ? "👉" : "○"} {L(lang, "Nhar", "Day", "Jour")} {d}
+                      {top30DaysDone?.[String(d)] ? "✓" : d === planDayToday ? "●" : "○"} {L(lang, "Nhar", "Day", "Jour")} {d}
                     </span>
                   ))}
                 </div>
                 <p className="font-bold text-ink2 break-words mt-3">
                   {planDayToday > 6
-                    ? L(lang, "🎉 Saliti 6 iyam! Daba moraja3a: Flash Top 30 koul nhar chwiya.", "🎉 6 days done! Now review: a little Top-30 Flash every day.", "🎉 6 jours finis ! Maintenant, révision : un peu de Flash Top 30 chaque jour.")
+                    ? L(lang, "Saliti 6 iyam! Daba moraja3a: Flash Top 30 koul nhar chwiya.", "6 days done! Now review: a little Top-30 Flash every day.", "6 jours finis ! Maintenant, révision : un peu de Flash Top 30 chaque jour.")
                     : `${L(lang, "Verbes dyal lyoum", "Today's verbs", "Les verbes du jour")} (Jour ${planDayToday}) : ${todaySet.map((v) => v.infinitive).join(" · ")}`}
                 </p>
                 <div className="grid grid-cols-2 gap-2 mt-3">
                   <Btn variant="primary" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
-                    🗣️ {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
+                    {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
                   </Btn>
                   <Btn variant="secondary"
                     disabled={planDayToday > 6 || !!top30DaysDone?.[String(planDayToday)]}
                     onClick={() => todayKey && planDayToday <= 6 && onTop30DayDone?.(planDayToday, todayKey)}
                   >
-                    {top30DaysDone?.[String(planDayToday)] ? "✅" : "✓"} {L(lang, "Salit lyoum", "Done today", "Fait aujourd'hui")}
+                    ✓ {L(lang, "Salit lyoum", "Done today", "Fait aujourd'hui")}
                   </Btn>
                 </div>
               </>
             )}
           </Panel>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-3">
-            <button type="button" onClick={() => startFlash(top30Queue, "⭐ Flash Top 30", "fixed")} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
-              <span className="text-2xl sm:text-3xl block" aria-hidden>🃏</span>
-              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">Flash Top 30</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">{L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")}</span>
-            </button>
-            <button type="button" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
-              <span className="text-2xl sm:text-3xl block" aria-hidden>🗣️</span>
-              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">Hier · Aujourd&apos;hui · Demain</span>
-            </button>
-            <button type="button" onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line text-ink">
-              <span className="text-2xl sm:text-3xl block" aria-hidden>⚡</span>
-              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">60s · je + 4 temps</span>
-            </button>
-            <button type="button" onClick={() => window.print()} className="min-h-[88px] rounded-2xl p-3 sm:p-4 text-left bg-surface border border-line">
-              <span className="text-2xl sm:text-3xl block" aria-hidden>🖨️</span>
-              <span className="font-semibold text-base sm:text-lg block mt-1 break-words leading-tight">{L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")}</span>
-              <span className="font-semibold text-xs sm:text-sm block mt-0.5 break-words text-muted">{L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")}</span>
-            </button>
-          </div>
+          <Panel className="mt-3" bodyClassName="divide-y divide-line">
+            <Row onClick={() => startFlash(top30Queue, "Flash Top 30", "fixed")} title="Flash Top 30" meta={L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} title={L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")} meta="60s · je + 4 temps" trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => window.print()} title={L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")} meta={L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")} trailing={<span aria-hidden className="text-muted">›</span>} />
+          </Panel>
 
-          <ol className="space-y-3 mt-5 print-area">
+          <ol className="divide-y divide-line mt-5 print-area">
             {top30Verbs.map((verb, i) => (
               <Top30Card
                 key={verb.id}
@@ -1712,9 +1690,9 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           </ol>
           <p className="mt-4 text-sm font-semibold text-muted break-words">
             {L(lang,
-              "Tartib ta9ribi 3la hsab l'isti3mal lyawmi — machi classement 3ilmi b dabt. ⭐ = irrégulier, khasso ythfed.",
-              "Approximate everyday-frequency order, not an exact corpus ranking. ⭐ = irregular, learn it by heart.",
-              "Ordre approximatif selon l'usage quotidien, pas un classement exact. ⭐ = irrégulier, à apprendre par cœur.")}
+              "Tartib ta9ribi 3la hsab l'isti3mal lyawmi — machi classement 3ilmi b dabt. « irrégulier » khasso ythfed.",
+              "Approximate everyday-frequency order, not an exact corpus ranking. “irrégulier” = learn it by heart.",
+              "Ordre approximatif selon l'usage quotidien, pas un classement exact. « irrégulier » = à apprendre par cœur.")}
           </p>
         </div>
       ) : (
@@ -1722,7 +1700,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       <Panel>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xl sm:text-2xl font-semibold">
-            🏆 {masteredCount}/{total}{" "}
+            {masteredCount}/{total}{" "}
             <span className="text-base font-semibold text-muted">
               {L(lang, "verbes t7afdou", "verbs mastered", "verbes appris")}
             </span>
@@ -1732,63 +1710,41 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           </span>
           {dueCount > 0 && (
             <Pill tone="error">
-              ⏰ {dueCount} {L(lang, "due l moraja3a", "due for review", "à réviser")}
+              {dueCount} {L(lang, "due l moraja3a", "due for review", "à réviser")}
             </Pill>
           )}
           {weakIds.length > 0 && (
             <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm">
-              💪 {weakIds.length} {L(lang, "da3fin", "weak", "faibles")}
+              {weakIds.length} {L(lang, "da3fin", "weak", "faibles")}
             </span>
           )}
         </div>
         <div className="mt-3">
           <Progress value={masteredCount / total} />
         </div>
-        <p className="mt-2 text-sm font-semibold text-muted break-words">
-          {L(
-            lang,
-            `« T7afdat » = boîte ${MASTERED_BOX}+. Jawb s7i7 kaytala3 lboîte, lghalat kaynazzalha.`,
-            `“Mastered” = box ${MASTERED_BOX}+. Correct answers move a verb up, mistakes move it down.`,
-            `« Appris » = boîte ${MASTERED_BOX}+. Une bonne réponse fait monter le verbe, une erreur le fait descendre.`,
-          )}
-        </p>
       </Panel>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-4">
+      <Panel className="mt-4" bodyClassName="divide-y divide-line">
         {modes.map((mode) => (
-          <Card
-            key={mode.title}
-            onClick={mode.action}
-            className="min-h-[96px]"
-            icon={<span className="text-2xl sm:text-3xl">{mode.emoji}</span>}
-            title={mode.title}
-            meta={mode.desc}
-          />
+          <Row key={mode.title} onClick={mode.action} title={mode.title} meta={mode.desc} trailing={<span aria-hidden className="text-muted">›</span>} />
         ))}
-      </div>
+      </Panel>
 
       <h3 id="verb-families" className="text-lg font-semibold mt-7 mb-2 scroll-mt-4">
-        🧩 {L(lang, "Les familles", "The families", "Les familles")}
+        {L(lang, "Les familles", "The families", "Les familles")}
       </h3>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <Panel bodyClassName="divide-y divide-line">
         {verbFamilies.map((family) => {
           const verbs = verbsInFamily(family.id);
           const done = verbs.filter((v) => isMastered(progress[v.id])).length;
           return (
-            <Card
-              key={family.id}
-              onClick={() => setScreen({ kind: "family", familyId: family.id })}
-              className="min-h-[88px] p-3"
-              icon={<span className="text-2xl">{family.emoji}</span>}
-              title={family.titleFr}
-              pill={<CountPill>{done}/{verbs.length} ✅</CountPill>}
-            />
+            <Row key={family.id} onClick={() => setScreen({ kind: "family", familyId: family.id })} title={family.titleFr} trailing={<CountPill>{done}/{verbs.length}</CountPill>} />
           );
         })}
-      </div>
+      </Panel>
 
       <h3 className="text-lg font-semibold mt-7 mb-2">
-        📚 {L(lang, "Kol les verbes", "All the verbs", "Tous les verbes")} ({filtered.length}/{total})
+        {L(lang, "Kol les verbes", "All the verbs", "Tous les verbes")} ({filtered.length}/{total})
       </h3>
       <Field>
         <span className="sr-only">{t(lang, "searchWords")}</span>
@@ -1796,7 +1752,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         id="verb-search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder={`🔎 ${L(lang, "9alleb 3la verbe… (manger, kla, eat)", "Search a verb… (manger, eat)", "Chercher un verbe… (manger)")}`}
+        placeholder={`${L(lang, "9alleb 3la verbe… (manger, kla, eat)", "Search a verb… (manger, eat)", "Chercher un verbe… (manger)")}`}
         autoCapitalize="none"
         autoCorrect="off"
         className="w-full rounded-xl border border-line bg-surface2 px-4 py-3.5 text-base font-bold outline-none focus:border-ink"
@@ -1813,7 +1769,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             active={familyFilter === family.id}
             onClick={() => setFamilyFilter(familyFilter === family.id ? "all" : family.id)}
           >
-            {family.emoji} {family.titleFr}
+            {family.titleFr}
           </FilterChip>
         ))}
       </div>
@@ -1822,15 +1778,15 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           avoir
         </FilterChip>
         <FilterChip active={auxFilter === "être"} onClick={() => setAuxFilter(auxFilter === "être" ? "all" : "être")}>
-          être 🏠
+          être
         </FilterChip>
         {(
           [
-            ["mastered", L(lang, "✅ T7afdou", "✅ Mastered", "✅ Appris")],
-            ["learning", L(lang, "🌱 Kayt3allmou", "🌱 Learning", "🌱 En cours")],
-            ["new", L(lang, "✨ Jdad", "✨ New", "✨ Nouveaux")],
-            ["due", L(lang, "⏰ Due", "⏰ Due", "⏰ À réviser")],
-            ["weak", L(lang, "💪 Da3fin", "💪 Weak", "💪 Faibles")],
+            ["mastered", L(lang, "T7afdou", "Mastered", "Appris")],
+            ["learning", L(lang, "Kayt3allmou", "Learning", "En cours")],
+            ["new", L(lang, "Jdad", "New", "Nouveaux")],
+            ["due", L(lang, "Due", "Due", "À réviser")],
+            ["weak", L(lang, "Da3fin", "Weak", "Faibles")],
           ] as [MasteryFilter, string][]
         ).map(([value, label]) => (
           <FilterChip

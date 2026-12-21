@@ -1,3 +1,4 @@
+import { darijaAr } from "./darija-ar";
 import type { HelpLang, Word } from "./types";
 
 export type Rng = () => number;
@@ -55,7 +56,7 @@ export function checkTyped(input: string, expectedFr: string): TypedCheck {
 }
 
 export function meaningOf(word: Word, lang: HelpLang): string {
-  return lang === "darija" ? word.darija : lang === "francais" ? word.definitionFr : word.english;
+  return lang === "darija" ? darijaAr(word.darija) : lang === "francais" ? word.definitionFr : word.english;
 }
 
 /** Pick n distractor words whose displayed value differs from the correct one. */

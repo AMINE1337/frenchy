@@ -52,10 +52,10 @@ import {
   type LabModeId,
 } from "../data/lab";
 import { verbConjugations } from "../data/verbs";
-import { pick, t } from "../lib/i18n";
+import { darijaAr, pick, t } from "../lib/i18n";
 import { storyGlossaryFr, theoryFr } from "../data/fr-explain";
 import { definitionsFr } from "../data/definitions-fr";
-import { Btn, Card, Heading, Meta, PanelTitle, Pill, Progress, Segmented, Stars } from "./ui";
+import { Btn, Heading, Meta, Panel, PanelTitle, Pill, Progress, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 
 const L = pick;
@@ -691,7 +691,7 @@ function FeynmanMode({ props, onBack }: { props: LabProps; onBack: () => void })
               onClick={() => { setConceptId(c.id); setText(""); setChecked(null); setRated(null); }}
               className="bg-surface rounded-2xl p-4 text-left flex items-center gap-3"
             >
-              <span className="text-4xl">{c.emoji}</span>
+              
               <span className="font-semibold text-lg">{c.titleFr}</span>
               <span className="ml-auto text-xl">▶️</span>
             </button>
@@ -703,7 +703,7 @@ function FeynmanMode({ props, onBack }: { props: LabProps; onBack: () => void })
 
   return (
     <div className="pb-10">
-      <BackBar title={`${concept.emoji} ${concept.titleFr}`} onBack={() => setConceptId(null)} />
+      <BackBar title={concept.titleFr} onBack={() => setConceptId(null)} />
       <div className="bg-surface rounded-2xl p-5">
         <p className="font-semibold text-lg">{L(lang, concept.promptDarija, concept.promptEn)}</p>
         <textarea
@@ -947,7 +947,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
               <p className="font-bold mt-3">🔗 {result.connectors.join(" · ")}</p>
             )}
             <div className="mt-3 grid gap-1.5">
-              {(lang === "francais" ? ["Bravo pour ton texte ! Regarde : des phrases courtes, des mots comme « parce que », « ensuite », « mais ». Continue demain."] : lang === "darija" ? result.feedbackDarija : result.feedbackEn).map((f, i) => (
+              {(lang === "francais" ? ["Bravo pour ton texte ! Regarde : des phrases courtes, des mots comme « parce que », « ensuite », « mais ». Continue demain."] : lang === "darija" ? result.feedbackDarija.map(darijaAr) : result.feedbackEn).map((f, i) => (
                 <p key={i} className="font-bold">🦊 {f}</p>
               ))}
             </div>
@@ -1436,7 +1436,7 @@ function PlanMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
               onClick={() => { setGoal(g.id); setSaved(false); }}
               className={`rounded-2xl py-3 font-semibold ${goal === g.id ? "bg-primary text-onPrimary" : "bg-surface2"}`}
             >
-              {g.emoji} {L(lang, g.darija, g.en)}
+              {L(lang, g.darija, g.en)}
             </button>
           ))}
         </div>
@@ -1526,11 +1526,10 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
         onClick={() => start("srs")}
         className="w-full mt-5 rounded-2xl p-4 text-left bg-surface border border-line text-ink"
       >
-        <div className="text-3xl">📅</div>
         <div className="font-semibold text-lg leading-tight mt-1">
           {due > 0
             ? L(lang, `${due} kalemat due l révision!`, `${due} words due for review!`, `${due} mots à réviser !`)
-             : L(lang, "SRS: walo due daba 😌", "SRS: nothing due right now 😌", "Révision : rien à réviser maintenant 😌")}
+             : L(lang, "SRS: walo due daba", "SRS: nothing due right now", "Révision : rien à réviser maintenant")}
         </div>
         <Meta>
           {L(lang, "Répétition espacée b dates ha9i9iya", "Spaced repetition with real due dates", "Réviser au bon moment, avec de vraies dates")}
@@ -1539,18 +1538,17 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
 
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mt-3">
         {([
-          ["notebook", "📓", L(lang, "Aghlat", "Mistakes", "Erreurs")],
-          ["focus", "🍅", "Focus"],
-          ["plan", "🗓️", "Plan"],
-          ["pareto", "🏆", "Top 100"],
-        ] as [LabModeId, string, string][]).map(([m, emoji, label]) => (
+          ["notebook", L(lang, "Aghlat", "Mistakes", "Erreurs")],
+          ["focus", "Focus"],
+          ["plan", "Plan"],
+          ["pareto", "Top 100"],
+        ] as [LabModeId, string][]).map(([m, label]) => (
           <button
             key={m}
             type="button"
             onClick={() => start(m)}
-            className="bg-surface border border-line rounded-2xl py-3 flex flex-col items-center gap-1 font-semibold text-xs"
+            className="bg-surface border border-line rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1 font-semibold text-sm min-h-[52px]"
           >
-            <span className="text-3xl">{emoji}</span>
             {label}
             {m === "notebook" && state.mistakes.length > 0 && (
               <Pill tone="error">{state.mistakes.length}</Pill>
@@ -1560,34 +1558,27 @@ export function MethodsLab(props: LabProps & { initialMode?: LabModeId }) {
       </div>
 
       <PanelTitle className="mt-7 mb-3">
-        🧠 {L(lang, "Les théories (16) — fhem w l3eb", "The theories (16) — understand & play", "Les idées (16) — comprends et joue")}
+        {L(lang, "Les théories (16) — fhem w l3eb", "The theories (16) — understand & play", "Les idées (16) — comprends et joue")}
       </PanelTitle>
-      <div className="grid gap-3">
+      <Panel bodyClassName="divide-y divide-line">
         {theories.map((theory) => {
           const activity = state.activities[`lab-${theory.mode}`] ?? state.activities[theory.mode];
           return (
-            <Card key={theory.id}>
-              <div className="flex items-start gap-3">
-                <span className="text-5xl">{theory.emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-lg leading-tight break-words">{theory.nameFr}</h4>
-                  {activity?.done && (
-                    <span className="inline-block mt-1"><Stars n={starsForScore(activity.best)} size="text-sm" /></span>
-                  )}
-                </div>
+            <div key={theory.id} className="py-3">
+              <div className="flex items-center gap-3">
+                <h4 className="flex-1 min-w-0 font-semibold text-lg leading-tight break-words">{theory.nameFr}</h4>
+                {activity?.done && <Stars n={starsForScore(activity.best)} size="text-sm" />}
+                <Btn variant="small" onClick={() => start(theory.mode)}>{L(lang, "Bda", "Start", "Commencer")}</Btn>
               </div>
-              <p className="font-semibold mt-3">{L(lang, theory.ideaDarija, theory.ideaEn, theoryFr[theory.id]?.idea)}</p>
-              <p className="font-semibold text-muted mt-2">
-                <span className="font-semibold text-ink">👉 {L(lang, "Kifach katsta3melha hna:", "How you use it here:", "Comment tu l'utilises ici :")}</span>{" "}
-                {L(lang, theory.howDarija, theory.howEn, theoryFr[theory.id]?.how)}
-              </p>
-              <Btn variant="outline" className="mt-4 w-full" onClick={() => start(theory.mode)}>
-                ▶️ {L(lang, "Bda", "Start", "Commencer")}
-              </Btn>
-            </Card>
+              <p className="font-medium text-ink2 mt-1 leading-relaxed" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{L(lang, theory.ideaDarija, theory.ideaEn, theoryFr[theory.id]?.idea)}</p>
+              <details className="mt-1">
+                <summary className="font-semibold text-muted cursor-pointer min-h-[44px] flex items-center">{L(lang, "Kifach katsta3melha hna", "How you use it here", "Comment tu l'utilises ici")}</summary>
+                <p className="font-medium text-muted leading-relaxed pb-2" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{L(lang, theory.howDarija, theory.howEn, theoryFr[theory.id]?.how)}</p>
+              </details>
+            </div>
           );
         })}
-      </div>
+      </Panel>
       <p className="font-semibold text-muted text-sm mt-6 text-center">
         {L(lang,
           "Had les théories mn recherche dyal ta3allom — outils bach tjarreb, machi wa3d b s7r. Lmohem howa l'isti9rar kol nhar chwiya.",

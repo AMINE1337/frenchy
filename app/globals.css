@@ -261,3 +261,11 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
 .dark .chunk-ink, .dark .tense-hl { filter: brightness(1.55) saturate(.92); }
 /* disabled chunky buttons stay legible */
 .btn-chunky:disabled, .pressable:disabled { opacity: .55; }
+
+/* ---------- Darija in Arabic script: bidi-safe, readable ---------- */
+[lang="ar"] {
+  font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", Arial, sans-serif;
+  line-height: 1.9;
+  letter-spacing: 0;
+}
+[dir="rtl"] { text-align: right; unicode-bidi: plaintext; }

@@ -52,7 +52,7 @@ export function ProfilePicker({
     }`;
   return (
     <Panel>
-      <PanelTitle>🧭 {L(lang, "Khtar tri9ek", "Choose your path", "Choisis ton parcours")}</PanelTitle>
+      <PanelTitle>{L(lang, "Khtar tri9ek", "Choose your path", "Choisis ton parcours")}</PanelTitle>
       <p className="font-semibold text-muted text-sm mt-1">
         {L(lang,
           "Profession + niveau + objectifs — l'app ghadi t9addem lik les histoires li kaynfa3ouk kter.",
@@ -299,13 +299,11 @@ function WordSheet({ result, lang, onClose }: { result: LookupResult; lang: Help
       }
     >
         <div className="grid gap-1 font-semibold">
-          <div>🇬🇧 {result.english}</div>
-          <div>🇲🇦 {result.darija}</div>
-          <div>🇫🇷 {result.defFr}</div>
+          <div dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-lg">{L(lang, result.darija, result.english, result.defFr)}</div>
           {result.example && <div className="text-onPrimary/80 italic">« {result.example} »</div>}
         </div>
         <div className="mt-3 bg-onPrimary/10 rounded-2xl px-3 py-2">
-          <span className="font-semibold">🔍 {L(lang, "Kifach kat9ra", "How to read it", "Comment le lire")} : </span>
+          <span className="font-semibold">{L(lang, "Kifach kat9ra", "How to read it", "Comment le lire")} : </span>
           <span className="font-semibold text-lg">
             {d.chunks.map((c, i) => (
               <span key={i} className={c.silent ? "opacity-40 line-through" : c.nasal ? "underline decoration-wavy underline-offset-4" : ""}>
@@ -439,7 +437,7 @@ export function ChapterPlayer({
       <Panel className="mt-2">
         <span className="text-5xl" aria-hidden>{ch.emoji}</span><span aria-hidden className="ml-2 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: season.color }} />
         <h2 className="font-semibold text-2xl sm:text-3xl mt-2 break-words">{ch.n}. {ch.titleFr}{" "}
-          <Pill>{chapterLevel(ch)} · 🚀{chapterChallengeLevel(ch)}</Pill>
+          <Pill>{chapterLevel(ch)} · {chapterChallengeLevel(ch)}</Pill>
         </h2>
         <div className="font-semibold text-ink2">{L(lang, ch.titleDarija, ch.titleEn, ch.scene.francais)}</div>
         <Meta>{L(lang, ch.scene.darija, ch.scene.english, ch.scene.francais)}</Meta>
@@ -480,7 +478,7 @@ export function ChapterPlayer({
       <div>
         <div className="flex flex-wrap items-center gap-2 mt-4">
           <Btn variant={showTenses ? "primary" : "secondary"} onClick={() => setShowTenses(!showTenses)}>
-            🎨 {L(lang, "Les 4 temps", "4 tenses", "Les 4 temps")}
+            {L(lang, "Les 4 temps", "4 tenses", "Les 4 temps")}
           </Btn>
           {(Object.keys(TENSE_META) as TenseId[]).map((tn) => (
             <span key={tn} className="font-semibold text-xs rounded-full px-2 py-1" style={{ backgroundColor: `${TENSE_META[tn].color}33` }}>
@@ -489,13 +487,13 @@ export function ChapterPlayer({
           ))}
         </div>
         <p className="font-semibold text-muted text-sm mt-3">
-          👆 {L(lang, "9iss ay kelma bach tchouf tarjama (EN + Darija + français facile).", "Tap ANY word for its translation (EN + Darija + easy French).", "Touche n'importe quel mot pour l'explication (EN + Darija + français facile).")}
+          {L(lang, "9iss ay kelma bach tchouf tarjama (EN + Darija + français facile).", "Tap ANY word for its translation (EN + Darija + easy French).", "Touche n'importe quel mot pour l'explication (EN + Darija + français facile).")}
         </p>
         <div className="bg-surface rounded-2xl p-4 sm:p-5 mt-2 space-y-4">
           {ch.paragraphs.map((p, i) => renderText(p, `p${i}`))}
         </div>
         <Panel className="mt-4">
-          <PanelTitle>📐 {ch.grammar.title}</PanelTitle>
+          <PanelTitle>{ch.grammar.title}</PanelTitle>
           <p className="font-semibold mt-1">{L(lang, ch.grammar.note.darija, ch.grammar.note.english, ch.grammar.note.francais)}</p>
           {ch.grammar.linkView && (
             <Btn variant="link" onClick={() => onOpenView(ch.grammar.linkView!)} className="mt-2">
@@ -505,7 +503,7 @@ export function ChapterPlayer({
         </Panel>
         {(level === "B1" || level === "B2") && (
           <Panel className="mt-3">
-            <PanelTitle>🚀 {level} — {L(lang, "Défi principal dyal chapitre", "Main challenge of this chapter", "Défi principal du chapitre")}</PanelTitle>
+            <PanelTitle>{level} — {L(lang, "Défi principal dyal chapitre", "Main challenge of this chapter", "Défi principal du chapitre")}</PanelTitle>
             <p className="font-semibold mt-1 italic">« {ch.extension.line} »</p>
             <p className="font-semibold mt-2">1. {ch.extension.question}</p>
             <p className="font-semibold text-muted text-sm">{L(lang, ch.extension.answerHint.darija, ch.extension.answerHint.english, ch.extension.answerHint.francais)}</p>
@@ -515,13 +513,13 @@ export function ChapterPlayer({
               : L(lang, "Fassar tajribtek: avant je… , maintenant je… , demain je…", "Explain your experience: avant je…, maintenant je…, demain je…", "Explique ton expérience : avant je…, maintenant je…, demain je…")}</p>
           </Panel>
         )}
-        {continueBtn(`💬 ${L(lang, "Dialogue", "Dialogue", "Dialogue")} →`)}
+        {continueBtn(`${L(lang, "Dialogue", "Dialogue", "Dialogue")} →`)}
       </div>
     );
   } else if (phase === "dialogue") {
     body = (
       <div>
-        <Segmented className="mt-4" options={[{ value: "formal", label: `🎩 ${L(lang, "Formel", "Formal", "Formel")}` }, { value: "oral", label: `🗣️ ${L(lang, "Naturel (oral)", "Natural (spoken)", "Naturel (oral)")}` }]} value={oral ? "oral" : "formal"} onChange={(v) => setOral(v === "oral")} />
+        <Segmented className="mt-4" options={[{ value: "formal", label: `${L(lang, "Formel", "Formal", "Formel")}` }, { value: "oral", label: `${L(lang, "Naturel (oral)", "Natural (spoken)", "Naturel (oral)")}` }]} value={oral ? "oral" : "formal"} onChange={(v) => setOral(v === "oral")} />
         <p className="font-semibold text-muted text-sm mt-2">
           {L(lang,
             "Formel m3a recruteur/client/chef; naturel m3a collègue w shab. 9iss kelma bach tfhemha.",
@@ -534,11 +532,11 @@ export function ChapterPlayer({
               <div className="font-semibold text-sm text-muted">{line.speaker}</div>
               <div className="mt-0.5">{renderText(oral ? line.oral : line.formal, `d${i}`)}</div>
               <div className="font-semibold text-muted text-sm mt-1">{L(lang, line.darija, line.english, line.formal)}</div>
-              <div className="font-semibold text-muted text-xs mt-1">🎭 {L(lang, line.register.darija, line.register.english, line.register.francais)}</div>
+              <div className="font-semibold text-muted text-xs mt-1">{L(lang, line.register.darija, line.register.english, line.register.francais)}</div>
             </div>
           ))}
         </div>
-        {continueBtn(`🤔 ${L(lang, "Khtar chnou ghadi tdir", "Your decisions", "Tes décisions")} →`)}
+        {continueBtn(`${L(lang, "Khtar chnou ghadi tdir", "Your decisions", "Tes décisions")} →`)}
       </div>
     );
   } else if (phase === "decisions") {
@@ -591,10 +589,10 @@ export function ChapterPlayer({
     body = (
       <div className="mt-4">
         <div className="bg-surface rounded-2xl p-5">
-          <div className="font-semibold text-muted text-sm">🎭 Roleplay — {rp.npc}</div>
+          <div className="font-semibold text-muted text-sm">Roleplay — {rp.npc}</div>
           <p className="font-semibold text-xl mt-1 break-words">« {rp.npcLine} »</p>
           <p className="font-semibold text-muted mt-2">{L(lang, rp.prompt.darija, rp.prompt.english, rp.prompt.francais)}</p>
-          <p className="font-semibold text-sm mt-2">🎚️ {level} · {L(lang, `jawb b ${difficultyFor(level).speakingMinWords}+ kalemat`, `answer in ${difficultyFor(level).speakingMinWords}+ words`, `réponds en ${difficultyFor(level).speakingMinWords}+ mots`)}</p>
+          <p className="font-semibold text-sm mt-2">{level} · {L(lang, `jawb b ${difficultyFor(level).speakingMinWords}+ kalemat`, `answer in ${difficultyFor(level).speakingMinWords}+ words`, `réponds en ${difficultyFor(level).speakingMinWords}+ mots`)}</p>
           <p className="font-semibold text-muted text-xs mt-1">
             {L(lang,
               "Kteb jawbek b français. L'app katchecki les mots importants w tu/vous — machu prof, walakin ghadi t3awnek.",
@@ -616,7 +614,7 @@ export function ChapterPlayer({
             onClick={() => {
               const r = checkRoleplay(roleText, rp);
               setRoleResult(r);
-              if (r.score < 70) onMistake({ prompt: `🎭 ${rp.npcLine}`, yourAnswer: roleText, correct: rp.modelFormal });
+              if (r.score < 70) onMistake({ prompt: rp.npcLine, yourAnswer: roleText, correct: rp.modelFormal });
             }}
           >
             {t(lang, "check")} ✓
@@ -648,7 +646,7 @@ export function ChapterPlayer({
     body = (
       <div className="mt-4">
         <div className="bg-surface2 rounded-2xl p-4">
-          <h3 className="font-semibold">🗣️ Shadowing b nass (bla sout)</h3>
+          <h3 className="font-semibold">Shadowing b nass (bla sout)</h3>
           <p className="font-semibold text-sm mt-1">
             {L(lang,
               "Ma kaynach voix native f l'app — nta howa ssout. 9ra koul morceau b sout 3ali, b zerba tabi3iya, w zid li morah.",
@@ -657,7 +655,7 @@ export function ChapterPlayer({
           </p>
         </div>
         <Btn variant={shadowMarks ? "primary" : "secondary"} onClick={() => setShadowMarks(!shadowMarks)} className="mt-3">
-          🔍 {L(lang, "Marques décodeur", "Decoder marks", "Marques du décodeur")} {shadowMarks ? "✓" : ""}
+          {L(lang, "Marques décodeur", "Decoder marks", "Marques du décodeur")} {shadowMarks ? "✓" : ""}
         </Btn>
         <div className="bg-surface rounded-2xl p-5 mt-3 min-h-[180px]">
           {chunks.slice(0, shadowStep + 1).map((c, i) => (
@@ -721,7 +719,7 @@ export function ChapterPlayer({
       : [];
     body = item ? (
       <div className="bg-surface rounded-2xl p-5 mt-4 anim-slide-up" key={vocabQuizIdx}>
-        <div className="font-semibold text-muted text-sm">🎯 Quiz vocab · {vocabQuizIdx + 1}/{quizItems.length} · ✓ {vocabQuizCorrect}</div>
+        <div className="font-semibold text-muted text-sm">Quiz vocab · {vocabQuizIdx + 1}/{quizItems.length} · ✓ {vocabQuizCorrect}</div>
         <p className="font-semibold text-2xl mt-3 break-words">« {item.fr} » — {L(lang, "chnou kat3ni?", "what does it mean?", "ça veut dire quoi ?")}</p>
         <div className="grid gap-2.5 mt-5">
           {options.map((opt) => (
@@ -746,7 +744,7 @@ export function ChapterPlayer({
         </div>
         {vocabQuizPick !== null && (
           <>
-            <p className="font-semibold mt-3">🇲🇦 {item.darija} · 🇫🇷 {item.defFr}</p>
+            <p className="font-semibold mt-3" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{L(lang, item.darija, item.english, item.defFr)}</p>
             <Btn variant="primary"
               className="mt-4 w-full"
               onClick={() => {
@@ -769,13 +767,11 @@ export function ChapterPlayer({
           {!vocabFlip ? (
             <>
               <span className="block font-semibold text-3xl break-words">{v.fr}</span>
-              <span className="block font-semibold text-muted mt-2">{v.pos} · 👆 {t(lang, "tapToFlip")}</span>
+              <span className="block font-semibold text-muted mt-2">{v.pos} · {t(lang, "tapToFlip")}</span>
             </>
           ) : (
             <>
-              <span className="block font-semibold text-xl break-words">🇬🇧 {v.english}</span>
-              <span className="block font-semibold mt-1">🇲🇦 {v.darija}</span>
-              <span className="block font-semibold text-muted mt-1">🇫🇷 {v.defFr}</span>
+              <span className="block font-semibold text-2xl break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{L(lang, v.darija, v.english, v.defFr)}</span>
             </>
           )}
         </Card>
@@ -809,7 +805,7 @@ export function ChapterPlayer({
     const q = tenseQs[tenseIdx];
     body = q ? (
       <div className="bg-surface rounded-2xl p-5 mt-4 anim-slide-up" key={tenseIdx}>
-        <div className="font-semibold text-muted text-sm">🎨 {L(lang, "Ay temps hada?", "Which tense is this?", "Quel temps est-ce ?")} · {tenseIdx + 1}/{tenseQs.length}</div>
+        <div className="font-semibold text-muted text-sm">{L(lang, "Ay temps hada?", "Which tense is this?", "Quel temps est-ce ?")} · {tenseIdx + 1}/{tenseQs.length}</div>
         <p className="font-semibold text-3xl mt-3 break-words">« {q.form} »</p>
         <p className="font-semibold text-muted">{q.infinitive} · {q.person}</p>
         <div className="grid grid-cols-2 gap-2.5 mt-5">
@@ -821,7 +817,7 @@ export function ChapterPlayer({
               onClick={() => {
                 setTensePick(opt);
                 if (opt === q.answer) setTenseCorrect((c) => c + 1);
-                else onMistake({ prompt: `🎨 « ${q.form} » (${q.infinitive})`, yourAnswer: TENSE_META[opt].fr, correct: TENSE_META[q.answer].fr });
+                else onMistake({ prompt: `« ${q.form} » (${q.infinitive})`, yourAnswer: TENSE_META[opt].fr, correct: TENSE_META[q.answer].fr });
               }}
               className={`rounded-2xl border px-3 py-3.5 font-semibold min-h-[52px] break-words ${
                 tensePick !== null && opt === q.answer ? "border-leaf bg-good" : tensePick === opt ? "border-coral bg-bad anim-shake" : "border-line bg-surface2"
@@ -906,13 +902,13 @@ export function ChapterPlayer({
           <div className="mt-2"><Stars n={starsForScore(pct)} size="text-3xl" /></div>
           <p className="font-semibold text-ink2 mt-2">{pct}% · +{xp} XP ⭐</p>
         </div>
-        <Panel className="mt-4"><PanelTitle>📌 {t(lang, "keyPhrases")}</PanelTitle>
+        <Panel className="mt-4"><PanelTitle>{t(lang, "keyPhrases")}</PanelTitle>
         <div className="grid gap-2 mt-3">
           {ch.keyPhrases.map((kp) => (
             <Row key={kp.fr} className="bg-surface2 rounded-2xl px-4 py-3 flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <span className="font-semibold break-words">🇫🇷 {kp.fr}</span>
-                {kp.oral && <span className="block font-semibold text-muted break-words">🗣️ {kp.oral}</span>}
+                {kp.oral && <span className="block font-semibold text-muted break-words">{kp.oral}</span>}
                 <span className="block font-semibold text-muted break-words">{L(lang, kp.darija, kp.english, kp.fr)}</span>
               </div>
               <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase(kp.fr)} className={`text-2xl min-w-[44px] min-h-[44px] ${favoritePhrases.includes(kp.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>

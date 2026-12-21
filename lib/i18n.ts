@@ -1,4 +1,7 @@
 import type { HelpLang } from "./types";
+import { darijaAr } from "./darija-ar";
+
+export { darijaAr };
 
 export const strings = {
   home: { darija: "Accueil", english: "Home", francais: "Accueil" },
@@ -57,7 +60,8 @@ export const strings = {
 export type StringKey = keyof typeof strings;
 
 export function t(lang: HelpLang, key: StringKey): string {
-  return strings[key][lang];
+  const v = strings[key][lang];
+  return lang === "darija" ? darijaAr(v) : v;
 }
 
 export const mascotLines: Record<HelpLang, string[]> = {
@@ -86,7 +90,7 @@ export const mascotLines: Record<HelpLang, string[]> = {
 
 /** Pick a help-language string; français facile falls back to English only when no simple-French version exists yet. */
 export function pick(lang: HelpLang, darija: string, english: string, francais?: string): string {
-  if (lang === "darija") return darija;
+  if (lang === "darija") return darijaAr(darija);
   if (lang === "francais") return francais ?? english;
   return english;
 }

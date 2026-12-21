@@ -31,7 +31,7 @@ import {
   type FeedFilter,
   type TapPoint,
 } from "../lib/feed";
-import { pick as L } from "../lib/i18n";
+import { darijaAr, pick as L } from "../lib/i18n";
 import { lookupWord } from "../lib/lookup";
 import { checkRecall, scriptById } from "../lib/speaking";
 import {
@@ -1269,7 +1269,7 @@ function CardBody({
           <span className="ml-2 text-xs font-semibold bg-black/10 rounded-full px-2 py-0.5">{result.pos}</span>
         </div>
         {result.detail && <div className="font-semibold text-sm opacity-80 break-words">{result.detail}</div>}
-        <div className="font-semibold mt-1">🇲🇦 {fromGlossary?.darija ?? result.darija}</div>
+        <div className="font-semibold mt-1" dir="rtl" lang="ar">{darijaAr(fromGlossary?.darija ?? result.darija)}</div>
         <div className="font-semibold">🇬🇧 {fromGlossary?.english ?? result.english}</div>
         <div className="font-semibold">🇫🇷 {result.defFr}</div>
         <button
@@ -1590,14 +1590,14 @@ function CardBody({
       return {
         main: (
           <div>
-            <h2 className={H_BIG}>{w.darija} <span dir="rtl" lang="ar">{w.arabic}</span></h2>
+            <h2 className={H_BIG}><span dir="rtl" lang="ar">{w.arabic}</span> <span className="text-2xl opacity-80">{w.darija}</span></h2>
             <p className="font-bold text-white/90 text-lg mt-1">{L(lang, "Katgolha kol nhar… chno hiya b français?", "You say it every day… what's it in French?", "Tu le dis chaque jour… en français ?")}</p>
             <FeedPanel>
               {revealed ? (
                 <div className="anim-pop">
                   <p className="font-semibold text-3xl break-words">🇫🇷 {w.french}</p>
                   <p className="font-bold text-white/90 mt-2 break-words">🗣️ {w.pronDarija} → {w.pronFr}{w.shift !== "same" ? " · ⚠️ faux ami" : ""}</p>
-                  <p className="font-semibold text-white/90 mt-2 break-words">🇲🇦 {w.exampleDarija}</p>
+                  <p className="font-semibold text-white/90 mt-2 break-words" dir="rtl" lang="ar">{darijaAr(w.exampleDarija)}</p>
                   <p className="font-semibold text-white/90 break-words">🇫🇷 {w.exampleFr}</p>
                 </div>
               ) : (
@@ -1805,7 +1805,7 @@ function CardBody({
                 modelOral: card.modelOral,
                 revealExtra: (
                   <div className="mt-2 font-semibold text-white/90">
-                    <div>🇲🇦 {card.darija}</div>
+                    <div dir="rtl" lang="ar">{darijaAr(card.darija)}</div>
                     <div>🇬🇧 {card.english}</div>
                     <div>🇫🇷 {card.frFacile}</div>
                     <div className="mt-1">🧩 {card.chunks.join(" · ")}</div>
@@ -2155,7 +2155,7 @@ function CardBody({
                     <p className="font-semibold text-xl mt-2 break-words">🗣️ {step.phrase.oral}</p>
                   )}
                   <p className="font-semibold text-white/90 mt-3 break-words">
-                    🇲🇦 {step.phrase.darija}
+                    <span dir="rtl" lang="ar">{darijaAr(step.phrase.darija)}</span>
                   </p>
                   <p className="font-semibold text-white/90 break-words">
                     🇬🇧 {step.phrase.english}

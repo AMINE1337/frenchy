@@ -1,3 +1,4 @@
+import { darijaAr } from "./darija-ar";
 /**
  * Methods Lab logic — pure, testable generators and checkers.
  * No audio anywhere: everything here is text.
@@ -62,7 +63,7 @@ function vocabMc(word: VocabWord, helpLang: HelpLang, rng: () => number): LabQue
   const distractors = pickDistractors(allWords, word, 3, (w) => w.fr, rng);
   return {
     id: `vmc-${word.id}`, type: "vocab-mc", skill: "vocabulaire",
-    prompt: meaning, sub: helpLang === "darija" ? "Kifach katgoulha b français?" : helpLang === "francais" ? "Comment on dit ça en français ?" : "How do you say it in French?",
+    prompt: meaning, sub: helpLang === "darija" ? darijaAr("Kifach katgoulha b français?") : helpLang === "francais" ? "Comment on dit ça en français ?" : "How do you say it in French?",
     options: shuffle([word.fr, ...distractors.map((d) => d.fr)], rng),
     answer: word.fr,
     whyDarija: `${word.fr} = ${word.darija}. Exemple: ${word.exampleFr}`,
@@ -76,7 +77,7 @@ function vocabTyping(word: VocabWord, helpLang: HelpLang): LabQuestion {
   const meaning = meaningOf(word, helpLang);
   return {
     id: `vty-${word.id}`, type: "vocab-typing", skill: "vocabulaire",
-    prompt: meaning, sub: helpLang === "darija" ? "Ktebha b français (bla options!)" : helpLang === "francais" ? "Écris le mot en français, sans choix !" : "Type it in French (no options!)",
+    prompt: meaning, sub: helpLang === "darija" ? darijaAr("Ktebha b français (bla options!)") : helpLang === "francais" ? "Écris le mot en français, sans choix !" : "Type it in French (no options!)",
     answer: word.fr,
     whyDarija: `${word.fr} = ${word.darija}. Exemple: ${word.exampleFr}`,
     whyEn: `${word.fr} = ${word.english}. Example: ${word.exampleFr}`,
@@ -109,11 +110,11 @@ function makeQuestion(
     case "oral": {
       const entry = oralEntries[Math.floor(rng() * oralEntries.length)];
       const others = shuffle(oralEntries.filter((e) => e.id !== entry.id), rng).slice(0, 3);
-      const meaning = helpLang === "darija" ? entry.darija : helpLang === "francais" ? (entry.francais ?? oralFr[entry.id]?.meaning ?? entry.written) : entry.english;
+      const meaning = helpLang === "darija" ? darijaAr(entry.darija) : helpLang === "francais" ? (entry.francais ?? oralFr[entry.id]?.meaning ?? entry.written) : entry.english;
       return {
         id: `or-${entry.id}`, type, skill: "oral",
-        prompt: `« ${entry.oral} »`, sub: helpLang === "darija" ? "Chnou kat3ni f l'oral?" : helpLang === "francais" ? "Qu'est-ce que ça veut dire quand on parle ?" : "What does it mean in spoken French?",
-        options: shuffle([meaning, ...others.map((e) => (helpLang === "darija" ? e.darija : helpLang === "francais" ? (e.francais ?? oralFr[e.id]?.meaning ?? e.written) : e.english))], rng),
+        prompt: `« ${entry.oral} »`, sub: helpLang === "darija" ? darijaAr("Chnou kat3ni f l'oral?") : helpLang === "francais" ? "Qu'est-ce que ça veut dire quand on parle ?" : "What does it mean in spoken French?",
+        options: shuffle([meaning, ...others.map((e) => (helpLang === "darija" ? darijaAr(e.darija) : helpLang === "francais" ? (e.francais ?? oralFr[e.id]?.meaning ?? e.written) : e.english))], rng),
         answer: meaning,
         whyDarija: `${entry.oral} = ${entry.written} — ${entry.darija}`,
         whyEn: `${entry.oral} = ${entry.written} — ${entry.english}`,
@@ -132,11 +133,11 @@ function makeQuestion(
     case "chunk": {
       const chunk = chunks[Math.floor(rng() * chunks.length)];
       const others = shuffle(chunks.filter((c) => c.id !== chunk.id), rng).slice(0, 3);
-      const meaning = helpLang === "darija" ? chunk.darija : helpLang === "francais" ? (chunk.francais ?? chunkFr[chunk.id] ?? chunk.fr) : chunk.english;
+      const meaning = helpLang === "darija" ? darijaAr(chunk.darija) : helpLang === "francais" ? (chunk.francais ?? chunkFr[chunk.id] ?? chunk.fr) : chunk.english;
       return {
         id: `ch-${chunk.id}`, type, skill: "conversation",
-        prompt: `« ${chunk.fr} »`, sub: helpLang === "darija" ? "Chnou kat3ni had phrase?" : helpLang === "francais" ? "Quand est-ce qu'on dit cette phrase ?" : "What does this phrase mean?",
-        options: shuffle([meaning, ...others.map((c) => (helpLang === "darija" ? c.darija : helpLang === "francais" ? (c.francais ?? chunkFr[c.id] ?? c.fr) : c.english))], rng),
+        prompt: `« ${chunk.fr} »`, sub: helpLang === "darija" ? darijaAr("Chnou kat3ni had phrase?") : helpLang === "francais" ? "Quand est-ce qu'on dit cette phrase ?" : "What does this phrase mean?",
+        options: shuffle([meaning, ...others.map((c) => (helpLang === "darija" ? darijaAr(c.darija) : helpLang === "francais" ? (c.francais ?? chunkFr[c.id] ?? c.fr) : c.english))], rng),
         answer: meaning,
         whyDarija: `${chunk.fr} = ${chunk.darija}`, whyEn: `${chunk.fr} = ${chunk.english}`,
         whyFr: chunk.francais ?? chunkFr[chunk.id] ?? chunk.fr,

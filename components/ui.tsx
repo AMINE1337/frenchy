@@ -13,6 +13,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
+import { darijaAr } from "../lib/darija-ar";
 import { mascotLines } from "../lib/i18n";
 
 type Tone = "ok" | "warning" | "error" | "neutral" | "sky" | "accent";
@@ -711,13 +712,14 @@ export function Stars({ n, size = "text-lg" }: { n: number; size?: string }) {
 /** Mascot is a moment; its bubble is neutral, no shadow. */
 export function Mascot({ lang, line, size = "text-6xl" }: { lang: HelpLang; line?: string; size?: string }) {
   const [idx] = useState(() => Math.floor(Math.random() * mascotLines[lang].length));
-  const text = line ?? mascotLines[lang][idx];
+  const raw = line ?? mascotLines[lang][idx];
+  const text = lang === "darija" ? darijaAr(raw) : raw;
   return (
     <div className="flex items-end gap-3 anim-slide-up">
       <div className={`${size} anim-float leading-none`} aria-hidden>
         🦊
       </div>
-      <div className="relative bg-surface2 text-ink rounded-lg rounded-bl-sm px-4 py-3 font-medium max-w-[82%] sm:max-w-[75%] min-w-0 break-words">
+      <div dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="relative bg-surface2 text-ink rounded-lg rounded-bl-sm px-4 py-3 font-medium max-w-[82%] sm:max-w-[75%] min-w-0 break-words">
         {text}
       </div>
     </div>

@@ -148,15 +148,15 @@ export function SpeakingHub({
         if (!scripts.length) return null;
         return (
           <div key={sit.id} className="mt-6">
-            <PanelTitle icon={sit.emoji} count={scripts.length}>{L(lang, sit.darija, sit.en, sit.fr)}</PanelTitle>
+            <PanelTitle count={scripts.length}>{L(lang, sit.darija, sit.en, sit.fr)}</PanelTitle>
             <Panel className="mt-2" bodyClassName="divide-y divide-line">
-              {scripts.map((s) => {
+              {scripts.map((s, si) => {
                 const prog = state.speakingProgress?.[s.id];
                 return (
                   <Row
                     key={s.id}
                     onClick={() => onOpenScript(s.id)}
-                    leading={<span className="text-2xl">{s.emoji}</span>}
+                    leading={<span className="w-8 h-8 rounded-full bg-surface2 flex items-center justify-center font-semibold text-sm shrink-0">{prog?.done ? "✓" : si + 1}</span>}
                     title={<>{L(lang, s.titleDarija, s.titleEn, s.titleFr)} <Pill>{s.level}</Pill></>}
                     meta={<>{s.lines.length} {L(lang, "jawab dyalek", "of your answers", "de tes réponses")}{prog?.modes?.length ? ` · ${prog.modes.length}/6 modes` : ""}</>}
                     trailing={prog?.done
@@ -242,7 +242,7 @@ export function ScriptPlayer({
         kind: "phrase" as const,
         front: lineText(s, script, l),
         back: l.en,
-        source: `🗣️ ${script.titleFr}`,
+        source: script.titleFr,
       })));
       return withStreakTouch(withXp(next, Math.max(5, Math.round(pct / 4)), today), today);
     });
@@ -258,9 +258,9 @@ export function ScriptPlayer({
 
   const header = (
     <div>
-      <Btn variant="link" onClick={onExit}>← 🗣️ {L(lang, "Ana li kandwi", "I am the one speaking", "C'est moi qui parle")}</Btn>
+      <Btn variant="link" onClick={onExit}>← {L(lang, "Ana li kandwi", "I am the one speaking", "C'est moi qui parle")}</Btn>
       <Heading
-        title={`${script.emoji} ${L(lang, script.titleDarija, script.titleEn, script.titleFr)}`}
+        title={`${L(lang, script.titleDarija, script.titleEn, script.titleFr)}`}
         subtitle={L(lang, script.introDarija, script.introEn, script.introEn)}
       />
       <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1" role="group" aria-label="Modes">
@@ -274,7 +274,7 @@ export function ScriptPlayer({
               onClick={() => reset(m.id)}
               className={`shrink-0 min-h-[44px] ${mode === m.id ? "bg-primary text-onPrimary" : ""}`}
             >
-              {m.emoji} {L(lang, m.darija, m.en, m.fr)}{doneMode ? " ✓" : ""}
+              {L(lang, m.darija, m.en, m.fr)}{doneMode ? " ✓" : ""}
             </Btn>
           );
         })}
@@ -284,8 +284,8 @@ export function ScriptPlayer({
         value={oral ? "oral" : "formal"}
         onChange={(v) => setOral(v === "oral")}
         options={[
-          { value: "formal", label: `🎩 ${L(lang, "Formel", "Formal", "Formel")}` },
-          { value: "oral", label: `🗣️ ${L(lang, "Naturel (oral)", "Natural (spoken)", "Naturel (oral)")}` },
+          { value: "formal", label: `${L(lang, "Formel", "Formal", "Formel")}` },
+          { value: "oral", label: `${L(lang, "Naturel (oral)", "Natural (spoken)", "Naturel (oral)")}` },
         ]}
       />
     </div>
@@ -315,7 +315,7 @@ export function ScriptPlayer({
 
   const npcBlock = line.npc ? (
     <Card flat className="mt-4">
-      <Meta>🎧 {L(lang, "Kaygol lik", "They say to you", "On te dit")}</Meta>
+      <Meta>{L(lang, "Kaygol lik", "They say to you", "On te dit")}</Meta>
       <p className="font-semibold text-lg break-words">« {fillSlots(line.npc, profileOf(state))} »</p>
       <Meta>{L(lang, line.npcDarija ?? "", line.npcEn ?? "", line.npcEn ?? "")}</Meta>
     </Card>
@@ -350,7 +350,7 @@ export function ScriptPlayer({
         </p>
         {revealed >= chunks.length && (
           <>
-            <p className="font-semibold text-lg break-words mt-3">🗣️ « {myLine} »</p>
+            <p className="font-semibold text-lg break-words mt-3">« {myLine} »</p>
             {meaningBlock}
             <div className="mt-3">
               {editing ? (
@@ -381,7 +381,7 @@ export function ScriptPlayer({
         <div className="grid grid-cols-2 gap-2 mt-4">
           {revealed < chunks.length ? (
             <Btn variant="primary" className="col-span-2" onClick={() => setRevealed(revealed + 1)}>
-              👁️ {L(lang, "Bayyen chunk jay", "Reveal next chunk", "Montrer la suite")} ({revealed}/{chunks.length})
+              {L(lang, "Bayyen chunk jay", "Reveal next chunk", "Montrer la suite")} ({revealed}/{chunks.length})
             </Btn>
           ) : (
             <>
@@ -438,7 +438,7 @@ export function ScriptPlayer({
               <Meta className="mt-2">{L(lang, "Na9sin", "Missing", "Manquant")} : {checked.missing.join(" · ")}</Meta>
             )}
             {checked.notes.map((n, i) => <Meta key={i} className="mt-1">{n}</Meta>)}
-            <p className="font-semibold text-lg break-words mt-3">🗣️ « {myLine} »</p>
+            <p className="font-semibold text-lg break-words mt-3">« {myLine} »</p>
             {meaningBlock}
             <Btn variant="primary" className="w-full mt-4" onClick={() => advance(checked.score)}>
               {idx + 1 >= lines.length ? L(lang, "Sali", "Finish", "Terminer") : `${L(lang, "Jawab jay", "Next answer", "Réponse suivante")} →`}
@@ -495,7 +495,7 @@ export function ScriptPlayer({
           </div>
         ) : (
           <div className="mt-3">
-            <p className="font-semibold text-2xl break-words">🗣️ « {myLine} »</p>
+            <p className="font-semibold text-2xl break-words">« {myLine} »</p>
             <Meta className="mt-2">{tense.emoji} {tense.fr} · {line.chunks.map((c) => fillSlots(c, profileOf(state))).join(" · ")}</Meta>
             <div className="grid grid-cols-2 gap-2 mt-4">
               <Btn variant="secondary" onClick={() => advance(0.4)}>↺ {L(lang, "Mazal", "Still learning", "Pas encore")}</Btn>

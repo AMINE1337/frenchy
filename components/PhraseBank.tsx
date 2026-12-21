@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HelpLang, Word } from "../lib/types";
 import type { Question } from "../lib/evaluate";
 import { checkTyped, meaningOf, normalizeFr, sample, shuffle } from "../lib/evaluate";
-import { pick as L, t } from "../lib/i18n";
+import { darijaAr, pick as L, t } from "../lib/i18n";
 import { Btn, Confetti, FeedbackBanner, Figure, Mascot, Progress } from "./ui";
 
 /* ---------------- shared result ---------------- */
@@ -119,7 +119,7 @@ export function Flashcards({
           </div>
           <div className="flip-face flip-back rounded-2xl shadow-float bg-surface flex flex-col items-center justify-center p-6 text-center border-4" style={{ borderColor: color }}>
             <div className="text-2xl sm:text-3xl font-semibold break-words">{meaningOf(word, lang)}</div>
-            <div className="text-muted font-bold mt-1 break-words">{lang === "francais" ? "🇫🇷 en français facile" : lang === "darija" ? word.english : word.darija}</div>
+            <div className="text-muted font-bold mt-1 break-words">{lang === "francais" ? "en français facile" : lang === "english" ? darijaAr(word.darija) : ""}</div>
             <div className="mt-5 bg-surface2 rounded-2xl px-4 py-3">
               <div className="font-semibold text-lg">🇫🇷 {word.exampleFr}</div>
               <div className="text-muted font-semibold">{word.exampleEn}</div>

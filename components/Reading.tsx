@@ -225,7 +225,7 @@ function SoundDetail({
         </div>
         <div className="grid sm:grid-cols-2 gap-3 mt-4">
           <div className="bg-surface2 rounded-2xl p-4">
-            <h3 className="font-semibold">👄 {tx(lang, "Fomek w lsanek", "Mouth & tongue", "Bouche et langue")}</h3>
+            <h3 className="font-semibold">{tx(lang, "Fomek w lsanek", "Mouth & tongue", "Bouche et langue")}</h3>
             <p className="font-semibold text-ink2 mt-1">{L(lang, sound.mouth)}</p>
           </div>
           <div className="bg-bad rounded-2xl p-4">
@@ -570,7 +570,7 @@ function UnitPlayer({
       <div className="grid gap-2 mt-3">
         {unit.notes.map((note, i) => (
           <div key={i} className="bg-surface2 rounded-2xl p-4 font-semibold text-ink2">
-            💡 {L(lang, note)}
+            {L(lang, note)}
           </div>
         ))}
       </div>
@@ -1052,7 +1052,7 @@ function FavoritesReview({
             </div>
             {!revealed ? (
               <Btn variant="primary" className="w-full mt-4" onClick={() => setRevealed(true)}>
-                👁️ {tx(lang, "Wri décodage", "Show decoding", "Voir le décodage")}
+                {tx(lang, "Wri décodage", "Show decoding", "Voir le décodage")}
               </Btn>
             ) : (
               <div className="grid grid-cols-2 gap-2 mt-4">
@@ -1362,7 +1362,7 @@ export function ReadingSection({
                 className={`min-h-[104px] ${locked ? "opacity-55" : ""}`}
               >
                 <div className="flex items-start gap-3">
-                  <span className="text-4xl shrink-0">{locked ? "🔒" : u.emoji}</span>
+                  <span className="w-9 h-9 rounded-full bg-surface2 flex items-center justify-center font-semibold text-sm shrink-0">{locked ? "·" : u.id.replace(/\D/g, "") || "•"}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold text-lg break-words">{i + 1}. {u.titleFr}{" "}
                       <Pill>{readingUnitLevel(i)}</Pill>
@@ -1539,7 +1539,7 @@ export function ReadingSection({
                   </div>
                 ))}
               </div>
-              <p className="font-semibold text-muted mt-3">💡 {L(lang, group.note)}</p>
+              <p className="font-semibold text-muted mt-3">{L(lang, group.note)}</p>
             </Card>
           ))}
         </div>
@@ -1573,7 +1573,7 @@ export function ReadingSection({
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-2xl break-words">{word.word} <span className="text-muted text-lg">{word.ipa}</span></div>
                     <DecodedDisplay word={{ ...decoded, meaning: word.meaning }} lang={lang} />
-                    <p className="font-semibold text-muted mt-2">💡 {L(lang, word.why)}</p>
+                    <p className="font-semibold text-muted mt-2">{L(lang, word.why)}</p>
                   </div>
                   <button
                     type="button"
@@ -1611,7 +1611,7 @@ export function ReadingSection({
                 onClick={() => { setPassageId(p.id); setMode("text"); window.scrollTo({ top: 0 }); }}
                 className="min-h-[112px]"
               >
-                <span className="text-4xl">{p.emoji}</span>
+                
                 <div className="font-semibold text-lg mt-2 break-words">{p.titleFr}{" "}
                   <Pill>{passageLevel(i)}</Pill>
                 </div>

@@ -24,7 +24,7 @@ import {
   xpForLevel,
 } from "../lib/storage";
 import { meaningOf, normalizeFr } from "../lib/evaluate";
-import { pick as L, t } from "../lib/i18n";
+import { darijaAr, pick as L, t } from "../lib/i18n";
 import { dialogueIntroFr } from "../data/dialogue-fr";
 import { seasons } from "../data/seasons";
 import { PATHS } from "../data/seasons-types";
@@ -44,7 +44,7 @@ export function categoryMastered(state: ProgressState, cat: Category): number {
 }
 
 function catTitle(cat: Category, lang: HelpLang): string {
-  return lang === "darija" ? cat.titleDarija : lang === "francais" ? cat.titleFr : cat.titleEn;
+  return lang === "darija" ? darijaAr(cat.titleDarija) : lang === "francais" ? cat.titleFr : cat.titleEn;
 }
 
 
@@ -251,7 +251,6 @@ export function CategoryDetail({
       <Btn variant="link" onClick={onBack}>← {t(lang, "categories")}</Btn>
       <Panel className="mt-3">
         <div className="flex items-center gap-4">
-          <span className="text-5xl sm:text-6xl anim-wiggle shrink-0" aria-hidden>{category.emoji}</span>
           <div className="flex-1 min-w-0">
             <Heading title={category.titleFr} subtitle={catTitle(category, lang)} />
             <Stars n={stars} />
@@ -260,7 +259,7 @@ export function CategoryDetail({
         </div>
         <div className="mt-4 flex items-center gap-3">
           <Figure value={`${seen}/${category.words.length}`} label={t(lang, "seen")} />
-          <Meta className="truncate">{mastered} {t(lang, "mastered")} 🎯{best !== undefined && <> · ⚡ {t(lang, "bestTime")} {best}s</>}</Meta>
+          <Meta className="truncate">{mastered} {t(lang, "mastered")}{best !== undefined && <> · {t(lang, "bestTime")} {best}s</>}</Meta>
         </div>
         <div className="mt-2"><Progress value={seen / category.words.length} /></div>
       </Panel>
@@ -275,7 +274,7 @@ export function CategoryDetail({
                 <Row
                   key={l.id}
                   onClick={() => onLesson(l.step)}
-                  leading={<span className="text-2xl">{["🔎", "💬", "🎭", "🎯"][l.step - 1]}</span>}
+                  leading={<span className="w-8 h-8 rounded-full bg-surface2 flex items-center justify-center font-semibold text-sm shrink-0">{l.step}</span>}
                   title={<>{l.step}. {L(lang, l.titleDarija, l.titleEn, l.titleFr)}</>}
                   meta={L(lang,
                     ["Kalemat jdad b flashcards", "Phrases tsta3melhom b sah", "Golhom b soutek f situation", "Test sghir bach t2akked"][l.step - 1],
@@ -291,26 +290,25 @@ export function CategoryDetail({
 
       <div className="grid grid-cols-3 gap-2.5 mt-4">
         <Btn variant="primary" onClick={onLearn} className="px-2 py-4 flex-col gap-1">
-          <span aria-hidden>🃏</span>{t(lang, "learn")}
+          {t(lang, "learn")}
         </Btn>
         <Btn variant="secondary" onClick={onQuiz} className="px-2 py-4 flex-col gap-1">
-          <span aria-hidden>❓</span>{t(lang, "quiz")}
+          {t(lang, "quiz")}
         </Btn>
         <Btn variant="secondary" onClick={onMatch} className="px-2 py-4 flex-col gap-1">
-          <span aria-hidden>⚡</span>{t(lang, "match")}
+          {t(lang, "match")}
         </Btn>
       </div>
 
       {dialogue && (
         <Card onClick={() => onDialogue(dialogue)} className="mt-3"
-          icon={<span className="text-5xl">{dialogue.emoji}</span>}
           title={<>{dialogue.titleFr}</>}
           meta={L(lang, dialogue.introDarija, dialogue.introEn, dialogueIntroFr[dialogue.id] ?? dialogue.introEn)} />
       )}
 
       <div className="flex items-center gap-2 mt-6 mb-3 flex-wrap">
         <PanelTitle className="flex-1" count={`${visibleWords.length}/${category.words.length}`}>
-          📖 {t(lang, "words")} · {level}
+          {t(lang, "words")} · {level}
         </PanelTitle>
         <Btn variant="small" onClick={() => setShowAll(!showAll)}
           className={`min-h-[44px] ${showAll ? "bg-primary text-onPrimary" : ""}`}>
@@ -343,7 +341,7 @@ export function CategoryDetail({
                       ⭐
                     </span>
                     {wp && wp.box >= 4 ? (
-                      <span title="mastered">🎯</span>
+                      <span title="mastered">✓</span>
                     ) : wp && wp.seen > 0 ? (
                       <span className="text-sm text-muted">{"●".repeat(wp.box)}{"○".repeat(5 - wp.box)}</span>
                     ) : null}
@@ -355,7 +353,7 @@ export function CategoryDetail({
                   <span className="block font-medium">🇫🇷 {w.exampleFr}</span>
                   <span className="block text-muted">{w.exampleEn}</span>
                   <Meta className="mt-1">
-                    {lang === "francais" ? `🇫🇷 ${w.definitionFr}` : lang === "darija" ? w.english : w.darija}
+                    {lang === "francais" ? w.definitionFr : lang === "darija" ? darijaAr(w.darija) : w.english}
                   </Meta>
                 </div>
               )}
@@ -441,15 +439,15 @@ export function ProgressTab({
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3">
         <Card className="text-center">
           <Figure className="justify-center" value={<>{wordsSeenCount(state)}<span className="text-muted text-lg">/{totalWords}</span></>} />
-          <Meta className="truncate justify-center">👀 {t(lang, "seen")}</Meta>
+          <Meta className="truncate justify-center">{t(lang, "seen")}</Meta>
         </Card>
         <Card className="text-center">
           <Figure className="justify-center">{wordsMasteredCount(state)}</Figure>
-          <Meta className="truncate justify-center">🎯 {t(lang, "mastered")}</Meta>
+          <Meta className="truncate justify-center">{t(lang, "mastered")}</Meta>
         </Card>
         <Card className="text-center">
           <Figure className="justify-center">{accuracy(state)}%</Figure>
-          <Meta className="truncate justify-center">🎯 {t(lang, "accuracy")}</Meta>
+          <Meta className="truncate justify-center">{t(lang, "accuracy")}</Meta>
         </Card>
       </div>
 
@@ -472,7 +470,7 @@ export function ProgressTab({
               return (
                 <div key={season.id} className="py-2.5">
                   <Row className="py-0"
-                    leading={<span className="text-xl">{season.emoji}</span>}
+                    
                     title={<>{path ? L(lang, path.darija, path.english, path.fr) : season.titleFr}{state.profile?.path === season.path ? " ⭐" : ""}</>}
                     trailing={<CountPill>{pr.done}/{pr.total} · ⭐{pr.stars}</CountPill>} />
                   <div className="mt-1.5"><Progress value={pr.total ? pr.done / pr.total : 0} /></div>
@@ -497,11 +495,11 @@ export function ProgressTab({
             const acc = skillAccuracy(state, skill);
             const answered = state.skillStats?.[skill]?.answered ?? 0;
             const label = {
-              vocabulaire: L(lang, "📚 Vocabulaire", "📚 Vocabulary", "📚 Vocabulaire"),
-              grammaire: L(lang, "📐 Grammaire", "📐 Grammar", "📐 Grammaire"),
-              oral: "🗣️ Oral",
-              conversation: L(lang, "💬 Mohadata", "💬 Conversation", "💬 Conversation"),
-              lecture: L(lang, "📖 9raya", "📖 Reading", "📖 Lecture"),
+              vocabulaire: L(lang, "Vocabulaire", "Vocabulary", "Vocabulaire"),
+              grammaire: L(lang, "Grammaire", "Grammar", "Grammaire"),
+              oral: "Oral",
+              conversation: L(lang, "Mohadata", "Conversation", "Conversation"),
+              lecture: L(lang, "9raya", "Reading", "Lecture"),
               ecriture: L(lang, "✍️ Ktaba", "✍️ Writing", "✍️ Écriture"),
             }[skill];
             return (
@@ -544,22 +542,22 @@ export function ProgressTab({
             <Meta className="truncate justify-center">{L(lang, "kalemat due", "words due", "mots à réviser")}</Meta>
           </Card>
           <Card flat>
-            <Figure className="justify-center">📓 {state.mistakes.length}</Figure>
+            <Figure className="justify-center">{state.mistakes.length}</Figure>
             <Meta className="truncate justify-center">{L(lang, "aghlat msajla", "mistakes logged", "erreurs notées")}</Meta>
           </Card>
           <Card flat>
             <Figure className="justify-center">
-              🪞 {state.calibration ? `${state.calibration.sureRight + state.calibration.unsureRight}/${state.calibration.sureRight + state.calibration.sureWrong + state.calibration.unsureRight + state.calibration.unsureWrong}` : "—"}
+              {state.calibration ? `${state.calibration.sureRight + state.calibration.unsureRight}/${state.calibration.sureRight + state.calibration.sureWrong + state.calibration.unsureRight + state.calibration.unsureWrong}` : "—"}
             </Figure>
             <Meta className="truncate justify-center">
               {lang === "darija" ? "calibration" : "calibration"}
-              {state.calibration && state.calibration.sureWrong > 0 ? ` · 🚨 ${state.calibration.sureWrong}` : ""}
+              {state.calibration && state.calibration.sureWrong > 0 ? ` · ${state.calibration.sureWrong}` : ""}
             </Meta>
           </Card>
         </div>
         {onExtra && (
           <Btn variant="secondary" className="w-full mt-4" onClick={() => onExtra("lab")}>
-            🧪 {L(lang, "Dkhol l Labo des méthodes", "Open the Methods Lab", "Ouvrir le Labo des méthodes")}
+            {L(lang, "Dkhol l Labo des méthodes", "Open the Methods Lab", "Ouvrir le Labo des méthodes")}
           </Btn>
         )}
       </Panel>
@@ -585,7 +583,7 @@ export function ProgressTab({
         </div>
         {onExtra && (
           <Btn variant="secondary" className="w-full mt-4" onClick={() => onExtra("reading")}>
-            📖 {L(lang, "Kammel l9raya", "Continue reading", "Continuer la lecture")}
+            {L(lang, "Kammel l9raya", "Continue reading", "Continuer la lecture")}
           </Btn>
         )}
       </Panel>
@@ -597,7 +595,7 @@ export function ProgressTab({
           return (
             <Card key={a.id} className={`text-center ${has ? "" : "opacity-45 grayscale"}`}>
               <div className="text-4xl" aria-hidden>{has ? a.emoji : "🔒"}</div>
-              <div className="font-medium text-xs mt-1 leading-tight">{lang === "darija" ? a.darija : a.english}</div>
+              <div className="font-medium text-xs mt-1 leading-tight">{lang === "darija" ? darijaAr(a.darija) : a.english}</div>
               {has && <Pill tone="ok" className="mt-2">✓</Pill>}
             </Card>
           );
@@ -612,12 +610,12 @@ export function ProgressTab({
           return (
             <div key={cat.id} className="py-2.5">
               <Row className="py-0"
-                leading={<span>{cat.emoji}</span>}
+                
                 title={cat.titleFr}
                 trailing={(
                   <span className="flex items-center gap-2">
                     <Stars n={state.units[cat.id]?.stars ?? 0} size="text-sm" />
-                    <CountPill>{seen}/{cat.words.length} · 🎯{mastered}</CountPill>
+                    <CountPill>{seen}/{cat.words.length} · ✓{mastered}</CountPill>
                   </span>
                 )} />
               <div className="mt-1.5"><Progress value={seen / cat.words.length} /></div>
@@ -660,7 +658,7 @@ export function ProgressTab({
             onClick={async () => {
               try { await navigator.clipboard.writeText(exportProgress(state)); setCopied(true); } catch { setImportCode(exportProgress(state)); }
             }}>
-            {copied ? "✓ Copié!" : `📋 ${L(lang, "Copier lcode", "Copy my code", "Copier mon code")}`}
+            {copied ? "✓ Copié!" : `${L(lang, "Copier lcode", "Copy my code", "Copier mon code")}`}
           </Btn>
         </div>
         <textarea
@@ -677,7 +675,7 @@ export function ProgressTab({
             else setImportMsg(L(lang, "❌ Had lcode machi s7i7.", "❌ That code is not valid.", "❌ Ce code n'est pas bon."));
           }}
         >
-          📥 {L(lang, "Importer", "Import", "Importer")}
+          {L(lang, "Importer", "Import", "Importer")}
         </Btn>
         {importMsg && <p className="mt-2" role="status">{importMsg}</p>}
       </Panel>

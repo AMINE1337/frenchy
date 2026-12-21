@@ -45,7 +45,7 @@ describe("français facile definitions", () => {
   it("meaningOf returns the simple-French definition in francais mode", () => {
     const w = allWords[0];
     expect(meaningOf(w, "francais")).toBe(w.definitionFr);
-    expect(meaningOf(w, "darija")).toBe(w.darija);
+    expect(meaningOf(w, "darija")).toMatch(/[\u0600-\u06FF]/); // Darija shown in Arabic script
     expect(meaningOf(w, "english")).toBe(w.english);
   });
 });
@@ -63,7 +63,7 @@ describe("i18n completeness", () => {
   it("pick falls back to english only when no simple French given", () => {
     expect(pick("francais", "d", "e", "f")).toBe("f");
     expect(pick("francais", "d", "e")).toBe("e");
-    expect(pick("darija", "d", "e", "f")).toBe("d");
+    expect(pick("darija", "d", "e", "f")).toBe("د"); // converted to Arabic script
   });
 
   it("saved francais helpLang survives merge; junk falls back to darija", () => {

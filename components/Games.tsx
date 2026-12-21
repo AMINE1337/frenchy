@@ -10,7 +10,7 @@
 import { currentLevel, difficultyFor } from "../lib/level";
 import { useEffect, useRef, useState } from "react";
 import { categoryById } from "../data/content";
-import { pick } from "../lib/i18n";
+import { darijaAr, pick } from "../lib/i18n";
 import {
   BINGO_LINES,
   BOSS_HEARTS,
@@ -42,7 +42,7 @@ import {
 } from "../lib/games";
 import { withGameResult, type ProgressState, type Skill } from "../lib/storage";
 import type { HelpLang, Word } from "../lib/types";
-import { Btn, Card, Confetti, CountPill, Heading, Meta, Pill, Progress } from "./ui";
+import { Btn, Card, Confetti, CountPill, Heading, Meta, Panel, Pill, Progress, Row } from "./ui";
 
 export interface GamesHubProps {
   lang: HelpLang;
@@ -122,14 +122,14 @@ function GameShell({
           ← {L("Jeux", "Games", "Jeux")}
         </Btn>
         <h2 className="flex-1 min-w-0 text-xl sm:text-2xl font-semibold text-ink break-words">
-          {meta.emoji} {meta.title[lang]}
+          {lang === "darija" ? darijaAr(meta.title[lang]) : meta.title[lang]}
           {isDaily && <span className="ml-2 text-base align-middle">⭐</span>}
         </h2>
         <Btn variant="small" onClick={ctx.onExit} className="!px-3 !py-2 text-sm shrink-0" >
           ✕
         </Btn>
       </div>
-      <Meta>{meta.how[lang]}</Meta>
+      <Meta>{lang === "darija" ? darijaAr(meta.how[lang]) : meta.how[lang]}</Meta>
       {children}
     </div>
   );
@@ -254,7 +254,7 @@ export function GamesHub(props: GamesHubProps) {
 
       <Card
         onClick={() => setScreen(dailyId)}
-        title={<>{L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {dailyMeta.emoji}{" "}{dailyMeta.title[lang]}</>}
+        title={<>{L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")} : {lang === "darija" ? darijaAr(dailyMeta.title[lang]) : dailyMeta.title[lang]}</>}
         meta={dailyClaimed
           ? L("Bonus dyal lyoum tkhad ✓ Rje3 ghadda!", "Today's bonus claimed ✓ Come back tomorrow!", "Bonus du jour pris ✓ Reviens demain !")
           : L(
@@ -265,49 +265,28 @@ export function GamesHub(props: GamesHubProps) {
       />
 
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <Panel bodyClassName="divide-y divide-line">
         {GAMES.map((meta) => {
           const best = state.gameBest?.[meta.id] ?? 0;
           const isDaily = meta.id === dailyId;
           return (
-            <Card
+            <Row
               key={meta.id}
               onClick={() => setScreen(meta.id)}
-              className="relative min-h-[148px]"
-              icon={<span className="text-4xl">{meta.emoji}</span>}
-              title={meta.title[lang]}
-              meta={meta.how[lang]}
-              pill={
-                isDaily ? (
-                  <span className="text-lg" aria-label={L("Jeu dyal lyoum", "Game of the day", "Jeu du jour")}>⭐</span>
-                ) : undefined
-              }
-            >
-              {best > 0 && (
-                <span className="block mt-2">
-                  <CountPill>🏆 {L("A7sen score", "Best", "Record")} : {best}</CountPill>
-                </span>
-              )}
-            </Card>
+              leading={<span aria-hidden className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: meta.color }} />}
+              title={<>{lang === "darija" ? darijaAr(meta.title[lang]) : meta.title[lang]}{isDaily && <Pill tone="accent">{L("Lyoum", "Today", "Aujourd'hui")}</Pill>}</>}
+              meta={lang === "darija" ? darijaAr(meta.how[lang]) : meta.how[lang]}
+              trailing={best > 0 ? <CountPill>{L("A7sen score", "Best", "Record")} : {best}</CountPill> : <span aria-hidden className="text-muted">›</span>}
+            />
           );
         })}
-
-        <Card
+        <Row
           onClick={props.onOpenCategories}
-          className="relative min-h-[148px]"
-          icon={<span className="text-4xl">🔗</span>}
           title="Match"
-          meta={L(
-            "Match kayn f Categories: rabt kol kelma b lma3na dyalha b zerba.",
-            "Match lives in Categories: link each word to its meaning, fast.",
-            "Match est dans les Catégories : relie chaque mot à son sens, vite.",
-          )}
-        >
-          <span className="block mt-2 text-sm font-semibold text-ink2">
-            {L("Fta7 Categories →", "Open Categories →", "Ouvrir les Catégories →")}
-          </span>
-        </Card>
-      </div>
+          meta={L("Match kayn f Categories: rabt kol kelma b lma3na dyalha b zerba.", "Match lives in Categories: link each word to its meaning, fast.", "Match est dans les Catégories : relie chaque mot à son sens, vite.")}
+          trailing={<span aria-hidden className="text-muted">›</span>}
+        />
+      </Panel>
     </div>
   );
 }
@@ -1236,7 +1215,7 @@ function WheelGame(props: ScreenProps) {
             <p className="font-semibold text-ink text-xl break-words" role="status">
               🔤 {round.verb.infinitive}
               <span className="block text-base text-muted font-bold">
-                {lang === "darija" ? round.verb.darija : lang === "francais" ? round.verb.francais : round.verb.english}
+                {lang === "darija" ? darijaAr(round.verb.darija) : lang === "francais" ? round.verb.francais : round.verb.english}
               </span>
               <span className="inline-block mt-1 bg-surface2 rounded-full px-3 py-1 text-base">
                 ⏳ {tenseLabel(round.tense, lang)}

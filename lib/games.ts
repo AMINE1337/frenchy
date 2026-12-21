@@ -1,3 +1,4 @@
+import { darijaAr } from "./darija-ar";
 /**
  * Games hub generators — pure, rng-injectable, no audio anywhere.
  * Every generator reuses existing data (vocab, verb-master, adjectives,
@@ -190,20 +191,20 @@ export function gameMeaning(word: Word, lang: HelpLang): string {
 }
 
 function verbMeaning(verb: MasterVerb, lang: HelpLang): string {
-  return lang === "darija" ? verb.darija : lang === "francais" ? verb.francais : verb.english;
+  return lang === "darija" ? darijaAr(verb.darija) : lang === "francais" ? verb.francais : verb.english;
 }
 
 function adjectiveMeaning(adj: Adjective, lang: HelpLang): string {
-  return lang === "darija" ? adj.darija : lang === "francais" ? adj.francais : adj.english;
+  return lang === "darija" ? darijaAr(adj.darija) : lang === "francais" ? adj.francais : adj.english;
 }
 
 export function tenseLabel(tense: ExtendedTense, lang: HelpLang): string {
   if (tense === "conditionnel" || tense === "subjonctif") {
     const l = EXTENDED_TENSE_LABELS[tense];
-    return lang === "darija" ? l.darija : lang === "francais" ? l.fr : l.english;
+    return lang === "darija" ? darijaAr(l.darija) : lang === "francais" ? l.fr : l.english;
   }
   const label = TENSE_LABELS[tense];
-  return lang === "darija" ? label.darija : lang === "francais" ? label.fr : label.english;
+  return lang === "darija" ? darijaAr(label.darija) : lang === "francais" ? label.fr : label.english;
 }
 export function gameTenses(opts: GameGenOpts): ExtendedTense[] {
   return difficultyFor(gameLevel(opts)).tenses as ExtendedTense[];
@@ -235,7 +236,7 @@ function pickDistinctWords(
   const out: Word[] = [];
   for (const w of ordered) {
     const fr = normalizeFr(w.fr);
-    const meaning = normalizeFr(gameMeaning(w, lang));
+    const meaning = normalizeFr(lang === "darija" ? w.darija : gameMeaning(w, lang));
     if (seenFr.has(fr) || seenMeaning.has(meaning)) continue;
     seenFr.add(fr);
     seenMeaning.add(meaning);
@@ -343,7 +344,7 @@ function isHangmanWord(w: Word, lang: HelpLang): boolean {
   if (answer.length < 3 || answer.length > 10) return false;
   if (![...answer].every((ch) => HANGMAN_LETTERS.has(ch))) return false;
   // the clue must not give the word away (cognates, definitions quoting it…)
-  if (normalizeFr(gameMeaning(w, lang)).includes(normalizeFr(answer))) return false;
+  if (normalizeFr(lang === "darija" ? w.darija : gameMeaning(w, lang)).includes(normalizeFr(answer))) return false;
   return true;
 }
 
@@ -356,7 +357,7 @@ export function genHangman(opts: GameGenOpts = {}): HangmanGame {
     answer: hangmanAnswerOf(word),
     clue: gameMeaning(word, lang),
     categoryId: word.categoryId,
-    categoryTitle: cat ? (lang === "darija" ? cat.titleDarija : lang === "francais" ? cat.titleFr : cat.titleEn) : word.categoryId,
+    categoryTitle: cat ? (lang === "darija" ? darijaAr(cat.titleDarija) : lang === "francais" ? cat.titleFr : cat.titleEn) : word.categoryId,
     categoryEmoji: cat?.emoji ?? "📚",
   };
 }
@@ -625,7 +626,7 @@ export function genPhraseBuilder(count = 5, opts: GameGenOpts = {}): BuilderRoun
         sentence: answerTokens.join(" "),
         answerTokens,
         tiles: shuffledTiles(answerTokens, rng),
-        hint: lang === "darija" ? chunk.darija : lang === "francais" ? chunk.francais : chunk.english,
+        hint: lang === "darija" ? darijaAr(chunk.darija) : lang === "francais" ? chunk.francais : chunk.english,
         source,
       });
     } else {
@@ -821,7 +822,7 @@ function bossOral(opts: GameGenOpts, usedPrompts: Set<string>): BossQuestion | n
       options: q.options,
       answer: q.answer,
       explanation:
-        lang === "darija" ? q.explanationDarija : lang === "francais" ? `« ${q.prompt} » → « ${q.answer} »` : q.explanationEn,
+        lang === "darija" ? darijaAr(q.explanationDarija) : lang === "francais" ? `« ${q.prompt} » → « ${q.answer} »` : q.explanationEn,
       skill: "oral",
     };
   }

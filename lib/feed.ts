@@ -1,3 +1,4 @@
+import { darijaAr } from "./darija-ar";
 import { adjectives, adjectiveById } from "../data/adjectives";
 import { allWords } from "../data/content";
 import { dialogues } from "../data/dialogues";
@@ -701,7 +702,7 @@ export function feedKindLabel(kind: FeedCardKind, lang: HelpLang): string {
     episode: ["📖 Histoire — 9ra w swipe", "📖 Story — read & swipe", "📖 Histoire — lis et swipe"],
   };
   const [darija, english, francais] = labels[kind];
-  return lang === "darija" ? darija : lang === "francais" ? francais : english;
+  return lang === "darija" ? darijaAr(darija) : lang === "francais" ? francais : english;
 }
 
 

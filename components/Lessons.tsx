@@ -129,7 +129,7 @@ export function CategoryLessonPlayer({
     );
   } else if (step === 2) {
     body = (
-      <Panel className="mt-4" title={<>💬 {L(lang, "Phrases tsta3melhom b sah", "Phrases you will really use", "Des phrases que tu vas vraiment utiliser")}</>}>
+      <Panel className="mt-4" title={<>{L(lang, "Phrases tsta3melhom b sah", "Phrases you will really use", "Des phrases que tu vas vraiment utiliser")}</>}>
         <div className="divide-y divide-line">
           {phrases.map((p, i) => (
             <Row
@@ -157,7 +157,7 @@ export function CategoryLessonPlayer({
           ? L(lang, `Mn dialogue: ${dialogue.titleFr}`, `From the dialogue: ${dialogue.titleFr}`, `Du dialogue : ${dialogue.titleFr}`)
           : L(lang, "Gol had ljoumal b7al ila nta f situation", "Say these lines as if you were there", "Dis ces phrases comme si tu y étais")}</Meta>
         <Card flat className="mt-3">
-          <p className="font-semibold text-2xl break-words">🗣️ « {line.fr} »</p>
+          <p className="font-semibold text-2xl break-words">« {line.fr} »</p>
           <Meta className="mt-2">{L(lang, line.darija, line.en, line.en)}</Meta>
         </Card>
         <div className="grid grid-cols-2 gap-2 mt-4">
@@ -216,7 +216,7 @@ export function CategoryLessonPlayer({
     <div className="pb-10">
       {header}
       {body}
-      <PanelTitle className="mt-6">📚 {category.titleFr} · 4 {L(lang, "doros", "lessons", "leçons")}</PanelTitle>
+      <PanelTitle className="mt-6">{category.titleFr} · 4 {L(lang, "doros", "lessons", "leçons")}</PanelTitle>
       <div className="flex gap-2 mt-2 flex-wrap">
         {categoryLessons(category.id).map((l) => (
           <Pill key={l.id} tone={l.step === step ? "accent" : "neutral"}>

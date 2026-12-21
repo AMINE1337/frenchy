@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
-import { pick as L } from "../lib/i18n";
+import { darijaAr, pick as L } from "../lib/i18n";
 import { checkTyped, normalizeFr, shuffle } from "../lib/evaluate";
 import {
   adjectives,
@@ -286,7 +286,7 @@ function McSession({
         />
         <div className="text-center">
           <Btn variant="secondary" onClick={onHub}>
-            🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
+            {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
           </Btn>
         </div>
       </div>
@@ -425,7 +425,7 @@ function FlashcardsSession({
         />
         <div className="text-center">
           <Btn variant="secondary" onClick={onHub}>
-            🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
+            {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
           </Btn>
         </div>
       </div>
@@ -497,7 +497,7 @@ function FlashcardsSession({
               </span>
               {adj.note && (
                 <span className="block text-muted mt-1">
-                  💡 {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
+                  {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
                 </span>
               )}
             </div>
@@ -505,7 +505,7 @@ function FlashcardsSession({
         ) : (
           <div className="mt-5">
             <Btn variant="primary" onClick={() => setRevealed(true)}>
-              👀 {L(lang, "Chouf ljawb", "Reveal", "Voir la réponse")}
+              {L(lang, "Chouf ljawb", "Reveal", "Voir la réponse")}
             </Btn>
           </div>
         )}
@@ -572,7 +572,7 @@ function DescribeSession({
         />
         <div className="text-center">
           <Btn variant="secondary" onClick={onHub}>
-            🏠 {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
+            {L(lang, "Rje3 l Adjectifs", "Back to Adjectives", "Retour aux adjectifs")}
           </Btn>
         </div>
       </div>
@@ -831,7 +831,7 @@ export function AdjectiveMaster({
             </div>
             <div className="mt-2 font-bold text-muted break-words">{meaning(lang, adj)}</div>
             <div className="mt-1 text-muted font-semibold break-words">
-              {lang === "darija" ? adj.english : adj.darija}
+              {lang === "english" ? darijaAr(adj.darija) : ""}
               {lang !== "francais" ? ` · 🇫🇷 ${adj.francais}` : ""}
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -845,7 +845,7 @@ export function AdjectiveMaster({
               )}
               {p && p.seen > 0 && (
                 <span className="bg-surface2 rounded-full px-3 py-1 font-semibold text-sm break-words">
-                  📦 {L(lang, "Box", "Box", "Boîte")} {p.box}/5 · ✓ {p.correct} · ✗ {p.wrong}
+                  {L(lang, "Box", "Box", "Boîte")} {p.box}/5 · ✓ {p.correct} · ✗ {p.wrong}
                 </span>
               )}
             </div>
@@ -869,7 +869,7 @@ export function AdjectiveMaster({
             🇫🇷 {adj.example}
             {adj.note && (
               <span className="block text-muted mt-1">
-                💡 {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
+                {L(lang, adj.note.darija, adj.note.english, adj.note.francais)}
               </span>
             )}
           </div>
@@ -890,7 +890,7 @@ export function AdjectiveMaster({
             🃏 {L(lang, "Flashcards", "Flashcards", "Cartes")}
           </Btn>
           <Btn variant="secondary" onClick={() => startMode("quiz")}>
-            🎯 {L(lang, "Quiz accord", "Agreement quiz", "Quiz d'accord")}
+            {L(lang, "Quiz accord", "Agreement quiz", "Quiz d'accord")}
           </Btn>
         </div>
       </div>
@@ -906,7 +906,7 @@ export function AdjectiveMaster({
     },
     {
       id: "quiz",
-      emoji: "🎯",
+      emoji: "",
       title: L(lang, "Quiz accord", "Agreement quiz", "Quiz d'accord"),
       desc: L(lang, "une maison ___ ? khter s7i7", "une maison ___ ? pick the right form", "une maison ___ ? choisis la bonne forme"),
     },
@@ -918,7 +918,7 @@ export function AdjectiveMaster({
     },
     {
       id: "opposite",
-      emoji: "🔄",
+      emoji: "",
       title: L(lang, "L3aks dyalha", "Find the opposite", "Trouve le contraire"),
       desc: L(lang, "grand ↔ petit, chaud ↔ froid", "grand ↔ petit, chaud ↔ froid", "grand ↔ petit, chaud ↔ froid"),
     },
@@ -952,9 +952,9 @@ export function AdjectiveMaster({
 
       <Panel className="mt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Figure value={<>🏆 {mastered}/{adjectives.length}</>} label={L(lang, "t7afdou", "mastered", "appris")} />
+          <Figure value={<>{mastered}/{adjectives.length}</>} label={L(lang, "t7afdou", "mastered", "appris")} />
           <div className="font-bold text-muted break-words">
-            👀 {seen}/{adjectives.length} {L(lang, "tchafou", "seen", "vus")}
+            {seen}/{adjectives.length} {L(lang, "tchafou", "seen", "vus")}
           </div>
         </div>
         <div className="mt-3">
@@ -984,7 +984,7 @@ export function AdjectiveMaster({
       </div>
 
       <PanelTitle className="mt-7">
-        📚 {L(lang, "Les règles", "The rules", "Les règles")}
+        {L(lang, "Les règles", "The rules", "Les règles")}
       </PanelTitle>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
         {adjectiveRules.map((rule) => (
@@ -1007,7 +1007,7 @@ export function AdjectiveMaster({
       </div>
 
       <h3 className="text-xl font-semibold mt-7 break-words flex items-center gap-2">
-        🔤 {L(lang, "Kol l'adjectifs", "All adjectives", "Tous les adjectifs")} <CountPill>{filtered.length}</CountPill>
+        {L(lang, "Kol l'adjectifs", "All adjectives", "Tous les adjectifs")} <CountPill>{filtered.length}</CountPill>
       </h3>
       <Field className="mt-3">
         <input
@@ -1030,7 +1030,7 @@ export function AdjectiveMaster({
               : "bg-surface text-ink border-line"
           }`}
         >
-          🌈 {L(lang, "Kolchi", "All", "Tout")}
+          {L(lang, "Kolchi", "All", "Tout")}
         </button>
         {adjectiveGroups.map((group) => (
           <button
@@ -1067,7 +1067,7 @@ export function AdjectiveMaster({
                       setView("detail");
                     }}
                     leading={<span className="text-2xl">{adj.emoji}</span>}
-                    title={<>{adj.masc} / {adj.fem}{box >= 4 ? " 🏆" : box > 0 ? ` 📦${box}` : ""}</>}
+                    title={<>{adj.masc} / {adj.fem}{box >= 4 ? " ✓" : box > 0 ? ` · ${box}` : ""}</>}
                     meta={<>{adj.mascPlural} / {adj.femPlural} · {meaning(lang, adj)}</>}
                     trailing={
                       <span className="flex flex-col items-end gap-1">

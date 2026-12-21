@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dialogue, HelpLang } from "../lib/types";
 import { checkFreeWrite, normalizeFr } from "../lib/evaluate";
-import { pick as L, t } from "../lib/i18n";
+import { darijaAr, pick as L, t } from "../lib/i18n";
 import { dialogueHintFr, dialogueIntroFr, dialogueKeyPhraseFr, dialogueTurnFr, dialogueWhyFr } from "../data/dialogue-fr";
 import { Btn, Card, Confetti, Field, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Stars } from "./ui";
 import { dialogueLevel, sortByLevel, type LearnerLevel } from "../lib/level";
@@ -44,7 +44,7 @@ export function DialogueList({
           return (
             <Card key={d.id} onClick={() => onOpen(d)} className="text-left">
               <div className="flex items-start justify-between">
-                <span className="text-4xl">{d.emoji}</span><span aria-hidden className="ml-2 inline-block h-2 w-2 rounded-full align-middle" style={{ backgroundColor: d.color }} />
+                <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ backgroundColor: d.color }} />
                 {p?.done && <Stars n={starsForScore(p.best)} size="text-base" />}
               </div>
               <div className="font-semibold text-lg mt-2">{d.titleFr}{" "}
@@ -144,7 +144,7 @@ export function DialoguePlayer({
             <Row key={kp.fr} className="bg-surface2 rounded-xl px-4 py-3 flex flex-wrap gap-x-3 items-baseline">
               <span className="font-semibold">🇫🇷 {kp.fr}</span>
               <span className="font-semibold text-muted break-words">{L(lang, kp.darija, kp.english, dialogueKeyPhraseFr[kp.fr] ?? kp.english)}</span>
-              {lang !== "francais" && <span className="font-semibold text-muted text-sm">{lang === "darija" ? kp.english : kp.darija}</span>}
+              {lang === "english" && <span className="font-semibold text-muted text-sm">{darijaAr(kp.darija)}</span>}
             </Row>
           ))}
         </div></Panel>
@@ -248,7 +248,7 @@ export function DialoguePlayer({
     <div className="pb-10">
       <div className="flex items-center gap-3 mb-3">
         <Btn variant="icon" onClick={onExit} aria-label="Exit">✕</Btn>
-        <span className="text-3xl">{dialogue.emoji}</span>
+        <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: dialogue.color }} />
         <div className="flex-1">
           <div className="font-semibold text-lg leading-tight">{dialogue.titleFr}</div>
           <div className="text-sm font-semibold text-muted break-words">{L(lang, dialogue.introDarija, dialogue.introEn, dialogueIntroFr[dialogue.id] ?? dialogue.introEn)}</div>

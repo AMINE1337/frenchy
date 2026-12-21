@@ -1,3 +1,4 @@
+import { darijaAr } from "./darija-ar";
 /**
  * Global search across the whole app: words, phrases, lessons, dialogues,
  * stories, theories, oral entries, chunks and categories.
@@ -47,7 +48,7 @@ interface Entry extends Omit<SearchResult, "score"> {
 function buildIndex(lang: HelpLang): Entry[] {
   const entries: Entry[] = [];
   const sub = (darija: string, english: string, francais?: string) =>
-    lang === "darija" ? darija : lang === "francais" ? (francais ?? english) : english;
+    lang === "darija" ? darijaAr(darija) : lang === "francais" ? (francais ?? english) : english;
 
   for (const c of categories) {
     entries.push({
