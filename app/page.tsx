@@ -35,7 +35,6 @@ import {
   withReadingText,
   withReadingUnit,
   toggleFavoriteReading,
-  toggleFavoriteOral,
   withDecoderHistory,
   withTop30DayDone,
   withTop30PlanStart,
@@ -74,7 +73,7 @@ import {
 
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
-const OralSection = dynamic(() => import("../components/Extras").then((m) => m.OralSection), { loading });
+const StreetSection = dynamic(() => import("../components/Street").then((m) => m.StreetSection), { loading });
 const PronunciationSection = dynamic(() => import("../components/Extras").then((m) => m.PronunciationSection), { loading });
 const Phrasebook = dynamic(() => import("../components/Extras").then((m) => m.Phrasebook), { loading });
 const StoryPlayer = dynamic(() => import("../components/Extras").then((m) => m.StoryPlayer), { loading });
@@ -919,18 +918,13 @@ function MainView({
     }
     case "oral":
       return (
-        <OralSection
+        <StreetSection
           key={view.key}
           lang={lang}
-          level={currentLevel(state)}
-          favoriteOral={state.favoriteOral ?? []}
-          onToggleOral={(id) => update((st) => toggleFavoriteOral(st, id))}
-          favoritePhrases={state.favoritePhrases}
-          onTogglePhrase={(fr) => update((st) => toggleFavoritePhrase(st, fr))}
-          onOpenPhrasebook={() => setView({ name: "phrasebook", key: Date.now() })}
+          state={state}
+          update={update}
           onExit={() => setView({ name: "explore" })}
           onMistake={(m) => recordMistake(m.prompt, m.yourAnswer, m.correct, "oral")}
-          onFinish={({ pct, xp }) => { recordSkillPct("oral", pct); finishWith((s) => withActivity(s, "oral-quiz", pct), xp, { name: "home" }); }}
         />
       );
     case "pronunciation":

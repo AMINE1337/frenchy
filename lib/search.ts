@@ -13,6 +13,7 @@ import { stories } from "../data/stories";
 import { seasons } from "../data/seasons";
 import { theories } from "../data/lab";
 import { chunks, oralEntries } from "../data/oral";
+import { streetDialogues, streetPhrases, streetStories } from "../data/street";
 import { masterVerbs } from "../data/verb-master";
 import { adjectives } from "../data/adjectives";
 import { decodedWords, homophoneGroups, readingPassages, readingSounds, readingUnits, trickyWords } from "../data/reading";
@@ -181,6 +182,33 @@ function buildIndex(lang: HelpLang): Entry[] {
       group: sub("Phrases", "Phrases", "Phrases"),
       target: { kind: "extra", name: "phrasebook" },
       haystack: normalizeFr(`${c.fr} ${c.darija} ${c.english} ${c.francais ?? chunkFr[c.id] ?? ""}`),
+    });
+  }
+  for (const p of streetPhrases) {
+    entries.push({
+      id: `street-${p.id}`, emoji: "🗣️", title: p.street,
+      subtitle: sub(p.meaningDarija, p.meaningEn, p.safe),
+      group: sub("فرنسية الشارع والعبارات", "Street French", "Français de rue"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${p.street} ${p.safe} ${p.meaningEn} ${p.example}`) + " " + p.meaningDarija,
+    });
+  }
+  for (const d of streetDialogues) {
+    entries.push({
+      id: `street-dlg-${d.id}`, emoji: "💬", title: sub(d.titleDarija, d.titleEn, d.titleEn),
+      subtitle: sub(d.settingDarija, d.titleEn, d.titleEn),
+      group: sub("محادثات الشارع", "Street dialogues", "Dialogues de rue"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${d.titleEn} ${d.lines.map((l) => l.fr).join(" ")}`) + " " + d.titleDarija,
+    });
+  }
+  for (const st of streetStories) {
+    entries.push({
+      id: `street-story-${st.id}`, emoji: "📖", title: sub(st.titleDarija, st.titleEn, st.titleEn),
+      subtitle: sub(st.placeDarija, st.titleEn, st.titleEn),
+      group: sub("قصص الشارع", "Street stories", "Histoires de rue"),
+      target: { kind: "extra", name: "oral" },
+      haystack: normalizeFr(`${st.titleEn} ${st.keyPhrases.join(" ")}`) + " " + st.titleDarija,
     });
   }
   for (const v of masterVerbs) {

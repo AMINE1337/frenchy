@@ -255,6 +255,20 @@ Live on Vercel: https://frenchy.vercel.app
   real-life situations (téléphone, entretien, banque, logement, RER,
   association…), each with written→oral form, register warning
   (amis/neutre/attention), example, search, filters, favorites and quiz.
+- **فرنسية الشارع والعبارات (street French, big section)** — **778 phrases**
+  in 10 categories (reactions, contractions, friends/jokes, street &
+  transport, shops & money, work street talk for kitchen/hotel/delivery/
+  warehouse, phone & texting, slang/verlan, Arabic-origin youth words,
+  conflict): 320 newly authored + existing oral entries/chunks merged and
+  deduped. Every phrase has a **safe** version, a **street** version and a
+  register level — آمن (say anywhere) / شارع (friends) / فهم غير
+  (understand only, never to a boss/stranger) — pure-Darija meaning and
+  when-to-use, example, tap-any-word dictionary save, SRS enrollment and
+  per-category mastery. Training: right-level game (boss/friend/stranger),
+  fast typed recall with timer, **30 mini-dialogues** (read + roleplay one
+  line at a time with progressive help), **10 street stories** (episodes
+  with friends/colleagues, register notes, choices, cliffhangers) and a
+  daily street mission. Insults are understand-only with warnings.
 - **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,

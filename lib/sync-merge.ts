@@ -165,6 +165,10 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
   out.speakingProgress = mergeBestRecord(local.speakingProgress, cloud.speakingProgress);
   out.categoryLessons = mergeBestRecord(local.categoryLessons, cloud.categoryLessons);
   out.entretienProgress = mergeBestRecord(local.entretienProgress, cloud.entretienProgress);
+  out.streetProgress = mergeBestRecord(local.streetProgress, cloud.streetProgress);
+  out.streetStoriesProgress = mergeBestRecord(local.streetStoriesProgress, cloud.streetStoriesProgress);
+  out.streetSeen = unionStrings(local.streetSeen, cloud.streetSeen, 2000);
+  out.streetMissionDone = { ...cloud.streetMissionDone, ...local.streetMissionDone };
 
   // best scores: gameBest higher wins, matchBest lower (seconds) wins
   out.gameBest = { ...cloud.gameBest };

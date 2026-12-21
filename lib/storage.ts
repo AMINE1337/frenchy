@@ -192,6 +192,11 @@ export interface ProgressState {
   adminEpoch: number;
   /* --- identity: the app is about the signed-in user (optional in old saves) --- */
   /** «الاسم ديالي» editable name; wins over the account name everywhere */
+  /* --- فرنسية الشارع والعبارات (optional in old saves) --- */
+  streetProgress: Record<string, { best: number; done: boolean; attempts: number }>;
+  streetSeen: string[]; // street phrase ids marked known / enrolled
+  streetStoriesProgress: Record<string, { best: number; done: boolean; attempts: number }>;
+  streetMissionDone: Record<string, string>; // dayKey -> street phrase id
   customName: string;
   /** Google/Firebase display name, remembered for personalization + sync */
   accountName: string;
@@ -382,6 +387,10 @@ export const emptyProgress: ProgressState = {
   entretienResume: null,
   myDictionary: {},
   soul: { missionDone: {}, coffeeDays: [], seenDistricts: [], choices: {}, lastSeenDay: null },
+  streetProgress: {},
+  streetSeen: [],
+  streetStoriesProgress: {},
+  streetMissionDone: {},
   accountPromptSeen: false,
   adminEpoch: 0,
   customName: "",
@@ -595,6 +604,30 @@ export function mergeProgress(parsed: unknown): ProgressState {
             : [],
         }
       : null;
+  // street French: junk-safe progress
+  for (const k of ["streetProgress", "streetStoriesProgress"] as const) {
+    if (!merged[k] || typeof merged[k] !== "object" || Array.isArray(merged[k])) {
+      (merged as unknown as Record<string, unknown>)[k] = {};
+    }
+    merged[k] = Object.fromEntries(
+      Object.entries(merged[k])
+        .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+        .map(([id, v]) => {
+          const r = v as { best?: unknown; done?: unknown; attempts?: unknown };
+          return [id.slice(0, 80), {
+            best: typeof r.best === "number" && Number.isFinite(r.best) ? Math.min(100, Math.max(0, Math.round(r.best))) : 0,
+            done: r.done === true,
+            attempts: typeof r.attempts === "number" && Number.isFinite(r.attempts) ? Math.max(0, Math.floor(r.attempts)) : 0,
+          }];
+        }),
+    );
+  }
+  if (!Array.isArray(merged.streetSeen)) merged.streetSeen = [];
+  merged.streetSeen = [...new Set(merged.streetSeen.filter((x): x is string => typeof x === "string"))].slice(0, 2000);
+  if (!merged.streetMissionDone || typeof merged.streetMissionDone !== "object" || Array.isArray(merged.streetMissionDone)) merged.streetMissionDone = {};
+  merged.streetMissionDone = Object.fromEntries(
+    Object.entries(merged.streetMissionDone).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "string").slice(-120),
+  );
   // قاموسي: junk-safe personal dictionary
   if (!merged.myDictionary || typeof merged.myDictionary !== "object" || Array.isArray(merged.myDictionary)) {
     merged.myDictionary = {};
