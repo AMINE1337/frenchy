@@ -20,6 +20,14 @@ oral French, pronunciation, dialogues, stories and the Methods Lab).
 can't ship real native-speaker recordings, the app focuses on reading,
 writing, vocabulary and conversation patterns instead of fake voices.
 
+**Account & cloud sync (optional Firebase).** Sign in with Google or
+email/password (اكتشف → أدوات → تقدمي والإعدادات → الحساب) and progress
+(XP, SRS, قاموسي, streak, soul…) syncs via Firestore across devices with a
+never-lose merge, realtime updates and offline queueing. Without the
+`NEXT_PUBLIC_FIREBASE_*` env vars the app stays fully local/offline and
+nothing leaves the device. Activation steps: **SETUP-FIREBASE.md**
+(rules in `firestore.rules`, template in `.env.example`).
+
 ## Also inside
 
 - **Soul (الروح)** — نونو the fox companion (animated SVG moods: idle /

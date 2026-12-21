@@ -64,6 +64,7 @@ import { Modal } from "../components/Modal";
 import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { chapterById } from "../data/seasons";
 import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
+import { useCloudSync, type CloudSync } from "../lib/cloud-sync";
 
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
@@ -93,6 +94,7 @@ const CurriculumMap = dynamic(() => import("../components/Curriculum").then((m) 
 const SpeakingHub = dynamic(() => import("../components/Speaking").then((m) => m.SpeakingHub), { loading });
 const EntretienHub = dynamic(() => import("../components/Entretien").then((m) => m.EntretienHub), { loading });
 const DictionarySection = dynamic(() => import("../components/Dictionary").then((m) => m.DictionarySection), { loading });
+const AccountCard = dynamic(() => import("../components/Account").then((m) => m.AccountCard), { loading });
 const ScriptPlayer = dynamic(() => import("../components/Speaking").then((m) => m.ScriptPlayer), { loading });
 const CategoryLessonPlayer = dynamic(() => import("../components/Lessons").then((m) => m.CategoryLessonPlayer), { loading });
 const NotificationScheduler = dynamic(
@@ -135,6 +137,8 @@ export default function Page() {
   const [searchQuery, setSearchQuery] = useState("");
   const [updateReady, setUpdateReady] = useState<ServiceWorker | null>(null);
   const [searchFn, setSearchFn] = useState<((q: string, l: HelpLang) => SearchResult[]) | null>(null);
+  // Firebase account + progress sync (no-op until configured + signed in).
+  const cloud = useCloudSync(state, ready, (merged) => setState(merged));
 
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark"));
@@ -412,6 +416,7 @@ export default function Page() {
               goExtra={goExtra}
               openGuided={openGuided}
               onPickLevel={pickLevel}
+              cloud={cloud}
             />
             </div>
           )}
@@ -520,6 +525,7 @@ function MainView({
   goExtra,
   openGuided,
   onPickLevel,
+  cloud,
 }: {
   view: View;
   lang: HelpLang;
@@ -538,6 +544,7 @@ function MainView({
   goExtra: (name: string) => void;
   openGuided: (view: string, id?: string) => void;
   onPickLevel: (l: LearnerLevel) => void;
+  cloud: CloudSync;
 }) {
   const sessionWords = useMemo(() => {
     if (view.name === "learn") {
@@ -658,6 +665,7 @@ function MainView({
           onImport={(imported) => update(() => imported)}
           onExtra={goExtra}
           onPickLevel={onPickLevel}
+          accountCard={<AccountCard lang={lang} cloud={cloud} />}
           notificationsCard={<NotificationSettingsCard lang={lang} state={state} update={update} />}
           profileCard={
             <ProfilePicker

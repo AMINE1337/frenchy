@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Frenchy: each signed-in user can read/write ONLY their own documents.
+//   users/{uid}                  profile (name, email, createdAt, lastSeen, level)
+//   users/{uid}/state/progress   full progress JSON + sync metadata
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /state/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

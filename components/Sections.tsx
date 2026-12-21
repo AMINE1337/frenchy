@@ -389,6 +389,7 @@ export function ProgressTab({
   onExtra,
   notificationsCard,
   profileCard,
+  accountCard,
   onPickLevel,
 }: {
   categories: Category[];
@@ -401,6 +402,7 @@ export function ProgressTab({
   onExtra?: (name: string) => void;
   notificationsCard?: React.ReactNode;
   profileCard?: React.ReactNode;
+  accountCard?: React.ReactNode;
   onPickLevel?: (l: LearnerLevel) => void;
 }) {
   const today = dayKey(new Date());
@@ -489,6 +491,13 @@ export function ProgressTab({
               );
             })}
           </Panel>
+        </>
+      )}
+
+      {accountCard && (
+        <>
+          <PanelTitle className="mt-7 mb-3">{L(lang, "الحساب", "Account", "Compte")}</PanelTitle>
+          {accountCard}
         </>
       )}
 
