@@ -317,3 +317,98 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
   .btn-chunky:hover, .btn-chunky:active, .pressable:active { transform: none; }
   .soul-snap { scroll-behavior: auto; }
 }
+
+/* ---- street world: Paris scene, quest, buildings, juice (Orbit tokens) ---- */
+.street-hud-chip { display:inline-flex; align-items:center; gap:5px; border:1px solid rgb(var(--line));
+  background:rgb(var(--surface)); border-radius:999px; padding:5px 11px; font-size:14px; font-weight:600; }
+.street-ring { transition: stroke-dashoffset .8s cubic-bezier(.34,1.3,.64,1); }
+.street-scene { position:relative; overflow:hidden; border:1px solid rgb(var(--line)); border-radius:24px;
+  aspect-ratio: 10/9; min-height:340px;
+  background: linear-gradient(180deg, rgb(var(--sky) / .16) 0%, rgb(var(--surface-2)) 58%, rgb(var(--ok) / .10) 100%); }
+@media (min-width:640px){ .street-scene{ aspect-ratio:16/9; min-height:380px; } }
+.street-scene-night { background: linear-gradient(180deg, rgb(var(--ink) / .28) 0%, rgb(var(--surface-2)) 62%, rgb(var(--sky) / .16) 100%); }
+@keyframes street-road-dash { to { stroke-dashoffset:-8.8; } }
+.street-road { animation: street-road-dash 2.6s linear infinite; }
+@keyframes street-cloud-drift { 0%,100%{transform:translateX(0)} 50%{transform:translateX(2.4px)} }
+.street-clouds { animation: street-cloud-drift 9s ease-in-out infinite; }
+@keyframes street-sun-glow { 0%,100%{opacity:.85} 50%{opacity:1} }
+.street-sun { animation: street-sun-glow 3.4s ease-in-out infinite; }
+@keyframes street-node-in { from{opacity:0; transform:translate(-50%,-36%) scale(.75)} to{opacity:1; transform:translate(-50%,-50%) scale(1)} }
+.street-node { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column;
+  align-items:center; gap:1px; width:23%; max-width:104px; padding:4px 2px; border-radius:16px;
+  animation: street-node-in .55s cubic-bezier(.34,1.56,.64,1) both; }
+.street-node:hover .street-node-art { transform:translateY(-3px) scale(1.05); }
+.street-node-art { position:relative; display:block; border-radius:999px; padding:3px;
+  background:rgb(var(--surface) / .82); transition:transform .22s cubic-bezier(.34,1.56,.64,1); }
+.street-node-fog { filter:grayscale(.9); opacity:.5; }
+.street-fog { position:absolute; inset:-4px; border-radius:999px; pointer-events:none;
+  background:linear-gradient(180deg, rgb(var(--surface) / .15), rgb(var(--surface) / .92) 75%); filter:blur(1px);
+  animation: street-cloud-drift 5s ease-in-out infinite; }
+.street-node-check { position:absolute; right:-2px; top:-2px; width:19px; height:19px; border-radius:999px;
+  display:grid; place-items:center; font-size:11px; font-weight:800; color:#fff; background:rgb(var(--ok-dot));
+  box-shadow:0 0 0 2px rgb(var(--surface)); }
+.street-node-label { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-size:12px; font-weight:700; line-height:1.25; padding:1px 7px; border-radius:999px;
+  background:rgb(var(--surface) / .85); }
+.street-traveller { position:absolute; transform:translate(-50%,-118%); display:flex; flex-direction:column;
+  align-items:center; pointer-events:none; z-index:2; }
+.street-traveller-name { font-size:11px; font-weight:800; padding:1px 8px; border-radius:999px;
+  background:rgb(var(--primary)); color:rgb(var(--on-primary)); max-width:110px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@keyframes street-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+.street-traveller-fox { animation: street-bob 2.2s ease-in-out infinite; filter:drop-shadow(0 4px 5px rgb(var(--ink) / .25)); }
+.street-quest { border:1px solid rgb(var(--line)); border-radius:24px; padding:16px;
+  background:linear-gradient(160deg, rgb(var(--surface)), rgb(var(--warn-tint) / .45)); }
+.street-quest-face { position:relative; }
+.street-quest-badge { position:absolute; right:-3px; top:-5px; width:22px; height:22px; border-radius:999px;
+  display:grid; place-items:center; font-weight:900; color:#fff; background:#D97706;
+  box-shadow:0 0 0 2px rgb(var(--surface)); animation: street-bob 1.8s ease-in-out infinite; }
+.street-bubble { position:relative; border-radius:16px; border-start-start-radius:4px;
+  background:rgb(var(--surface)); border:1px solid rgb(var(--line)); padding:10px 14px; }
+.street-reward-chip { display:inline-flex; align-items:center; gap:5px; border-radius:999px;
+  background:rgb(var(--surface)); border:1px solid rgb(var(--line)); padding:4px 11px;
+  font-size:13px; font-weight:700; }
+.street-start { border-radius:999px; padding:14px 20px; font-size:18px; font-weight:800;
+  background:rgb(var(--primary)); color:rgb(var(--on-primary));
+  box-shadow:0 4px 0 rgb(var(--ink) / .35); transition:transform .16s cubic-bezier(.34,1.56,.64,1), box-shadow .16s ease; }
+.street-start:hover { transform:translateY(-2px); box-shadow:0 6px 0 rgb(var(--ink) / .35); }
+.street-start:active { transform:translateY(2px) scale(.99); box-shadow:0 1px 0 rgb(var(--ink) / .35); }
+.street-building { text-align:start; border:1px solid rgb(var(--line)); border-radius:20px; padding:14px;
+  background:rgb(var(--surface)); animation: soul-stagger-in .45s ease both;
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1), border-color .18s ease, box-shadow .22s ease; }
+.street-building:hover { transform:translateY(-4px); box-shadow:0 10px 22px rgb(var(--ink) / .12); }
+.street-building-open { border-color:rgb(var(--accent)); box-shadow:0 0 0 2px rgb(var(--accent) / .35); }
+.street-building-art { position:relative; display:inline-block; }
+.street-building-door { position:absolute; left:50%; bottom:-3px; width:26px; height:5px; border-radius:999px;
+  transform:translateX(-50%); background:rgb(var(--line)); }
+.street-journey { display:flex; align-items:flex-start; gap:2px; list-style:none; margin:10px 0 2px; padding:0; }
+.street-journey-stop { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; }
+.street-journey-dot { width:30px; height:30px; border-radius:999px; display:grid; place-items:center;
+  font-weight:800; font-size:14px; background:rgb(var(--surface-2)); color:rgb(var(--muted));
+  border:2px solid rgb(var(--line)); z-index:1; transition:all .3s cubic-bezier(.34,1.56,.64,1); }
+.street-journey-done { background:rgb(var(--ok-dot)); border-color:rgb(var(--ok-dot)); color:#fff; }
+.street-journey-now { background:rgb(var(--primary)); border-color:rgb(var(--primary));
+  color:rgb(var(--on-primary)); transform:scale(1.14); }
+.street-journey-line { position:absolute; top:15px; inset-inline-start:calc(50% + 17px);
+  width:calc(100% - 34px); height:3px; border-radius:999px; background:rgb(var(--line)); }
+.street-journey-line-done { background:rgb(var(--ok-dot)); }
+.street-journey-label { font-size:11.5px; line-height:1.3; max-width:92px; }
+.street-journey-fox { align-self:center; animation: street-bob 2.2s ease-in-out infinite; }
+.street-celebration { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:24px; }
+@keyframes street-particle-burst { 0%{opacity:1; transform:translate(0,4px) scale(1) rotate(0)}
+  100%{opacity:0; transform:translate(var(--dx,0),-34px) scale(.5) rotate(160deg)} }
+.street-particle { position:absolute; left:50%; top:50%; width:8px; height:8px; border-radius:2px;
+  animation: street-particle-burst .85s cubic-bezier(.2,.8,.4,1) both; }
+.street-reward { position:relative; border:1px solid rgb(var(--line)); border-radius:24px; padding:20px 16px;
+  background:linear-gradient(170deg, rgb(var(--surface)), rgb(var(--ok-tint) / .5)); overflow:hidden; }
+.street-unlock { display:flex; align-items:center; gap:12px; border:1px dashed rgb(var(--accent) / .6);
+  border-radius:18px; padding:12px 14px; background:rgb(var(--surface) / .8); }
+@keyframes street-face-blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.15)} }
+.street-face-eyes { transform-origin:50px 47px; animation: street-face-blink 4.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .street-road, .street-clouds, .street-sun, .street-node, .street-fog, .street-traveller-fox,
+  .street-quest-badge, .street-journey-fox, .street-particle, .street-face-eyes, .street-building {
+    animation:none !important; }
+  .street-building:hover, .street-start:hover, .street-node:hover .street-node-art { transform:none; }
+  .street-ring, .street-journey-dot, .street-start { transition:none; }
+}

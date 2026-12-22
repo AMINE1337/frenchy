@@ -25,6 +25,8 @@ import {
 import { checkStreetTyped, type StreetPhrase } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
 import { CompanionReaction } from "./Soul";
+import { Celebration, JourneyStops, RewardScene } from "./StreetWorld";
+import { streetWorldState } from "../lib/street-world";
 import { Btn, Heading, Meta, Panel, Pill, Progress, Row } from "./ui";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
@@ -108,12 +110,20 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
   };
 
   if (done) {
+    const pct = total ? Math.round((score / total) * 100) : 100;
+    const world = streetWorldState(state);
     return (
       <div className="pb-10">
         <Btn variant="link" onClick={onExit}>← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}</Btn>
-        <Panel className="mt-4 anim-pop" title={L(lang, "ساليتي حصة اليوم", "Today's session is done", "Séance du jour terminée")}>
-          <CompanionReaction lang={lang} event="finish" />
-          <p dir="auto" className="font-semibold mt-2 break-words">
+        <JourneyStops lang={lang} phase={PHASES.length}
+          labels={PHASES.map((p) => L(lang, p.darija, p.en, p.fr))} />
+        <div className="mt-4">
+          <RewardScene lang={lang} xp={30}
+            stars={pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0}
+            nextPlace={world.next} onExit={onExit} />
+        </div>
+        <Panel className="mt-3 anim-slide-up">
+          <p dir="auto" className="font-semibold break-words">
             {L(lang, "هادي هي الطريقة: هضرتي، ماشي غير قريتي", "That is the way: you spoke, not just read.", "Tu as parlé, pas seulement lu.")}
           </p>
           <div className="grid gap-1 mt-3 font-semibold">
@@ -124,9 +134,6 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
               "Mistakes come back tomorrow; repeat one and it returns next week.",
               "Les erreurs reviennent demain, puis la semaine prochaine.")}</Meta>
           </div>
-          <Btn variant="primary" className="mt-4" onClick={onExit}>
-            {L(lang, "رجع لليوم", "Back to today", "Retour")}
-          </Btn>
         </Panel>
       </div>
     );
@@ -136,13 +143,8 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
     <>
       <Btn variant="link" onClick={onExit}>← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}</Btn>
       <Heading title={L(lang, "حصة الشارع ديال اليوم", "Today's street session", "Séance de rue du jour")} />
-      <div className="flex flex-wrap gap-1.5 mt-2">
-        {PHASES.map((p, i) => (
-          <Pill key={i} className={i === phase ? "bg-primary text-onPrimary" : ""}>
-            {i + 1}. {L(lang, p.darija, p.en, p.fr)}
-          </Pill>
-        ))}
-      </div>
+      <JourneyStops lang={lang} phase={phase}
+        labels={PHASES.map((p) => L(lang, p.darija, p.en, p.fr))} />
       <Meta className="mt-2">
         {plan.minutes} {L(lang, "دقائق · هضر بصوت عالي، ماشي غير في راسك",
           "minutes · speak aloud, not just in your head", "minutes · parle à voix haute")}
@@ -211,6 +213,7 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
                       feedback.close ? "Close — see the difference." : "Not quite — see it and say it aloud.",
                       "Presque — regarde et répète.")}
               </p>
+              {feedback.ok ? <Celebration xp={10} /> : <CompanionReaction lang={lang} event="wrong" seed={idx} quiet />}
               <p className="font-semibold text-lg">« <TapFr text={feedback.answer} onWord={onWord} /> »</p>
               <Btn variant="primary" onClick={() => next(drills.length)}>{L(lang, "التالي", "Next", "Suivant")}</Btn>
             </div>
@@ -254,6 +257,7 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
                   ? L(lang, "خرجات ليك بوحدها، هادا هو الهدف", "It came out by itself — that is the goal.", "Elle est sortie toute seule.")
                   : L(lang, "غادي ترجع ليك غدا حتى تخرج بوحدها", "It will come back tomorrow until it comes out by itself.", "Elle reviendra demain.")}
               </p>
+              {feedback.ok ? <Celebration xp={10} /> : <CompanionReaction lang={lang} event="wrong" seed={idx} quiet />}
               <p className="font-semibold text-lg">« <TapFr text={feedback.answer} onWord={onWord} /> »</p>
               <Btn variant="primary" onClick={() => next(plan.fast.length)}>{L(lang, "التالي", "Next", "Suivant")}</Btn>
             </div>

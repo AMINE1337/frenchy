@@ -136,15 +136,15 @@ describe("the book: real long chapters", () => {
 });
 
 describe("hub UX and persistence", () => {
-  it("street hub is three parts only, one main button today", () => {
+  it("street home is a game world: quest today, road, buildings to explore", () => {
     const src = readFileSync("components/Street.tsx", "utf8");
+    const world = readFileSync("components/StreetWorld.tsx", "utf8");
     expect(src).toContain('"اليوم"');
     expect(src).toContain('"الطريق"');
-    expect(src).toContain('"اكتشف"');
-    expect(src).toContain("ابدا حصة اليوم");
-    // explore groups collapsed
-    for (const g of ["عبارات", "قصص", "محاكاة", "تحديات"]) expect(src).toContain(g);
-    // book is primary in stories
+    expect(src).toContain('"اكتشف الحي"');
+    expect(world).toContain("ابدا حصة اليوم");
+    // old groups live behind building doors
+    for (const g of ["عبارات", "قصص", "محاكاة"]) expect(src).toContain(g);
     expect(src).toContain("كتاب الحومة");
   });
 

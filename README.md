@@ -301,6 +301,15 @@ Live on Vercel: https://frenchy.vercel.app
   weak-point diagnosis (register/contractions/vocab/speed/
   interaction/fluency) with can-do milestones and a daily
   prescription on اليوم; deep training group in اكتشف.
+  **Game world (روح):** the section opens on a Paris street scene — a
+  winding road through الحومة، القهوة والسوق، المحطة، الخدمة، البنك والأوراق،
+  مع الصحاب، باريس كاملة (fog on locked places, pulsing current place,
+  Nounou + your name travelling with you, day/night sky, diegetic
+  streak/XP/goal HUD), one quest card from Lina/Karim/Sophie with a
+  dialogue bubble, reward preview and one big start button, and the
+  library as buildings to enter (المكتبة، السوق، القهوة، المدرسة، ساحة التحدي،
+  البريد والمهمات). Lessons are journey stops with celebration particles,
+  character encouragement and a reward/unlock scene. Same Orbit theme.
 - **👄 Prononciation (written)** — 10 lessons: nasal vowels, silent
   letters, liaisons, ou/u, eu, oi, ill, gn, French r, e caduc &
   enchaînement, intonation des questions — mouth tips, minimal pairs,
