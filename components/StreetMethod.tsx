@@ -14,15 +14,16 @@ import { pick as L } from "../lib/i18n";
 import { personalize } from "../lib/identity";
 import { lookupWord, type LookupResult } from "../lib/lookup";
 import { haptic } from "../lib/soul";
-import { checkSimAnswer, withSimResult } from "../lib/street-plan";
 import {
   STAGE_LABEL, bookProgressPct, bookStats, bookWordCount, chapterMinutes,
-  checkFastAnswer, phraseStage, speakChunks, streetBookChapters,
-  streetProductionMetrics, streetSessionForDay, substitutionDrills,
-  withBookChapterDone, withBookParagraph, withPhraseStage,
-  withStreetMistake, withStreetSessionDone, type BookChapter,
+  phraseStage, streetBookChapters, streetProductionMetrics,
+  withBookChapterDone, withBookParagraph, type BookChapter,
 } from "../lib/street-method";
-import { checkStreetTyped, type StreetPhrase } from "../lib/street";
+import {
+  ADULT_PHASES, adultSessionForDay, checkAdultChoice, checkAdultTyped,
+  withAdultMistake, withAdultSessionDone, withAdultTaskStage, type AdultTask,
+} from "../lib/street-adult";
+import { checkStreetTyped } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
 import { CompanionReaction } from "./Soul";
 import { Celebration, JourneyStops, RewardScene } from "./StreetWorld";
@@ -47,76 +48,101 @@ export function TapFr({ text, onWord, className = "" }: { text: string; onWord: 
   );
 }
 
-const PHASES = [
-  { darija: "اقرأ بصوت عالي", en: "Read aloud fast", fr: "Lis à voix haute" },
-  { darija: "بدل كلمة وحدة", en: "Change one word", fr: "Change un mot" },
-  { darija: "جاوب في خمس ثواني", en: "Answer in 5 seconds", fr: "Réponds en 5 secondes" },
-  { darija: "موقف حقيقي", en: "Real situation", fr: "Situation réelle" },
-] as const;
+const REGISTER_LABEL = {
+  safe: { darija: "آمن", en: "Safe", fr: "Sûr" },
+  street: { darija: "شارع", en: "Street", fr: "Rue" },
+  understand: { darija: "فهم غير", en: "Understand only", fr: "À comprendre" },
+} as const;
 
-/* ---------------- daily street session ---------------- */
+const KIND_LABEL: Record<AdultTask["kind"], { darija: string; en: string; fr: string }> = {
+  choose: { darija: "اختار الرد الطبيعي", en: "Choose the natural reply", fr: "Choisis la réponse naturelle" },
+  complete: { darija: "كمل الحوار", en: "Complete the dialogue", fr: "Complète le dialogue" },
+  transform: { darija: "حوّل الصيغة", en: "Transform the form", fr: "Transforme la forme" },
+  fix: { darija: "صلح الجملة الغريبة", en: "Fix the unnatural sentence", fr: "Corrige la phrase étrange" },
+  analyse: { darija: "حلل المعنى الحقيقي", en: "Analyse the real meaning", fr: "Analyse le sens réel" },
+  register: { darija: "اختار المقام الصحيح", en: "Choose the right register", fr: "Choisis le bon registre" },
+  continue: { darija: "كمل الموقف", en: "Continue the situation", fr: "Continue la situation" },
+  justify: { darija: "علل اختيارك", en: "Justify the choice", fr: "Justifie le choix" },
+  timed: { darija: "إنتاج سريع بلا تحضير", en: "Fast unseen production", fr: "Production rapide" },
+};
+
+/* ---------------- daily street session: adult tasks, per level ---------------- */
 
 export function DailyStreetSession({ lang, state, update, onExit, onWord, onMistake }: {
   lang: HelpLang; state: ProgressState; update: Update; onExit: () => void; onWord: OnWord;
   onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
 }) {
   const today = dayKey(new Date());
-  const plan = useMemo(() => streetSessionForDay(state, today), [today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const drills = useMemo(() => plan.frames.flatMap((f) => substitutionDrills(f)), [plan]);
+  const level = state.profile?.level ?? "A1";
+  const plan = useMemo(() => adultSessionForDay(state, today), [today, level]); // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState(0);
   const [idx, setIdx] = useState(0);
   const [text, setText] = useState("");
-  const [feedback, setFeedback] = useState<null | { ok: boolean; close: boolean; answer: string; note?: string }>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<null | {
+    correct: boolean; close: boolean; missing: string[]; wrongRegister: boolean;
+  }>(null);
   const [score, setScore] = useState(0);
   const [total, setTotal] = useState(0);
   const [fast, setFast] = useState(0);
-  const [seconds, setSeconds] = useState(5);
+  const [seconds, setSeconds] = useState(plan.timedSeconds);
   const [done, setDone] = useState(false);
   const metrics = streetProductionMetrics(state);
+  const task: AdultTask = plan.phases[phase][idx];
 
-  // 5-second timer for the fast phase
   useEffect(() => {
-    if (phase !== 2 || feedback || done) return;
-    setSeconds(5);
+    if (phase !== 3 || feedback || done) return;
+    setSeconds(plan.timedSeconds);
     const t = setInterval(() => setSeconds((s) => {
       if (s <= 1) { clearInterval(t); return 0; }
       return s - 1;
     }), 1000);
     return () => clearInterval(t);
-  }, [phase, idx, feedback, done]);
+  }, [phase, idx, feedback, done, plan.timedSeconds]);
 
-  const record = (ok: boolean, phrase?: StreetPhrase, typed = "") => {
+  const record = (ok: boolean, answer: string) => {
     setTotal((t) => t + 1);
-    if (ok) setScore((s) => s + 1);
-    if (phrase) {
-      if (ok) update((s) => withPhraseStage(s, phrase.id, phase === 2 ? 2 : 1));
-      else {
-        update((s) => withStreetMistake(s, phrase));
-        onMistake?.({ prompt: phrase.meaningDarija, yourAnswer: typed, correct: phrase.street });
-      }
+    if (ok) {
+      setScore((s) => s + 1);
+      if (phase === 3) setFast((f) => f + 1);
+      update((s) => withAdultTaskStage(s, task, phase === 3 ? 2 : 1));
+    } else {
+      update((s) => withAdultMistake(s, task));
+      onMistake?.({ prompt: task.promptFr, yourAnswer: answer, correct: task.modelFr });
     }
   };
 
-  const next = (count: number) => {
-    setFeedback(null); setText("");
-    if (idx + 1 < count) setIdx(idx + 1);
+  const next = () => {
+    setFeedback(null); setText(""); setPicked(null);
+    if (idx + 1 < plan.phases[phase].length) setIdx(idx + 1);
     else if (phase < 3) { setPhase(phase + 1); setIdx(0); }
     else {
-      update((s) => withStreetSessionDone(
-        withSimResult(s, plan.simulation.id, total ? Math.round((score / Math.max(1, total)) * 100) : 100),
-        today, { score, total, fast }));
+      update((s) => withAdultSessionDone(s, today, { score, total, fast }));
       setDone(true);
     }
   };
+
+  const header = (
+    <>
+      <Btn variant="link" onClick={onExit}>← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}</Btn>
+      <Heading title={L(lang, "حصة الشارع ديال اليوم", "Today's street session", "Séance de rue du jour")} />
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        <Pill>{plan.level}{plan.level === "B2"
+          ? ` · ${L(lang, "تحدي، ماشي درس كامل", "challenge, not a full course", "défi, pas un cours complet")}` : ""}</Pill>
+        <Meta>{plan.minutes} {L(lang, "دقيقة · مهام ديال الكبار: حلل، حوّل، جاوب، أنتج",
+          "minutes · adult tasks: analyse, transform, reply, produce",
+          "minutes · tâches d'adulte : analyse, transforme, réponds, produis")}</Meta>
+      </div>
+      <JourneyStops lang={lang} phase={done ? ADULT_PHASES.length : phase}
+        labels={ADULT_PHASES.map((p) => L(lang, p.darija, p.en, p.fr))} />
+    </>
+  );
 
   if (done) {
     const pct = total ? Math.round((score / total) * 100) : 100;
     const world = streetWorldState(state);
     return (
-      <div className="pb-10">
-        <Btn variant="link" onClick={onExit}>← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}</Btn>
-        <JourneyStops lang={lang} phase={PHASES.length}
-          labels={PHASES.map((p) => L(lang, p.darija, p.en, p.fr))} />
+      <div className="pb-10">{header}
         <div className="mt-4">
           <RewardScene lang={lang} xp={30}
             stars={pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0}
@@ -124,12 +150,13 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
         </div>
         <Panel className="mt-3 anim-slide-up">
           <p dir="auto" className="font-semibold break-words">
-            {L(lang, "هادي هي الطريقة: هضرتي، ماشي غير قريتي", "That is the way: you spoke, not just read.", "Tu as parlé, pas seulement lu.")}
+            {L(lang, "خدمتي على مواقف حقيقية بمستواك، ماشي تمارين ديال الدراري",
+              "You worked real situations at your level, not kids' exercises.",
+              "Tu as travaillé de vraies situations, à ton niveau.")}
           </p>
           <div className="grid gap-1 mt-3 font-semibold">
-            <div>{score}/{total} {L(lang, "جواب صحيح", "correct answers", "bonnes réponses")}</div>
+            <div>{score}/{total} {L(lang, "جواب صحيح", "correct answers", "bonnes réponses")} · {plan.level}</div>
             <div>{metrics.producible} {L(lang, "عبارة تقدر تقولها بلا ما تشوفها", "phrases you can say unseen", "phrases dites sans les voir")}</div>
-            <div>{metrics.fastSituations + fast} {L(lang, "موقف جاوبتي فيه بسرعة", "fast situations answered", "situations répondues vite")}</div>
             <Meta>{L(lang, "الأخطاء غادي ترجع ليك غدا، وإلا عاودتيها ترجع بعد أسبوع",
               "Mistakes come back tomorrow; repeat one and it returns next week.",
               "Les erreurs reviennent demain, puis la semaine prochaine.")}</Meta>
@@ -139,173 +166,118 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
     );
   }
 
-  const header = (
-    <>
-      <Btn variant="link" onClick={onExit}>← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}</Btn>
-      <Heading title={L(lang, "حصة الشارع ديال اليوم", "Today's street session", "Séance de rue du jour")} />
-      <JourneyStops lang={lang} phase={phase}
-        labels={PHASES.map((p) => L(lang, p.darija, p.en, p.fr))} />
-      <Meta className="mt-2">
-        {plan.minutes} {L(lang, "دقائق · هضر بصوت عالي، ماشي غير في راسك",
-          "minutes · speak aloud, not just in your head", "minutes · parle à voix haute")}
-      </Meta>
-    </>
-  );
-
-  if (phase === 0) {
-    const phrase = plan.readAloud[idx];
-    return (
-      <div className="pb-10">{header}
-        <Panel className="mt-4" title={`${idx + 1}/${plan.readAloud.length}`}>
-          <p dir="auto" className="font-semibold text-muted break-words">
-            {L(lang, phrase.meaningDarija, phrase.meaningEn, phrase.safe)}
-          </p>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {speakChunks(phrase.street).map((c, i) => (
-              <span key={i} className="rounded-xl bg-surface2 px-3 py-2 font-semibold text-xl">{personalize(c)}</span>
-            ))}
-          </div>
-          <Meta className="mt-3">{L(lang, "قولها بصوت عالي ثلاثة مرات، كل مرة أسرع",
-            "Say it aloud three times, faster each time.", "Dis-la trois fois, plus vite à chaque fois.")}</Meta>
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Btn variant="primary" onClick={() => {
-              haptic(12); record(true, phrase); next(plan.readAloud.length);
-            }}>{L(lang, "قلتها بصوت عالي", "I said it aloud", "Je l'ai dite")}</Btn>
-            <Btn variant="secondary" onClick={() => { record(false, phrase); next(plan.readAloud.length); }}>
-              {L(lang, "صعيبة عليا", "Too hard", "Trop dur")}
-            </Btn>
-          </div>
-        </Panel>
-      </div>
-    );
-  }
-
-  if (phase === 1) {
-    const drill = drills[idx];
-    return (
-      <div className="pb-10">{header}
-        <Panel className="mt-4" title={`${idx + 1}/${drills.length}`}>
-          <p className="font-semibold text-lg break-words">« {personalize(drill.previousFr)} »</p>
-          <p dir="auto" className="font-semibold mt-2 break-words">
-            {L(lang, `دابا بدل غير كلمة وحدة: ${drill.promptDarija}`,
-              `Now change one word: ${drill.promptEn}`,
-              `Change un mot : ${drill.promptEn}`)}
-          </p>
-          <Meta className="mt-1">{L(lang, drill.frame.meaningDarija, drill.frame.meaningEn, drill.frame.meaningEn)}</Meta>
-          {!feedback ? (
-            <form className="mt-3 flex gap-2" onSubmit={(e) => {
-              e.preventDefault();
-              const r = checkStreetTyped(text, [drill.answerFr]);
-              record(r.correct, undefined, text);
-              setFeedback({ ok: r.correct, close: r.close, answer: drill.answerFr });
-            }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} autoFocus
-                placeholder={L(lang, "قولها بصوتك، من بعد كتبها", "Say it aloud, then type it", "Dis-la, puis écris-la")}
-                className="flex-1 min-w-0 rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
-              <Btn variant="primary" type="submit">{L(lang, "جاوب", "Answer", "Répondre")}</Btn>
-            </form>
-          ) : (
-            <div className="mt-3 grid gap-2">
-              <p className={`font-semibold ${feedback.ok ? "text-good" : "text-bad"}`}>
-                {feedback.ok
-                  ? L(lang, "صحيح، هكذا كتولي تلقائية", "Right — that is how it becomes automatic.", "Juste, ça devient automatique.")
-                  : L(lang, feedback.close ? "قريبة، شوف الفرق" : "ماشي هي، شوف الجواب وعاودها بصوتك",
-                      feedback.close ? "Close — see the difference." : "Not quite — see it and say it aloud.",
-                      "Presque — regarde et répète.")}
-              </p>
-              {feedback.ok ? <Celebration xp={10} /> : <CompanionReaction lang={lang} event="wrong" seed={idx} quiet />}
-              <p className="font-semibold text-lg">« <TapFr text={feedback.answer} onWord={onWord} /> »</p>
-              <Btn variant="primary" onClick={() => next(drills.length)}>{L(lang, "التالي", "Next", "Suivant")}</Btn>
-            </div>
-          )}
-        </Panel>
-      </div>
-    );
-  }
-
-  if (phase === 2) {
-    const phrase = plan.fast[idx];
-    return (
-      <div className="pb-10">{header}
-        <Panel className="mt-4" title={`${idx + 1}/${plan.fast.length}`}>
-          <div className="flex items-center gap-3">
-            <span className={`text-3xl font-bold tabular-nums ${seconds === 0 ? "text-bad" : ""}`}>{seconds}</span>
-            <Progress value={seconds / 5} />
-          </div>
-          <p dir="auto" className="font-semibold text-xl mt-3 break-words">
-            {L(lang, phrase.meaningDarija, phrase.meaningEn, phrase.meaningEn)}
-          </p>
-          <Meta className="mt-1">{L(lang, "قولها بصوت عالي قبل ما يسالي الوقت، من بعد كتبها",
-            "Say it aloud before time runs out, then type it.", "Dis-la avant la fin du temps, puis écris-la.")}</Meta>
-          {!feedback ? (
-            <form className="mt-3 flex gap-2" onSubmit={(e) => {
-              e.preventDefault();
-              const r = checkFastAnswer(text, phrase);
-              if (r.correct && seconds > 0) setFast((f) => f + 1);
-              record(r.correct, phrase, text);
-              setFeedback({ ok: r.correct, close: r.close, answer: phrase.street });
-            }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} autoFocus
-                placeholder={L(lang, "كتب شنو قلتي", "Type what you said", "Écris ce que tu as dit")}
-                className="flex-1 min-w-0 rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
-              <Btn variant="primary" type="submit">{L(lang, "جاوب", "Answer", "Répondre")}</Btn>
-            </form>
-          ) : (
-            <div className="mt-3 grid gap-2">
-              <p className={`font-semibold ${feedback.ok ? "text-good" : "text-bad"}`}>
-                {feedback.ok
-                  ? L(lang, "خرجات ليك بوحدها، هادا هو الهدف", "It came out by itself — that is the goal.", "Elle est sortie toute seule.")
-                  : L(lang, "غادي ترجع ليك غدا حتى تخرج بوحدها", "It will come back tomorrow until it comes out by itself.", "Elle reviendra demain.")}
-              </p>
-              {feedback.ok ? <Celebration xp={10} /> : <CompanionReaction lang={lang} event="wrong" seed={idx} quiet />}
-              <p className="font-semibold text-lg">« <TapFr text={feedback.answer} onWord={onWord} /> »</p>
-              <Btn variant="primary" onClick={() => next(plan.fast.length)}>{L(lang, "التالي", "Next", "Suivant")}</Btn>
-            </div>
-          )}
-        </Panel>
-      </div>
-    );
-  }
-
-  const sim = plan.simulation;
-  const step = sim.steps[idx];
+  const reg = REGISTER_LABEL[task.register];
+  const kind = KIND_LABEL[task.kind];
   return (
     <div className="pb-10">{header}
-      <Panel className="mt-4" title={`${idx + 1}/${sim.steps.length}`}>
-        <p dir="auto" className="font-semibold break-words">{sim.titleDarija} · {sim.settingDarija}</p>
-        <p className="font-semibold text-xl mt-3 break-words">« <TapFr text={step.npcFr} onWord={onWord} /> »</p>
-        {!feedback ? (
-          <form className="mt-3 flex gap-2" onSubmit={(e) => {
-            e.preventDefault();
-            const r = checkSimAnswer(text, sim, idx);
-            record(r.correct, undefined, text);
-            if (!r.correct) onMistake?.({ prompt: step.npcFr, yourAnswer: text, correct: step.expectedFr[0] });
-            setFeedback({
-              ok: r.correct, close: r.close, answer: step.expectedFr[0],
-              note: r.wrongRegister
-                ? L(lang, "هاد الصيغة ديال الأصحاب، ماشي لهاد المقام", "That form is for friends, not for this situation.", "Forme d'amis, pas pour cette situation.")
-                : step.registerNoteDarija,
-            });
-          }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} autoFocus
-              placeholder={L(lang, "جاوب بصوتك، من بعد كتب جوابك", "Answer aloud, then type it", "Réponds à voix haute, puis écris")}
-              className="flex-1 min-w-0 rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
-            <Btn variant="primary" type="submit">{L(lang, "جاوب", "Answer", "Répondre")}</Btn>
-          </form>
-        ) : (
-          <div className="mt-3 grid gap-2">
-            <p className={`font-semibold ${feedback.ok ? "text-good" : "text-bad"}`}>
-              {feedback.ok
-                ? L(lang, "جواب في محلو", "Right answer, right level.", "Bonne réponse, bon niveau.")
-                : L(lang, "شوف الجواب وعاودو بصوتك", "See the answer and say it aloud.", "Regarde et répète à voix haute.")}
+      <Panel className="mt-4 anim-slide-up"
+        title={`${phase * 2 + idx + 1}/${plan.tasks.length} · ${L(lang, kind.darija, kind.en, kind.fr)}`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill>{L(lang, reg.darija, reg.en, reg.fr)}</Pill>
+          <Pill>{plan.level}</Pill>
+          {phase === 3 && (
+            <span className={`ml-auto text-2xl font-bold tabular-nums ${seconds === 0 ? "text-bad" : ""}`}>
+              {seconds}s
+            </span>
+          )}
+        </div>
+        {phase === 3 && <div className="mt-2"><Progress value={seconds / plan.timedSeconds} /></div>}
+        <p dir="auto" className="font-semibold text-muted mt-3 break-words">
+          {L(lang, task.situationDarija, task.situationEn, task.situationEn)}
+        </p>
+        <div className="rounded-2xl bg-surface2 px-4 py-3 mt-2">
+          {task.promptFr.split("\n").map((line, i) => (
+            <p key={i} className="font-semibold text-xl leading-8 break-words">
+              <TapFr text={line} onWord={onWord} />
             </p>
-            <p className="font-semibold text-lg">« <TapFr text={feedback.answer} onWord={onWord} /> »</p>
-            {feedback.note && <Meta>{feedback.note}</Meta>}
-            <Btn variant="primary" onClick={() => next(sim.steps.length)}>
-              {idx + 1 < sim.steps.length
-                ? L(lang, "التالي", "Next", "Suivant")
-                : L(lang, "سالي الحصة", "Finish the session", "Terminer")}
+          ))}
+        </div>
+        <p dir="auto" className="font-semibold mt-3 break-words">
+          {L(lang, task.taskDarija, task.taskEn, task.taskEn)}
+        </p>
+
+        {!feedback && task.choices && (
+          <div className="grid gap-2 mt-3">
+            {task.choices.map((c, i) => (
+              <Btn key={i} variant={picked === i ? "primary" : "secondary"}
+                className="justify-start text-left min-h-[52px]"
+                onClick={() => {
+                  setPicked(i);
+                  const r = checkAdultChoice(task, i);
+                  record(r.correct, c.fr ?? c.en ?? "");
+                  setFeedback(r);
+                }}>
+                <span dir="auto" className="break-words">
+                  {c.fr ?? L(lang, c.darija ?? "", c.en ?? "", c.en ?? "")}
+                </span>
+              </Btn>
+            ))}
+          </div>
+        )}
+
+        {!feedback && !task.choices && (
+          <form className="mt-3 grid gap-2" onSubmit={(e) => {
+            e.preventDefault();
+            const r = checkAdultTyped(task, text);
+            record(r.correct, text);
+            setFeedback(r);
+          }}>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus rows={2}
+              placeholder={L(lang, "كتب جوابك كامل، كيفاش غادي تقولو بصح",
+                "Write your full answer, as you would really say it",
+                "Écris ta réponse complète, comme tu la dirais")}
+              className="w-full rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
+            <Btn variant="primary" type="submit" className="min-h-[52px]">
+              {L(lang, "صيفط الجواب", "Send the answer", "Envoyer")}
             </Btn>
+          </form>
+        )}
+
+        {feedback && (
+          <div className="mt-4 grid gap-2 anim-pop">
+            <p dir="auto" className={`font-semibold break-words ${feedback.correct ? "text-good" : "text-bad"}`}>
+              {feedback.correct
+                ? L(lang, "صحيح، هادا هو الرد الطبيعي في هاد المقام",
+                    "Right — that is the natural reply in this situation.",
+                    "Juste, c'est la réponse naturelle ici.")
+                : feedback.wrongRegister
+                  ? L(lang, "المعنى مفهوم، ولكن الصيغة ديال الصحاب ماشي لهاد المقام",
+                      "Meaning understood, but that is friend form, not for this situation.",
+                      "Sens compris, mais forme d'amis, pas pour cette situation.")
+                  : feedback.close
+                    ? L(lang, "قريب، ناقصاك كلمات مهمة في الجواب",
+                        "Close — key words are missing from your answer.",
+                        "Presque, il manque des mots clés.")
+                    : L(lang, "ماشي هو الجواب الطبيعي، شوف علاش",
+                        "Not the natural answer — see why.",
+                        "Pas la réponse naturelle, regarde pourquoi.")}
+            </p>
+            {feedback.correct
+              ? <Celebration xp={10} />
+              : <CompanionReaction lang={lang} event="wrong" seed={phase * 2 + idx} quiet />}
+            {feedback.missing.length > 0 && (
+              <p className="font-semibold break-words">
+                {L(lang, "الكلمات اللي خاصها تكون", "Words that had to be there", "Mots attendus")}
+                {" : "}{feedback.missing.join(" · ")}
+              </p>
+            )}
+            <p className="font-semibold text-lg break-words">
+              « <TapFr text={task.modelFr} onWord={onWord} /> »
+            </p>
+            <p dir="auto" className="font-semibold text-muted leading-7 break-words">
+              {L(lang, task.whyDarija, task.whyEn, task.whyEn)}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AddToDictionaryButton lang={lang} state={state} update={update}
+                input={{ fr: task.modelFr, pos: "expression", darija: task.whyDarija,
+                  english: task.whyEn, defFr: task.modelFr, example: task.modelFr,
+                  source: "فرنسية الشارع والعبارات" }} />
+              <Btn variant="primary" className="min-h-[52px]" onClick={() => { haptic(12); next(); }}>
+                {phase === 3 && idx === 1
+                  ? L(lang, "سالي الحصة", "Finish the session", "Terminer")
+                  : L(lang, "التالي", "Next", "Suivant")}
+              </Btn>
+            </div>
           </div>
         )}
       </Panel>

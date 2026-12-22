@@ -277,9 +277,11 @@ Live on Vercel: https://frenchy.vercel.app
   challenge, register map (boss/colleague/friend/stranger/elder),
   outside missions with report-back, and a basic-to-advanced path.
   **Speaking method + book:** the section is one hub — اليوم (one
-  10-minute daily session: read aloud fast chunks, substitution drills
-  changing one word, answer in 5 seconds aloud then type, one real
-  situation; mistakes return through SRS tomorrow, then next week),
+  12-minute daily session of adult tasks, level-specific pools
+  (20 authored tasks each at A1/A2/B1/B2-challenge, switching level
+  changes the whole session): analyse the situation, transform/fix,
+  continue the dialogue, timed unseen production; specific correction
+  with model + why, mistakes return through SRS tomorrow, then next week),
   الطريق (short path, finished stages hidden), اكتشف (collapsed groups:
   phrases / stories / simulations / challenges). Phrases climb production
   stages (understand → say in training → say fast unseen → use outside);
