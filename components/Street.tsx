@@ -29,6 +29,7 @@ import { streetPlanStats } from "../lib/street-plan";
 import { bookProgressPct, bookStats, streetProductionMetrics } from "../lib/street-method";
 import { BookCover, BookReader, DailyStreetSession } from "./StreetMethod";
 import { StreetPedagogy } from "./StreetPedagogy";
+import { RealAudioButton, StreetListening } from "./StreetListening";
 import { MODE_LABEL, diagnose, type PedagogyMode } from "../lib/street-pedagogy";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
@@ -58,7 +59,8 @@ type View =
   | { name: "session" }
   | { name: "book" }
   | { name: "chapter"; id: string }
-  | { name: "pedagogy"; mode: PedagogyMode };
+  | { name: "pedagogy"; mode: PedagogyMode }
+  | { name: "listening" };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -178,6 +180,10 @@ function PhraseCard({ phrase, lang, state, update, onWord }: {
                   "À comprendre seulement. Jamais à un chef ou à un inconnu.")}
               </div>
             )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <RealAudioButton text={phrase.street} lang={lang} probe />
+            {phrase.safe !== phrase.street && <RealAudioButton text={phrase.safe} lang={lang} />}
           </div>
           <div className="flex flex-wrap gap-2">
             <Btn
@@ -828,6 +834,10 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
     <WordSheet result={tapped} lang={lang} state={state} update={update} onClose={() => setTapped(null)} />
   );
 
+  if (view.name === "listening") {
+    return <><StreetListening lang={lang} state={state} update={update}
+      onExit={() => setView({ name: "home" })} />{sheet}</>;
+  }
   if (view.name === "pedagogy") {
     return <><StreetPedagogy mode={view.mode} lang={lang} state={state} update={update}
       onExit={() => setView({ name: "home" })} onWord={onWord}
@@ -1157,6 +1167,9 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
       )}
 
       {openBuilding === "cafe" && interior(<>
+        {doorRow(L(lang, "السمع بصوت حقيقي", "Listening, real voices", "Écoute, vraies voix"),
+          L(lang, "أصوات ناس حقيقيين، ماشي آلة", "Real people speaking, not a machine.", "De vraies personnes, pas une machine."),
+          () => setView({ name: "listening" }))}
         {doorRow(L(lang, "محاكاة المواقف", "Situation simulations", "Simulations"),
           L(lang, "مواقف حقيقية بتصحيح المقام", "Real situations, register feedback.", "Situations réelles."),
           () => setView({ name: "simulations" }))}

@@ -24,6 +24,7 @@ import {
 import { AddToDictionaryButton } from "./Dictionary";
 import { CompanionBubble } from "./Soul";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
+import { RealAudioButton } from "./StreetListening";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 type OnWord = (r: LookupResult) => void;
@@ -252,6 +253,10 @@ function DeepCard({ e, lang, state, update, onWord }: {
                 "À comprendre seulement. Jamais à un chef ou à un inconnu.")}
             </p>
           )}
+          <div className="flex flex-wrap items-center gap-2">
+            <RealAudioButton text={e.street} lang={lang} probe />
+            {e.safe !== e.street && <RealAudioButton text={e.safe} lang={lang} />}
+          </div>
           <div className="flex flex-wrap gap-2">
             <Btn variant={known ? "secondary" : "primary"}
               onClick={() => { haptic(12); update((s) => withDeepKnown(s, e)); }}>

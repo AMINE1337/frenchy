@@ -8,6 +8,7 @@
  */
 const CACHE = "frenchy-v3";
 const NOTIF_CACHE = "frenchy-notif-v1";
+const AUDIO_CACHE = "frenchy-real-audio-v1";
 const NOTIF_QUEUE_URL = "/__frenchy_notif_queue";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
@@ -22,7 +23,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k !== CACHE && k !== NOTIF_CACHE).map((k) => caches.delete(k))
+          keys.filter((k) => k !== CACHE && k !== NOTIF_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))
         )
       )
       .then(() => self.clients.claim())
@@ -33,6 +34,23 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  // Real human recordings (Lingua Libre / Tatoeba): cache after first tap
+  // so heard phrases keep working offline. Never precached, never autoplay.
+  if (url.hostname === "upload.wikimedia.org" ||
+      ((url.hostname === "api.tatoeba.org" || url.hostname === "tatoeba.org") && url.pathname.includes("/audio/"))) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((res) => {
+            if (res.ok || res.type === "opaque") cache.put(request, res.clone());
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (url.pathname === NOTIF_QUEUE_URL) return; // internal queue storage only
 
