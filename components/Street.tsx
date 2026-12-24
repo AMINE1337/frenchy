@@ -30,6 +30,7 @@ import { bookProgressPct, bookStats, streetProductionMetrics } from "../lib/stre
 import { BookCover, BookReader, DailyStreetSession } from "./StreetMethod";
 import { StreetPedagogy } from "./StreetPedagogy";
 import { RealAudioButton, StreetListening } from "./StreetListening";
+import { StreetShadowing } from "./StreetShadowing";
 import { MODE_LABEL, diagnose, type PedagogyMode } from "../lib/street-pedagogy";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
@@ -60,7 +61,8 @@ type View =
   | { name: "book" }
   | { name: "chapter"; id: string }
   | { name: "pedagogy"; mode: PedagogyMode }
-  | { name: "listening" };
+  | { name: "listening" }
+  | { name: "shadowing" };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -838,6 +840,10 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
     return <><StreetListening lang={lang} state={state} update={update}
       onExit={() => setView({ name: "home" })} />{sheet}</>;
   }
+  if (view.name === "shadowing") {
+    return <><StreetShadowing lang={lang} state={state} update={update}
+      onExit={() => setView({ name: "home" })} />{sheet}</>;
+  }
   if (view.name === "pedagogy") {
     return <><StreetPedagogy mode={view.mode} lang={lang} state={state} update={update}
       onExit={() => setView({ name: "home" })} onWord={onWord}
@@ -1170,6 +1176,9 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
         {doorRow(L(lang, "السمع بصوت حقيقي", "Listening, real voices", "Écoute, vraies voix"),
           L(lang, "أصوات ناس حقيقيين، ماشي آلة", "Real people speaking, not a machine.", "De vraies personnes, pas une machine."),
           () => setView({ name: "listening" }))}
+        {doorRow(L(lang, "عاود مع الصوت", "Shadowing conversations", "Répète avec la voix"),
+          L(lang, "مقابلة الخدمة والخدمة، سطر بسطر بصوتك", "Interview and work, line by line in your voice.", "Entretien et travail, ligne par ligne."),
+          () => setView({ name: "shadowing" }))}
         {doorRow(L(lang, "محاكاة المواقف", "Situation simulations", "Simulations"),
           L(lang, "مواقف حقيقية بتصحيح المقام", "Real situations, register feedback.", "Situations réelles."),
           () => setView({ name: "simulations" }))}

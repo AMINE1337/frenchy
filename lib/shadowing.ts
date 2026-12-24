@@ -1,0 +1,103 @@
+/**
+ * Shadowing engine: adult conversation scripts shadowed line by line.
+ * Listen to a real recording where an exact one exists, otherwise
+ * read the model in chunks — never a synthetic voice. Then repeat
+ * aloud, hide the text, say it unseen, record your own voice
+ * (local only, never uploaded) and self-check keywords.
+ */
+import {
+  shadowBranches, shadowScripts, type ShadowArea, type ShadowBranch,
+  type ShadowLevel, type ShadowLine, type ShadowScript,
+} from "../data/shadowing";
+import { normalizeFr, recordingFor, type RealRecording } from "./real-audio";
+
+export type { ShadowArea, ShadowBranch, ShadowLevel, ShadowLine, ShadowScript };
+export { shadowScripts };
+
+export function scriptsFor(area: ShadowArea, level: ShadowLevel): ShadowScript[] {
+  return shadowScripts.filter((s) => s.area === area && s.level === level);
+}
+
+export function youLines(script: ShadowScript): ShadowLine[] {
+  return script.lines.filter((l) => l.speaker === "you");
+}
+
+/** Split a French line into speakable chunks (commas first, then groups). */
+export function chunkLine(fr: string): string[] {
+  const parts = fr.split(/,\s*/).map((p) => p.trim()).filter(Boolean);
+  const chunks: string[] = [];
+  for (const part of parts) {
+    const words = part.split(/\s+/);
+    if (words.length <= 5) { chunks.push(part); continue; }
+    for (let i = 0; i < words.length; i += 4) {
+      chunks.push(words.slice(i, i + 4).join(" "));
+    }
+  }
+  return chunks.length ? chunks : [fr];
+}
+
+/** Exact real recording for a line, or null — honest, never faked. */
+export function recordingForLine(line: ShadowLine): RealRecording | null {
+  return recordingFor(line.fr);
+}
+
+export interface KeywordCheck {
+  ok: boolean;
+  hit: string[];
+  missing: string[];
+  pct: number;
+}
+
+/** Optional typed self-check: which keywords of the model did you carry? */
+export function checkKeywords(typed: string, line: ShadowLine): KeywordCheck {
+  const said = ` ${normalizeFr(typed)} `;
+  const hit: string[] = [];
+  const missing: string[] = [];
+  for (const kw of line.keywords) {
+    (said.includes(` ${normalizeFr(kw)}`) || said.includes(normalizeFr(kw)) ? hit : missing).push(kw);
+  }
+  const pct = line.keywords.length ? Math.round((hit.length / line.keywords.length) * 100) : 100;
+  return { ok: missing.length === 0, hit, missing, pct };
+}
+
+/** Loop speeds for the 3 repetitions: slow model, natural, fast. */
+export const LOOP_RATES = [0.85, 1, 1.15] as const;
+
+export type DurationVerdict = "too-short" | "good" | "too-long";
+
+/**
+ * Compare your recording duration with a natural estimate for the
+ * line (~2.2 words/second spoken French). Feedback, not a grade.
+ */
+export function durationVerdict(seconds: number, line: ShadowLine): DurationVerdict {
+  const words = line.fr.split(/\s+/).filter(Boolean).length;
+  const expected = words / 2.2;
+  if (seconds < expected * 0.55) return "too-short";
+  if (seconds > expected * 1.9) return "too-long";
+  return "good";
+}
+
+export function shadowStats() {
+  const byLevel = { A1: 0, A2: 0, B1: 0 } as Record<ShadowLevel, number>;
+  const byArea = { entretien: 0, work: 0 } as Record<ShadowArea, number>;
+  let you = 0;
+  let withRecording = 0;
+  for (const s of shadowScripts) {
+    byLevel[s.level]++;
+    byArea[s.area]++;
+    for (const line of youLines(s)) {
+      you++;
+      if (recordingForLine(line)) withRecording++;
+    }
+  }
+  return { scripts: shadowScripts.length, byLevel, byArea, youLines: you, withRecording };
+}
+
+/** Full interviews train attempt-first: answer before seeing the model. */
+export function isFullInterview(script: ShadowScript): boolean {
+  return script.topic.endsWith("-full");
+}
+export function branchesFor(script: ShadowScript): ShadowBranch[] {
+  const base = script.topic.replace(/-full$/, "");
+  return shadowBranches.filter((b) => b.topic === base);
+}

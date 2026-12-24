@@ -14,6 +14,7 @@ import {
   checkDictation, fetchTatoebaRecording, licenceUrl, recordingFor,
   type RealRecording,
 } from "../lib/real-audio";
+import { proxyUrlFor, recordingByProxyId, recordingProxyId } from "../lib/audio-proxy";
 import { listeningItems, listeningRound, type ListeningMode } from "../lib/listening";
 import { REGISTER_LABEL } from "../lib/street";
 import { withSkillResult } from "../lib/street-pedagogy";
@@ -46,8 +47,9 @@ export function Attribution({ rec, lang }: { rec: RealRecording; lang: HelpLang 
  * With `probe`, when no cached recording exists the learner may ask
  * Tatoeba live; if none is found we say so honestly — never fake it.
  */
-export function RealAudioButton({ text, lang, probe = false, big = false }: {
+export function RealAudioButton({ text, lang, probe = false, big = false, rate = 1, onEnded }: {
   text: string; lang: HelpLang; probe?: boolean; big?: boolean;
+  rate?: number; onEnded?: () => void;
 }) {
   const [rec, setRec] = useState<RealRecording | null>(() => recordingFor(text));
   const [state, setState] = useState<"idle" | "playing" | "loading" | "none" | "error">("idle");
@@ -71,13 +73,20 @@ export function RealAudioButton({ text, lang, probe = false, big = false }: {
     if (!current) {
       setState("loading");
       current = await fetchTatoebaRecording(text);
-      if (!current) { setState("none"); return; }
+      // Playback streams same-origin through the allowlisted proxy, so
+      // only verified manifest recordings can play. A live-found but
+      // unverified recording is reported honestly, never hotlinked.
+      const pid = current ? recordingProxyId(current) : null;
+      if (!current || !pid || !recordingByProxyId(pid)) { setState("none"); return; }
       setRec(current);
     }
     const el = audioRef.current;
     if (!el) return;
     if (state === "playing") { el.pause(); setState("idle"); return; }
-    el.src = current.url;
+    const src = proxyUrlFor(current);
+    if (!src) { setState("error"); return; }
+    if (el.getAttribute("src") !== src) el.src = src;
+    el.playbackRate = rate;
     try {
       await el.play();
       setState("playing");
@@ -89,7 +98,7 @@ export function RealAudioButton({ text, lang, probe = false, big = false }: {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {/* preload none + tap only, works offline-graceful */}
-      <audio ref={audioRef} preload="none" onEnded={() => setState("idle")}
+      <audio ref={audioRef} preload="none" onEnded={() => { setState("idle"); onEnded?.(); }}
         onError={() => setState("error")} />
       <Btn variant={big ? "primary" : "secondary"} onClick={play}
         aria-label={L(lang, "سمع صوت حقيقي", "Hear a real voice", "Écouter une vraie voix")}>
@@ -103,9 +112,9 @@ export function RealAudioButton({ text, lang, probe = false, big = false }: {
       {rec && <Attribution rec={rec} lang={lang} />}
       {state === "error" && (
         <span dir="auto" className="text-sm font-semibold text-bad">
-          {L(lang, "الصوت ما خدمش، يمكن بلا انترنت. عاود من بعد",
-            "Audio did not load — maybe offline. Try again later.",
-            "L'audio n'a pas chargé, peut-être hors ligne.")}
+          {L(lang, "الصوت ما خدمش هاد المرة، يمكن بلا انترنت. كليكي مرة أخرى باش تعاود",
+            "Audio did not load this time — maybe offline. Tap again to retry.",
+            "L'audio n'a pas chargé. Touche encore pour réessayer.")}
         </span>
       )}
     </span>

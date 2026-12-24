@@ -6,9 +6,9 @@
  *    the browser chooses the real interval, often 12h+);
  *  - notificationclick focuses/opens the deep link (?go=verbs etc.).
  */
-const CACHE = "frenchy-v3";
+const CACHE = "frenchy-v4";
 const NOTIF_CACHE = "frenchy-notif-v1";
-const AUDIO_CACHE = "frenchy-real-audio-v1";
+const AUDIO_CACHE = "frenchy-real-audio-v2";
 const NOTIF_QUEUE_URL = "/__frenchy_notif_queue";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
@@ -34,16 +34,20 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // Real human recordings (Lingua Libre / Tatoeba): cache after first tap
-  // so heard phrases keep working offline. Never precached, never autoplay.
-  if (url.hostname === "upload.wikimedia.org" ||
-      ((url.hostname === "api.tatoeba.org" || url.hostname === "tatoeba.org") && url.pathname.includes("/audio/"))) {
+  // Real human recordings stream same-origin via /api/audio/{id}.
+  // Cache only full 200 responses: caching a partial 206 range
+  // response throws and used to break playback entirely. Range
+  // requests go straight to the network. Never precached/autoplay.
+  if (url.origin === self.location.origin && url.pathname.startsWith("/api/audio/")) {
+    if (request.headers.has("range")) return;
     event.respondWith(
       caches.open(AUDIO_CACHE).then((cache) =>
         cache.match(request).then((cached) => {
           if (cached) return cached;
           return fetch(request).then((res) => {
-            if (res.ok || res.type === "opaque") cache.put(request, res.clone());
+            if (res.status === 200) {
+              cache.put(request, res.clone()).catch(() => {});
+            }
             return res;
           });
         })
