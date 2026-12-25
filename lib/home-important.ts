@@ -26,6 +26,15 @@ export interface HomeImportantEntry {
 
 export const HOME_IMPORTANT: HomeImportantEntry[] = [
   {
+    id: "manutentionnaire-tour-full",
+    view: "street-shadow-script",
+    targetId: "manutentionnaire-tour-full",
+    streetTarget: { name: "shadowing", topic: "manutentionnaire-tour-full" },
+    deepLinkMode: "manutentionnaire-tour-full",
+    title: (lang) => L(lang, "جولة المستودع", "Warehouse tour and 15-day mission", "Visite de l'entrepôt et mission de quinze jours"),
+    meta: (lang) => L(lang, "جولة كاملة وعقد خمسة عشر يوما، بلا كتابة، جاوب بصوتك أولا", "Full tour plus 15-day contract, answer aloud first", "Visite complète et contrat de quinze jours, réponds d'abord"),
+  },
+  {
     id: "manutentionnaire-full",
     view: "street-shadow-script",
     targetId: "manutentionnaire-full",
