@@ -72,17 +72,17 @@ describe("hands-free UI/UX: radically simple", () => {
 
   it("never a robot voice, dark-readable theme tokens only", () => {
     expect(component).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance/);
-    expect(component).toContain("ما كاينش تسجيل حقيقي لهاد السطر، بلا صوت آلي");
+    expect(component).not.toContain("بلا صوت، قراءة بصوتك");
     expect(setup).not.toMatch(/bg-white|text-black|bg-gray-/);
     expect(running).not.toMatch(/bg-white|text-black|bg-gray-/);
   });
 });
 
 describe("hands-free sound: audible by default, never silent-by-surprise", () => {
-  it("default playlist is real voices; story/interview labelled no-sound", () => {
-    expect(component).toContain('useState<HandsFreeSource>("real-voices")');
-    expect(setup.indexOf("أصوات حقيقية فقط")).toBeLessThan(setup.indexOf("الحكاية كاملة"));
-    expect(setup).toContain("بلا صوت، قراءة بصوتك");
+  it("default playlist is the audible story; every choice labelled real voice", () => {
+    expect(component).toContain('useState<HandsFreeSource>("story")');
+    expect(setup).toContain("سطر بصوت حقيقي");
+    expect(setup).not.toContain("بلا صوت، قراءة بصوتك");
   });
 
   it("clear sound-test button before start, plays a real recording", () => {
@@ -100,7 +100,7 @@ describe("hands-free sound: audible by default, never silent-by-surprise", () =>
     expect(start).toContain("el.play()");
     expect(start.indexOf("el.play()")).toBeLessThan(start.indexOf("setRunning(true)"));
     // setup renders the audio element so the tap can unlock it
-    expect(setup).toContain("<audio ref={audioRef}");
+    expect(setup).toContain("{audioElement}");
     expect(component).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance/);
   });
 });

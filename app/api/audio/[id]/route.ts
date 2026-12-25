@@ -22,35 +22,47 @@ async function handle(req: Request, id: string, headOnly: boolean): Promise<Resp
   for (const upstream of upstreamUrls(rec)) {
     if (!isAllowedUpstream(upstream)) continue;
     try {
+      // Buffer the (small) recording instead of streaming chunked:
+      // iOS Safari refuses / stalls on chunked audio without
+      // content-length, and upstream ignores Range. Buffering lets
+      // us answer real 206 range requests with exact lengths.
       const res = await fetch(upstream, {
-        method: headOnly ? "HEAD" : "GET",
+        method: "GET",
         headers: {
           accept: "audio/*",
-          ...(range && !headOnly ? { range } : {}),
           "user-agent": "frenchy real-audio proxy (attribution in app)",
         },
         redirect: "follow",
         signal: AbortSignal.timeout(15000),
       });
       lastStatus = res.status;
-      if (!res.ok && res.status !== 206) continue;
+      if (!res.ok) continue;
       const type = audioContentType(res.headers.get("content-type"), upstream);
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length === 0) continue;
       const headers = new Headers({
         "content-type": type,
         // Recordings are immutable; let browser/CDN cache the stream.
         "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
-        "accept-ranges": res.headers.get("accept-ranges") ?? "bytes",
+        "accept-ranges": "bytes",
         "x-recording-source": rec.source,
         "x-recording-licence": rec.licence,
       });
-      for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
-        const v = res.headers.get(h);
-        if (v) headers.set(h, v);
+      const m = range?.match(/^bytes=(\d*)-(\d*)$/);
+      if (m && !headOnly) {
+        const start = m[1] ? Number(m[1]) : Math.max(0, buf.length - Number(m[2] || 0));
+        const end = m[1] && m[2] ? Math.min(buf.length - 1, Number(m[2])) : buf.length - 1;
+        if (start > end || start >= buf.length) {
+          headers.set("content-range", `bytes */${buf.length}`);
+          return new Response(null, { status: 416, headers });
+        }
+        const slice = buf.subarray(start, end + 1);
+        headers.set("content-length", String(slice.length));
+        headers.set("content-range", `bytes ${start}-${end}/${buf.length}`);
+        return new Response(slice, { status: 206, headers });
       }
-      return new Response(headOnly ? null : res.body, {
-        status: res.status === 206 ? 206 : 200,
-        headers,
-      });
+      headers.set("content-length", String(buf.length));
+      return new Response(headOnly ? null : buf, { status: 200, headers });
     } catch {
       lastStatus = 502;
     }

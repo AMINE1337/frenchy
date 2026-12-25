@@ -6,19 +6,13 @@
  *   -> silence -> next line automatically -> loop the whole thing
  *
  * Honesty rules (same as everywhere in frenchy):
- * - A line is only *heard* when a verified real human recording of
- *   that exact line exists. There is no synthetic voice, ever.
- * - Interview lines mostly have no exact recording, so their model
- *   phase is a timed read-along: respelling chunks light up at a
- *   speakable pace, then the repeat gap. The screen says so.
- * - The «real voices only» playlist contains ONLY lines with a real
- *   recording, for pure listening with the phone in a pocket.
+ * - EVERY line has a verified real human recording and the shown
+ *   French is its exact transcript. No synthetic voice, ever.
+ * - Script lines without a recording are not in hands-free at all:
+ *   in earbuds a silent line looks exactly like broken audio.
  */
 import { REAL_RECORDINGS, type RealRecording } from "../data/audio-manifest";
-import {
-  recordingForLine, respellingChunks, scriptForTopic, youLines,
-  type RespellingChunk,
-} from "./shadowing";
+import { respellingChunks, type RespellingChunk } from "./shadowing";
 
 /** Conversations in the hands-free playlist, in order. */
 export const HANDS_FREE_TOPICS = [
@@ -31,15 +25,16 @@ export type HandsFreeSource = "story" | (typeof HANDS_FREE_TOPICS)[number] | "re
 
 export interface HandsFreeItem {
   id: string;
-  /** The line he repeats. French stays French. */
+  /** The line he repeats. French stays French, exactly as recorded. */
   fr: string;
   /** The other person's line before it (context), when there is one. */
   promptFr?: string;
   /** Conversation title in Darija, for the setup list / media session. */
   titleDarija: string;
   titleEn: string;
-  /** Verified human recording of this exact line, or null. */
-  recording: RealRecording | null;
+  /** Verified human recording of this exact line. Always present:
+   *  hands-free only contains lines that can actually be heard. */
+  recording: RealRecording;
   chunks: RespellingChunk[];
 }
 
@@ -52,60 +47,78 @@ export interface HandsFreePlaylist {
   withAudio: number;
 }
 
-/** One interview conversation as a hands-free playlist. */
+/*
+ * Every hands-free line is a verified real human recording and the
+ * displayed French is the recording's exact transcript. Interview
+ * script lines without a recording were REMOVED from hands-free
+ * (they stay in tap-by-tap shadowing, honestly labelled no-sound);
+ * in earbuds, a silent line is indistinguishable from broken audio.
+ * Chapters order the recordings like one story: greeting, work,
+ * school and food, home, learning French, daily life.
+ */
+const CHAPTERS: Array<{
+  titleDarija: string; titleEn: string; promptFr: string; match: RegExp;
+}> = [
+  { titleDarija: "جولة المستودع", titleEn: "Warehouse tour",
+    promptFr: "Attention, on commence la visite.",
+    match: /attention|gaffe|allons|patron|travail|attendre|partir|payer|argent/i },
+  { titleDarija: "مقابلة عامل مناولة كاملة", titleEn: "Manutentionnaire interview",
+    promptFr: "Vous pouvez le faire ?",
+    match: /je peux|je dois|je veux(?! des œufs)|je vais|laissez|pouvons|parler|téléphoné/i },
+  { titleDarija: "مقابلة مطعم مدرسي كاملة", titleEn: "School canteen interview",
+    promptFr: "Vous aimez la cuisine ?",
+    match: /cuisine|manger|pain|œufs|école|apporte|délicieux|bsahtek/i },
+  { titleDarija: "الحياة اليومية", titleEn: "Daily life",
+    promptFr: "Comment ça va ?",
+    match: /./ },
+];
+
+function itemFor(rec: RealRecording, i: number, chapter: (typeof CHAPTERS)[number]): HandsFreeItem {
+  return {
+    id: `hf-${i}-${rec.normalized.replace(/\s+/g, "-")}`,
+    fr: rec.text,
+    promptFr: chapter.promptFr,
+    titleDarija: chapter.titleDarija,
+    titleEn: chapter.titleEn,
+    recording: rec,
+    chunks: respellingChunks(rec.text),
+  };
+}
+
+/** All verified recordings, ordered chapter by chapter like a story. */
+function storyItems(): HandsFreeItem[] {
+  const used = new Set<RealRecording>();
+  const items: HandsFreeItem[] = [];
+  for (const chapter of CHAPTERS) {
+    for (const rec of REAL_RECORDINGS) {
+      if (used.has(rec) || !chapter.match.test(rec.text)) continue;
+      used.add(rec);
+      items.push(itemFor(rec, items.length, chapter));
+    }
+  }
+  return items;
+}
+
+/** One hands-free playlist. Every item has playable real audio. */
 export function handsFreePlaylist(source: HandsFreeSource): HandsFreePlaylist {
-  if (source === "story") {
-    // All phrases heard like one big story, in conversation order:
-    // warehouse tour, then manutentionnaire, then cantinier.
-    const parts = HANDS_FREE_TOPICS.map((t) => handsFreePlaylist(t));
-    const items = parts.flatMap((p) => p.items);
+  const story = storyItems();
+  if (source === "story" || source === "real-voices") {
     return {
       source,
-      titleDarija: "الحكاية كاملة",
-      titleEn: "The whole story",
-      items,
-      withAudio: items.filter((it) => it.recording).length,
+      titleDarija: source === "story" ? "الحكاية كاملة" : "أصوات حقيقية فقط",
+      titleEn: source === "story" ? "The whole story" : "Real voices only",
+      items: story,
+      withAudio: story.length,
     };
   }
-  if (source === "real-voices") {
-    const items = REAL_RECORDINGS.map((rec, i) => ({
-      id: `real-${i}`,
-      fr: rec.text,
-      titleDarija: "أصوات حقيقية فقط",
-      titleEn: "Real voices only",
-      recording: rec,
-      chunks: respellingChunks(rec.text),
-    }));
-    return {
-      source,
-      titleDarija: "أصوات حقيقية فقط",
-      titleEn: "Real voices only",
-      items,
-      withAudio: items.length,
-    };
-  }
-  const script = scriptForTopic(source);
-  if (!script) {
-    return { source, titleDarija: "", titleEn: "", items: [], withAudio: 0 };
-  }
-  const items = youLines(script).map((line, i) => {
-    const at = script.lines.indexOf(line);
-    return {
-      id: `${script.topic}-${i}`,
-      fr: line.fr,
-      promptFr: script.lines[at - 1]?.fr,
-      titleDarija: script.titleDarija,
-      titleEn: script.titleEn,
-      recording: recordingForLine(line),
-      chunks: respellingChunks(line.fr),
-    };
-  });
+  const chapter = CHAPTERS[HANDS_FREE_TOPICS.indexOf(source)] ?? CHAPTERS[0];
+  const items = story.filter((it) => it.titleDarija === chapter.titleDarija);
   return {
     source,
-    titleDarija: script.titleDarija,
-    titleEn: script.titleEn,
+    titleDarija: chapter.titleDarija,
+    titleEn: chapter.titleEn,
     items,
-    withAudio: items.filter((it) => it.recording).length,
+    withAudio: items.length,
   };
 }
 

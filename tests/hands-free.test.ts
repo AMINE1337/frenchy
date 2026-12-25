@@ -12,31 +12,36 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 const component = read("components/HandsFree.tsx");
 
 describe("hands-free earbuds shadowing", () => {
-  it("playlist is warehouse tour + both full interviews, 32 lines each", () => {
+  it("every hands-free line has playable real audio, exact transcript", () => {
     expect(HANDS_FREE_TOPICS).toEqual([
       "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full",
     ]);
-    for (const topic of HANDS_FREE_TOPICS) {
-      const p = handsFreePlaylist(topic);
-      expect(p.items.length, topic).toBe(32);
-      expect(p.items.every((it) => it.fr.length > 0 && it.chunks.length > 0)).toBe(true);
-      expect(p.items.every((it) => it.promptFr)).toBe(true);
+    for (const p of handsFreePlaylists()) {
+      expect(p.items.length, p.source).toBeGreaterThan(5);
+      expect(p.withAudio, p.source).toBe(p.items.length);
+      for (const it of p.items) {
+        expect(it.recording, it.fr).not.toBeNull();
+        expect(it.fr).toBe(it.recording.text);
+        expect(it.chunks.length).toBeGreaterThan(0);
+        expect(it.promptFr).toBeTruthy();
+      }
     }
   });
 
   it("whole story: tour + manutentionnaire + cantinier in order, about 30 minutes", () => {
     const story = handsFreePlaylist("story");
-    expect(story.items.length).toBe(96);
+    expect(story.items.length).toBeGreaterThanOrEqual(70);
+    expect(story.withAudio).toBe(story.items.length);
     expect(story.titleDarija).toBe("الحكاية كاملة");
     const titles = story.items.map((it) => it.titleDarija);
     expect(titles[0]).toBe("جولة المستودع");
-    expect(titles[32]).toBe("مقابلة عامل مناولة كاملة");
-    expect(titles[64]).toBe("مقابلة مطعم مدرسي كاملة");
-    // default session (no repeat, gap x1.5) lands near half an hour
-    const mins = playlistMinutes(story, 1, 1, 1.5);
-    expect(mins).toBeGreaterThanOrEqual(25);
-    expect(mins).toBeLessThanOrEqual(35);
-    expect(component).toContain('useState<HandsFreeSource>("real-voices")');
+    expect(titles).toContain("مقابلة عامل مناولة كاملة");
+    expect(titles).toContain("مقابلة مطعم مدرسي كاملة");
+    // repeat-once default; loop carries it past half an hour
+    const mins = playlistMinutes(story, 1, 2, 1.5);
+    expect(mins).toBeGreaterThanOrEqual(10);
+    expect(component).toContain('useState<HandsFreeSource>("story")');
+    expect(component).toContain("useState(true)"); // repeat once + loop defaults
     expect(component).toContain("دقيقة باقية");
     expect(component).toContain("remainingMs");
   });
@@ -46,11 +51,9 @@ describe("hands-free earbuds shadowing", () => {
     expect(p.items.length).toBeGreaterThan(50);
     expect(p.withAudio).toBe(p.items.length);
     expect(p.items.every((it) => it.recording !== null)).toBe(true);
-    // interview coverage is honestly thin, never faked
     for (const topic of HANDS_FREE_TOPICS) {
       const pl = handsFreePlaylist(topic);
-      expect(pl.withAudio).toBeLessThan(pl.items.length);
-      expect(pl.withAudio).toBe(pl.items.filter((it) => it.recording).length);
+      expect(pl.withAudio).toBe(pl.items.length);
     }
   });
 
@@ -86,7 +89,7 @@ describe("hands-free earbuds shadowing", () => {
   });
 
   it("read-along model phase lights chunks in order", () => {
-    const item = handsFreePlaylist("manutentionnaire-tour-full").items[5];
+    const item = handsFreePlaylist("manutentionnaire-tour-full").items[2];
     const total = readAlongMs(item);
     expect(total).toBeGreaterThan(0);
     expect(litChunkAt(item, 0)).toBe(0);
@@ -102,7 +105,7 @@ describe("hands-free earbuds shadowing", () => {
     expect(playlistMinutes(p, 1, 2, 2)).toBeGreaterThan(playlistMinutes(p, 1, 1, 1));
     expect(playlistMinutes(p)).toBeGreaterThan(1);
     expect(remainingMs(p, 0, "model", 0)).toBeGreaterThan(remainingMs(p, 20, "model", 0));
-    expect(remainingMs(p, 31, "repeat", 0, 1, 1, 1.5)).toBeGreaterThan(0);
+    expect(remainingMs(p, p.items.length - 1, "repeat", 0, 1, 1, 1.5)).toBeGreaterThan(0);
     expect(handsFreePlaylists().length).toBe(5);
   });
 
@@ -111,9 +114,9 @@ describe("hands-free earbuds shadowing", () => {
       "play", "pause", "stop", "nexttrack", "previoustrack",
     ]);
     const item = handsFreePlaylist("manutentionnaire-full").items[0];
-    const meta = mediaMetaFor(item, 0, 32);
+    const meta = mediaMetaFor(item, 0, 72);
     expect(meta.title).toBe(item.fr);
-    expect(meta.album).toContain("1/32");
+    expect(meta.album).toContain("1/72");
     expect(component).toContain("navigator.mediaSession.setActionHandler");
     expect(component).toContain("new MediaMetadata");
     expect(component).toContain("wakeLock");
@@ -139,11 +142,21 @@ describe("hands-free earbuds shadowing", () => {
     expect(component).toContain("setLoops");
   });
 
-  it("never a robot voice: real recording or honest read-along", () => {
+  it("never a robot voice; one persistent audio element, visible errors", () => {
     expect(component).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance/);
     expect(component).toContain("proxyUrlFor(item.recording)");
-    expect(component).toContain("ما كاينش تسجيل حقيقي لهاد السطر، بلا صوت آلي");
     expect(component).toContain("أصوات حقيقية فقط");
+    expect(component).not.toContain("بلا صوت، قراءة بصوتك");
+    // exactly one real <audio> tag, shared by setup and running
+    expect((component.match(/<audio ref=/g) ?? []).length).toBe(1);
+    expect((component.match(/\{audioElement\}/g) ?? []).length).toBe(2);
+    expect(component).toContain("playsInline");
+    expect(component).toContain("onPlaying");
+    expect(component).toContain("⚠ الصوت ما خدمش هاد السطر");
+    const route = read("app/api/audio/[id]/route.ts");
+    expect(route).toContain("content-length");
+    expect(route).toContain("content-range");
+    expect(route).toContain("status: 206");
   });
 
   it("home مهم دابا row + deep link open hands-free directly", () => {

@@ -8,7 +8,7 @@
  */
 const CACHE = "frenchy-v4";
 const NOTIF_CACHE = "frenchy-notif-v1";
-const AUDIO_CACHE = "frenchy-real-audio-v2";
+const AUDIO_CACHE = "frenchy-real-audio-v3";
 const NOTIF_QUEUE_URL = "/__frenchy_notif_queue";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 

@@ -7,11 +7,10 @@
  *   model line -> silence to repeat aloud -> model again
  *   -> silence -> next line -> loop the whole conversation.
  *
- * A line is only *heard* when a verified real human recording of
- * that exact line exists (played through the same-origin proxy).
- * Interview lines mostly have none, so their model phase is a timed
- * respelling read-along — honest, never a robot voice. The
- * «أصوات حقيقية فقط» playlist is pure listening: real voices only.
+ * EVERY line has a verified real human recording (played through
+ * the same-origin proxy) and the shown French is its exact
+ * transcript. Script lines without a recording are excluded from
+ * hands-free: in earbuds, silence looks like broken audio.
  *
  * Earbud / lock-screen buttons go through the Media Session API
  * (play, pause, stop, next, previous). Optional WakeLock keeps the
@@ -32,7 +31,7 @@ import { withSkillResult } from "../lib/street-pedagogy";
 import {
   HANDS_FREE_GAP_MULTIPLIERS, HANDS_FREE_MEDIA_ACTIONS,
   HANDS_FREE_SPEEDS, handsFreePlaylists,
-  litChunkAt, mediaMetaFor, nextStep, playlistMinutes, readAlongMs, remainingMs,
+  mediaMetaFor, nextStep, playlistMinutes, remainingMs,
   repeatGapMs, stepIndex,
   type HandsFreeGapMultiplier, type HandsFreePhase, type HandsFreeRepeats,
   type HandsFreeSource, type HandsFreeSpeed,
@@ -49,15 +48,15 @@ export function HandsFree({ lang, update, onExit }: {
   lang: HelpLang; update: Update; onExit: () => void;
 }) {
   const playlists = useMemo(() => handsFreePlaylists(), []);
-  // Default = the audible path. The story/interview lines have no real
-  // recordings (0/96), so defaulting to them = silence in earbuds.
-  const [source, setSource] = useState<HandsFreeSource>("real-voices");
+  // Every hands-free line has a real recording now, so the whole
+  // story is the audible default.
+  const [source, setSource] = useState<HandsFreeSource>("story");
   const [soundTest, setSoundTest] = useState<"idle" | "playing" | "ok" | "error">("idle");
   // Which single interview, when the «مقابلة وحدة» card is chosen.
   const [interview, setInterview] = useState<HandsFreeSource>("manutentionnaire-tour-full");
   const [speed, setSpeed] = useState<HandsFreeSpeed>(1);
   const [loop, setLoop] = useState(true);
-  const [repeatOnce, setRepeatOnce] = useState(false);
+  const [repeatOnce, setRepeatOnce] = useState(true);
   const repeats: HandsFreeRepeats = repeatOnce ? 2 : 1;
   const [gapMultiplier, setGapMultiplier] = useState<HandsFreeGapMultiplier>(1.5);
   const [keepAwake, setKeepAwake] = useState(true);
@@ -163,8 +162,8 @@ export function HandsFree({ lang, update, onExit }: {
       return clearTimers;
     }
 
-    const src = item.recording ? proxyUrlFor(item.recording) : null;
-    if (item.recording && src && el) {
+    const src = proxyUrlFor(item.recording);
+    if (src && el) {
       // Real human voice, through the same-origin proxy.
       setLit(-1);
       el.playbackRate = speed;
@@ -173,31 +172,20 @@ export function HandsFree({ lang, update, onExit }: {
       if (el.getAttribute("src") === src && !el.paused && el.currentTime > 0) {
         return clearTimers;
       }
-      if (el.getAttribute("src") !== src) el.src = src;
-      el.currentTime = 0;
+      el.muted = false;
+      el.volume = 1;
+      if (el.getAttribute("src") !== src) { el.src = src; el.load(); }
+      else if (el.readyState > 0) { try { el.currentTime = 0; } catch { /* not seekable yet */ } }
       el.play().catch(() => {
-        // Honest fallback for this line: timed read-along, no fake voice.
+        // Visible error, never silent: banner shows, session moves on
+        // after a few seconds so one bad line cannot stall the ride.
         setAudioError(true);
-        const total = readAlongMs(item, speed);
-        const started = Date.now();
-        setLit(0);
-        tickRef.current = setInterval(() => {
-          setLit(litChunkAt(item, Date.now() - started, speed));
-        }, 120);
-        later(total, advance);
+        later(4000, advance);
       });
       return clearTimers;
     }
-
-    // No real recording: chunks light up at speakable pace, he reads
-    // aloud with them, then the repeat gap. Never a robot voice.
-    const total = readAlongMs(item, speed);
-    const started = Date.now();
-    setLit(0);
-    tickRef.current = setInterval(() => {
-      setLit(litChunkAt(item, Date.now() - started, speed));
-    }, 120);
-    later(total, advance);
+    setAudioError(true);
+    later(4000, advance);
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, paused, index, phase, round, source, speed, gapMultiplier]);
@@ -230,11 +218,10 @@ export function HandsFree({ lang, update, onExit }: {
     haptic(12);
     setSoundTest("playing");
     el.muted = false;
+    el.volume = 1;
     el.src = src;
-    el.currentTime = 0;
-    el.play()
-      .then(() => setSoundTest("ok"))
-      .catch(() => setSoundTest("error"));
+    el.load();
+    el.play().catch(() => setSoundTest("error"));
   };
 
   const start = () => {
@@ -249,19 +236,10 @@ export function HandsFree({ lang, update, onExit }: {
       const src = first ? proxyUrlFor(first) : null;
       if (src) {
         el.muted = false;
+        el.volume = 1;
         el.src = src;
-        el.currentTime = 0;
+        el.load();
         void el.play().catch(() => setAudioError(true));
-      } else {
-        const rec = testRecording();
-        const testSrc = rec ? proxyUrlFor(rec) : null;
-        if (testSrc) {
-          el.muted = true;
-          el.src = testSrc;
-          void el.play()
-            .then(() => { el.pause(); el.muted = false; })
-            .catch(() => { el.muted = false; });
-        }
       }
     }
     rewardedRef.current = false;
@@ -341,9 +319,24 @@ export function HandsFree({ lang, update, onExit }: {
 
   const phaseLabel = phase === "repeat"
     ? L(lang, "دورك: عاودها بصوتك", "Your turn: repeat it aloud", "À toi : répète-la")
-    : item?.recording
-      ? L(lang, "سمع وعاود معاه", "Listen and repeat with it", "Écoute et répète avec la voix")
-      : L(lang, "قراها معايا وعاود", "Read it with me and repeat", "Lis-la avec moi et répète");
+    : L(lang, "سمع وعاود معاه", "Listen and repeat with it", "Écoute et répète avec la voix");
+
+  // ONE persistent <audio> element for setup + running. Two separate
+  // elements meant start() primed/unlocked the setup element, which
+  // then unmounted; the running element's play() ran outside the tap
+  // gesture and iOS rejected it = silence in earbuds.
+  const audioElement = (
+    <audio ref={audioRef} preload="auto" playsInline
+      onPlaying={() => setSoundTest((t) => (t === "playing" ? "ok" : t))}
+      onEnded={() => {
+        if (liveRef.current.running && !liveRef.current.paused) advance();
+        else setSoundTest((t) => (t === "playing" ? "ok" : t));
+      }}
+      onError={() => {
+        if (liveRef.current.running) setAudioError(true);
+        setSoundTest((t) => (t === "playing" ? "error" : t));
+      }} />
+  );
 
   /* ---------- setup: 3 choices, 2 switches, one huge start ---------- */
   if (!running) {
@@ -366,14 +359,14 @@ export function HandsFree({ lang, update, onExit }: {
       {
         key: "story", glyph: "▶",
         title: L(lang, "الحكاية كاملة", "The whole story", "Toute l'histoire"),
-        meta: `${story.items.length} ${L(lang, "سطر", "lines", "lignes")} · ~${mins(story)} ${L(lang, "دقيقة", "min", "min")} · ${L(lang, "بلا صوت، قراءة بصوتك", "no sound, read aloud", "sans son, lis à voix haute")}`,
+        meta: `🔊 ${story.items.length} ${L(lang, "سطر بصوت حقيقي", "lines, real voice", "lignes, vraie voix")} · ~${mins(story)} ${L(lang, "دقيقة", "min", "min")}`,
         selected: source === "story",
         onPick: () => setSource("story"),
       },
       {
         key: "one", glyph: "★",
         title: L(lang, "مقابلة وحدة", "One interview", "Un seul entretien"),
-        meta: `${one.items.length} ${L(lang, "سطر", "lines", "lignes")} · ~${mins(one)} ${L(lang, "دقيقة", "min", "min")} · ${L(lang, "بلا صوت، قراءة بصوتك", "no sound, read aloud", "sans son, lis à voix haute")}`,
+        meta: `🔊 ${one.items.length} ${L(lang, "سطر بصوت حقيقي", "lines, real voice", "lignes, vraie voix")} · ~${mins(one)} ${L(lang, "دقيقة", "min", "min")}`,
         selected: source === interview,
         onPick: () => setSource(interview),
       },
@@ -406,12 +399,7 @@ export function HandsFree({ lang, update, onExit }: {
 
     return (
       <div className="pb-10">
-        <audio ref={audioRef} preload="none"
-          onEnded={() => {
-            if (liveRef.current.running && !liveRef.current.paused) advance();
-            else setSoundTest((t) => (t === "playing" ? "ok" : t));
-          }}
-          onError={() => setSoundTest((t) => (t === "playing" ? "error" : t))} />
+        {audioElement}
         <Btn variant="link" onClick={onExit}>
           ← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}
         </Btn>
@@ -552,9 +540,9 @@ export function HandsFree({ lang, update, onExit }: {
               keepAwake, () => setKeepAwake(!keepAwake),
             )}
             <p dir="auto" className="font-semibold text-muted break-words">
-              {L(lang, "سطور المقابلة ما عندهاش تسجيل حقيقي، فالنموذج كيبان مكتوب بالنطق وكتقراه بصوتك. بلا صوت آلي. إلا سديتي الشاشة، بعض التيليفونات كيوقفو وقت الصمت",
-                "Interview lines have no real recording, so the model shows as respelling you read aloud. No robot voice. On a locked screen some phones pause the silent gaps.",
-                "Les lignes d'entretien n'ont pas d'enregistrement réel : modèle en lecture. Pas de voix robot.")}
+              {L(lang, "كل سطر هنا بصوت إنسان حقيقي، بلا صوت آلي. إلا سديتي الشاشة، بعض التيليفونات كيوقفو وقت الصمت",
+                "Every line here is a real human voice, no robot voice. On a locked screen some phones pause the silent gaps.",
+                "Chaque ligne est une vraie voix humaine, pas de voix robot.")}
             </p>
           </div>
         </details>
@@ -601,9 +589,7 @@ export function HandsFree({ lang, update, onExit }: {
   const ringFraction = paused ? 0 : phase === "repeat" ? gapFraction : modelFraction;
   return (
     <div className="pb-10">
-      <audio ref={audioRef} preload="auto"
-        onEnded={() => { if (liveRef.current.running && !liveRef.current.paused) advance(); }}
-        onError={() => setAudioError(true)} />
+      {audioElement}
 
       <div className="flex items-center justify-between gap-3">
         <span dir="auto" className="min-w-0 text-lg font-bold break-words">
@@ -680,20 +666,12 @@ export function HandsFree({ lang, update, onExit }: {
       </div>
 
       <div className="mt-5 text-center">
-        {item?.recording
-          ? <Attribution rec={item.recording} lang={lang} />
-          : (
-            <span dir="auto" className="text-sm font-semibold text-muted break-words">
-              {L(lang, "ما كاينش تسجيل حقيقي لهاد السطر، بلا صوت آلي",
-                "No real recording for this line — no robot voice.",
-                "Pas d'enregistrement réel — pas de voix robot.")}
-            </span>
-          )}
+        {item && <Attribution rec={item.recording} lang={lang} />}
         {audioError && (
           <p dir="auto" className="mt-1 font-semibold text-bad break-words">
-            {L(lang, "الصوت ما خدمش هاد السطر، كنكملو بالقراءة",
-              "Audio failed on this line — continuing with read-along.",
-              "Audio en échec sur cette ligne, on continue en lecture.")}
+            {L(lang, "⚠ الصوت ما خدمش هاد السطر، غادي ندوزو للي بعدو",
+              "⚠ Audio failed on this line — moving to the next one.",
+              "⚠ Audio en échec sur cette ligne, on passe à la suivante.")}
           </p>
         )}
       </div>
