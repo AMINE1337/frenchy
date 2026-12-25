@@ -38,6 +38,7 @@ import { BuildingsGrid, Celebration, CharacterFace, QuestCard, StreetHud, Street
 import { questForDay, streetWorldState, type BuildingId } from "../lib/street-world";
 import { identityFromState } from "../lib/identity";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
+import type { StreetTarget } from "../lib/home-important";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 type View =
@@ -62,7 +63,7 @@ type View =
   | { name: "chapter"; id: string }
   | { name: "pedagogy"; mode: PedagogyMode }
   | { name: "listening" }
-  | { name: "shadowing" };
+  | { name: "shadowing"; topic?: string };
 
 const regLabel = (lang: HelpLang, r: StreetRegister) =>
   L(lang, REGISTER_LABEL[r].darija, REGISTER_LABEL[r].en, REGISTER_LABEL[r].fr);
@@ -798,14 +799,16 @@ function StoryView({ id, lang, state, update, onExit, onWord }: {
 
 /* ---------------- main section ---------------- */
 
-export function StreetSection({ lang, state, update, onExit, onMistake }: {
+export function StreetSection({ lang, state, update, onExit, onMistake, initialTarget }: {
   lang: HelpLang;
   state: ProgressState;
   update: Update;
   onExit: () => void;
   onMistake?: (m: { prompt: string; yourAnswer: string; correct: string }) => void;
+  /** Home «مهم دابا» / deep link: land on this exact mode/script. */
+  initialTarget?: StreetTarget;
 }) {
-  const [view, setView] = useState<View>({ name: "home" });
+  const [view, setView] = useState<View>(initialTarget ?? { name: "home" });
   const [query, setQuery] = useState("");
   const [register, setRegister] = useState<StreetRegister | "all">("all");
   const [shown, setShown] = useState(40);
@@ -841,7 +844,7 @@ export function StreetSection({ lang, state, update, onExit, onMistake }: {
       onExit={() => setView({ name: "home" })} />{sheet}</>;
   }
   if (view.name === "shadowing") {
-    return <><StreetShadowing lang={lang} state={state} update={update}
+    return <><StreetShadowing lang={lang} state={state} update={update} initialTopic={view.topic}
       onExit={() => setView({ name: "home" })} />{sheet}</>;
   }
   if (view.name === "pedagogy") {

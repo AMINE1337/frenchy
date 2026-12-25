@@ -44,11 +44,12 @@ const DEEP_LINK_TARGETS: DeepLinkTarget[] = [
   "lab", "stories", "phrasebook", "games", "entretien", "dictionary",
 ];
 
-export type DeepLinkMode = "story" | "ana";
+export type DeepLinkMode = "story" | "ana" | "listening" | "shadowing" | "manutentionnaire-full" | "cantinier-full";
 
 export interface ParsedDeepLink {
   target: DeepLinkTarget;
-  /** Scroll sub-mode: ?go=scroll&mode=story (📖 story reading) or mode=ana. */
+  /** Scroll sub-mode (story/ana) or street sub-mode for ?go=oral:
+   *  listening, shadowing, or one exact full-interview script. */
   mode?: DeepLinkMode;
 }
 
@@ -80,7 +81,10 @@ export function parseDeepLinkWithMode(input: string): ParsedDeepLink | null {
     target: normalized,
     ...(normalized === "scroll" && (normalizedMode === "story" || normalizedMode === "ana")
       ? { mode: normalizedMode }
-      : {}),
+      : normalized === "oral" && normalizedMode &&
+          ["listening", "shadowing", "manutentionnaire-full", "cantinier-full"].includes(normalizedMode)
+        ? { mode: normalizedMode as DeepLinkMode }
+        : {}),
   };
 }
 
@@ -91,7 +95,7 @@ export function parseDeepLink(input: string): DeepLinkTarget | null {
 
 export function buildDeepLink(target: DeepLinkTarget, mode?: DeepLinkMode): string {
   if (target === "home") return "/";
-  return mode && target === "scroll" ? `/?go=${target}&mode=${mode}` : `/?go=${target}`;
+  return mode && (target === "scroll" || target === "oral") ? `/?go=${target}&mode=${mode}` : `/?go=${target}`;
 }
 
 /* ---------------- schedule math ---------------- */

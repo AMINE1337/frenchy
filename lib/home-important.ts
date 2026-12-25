@@ -1,0 +1,67 @@
+import type { HelpLang } from "./types";
+import { pick as L } from "./i18n";
+
+/**
+ * «مهم دابا» — the important-now shortcuts pinned on the home page.
+ * Each entry is one tap to an exact destination inside the street
+ * section (a mode, or one exact shadowing script by topic), never to
+ * a hub the learner then has to dig through.
+ */
+export type StreetTarget =
+  | { name: "listening" }
+  | { name: "shadowing"; topic?: string };
+
+export interface HomeImportantEntry {
+  id: string;
+  /** view name handed to the home onOpen */
+  view: string;
+  /** exact destination id (shadowing topic) when the entry is specific */
+  targetId?: string;
+  streetTarget: StreetTarget;
+  /** ?go=oral&mode=… value that opens this exact destination */
+  deepLinkMode: string;
+  title: (lang: HelpLang) => string;
+  meta: (lang: HelpLang) => string;
+}
+
+export const HOME_IMPORTANT: HomeImportantEntry[] = [
+  {
+    id: "manutentionnaire-full",
+    view: "street-shadow-script",
+    targetId: "manutentionnaire-full",
+    streetTarget: { name: "shadowing", topic: "manutentionnaire-full" },
+    deepLinkMode: "manutentionnaire-full",
+    title: (lang) => L(lang, "مقابلة عامل مناولة كاملة", "Full manutentionnaire interview", "Entretien manutentionnaire complet"),
+    meta: (lang) => L(lang, "ستة عشر سؤالا، جاوب بصوتك قبل ما تشوف الجواب", "16 questions, answer aloud before seeing the model", "16 questions, réponds avant de voir le modèle"),
+  },
+  {
+    id: "cantinier-full",
+    view: "street-shadow-script",
+    targetId: "cantinier-full",
+    streetTarget: { name: "shadowing", topic: "cantinier-full" },
+    deepLinkMode: "cantinier-full",
+    title: (lang) => L(lang, "مقابلة مطعم مدرسي كاملة", "Full school canteen interview", "Entretien cantine scolaire complet"),
+    meta: (lang) => L(lang, "ستة عشر سؤالا، جاوب بصوتك قبل ما تشوف الجواب", "16 questions, answer aloud before seeing the model", "16 questions, réponds avant de voir le modèle"),
+  },
+  {
+    id: "listening",
+    view: "street-listening",
+    streetTarget: { name: "listening" },
+    deepLinkMode: "listening",
+    title: (lang) => L(lang, "السمع بصوت حقيقي", "Listening, real voices", "Écoute, vraies voix"),
+    meta: (lang) => L(lang, "أصوات ناس حقيقيين، ماشي آلة", "Real human voices, not a machine", "De vraies voix humaines, pas une machine"),
+  },
+  {
+    id: "shadowing",
+    view: "street-shadowing",
+    streetTarget: { name: "shadowing" },
+    deepLinkMode: "shadowing",
+    title: (lang) => L(lang, "عاود مع الصوت", "Shadowing conversations", "Répète avec la voix"),
+    meta: (lang) => L(lang, "محادثات مقابلة الخدمة والخدمة، سطر بسطر بصوتك", "Interview and work conversations, line by line in your voice", "Conversations d'entretien et de travail, ligne par ligne"),
+  },
+];
+
+export function streetTargetForDeepLinkMode(mode: string | null | undefined): StreetTarget | null {
+  const entry = HOME_IMPORTANT.find((e) => e.deepLinkMode === mode);
+  return entry ? entry.streetTarget : null;
+}

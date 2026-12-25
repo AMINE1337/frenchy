@@ -15,7 +15,7 @@ import { pick as L } from "../lib/i18n";
 import { haptic } from "../lib/soul";
 import {
   LOOP_RATES, checkKeywords, chunkLine, durationVerdict, recordingForLine,
-  branchesFor, isFullInterview, scriptsFor, shadowStats, youLines,
+  branchesFor, isFullInterview, scriptForTopic, scriptsFor, shadowStats, youLines,
   type ShadowArea, type ShadowLevel, type ShadowScript,
 } from "../lib/shadowing";
 import { withSkillResult } from "../lib/street-pedagogy";
@@ -27,17 +27,23 @@ import { RealAudioButton } from "./StreetListening";
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 type Stage = "model" | "hidden" | "check";
 
-export function StreetShadowing({ lang, state, update, onExit }: {
+export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
   lang: HelpLang; state: ProgressState; update: Update; onExit: () => void;
+  /** Home «مهم دابا» / deep link: open this exact script immediately. */
+  initialTopic?: string;
 }) {
   const stats = useMemo(() => shadowStats(), []);
-  const [area, setArea] = useState<ShadowArea>("entretien");
+  const initialScript = useMemo(
+    () => (initialTopic ? scriptForTopic(initialTopic) : null), [initialTopic]);
+  const [area, setArea] = useState<ShadowArea>(initialScript?.area ?? "entretien");
   const [level, setLevel] = useState<ShadowLevel>(
-    state.profile?.level === "A1" || state.profile?.level === "A2" || state.profile?.level === "B1" ? state.profile.level : "B1",
+    initialScript?.level
+      ?? (state.profile?.level === "A1" || state.profile?.level === "A2" || state.profile?.level === "B1" ? state.profile.level : "B1"),
   );
-  const [script, setScript] = useState<ShadowScript | null>(null);
+  const [script, setScript] = useState<ShadowScript | null>(initialScript);
   const [idx, setIdx] = useState(0);
-  const [stage, setStage] = useState<Stage>("model");
+  const [stage, setStage] = useState<Stage>(
+    initialScript && isFullInterview(initialScript) ? "hidden" : "model");
   const [loops, setLoops] = useState(0);
   const [typed, setTyped] = useState("");
   const [checked, setChecked] = useState<ReturnType<typeof checkKeywords> | null>(null);

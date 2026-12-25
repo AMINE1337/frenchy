@@ -18,6 +18,11 @@ export function scriptsFor(area: ShadowArea, level: ShadowLevel): ShadowScript[]
   return shadowScripts.filter((s) => s.area === area && s.level === level);
 }
 
+/** Exact script for a home/deep-link topic (e.g. manutentionnaire-full). */
+export function scriptForTopic(topic: string): ShadowScript | null {
+  return shadowScripts.find((s) => s.topic === topic) ?? null;
+}
+
 export function youLines(script: ShadowScript): ShadowLine[] {
   return script.lines.filter((l) => l.speaker === "you");
 }

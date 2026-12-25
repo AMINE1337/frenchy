@@ -63,6 +63,7 @@ import { Modal } from "../components/Modal";
 import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
 import { chapterById } from "../data/seasons";
 import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
+import { streetTargetForDeepLinkMode, type StreetTarget } from "../lib/home-important";
 import { useCloudSync, type CloudSync } from "../lib/cloud-sync";
 import { identityFromState, nameInitial, personalize, setPersonalName } from "../lib/identity";
 import {
@@ -125,7 +126,8 @@ type View =
   | { name: "review"; key: number }
   | { name: "dialogue"; id: string; key: number; back: View }
   | { name: "lesson"; id: string; key: number }
-  | { name: "oral" | "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "games" | "darija"; key: number }
+  | { name: "oral"; key: number; streetTarget?: StreetTarget }
+  | { name: "pronunciation" | "phrasebook" | "stories" | "methods" | "drill" | "placement" | "delf" | "lab" | "verbs" | "adjectives" | "reading" | "decoder" | "games" | "darija"; key: number }
   | { name: "scroll"; key: number; mode?: "story" | "ana" }
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
@@ -182,7 +184,9 @@ export default function Page() {
         if (!parsed || parsed.target === "home") return;
         const target = parsed.target;
         if (target === "scroll") {
-          setView({ name: "scroll", key: Date.now(), mode: parsed.mode });
+          setView({ name: "scroll", key: Date.now(), mode: parsed.mode === "story" || parsed.mode === "ana" ? parsed.mode : undefined });
+        } else if (target === "oral") {
+          setView({ name: "oral", key: Date.now(), streetTarget: streetTargetForDeepLinkMode(parsed.mode) ?? undefined });
         } else if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
           setView({ name: target } as View);
         } else {
@@ -310,6 +314,9 @@ export default function Page() {
     else if (name === "dialogue" && id) setView({ name: "dialogue", id, key: Date.now(), back: { name: "home" } });
     else if (name === "category" && id) setView({ name: "category", id });
     else if (name === "script" && id) setView({ name: "script", id, key: Date.now() });
+    else if (name === "street-listening") setView({ name: "oral", key: Date.now(), streetTarget: { name: "listening" } });
+    else if (name === "street-shadowing") setView({ name: "oral", key: Date.now(), streetTarget: { name: "shadowing" } });
+    else if (name === "street-shadow-script" && id) setView({ name: "oral", key: Date.now(), streetTarget: { name: "shadowing", topic: id } });
     else goExtra(name);
     window.scrollTo({ top: 0 });
   };
@@ -920,6 +927,7 @@ function MainView({
       return (
         <StreetSection
           key={view.key}
+          initialTarget={view.streetTarget}
           lang={lang}
           state={state}
           update={update}

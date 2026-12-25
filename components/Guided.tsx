@@ -21,6 +21,7 @@ import {
 import { CompanionBubble, CompanionReaction, StreakPlant } from "./Soul";
 import { identityFromState, nameInitial, personalize } from "../lib/identity";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
+import { HOME_IMPORTANT } from "../lib/home-important";
 /**
  * Language separation: reviewQuestion already returns language-tagged text —
  * French prompts/choices raw, Darija meanings converted, English only in EN
@@ -108,7 +109,27 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
         </Btn>
       </div>
 
-      <section className="mt-14 lg:mt-12" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
+      <div className="mt-12 lg:mt-12">
+      {/* مهم دابا: important features pinned on home, one tap to the
+          exact script/mode — above الأساسيات, below today's quest. */}
+      <section aria-label={L(lang, "مهم دابا", "Important now", "Important maintenant")}
+        className="rounded-[var(--r-xl)] border border-line bg-surface px-4 py-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-onPrimary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9z" /></svg>
+          </span>
+          {L(lang, "مهم دابا", "Important now", "Important maintenant")}
+        </h2>
+        <div className="mt-1 divide-y divide-line">
+          {HOME_IMPORTANT.map((entry) => (
+            <Row key={entry.id} onClick={() => onOpen(entry.view, entry.targetId)}
+              title={entry.title(lang)} meta={entry.meta(lang)}
+              trailing={<span aria-hidden className="text-muted">›</span>} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-12" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
         <h2 className="text-sm font-semibold text-muted">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
         <div className="mt-1 divide-y divide-line">
           {([
@@ -131,6 +152,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
           })}
         </div>
       </section>
+      </div>
       </div>
 
       {(
