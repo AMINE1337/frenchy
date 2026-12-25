@@ -120,7 +120,8 @@ describe("shadowing conversations", () => {
   });
 
   it("own-voice recording is local only, deletable, permission-honest", () => {
-    const comp = readFileSync("components/StreetShadowing.tsx", "utf8");
+    const comp = readFileSync("components/StreetShadowing.tsx", "utf8")
+      + readFileSync("components/VoiceRecorder.tsx", "utf8");
     expect(comp).toContain("MediaRecorder");
     expect(comp).toContain("getUserMedia");
     expect(comp).toContain("revokeObjectURL");
@@ -147,7 +148,8 @@ describe("full priority interviews", () => {
       expect(b.keywords.length).toBeGreaterThanOrEqual(3);
       expect(b.noteDarija).not.toMatch(/[A-Za-z]/);
     }
-    const comp = readFileSync("components/StreetShadowing.tsx", "utf8");
+    const comp = readFileSync("components/StreetShadowing.tsx", "utf8")
+      + readFileSync("components/VoiceRecorder.tsx", "utf8");
     expect(comp).toContain("isFullInterview");
     expect(comp).toContain("branchesFor");
   });

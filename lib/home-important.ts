@@ -32,7 +32,7 @@ export const HOME_IMPORTANT: HomeImportantEntry[] = [
     streetTarget: { name: "shadowing", topic: "manutentionnaire-full" },
     deepLinkMode: "manutentionnaire-full",
     title: (lang) => L(lang, "مقابلة عامل مناولة كاملة", "Full manutentionnaire interview", "Entretien manutentionnaire complet"),
-    meta: (lang) => L(lang, "ستة عشر سؤالا، جاوب بصوتك قبل ما تشوف الجواب", "16 questions, answer aloud before seeing the model", "16 questions, réponds avant de voir le modèle"),
+    meta: (lang) => L(lang, "اثنان وثلاثون سؤالا، بلا كتابة، جاوب بصوتك قبل ما تشوف الجواب", "32 questions, answer aloud before seeing the model", "32 questions, réponds avant de voir le modèle"),
   },
   {
     id: "cantinier-full",
@@ -41,7 +41,7 @@ export const HOME_IMPORTANT: HomeImportantEntry[] = [
     streetTarget: { name: "shadowing", topic: "cantinier-full" },
     deepLinkMode: "cantinier-full",
     title: (lang) => L(lang, "مقابلة مطعم مدرسي كاملة", "Full school canteen interview", "Entretien cantine scolaire complet"),
-    meta: (lang) => L(lang, "ستة عشر سؤالا، جاوب بصوتك قبل ما تشوف الجواب", "16 questions, answer aloud before seeing the model", "16 questions, réponds avant de voir le modèle"),
+    meta: (lang) => L(lang, "اثنان وثلاثون سؤالا، بلا كتابة، جاوب بصوتك قبل ما تشوف الجواب", "32 questions, answer aloud before seeing the model", "32 questions, réponds avant de voir le modèle"),
   },
   {
     id: "listening",
@@ -49,7 +49,7 @@ export const HOME_IMPORTANT: HomeImportantEntry[] = [
     streetTarget: { name: "listening" },
     deepLinkMode: "listening",
     title: (lang) => L(lang, "السمع بصوت حقيقي", "Listening, real voices", "Écoute, vraies voix"),
-    meta: (lang) => L(lang, "أصوات ناس حقيقيين، ماشي آلة", "Real human voices, not a machine", "De vraies voix humaines, pas une machine"),
+    meta: (lang) => L(lang, "أصوات ناس حقيقيين، ماشي آلة، وبلا كتابة", "Real human voices, not a machine", "De vraies voix humaines, pas une machine"),
   },
   {
     id: "shadowing",
@@ -57,7 +57,7 @@ export const HOME_IMPORTANT: HomeImportantEntry[] = [
     streetTarget: { name: "shadowing" },
     deepLinkMode: "shadowing",
     title: (lang) => L(lang, "عاود مع الصوت", "Shadowing conversations", "Répète avec la voix"),
-    meta: (lang) => L(lang, "محادثات مقابلة الخدمة والخدمة، سطر بسطر بصوتك", "Interview and work conversations, line by line in your voice", "Conversations d'entretien et de travail, ligne par ligne"),
+    meta: (lang) => L(lang, "محادثات مقابلة الخدمة والخدمة، سطر بسطر بصوتك، بلا كتابة", "Interview and work conversations, line by line in your voice", "Conversations d'entretien et de travail, ligne par ligne"),
   },
 ];
 

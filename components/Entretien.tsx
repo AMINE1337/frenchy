@@ -20,11 +20,12 @@ import { AddToDictionaryButton, typeLabel } from "./Dictionary";
 import { inputFromLookup } from "../lib/dictionary";
 import { darijaAr } from "../lib/i18n";
 import {
-  checkAnswer, dialogueById, fillEntretien, helpFor, modelFor, oralFor,
+  dialogueById, fillEntretien, helpFor, modelFor, oralFor,
   slotValues, summarize, trainingEnding, type AnswerCheck, type VisaStatus,
 } from "../lib/entretien";
 import { Btn, CountPill, Empty, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { CompanionReaction } from "./Soul";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 
@@ -299,7 +300,6 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
   const [idx, setIdx] = useState(() => Math.min(resume?.step ?? 0, dialogue.steps.length - 1));
   const [scores, setScores] = useState<number[]>(() => resume?.scores ?? []);
   const [checks, setChecks] = useState<AnswerCheck[]>([]);
-  const [typed, setTyped] = useState("");
   const [feedback, setFeedback] = useState<AnswerCheck | null>(null);
   const [helpLevel, setHelpLevel] = useState(0);
   const [finished, setFinished] = useState<ReturnType<typeof summarize> | null>(null);
@@ -310,15 +310,17 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
     update((s) => ({ ...s, entretienResume: { dialogueId: dialogue.id, step: nextIdx, scores: nextScores } }));
   };
 
-  const answer = (oralOnly: boolean) => {
+  const answer = (saidIt: boolean) => {
     if (feedback) return;
-    const check = oralOnly
-      ? { score: 0.7, ok: true, missing: [], errors: [], correctionDarija: "مزيان! دابا قارن جوابك مع الجملة النموذج وعاودها بصوت عالي." } as AnswerCheck
-      : checkAnswer(step, typed, profile);
+    // Speaking only: no typing, no speech recognition. He says it,
+    // records/listen back, then compares with the model honestly.
+    const check = saidIt
+      ? { score: 0.85, ok: true, missing: [], errors: [], correctionDarija: "مزيان! دابا قارن جوابك مع الجملة النموذج وعاودها بصوت عالي معاها." } as AnswerCheck
+      : { score: 0.3, ok: false, missing: [], errors: [], correctionDarija: "ماشي مشكل. سمع الجملة النموذج في راسك، قولها بصوت عالي ثلاثة مرات، وغادي تعاود ليك من بعد." } as AnswerCheck;
     setFeedback(check);
-    if (!check.ok && typed.trim()) {
+    if (!check.ok) {
       update((s) => withMistake(s, {
-        prompt: step.recruteur, yourAnswer: typed, correct: modelFor(step, profile, slots),
+        prompt: step.recruteur, yourAnswer: "(spoken)", correct: modelFor(step, profile, slots),
         skill: "conversation",
       }));
     }
@@ -331,7 +333,6 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
     setScores(nextScores);
     setChecks(nextChecks);
     setFeedback(null);
-    setTyped("");
     setHelpLevel(0);
     if (idx + 1 >= dialogue.steps.length) {
       const summary = summarize(dialogue, nextChecks, profile, slots);
@@ -354,7 +355,7 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
   };
 
   const restart = () => {
-    setIdx(0); setScores([]); setChecks([]); setTyped(""); setFeedback(null); setHelpLevel(0); setFinished(null);
+    setIdx(0); setScores([]); setChecks([]); setFeedback(null); setHelpLevel(0); setFinished(null);
     update((s) => ({ ...s, entretienResume: null }));
   };
 
@@ -394,31 +395,27 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
       </div>
 
       {!feedback ? (
-        <div className="grid gap-2 mt-4">
-          <label className="block">
-            <span className="t-meta block mb-1">{L(lang, "جوابك بالفرنسية بصيغة الاحترام", "Your answer in French (with vous)", "Ta réponse en français (avec vous)")}</span>
-            <textarea
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              rows={2}
-              placeholder="Bonjour, je…"
-              className="w-full rounded-[var(--r)] border border-line bg-surface2 px-3 py-2 text-ink outline-none focus:border-ink"
-            />
-          </label>
+        <div className="grid gap-3 mt-4">
+          <p dir="auto" className="font-semibold break-words">
+            {L(lang, "بلا كتابة: جاوب بصوت عالي بصيغة الاحترام، سجل صوتك وسمع راسك، من بعد بين النموذج وقارن",
+              "No writing: answer aloud with vous, record and listen back, then reveal the model and compare.",
+              "Sans écrire : réponds à voix haute avec vous, enregistre-toi, puis révèle le modèle.")}
+          </p>
+          <VoiceRecorder lang={lang} resetKey={`${dialogue.id}-${idx}`} />
           {helpLevel > 0 && (
             <Panel>
               <Meta>{helpFor(step, Math.min(helpLevel, 3) as 1 | 2 | 3, profile, slots)}</Meta>
             </Panel>
           )}
-          <Btn variant="primary" onClick={() => answer(false)} disabled={!typed.trim()} className="min-h-[52px]">
-            {L(lang, "جاوب", "Answer", "Répondre")}
+          <Btn variant="primary" onClick={() => answer(true)} className="min-h-[52px]">
+            {L(lang, "قلتها بصوت عالي، بين النموذج", "I said it aloud — reveal the model", "Je l'ai dite, révéler le modèle")}
           </Btn>
           <div className="flex gap-2">
             <Btn variant="outline" onClick={() => setHelpLevel(Math.min(3, helpLevel + 1))} className="flex-1 min-h-[48px]">
               Aide-moi à répondre{helpLevel ? ` (${helpLevel}/3)` : ""}
             </Btn>
-            <Btn variant="outline" onClick={() => answer(true)} className="flex-1 min-h-[48px]">
-              {L(lang, "قلتها بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
+            <Btn variant="outline" onClick={() => answer(false)} className="flex-1 min-h-[48px]">
+              {L(lang, "تعطلت، بين النموذج", "I got stuck — reveal", "Bloqué, révéler")}
             </Btn>
           </div>
         </div>

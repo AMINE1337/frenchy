@@ -20,15 +20,15 @@ import {
   withBookChapterDone, withBookParagraph, type BookChapter,
 } from "../lib/street-method";
 import {
-  ADULT_PHASES, adultSessionForDay, checkAdultChoice, checkAdultTyped,
+  ADULT_PHASES, adultSessionForDay, checkAdultChoice,
   withAdultMistake, withAdultSessionDone, withAdultTaskStage, type AdultTask,
 } from "../lib/street-adult";
-import { checkStreetTyped } from "../lib/street";
 import { AddToDictionaryButton } from "./Dictionary";
 import { CompanionReaction } from "./Soul";
 import { Celebration, JourneyStops, RewardScene } from "./StreetWorld";
 import { streetWorldState } from "../lib/street-world";
 import { Btn, Heading, Meta, Panel, Pill, Progress, Row } from "./ui";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 type OnWord = (r: LookupResult) => void;
@@ -77,7 +77,6 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
   const plan = useMemo(() => adultSessionForDay(state, today), [today, level]); // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState(0);
   const [idx, setIdx] = useState(0);
-  const [text, setText] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<null | {
     correct: boolean; close: boolean; missing: string[]; wrongRegister: boolean;
@@ -113,7 +112,7 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
   };
 
   const next = () => {
-    setFeedback(null); setText(""); setPicked(null);
+    setFeedback(null); setPicked(null);
     if (idx + 1 < plan.phases[phase].length) setIdx(idx + 1);
     else if (phase < 3) { setPhase(phase + 1); setIdx(0); }
     else {
@@ -216,21 +215,26 @@ export function DailyStreetSession({ lang, state, update, onExit, onWord, onMist
         )}
 
         {!feedback && !task.choices && (
-          <form className="mt-3 grid gap-2" onSubmit={(e) => {
-            e.preventDefault();
-            const r = checkAdultTyped(task, text);
-            record(r.correct, text);
-            setFeedback(r);
-          }}>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus rows={2}
-              placeholder={L(lang, "كتب جوابك كامل، كيفاش غادي تقولو بصح",
-                "Write your full answer, as you would really say it",
-                "Écris ta réponse complète, comme tu la dirais")}
-              className="w-full rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
-            <Btn variant="primary" type="submit" className="min-h-[52px]">
-              {L(lang, "صيفط الجواب", "Send the answer", "Envoyer")}
-            </Btn>
-          </form>
+          <div className="mt-3 grid gap-3">
+            <p dir="auto" className="font-semibold break-words">
+              {L(lang, "بلا كتابة: جاوب بصوت عالي، سجل صوتك وسمع راسك، من بعد بين النموذج وقارن بصراحة",
+                "No writing: answer aloud, record and listen back, then reveal the model and compare honestly.",
+                "Sans écrire : réponds à voix haute, enregistre-toi, puis révèle le modèle.")}
+            </p>
+            <VoiceRecorder lang={lang} resetKey={`${phase}-${idx}`} />
+            <div className="flex flex-wrap gap-2">
+              <Btn variant="primary" className="min-h-[52px]" onClick={() => {
+                record(true, "(spoken)"); setFeedback({ correct: true, close: false, missing: [], wrongRegister: false });
+              }}>
+                {L(lang, "قلتها، بين النموذج", "I said it — reveal the model", "Je l'ai dite, révéler")}
+              </Btn>
+              <Btn variant="secondary" className="min-h-[52px]" onClick={() => {
+                record(false, "(spoken)"); setFeedback({ correct: false, close: true, missing: task.keywords ?? [], wrongRegister: false });
+              }}>
+                {L(lang, "تعطلت، بين النموذج وغادي تعاود ليا", "I got stuck — reveal, bring it back", "Bloqué, révéler et à refaire")}
+              </Btn>
+            </div>
+          </div>
         )}
 
         {feedback && (
@@ -349,7 +353,6 @@ export function BookReader({ id, lang, state, update, onExit, onWord, onNextChap
 }) {
   const chapter: BookChapter | undefined = streetBookChapters.find((c) => c.id === id);
   const [showNotes, setShowNotes] = useState(true);
-  const [challengeText, setChallengeText] = useState("");
   const [challengeFeedback, setChallengeFeedback] = useState<null | boolean>(null);
   const bookmarkRef = useRef<HTMLParagraphElement | null>(null);
   const bookmark = state.streetBookBookmark?.chapterId === id ? state.streetBookBookmark.paragraph : null;
@@ -428,24 +431,25 @@ export function BookReader({ id, lang, state, update, onExit, onWord, onNextChap
 
       <Panel className="mt-4 max-w-3xl mx-auto" title={L(lang, "تحدي نهاية الفصل", "End-of-chapter challenge", "Défi de fin de chapitre")}>
         <p dir="auto" className="font-semibold break-words">{chapter.challengeDarija}</p>
-        <Meta className="mt-1">{L(lang, "قول الجواب بصوت عالي، من بعد كتبو بلا ما تشوفو",
-          "Say the answer aloud, then type it without looking.", "Dis la réponse, puis écris-la sans regarder.")}</Meta>
+        <Meta className="mt-1">{L(lang, "بلا كتابة: قول الجواب بصوت عالي، سجل صوتك، من بعد بين الجواب وقارن",
+          "No writing: say the answer aloud, record it, then reveal and compare.", "Sans écrire : dis la réponse, enregistre-toi, puis révèle.")}</Meta>
         {challengeFeedback === null ? (
-          <form className="mt-3 flex gap-2" onSubmit={(e) => {
-            e.preventDefault();
-            const r = checkStreetTyped(challengeText, [chapter.challengeFr]);
-            setChallengeFeedback(r.correct || r.close);
-          }}>
-            <input value={challengeText} onChange={(e) => setChallengeText(e.target.value)}
-              placeholder={L(lang, "كتب شنو قلتي", "Type what you said", "Écris ce que tu as dit")}
-              className="flex-1 min-w-0 rounded-xl border border-line bg-surface2 px-4 py-3 font-semibold outline-none focus:border-muted" />
-            <Btn variant="primary" type="submit">{L(lang, "جاوب", "Answer", "Répondre")}</Btn>
-          </form>
+          <div className="mt-3 grid gap-3">
+            <VoiceRecorder lang={lang} resetKey={chapter.id} />
+            <div className="flex flex-wrap gap-2">
+              <Btn variant="primary" onClick={() => setChallengeFeedback(true)}>
+                {L(lang, "قلتها، بين الجواب", "I said it — reveal", "Je l'ai dite, révéler")}
+              </Btn>
+              <Btn variant="secondary" onClick={() => setChallengeFeedback(false)}>
+                {L(lang, "تعطلت، بين الجواب", "I got stuck — reveal", "Bloqué, révéler")}
+              </Btn>
+            </div>
+          </div>
         ) : (
           <div className="mt-3 grid gap-2">
             <p className={`font-semibold ${challengeFeedback ? "text-good" : "text-bad"}`}>
               {challengeFeedback
-                ? L(lang, "مزيان، هادي ولات ديالك", "Good — that one is yours now.", "Bien, elle est à toi.")
+                ? L(lang, "مزيان، هادي ولات ديالك. عاودها مع النموذج مرة أخرى", "Good — that one is yours now. Say it with the model once more.", "Bien, elle est à toi. Redis-la avec le modèle.")
                 : L(lang, "عاودها بصوتك حتى تخرج بوحدها", "Say it aloud until it comes out by itself.", "Répète-la jusqu'à ce qu'elle sorte seule.")}
             </p>
             <p className="font-semibold text-lg">« <TapFr text={chapter.challengeFr} onWord={onWord} /> »</p>

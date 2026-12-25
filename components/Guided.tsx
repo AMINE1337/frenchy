@@ -6,7 +6,7 @@ import type { ProgressState } from "../lib/storage";
 import { dayKey } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import {
-  analyzeSpeaking, dueEntries, forecast, forgotten,
+  dueEntries, forecast, forgotten,
   gradeEntry, gradeSameDayRecall, gradeSpeakingLine, levelProgress as guidedLevels, meaningFor,
   masteredCounts, migratedSrs, recommendNext, reviewQuestion, sameDayRecallQueue,
   seedPool, speakingDailySet, type Grade, type SpeakingAnalysis, type SpeakingItem,
@@ -22,6 +22,7 @@ import { CompanionBubble, CompanionReaction, StreakPlant } from "./Soul";
 import { identityFromState, nameInitial, personalize } from "../lib/identity";
 import { LEVEL_META, currentLevel, difficultyFor, type LearnerLevel } from "../lib/level";
 import { HOME_IMPORTANT } from "../lib/home-important";
+import { VoiceRecorder } from "./VoiceRecorder";
 /**
  * Language separation: reviewQuestion already returns language-tagged text —
  * French prompts/choices raw, Darija meanings converted, English only in EN
@@ -302,8 +303,6 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
   const [stage, setStage] = useState<SpeakStage>("chunks");
   const [revealed, setRevealed] = useState(0);
   const [seconds, setSeconds] = useState(10);
-  const [mode, setMode] = useState<"typed" | "self">("typed");
-  const [text, setText] = useState("");
   const [analysis, setAnalysis] = useState<SpeakingAnalysis | null>(null);
   const [results, setResults] = useState<{ item: SpeakingItem; ok: boolean; errors: string[] }[]>([]);
   const item = queue[idx];
@@ -319,7 +318,7 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
   const failed = results.filter((r) => !r.ok && !queue.find((q) => q.id === r.item.id && q.retry));
 
   const next = () => {
-    setText(""); setAnalysis(null); setRevealed(0); setSeconds(10); setStage("chunks");
+    setAnalysis(null); setRevealed(0); setSeconds(10); setStage("chunks");
     if (idx + 1 >= queue.length) setStage("summary"); else setIdx(idx + 1);
   };
   const grade = (a: SpeakingAnalysis, typed: string) => {
@@ -397,36 +396,28 @@ export function SpeakingPractice({ lang, state, update, onDone, onExit }: {
           <div className="mt-4 text-center">
             <p className="font-semibold text-lg">2️⃣ 🎤 {L(lang, "Golha b soutek daba!", "Say it aloud now!", "Dis-la à voix haute !")}</p>
             <Figure className="justify-center mt-2">{seconds}s</Figure>
-            <Meta className="justify-center">{L(lang, "Bla micro, bla audio — nta howa sout.", "No mic, no audio — you are the voice.", "Sans micro, sans audio — c'est toi la voix.")}</Meta>
+            <Meta className="justify-center">{L(lang, "Bla ktaba — nta howa sout, w tsjilek kayبقى 3ndek.", "No writing — you are the voice, your recording stays with you.", "Sans écrire — c'est toi la voix.")}</Meta>
+            <div className="mt-4 text-left"><VoiceRecorder lang={lang} resetKey={item.id} /></div>
             <Btn variant="primary" className="w-full mt-4" onClick={() => setStage("answer")}>
-              ✓ {L(lang, "Golt-ha — kteb wla grade rassek", "Said it — type or self-grade", "Dit ! Écris ou auto-évalue")}</Btn>
+              ✓ {L(lang, "Golt-ha — grade rassek bصراحة", "Said it — grade yourself honestly", "Dit ! Auto-évalue-toi")}</Btn>
           </div>
         )}
 
         {stage === "answer" && (
           <div className="mt-4">
-            <div className="flex gap-2">
-              <Btn variant={mode === "typed" ? "primary" : "secondary"} className="flex-1" onClick={() => setMode("typed")}>⌨️ {L(lang, "Kteb mn rassek", "Type from memory", "Écris de mémoire")}</Btn>
-              <Btn variant={mode === "self" ? "primary" : "secondary"} className="flex-1" onClick={() => setMode("self")}>🪞 {L(lang, "Grade rassi", "Self-grade", "Auto-évaluation")}</Btn>
+            <p dir="auto" className="font-semibold break-words">
+              {L(lang, "بلا كتابة: واش قلتيها صحيحة بلا ما تشوفها؟ اختار بصراحة، وغادي تبان ليك النموذج",
+                "No writing: did you say it right unseen? Choose honestly, then the model appears.",
+                "Sans écrire : tu l'as dite juste sans la voir ? Choisis honnêtement.")}
+            </p>
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <Btn variant="secondary" className="min-h-[56px]" onClick={() => grade(
+                { ok: true, score: 1, missing: [], errors: [], notes: ["Self-grade: golt-ha s7i7a."] }, "(spoken)")}>
+                ✅ {L(lang, "Golt-ha s7i7a", "I said it right", "Je l'ai bien dite")}</Btn>
+              <Btn variant="danger" className="min-h-[56px]" onClick={() => grade(
+                { ok: false, score: 0, missing: item.line.keywords, errors: ["missing-keywords"], notes: ["Self-grade: ba9i ma 7afedhach."] }, "(spoken)")}>
+                🔁 {L(lang, "Ba9i s3iba", "Still hard", "Encore difficile")}</Btn>
             </div>
-            {mode === "typed" ? (
-              <>
-                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} autoFocus
-                  placeholder={L(lang, "Kteb jawabek b français…", "Type your answer in French…", "Écris ta réponse…")}
-                  className="mt-3 w-full rounded-[var(--r)] border border-line bg-surface2 px-4 py-3 outline-none focus:border-ink" />
-                <Btn variant="primary" className="w-full mt-3" onClick={() => grade(analyzeSpeaking(item, text), text)}>
-                  {L(lang, "Checki", "Check", "Vérifier")}</Btn>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 mt-3">
-                <Btn variant="secondary" className="min-h-[56px]" onClick={() => grade(
-                  { ok: true, score: 1, missing: [], errors: [], notes: ["Self-grade: golt-ha s7i7a."] }, "(spoken)")}>
-                  ✅ {L(lang, "Golt-ha s7i7a", "I said it right", "Je l'ai bien dite")}</Btn>
-                <Btn variant="danger" className="min-h-[56px]" onClick={() => grade(
-                  { ok: false, score: 0, missing: item.line.keywords, errors: ["missing-keywords"], notes: ["Self-grade: ba9i ma 7afedhach."] }, "(spoken)")}>
-                  🔁 {L(lang, "Ba9i s3iba", "Still hard", "Encore difficile")}</Btn>
-              </div>
-            )}
           </div>
         )}
 

@@ -6,7 +6,7 @@
  * (local only, never uploaded) and self-check keywords.
  */
 import {
-  shadowBranches, shadowScripts, type ShadowArea, type ShadowBranch,
+  interviewChecklists, shadowBranches, shadowScripts, type ShadowArea, type ShadowBranch,
   type ShadowLevel, type ShadowLine, type ShadowScript,
 } from "../data/shadowing";
 import { normalizeFr, recordingFor, type RealRecording } from "./real-audio";
@@ -105,4 +105,10 @@ export function isFullInterview(script: ShadowScript): boolean {
 export function branchesFor(script: ShadowScript): ShadowBranch[] {
   const base = script.topic.replace(/-full$/, "");
   return shadowBranches.filter((b) => b.topic === base);
+}
+
+/** Day-of checklist for a priority interview script, if any. */
+export function checklistFor(script: ShadowScript) {
+  const base = script.topic.replace(/-full$/, "");
+  return interviewChecklists.find((c) => c.topic === base) ?? null;
 }

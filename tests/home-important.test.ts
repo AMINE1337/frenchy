@@ -62,12 +62,12 @@ describe("home «مهم دابا» important features", () => {
     expect(shadowing).toContain("useState<ShadowScript | null>(initialScript)");
   });
 
-  it("full-interview topics resolve to the real 16-question scripts", () => {
+  it("full-interview topics resolve to the real 32-question scripts", () => {
     for (const topic of ["manutentionnaire-full", "cantinier-full"]) {
       const script = scriptForTopic(topic);
       expect(script, topic).not.toBeNull();
       expect(isFullInterview(script!)).toBe(true);
-      expect(youLines(script!).length).toBe(16);
+      expect(youLines(script!).length).toBe(32);
     }
     expect(scriptForTopic("manutentionnaire-full")!.titleDarija).toBe("مقابلة عامل مناولة كاملة");
     expect(scriptForTopic("cantinier-full")!.titleDarija).toBe("مقابلة مطعم مدرسي كاملة");

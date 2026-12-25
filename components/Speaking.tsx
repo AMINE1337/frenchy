@@ -14,8 +14,9 @@ import { withMistake, withSpeakingResult, withStreakTouch, withXp, dayKey } from
 import { enroll } from "../lib/guided";
 import { darijaAr, pick as L } from "../lib/i18n";
 import { speakingScripts, emergencyPhrases, type SpeakingScript, type ScriptLine } from "../data/speaking-scripts";
-import { fillSlots, clozeLine, checkRecall, shuffleDeterministic, scriptById } from "../lib/speaking";
+import { fillSlots, clozeLine, shuffleDeterministic, scriptById } from "../lib/speaking";
 import { getPersonalName } from "../lib/identity";
+import { VoiceRecorder } from "./VoiceRecorder";
 import { Btn, Card, CountPill, Empty, Figure, Heading, Meta, Panel, PanelTitle, Pill, Progress, Row, Segmented } from "./ui";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
@@ -178,13 +179,12 @@ export function SpeakingHub({
 
 /* ---------------- Script player ---------------- */
 
-type Mode = "lire" | "cloze" | "ordre" | "kteb" | "roleplay" | "flash";
+type Mode = "lire" | "cloze" | "ordre" | "roleplay" | "flash";
 
 const MODES: { id: Mode; emoji: string; darija: string; en: string; fr: string }[] = [
   { id: "lire", emoji: "📖", darija: "9ra b soutek", en: "Read aloud", fr: "Lis à voix haute" },
   { id: "cloze", emoji: "🕳️", darija: "Kammel lkelma", en: "Fill the word", fr: "Complète le mot" },
   { id: "ordre", emoji: "🔀", darija: "Rtab ljoumal", en: "Reorder lines", fr: "Remets en ordre" },
-  { id: "kteb", emoji: "✍️", darija: "Kteb mn rassek", en: "Write from memory", fr: "Écris de mémoire" },
   { id: "roleplay", emoji: "🎭", darija: "Roleplay", en: "Roleplay", fr: "Jeu de rôle" },
   { id: "flash", emoji: "🃏", darija: "Flashcards SRS", en: "Flashcards SRS", fr: "Cartes SRS" },
 ];
@@ -207,8 +207,7 @@ export function ScriptPlayer({
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(0); // chunks revealed (lire) / lines shown
   const [oral, setOral] = useState(false);
-  const [typed, setTyped] = useState("");
-  const [checked, setChecked] = useState<ReturnType<typeof checkRecall> | null>(null);
+  const [checked, setChecked] = useState<null | { ok: boolean; score: number; missing: string[]; notes: string[] }>(null);
   const [scores, setScores] = useState<number[]>([]);
   const [finished, setFinished] = useState<number | null>(null);
   const [orderPick, setOrderPick] = useState<string[]>([]);
@@ -229,7 +228,7 @@ export function ScriptPlayer({
   const today = dayKey(new Date());
 
   const reset = (m: Mode) => {
-    setMode(m); setIdx(0); setRevealed(0); setTyped(""); setChecked(null);
+    setMode(m); setIdx(0); setRevealed(0); setChecked(null);
     setScores([]); setFinished(null); setOrderPick([]); setFlashFlip(false); setEditing(false);
   };
 
@@ -252,7 +251,7 @@ export function ScriptPlayer({
   const advance = (score: number) => {
     const all = [...scores, score];
     setScores(all);
-    setTyped(""); setChecked(null); setRevealed(0); setFlashFlip(false); setEditing(false);
+    setChecked(null); setRevealed(0); setFlashFlip(false); setEditing(false);
     if (idx + 1 >= lines.length) finishMode(all);
     else setIdx(idx + 1);
   };
@@ -393,59 +392,53 @@ export function ScriptPlayer({
         </div>
       </Panel>
     );
-  } else if (mode === "cloze" || mode === "kteb" || mode === "roleplay") {
+  } else if (mode === "cloze" || mode === "roleplay") {
     const cloze = clozeLine({ ...line, fr: lineText(state, script, line) });
     const prompt = mode === "cloze" ? cloze.prompt : null;
     body = (
       <Panel className="mt-4">
         {npcBlock}
         <Meta className="mt-4">{idx + 1}/{lines.length} · {mode === "cloze"
-          ? L(lang, "Kammel lkelma li na9sa, men be3d 9ra ljoumla kamla b soutek", "Fill the missing word, then read the whole sentence aloud", "Complète le mot manquant, puis lis la phrase à voix haute")
-          : mode === "kteb"
-            ? L(lang, "Chouf lma3na, w kteb jawabek b français mn rassek", "See the meaning, write your answer in French from memory", "Vois le sens, écris ta réponse en français de mémoire")
-            : L(lang, "Jawb b7al ila nta f situation b sah — kteb w 9ra b soutek", "Answer as if you were really there — type it and read aloud", "Réponds comme si tu y étais — écris et lis à voix haute")}</Meta>
+          ? L(lang, "Kammel lkelma li na9sa b soutek, men be3d 9ra ljoumla kamla", "Fill the missing word, then read the whole sentence aloud", "Complète le mot manquant, puis lis la phrase à voix haute")
+          : L(lang, "Jawb b soutek b7al ila nta f situation b sah", "Answer aloud as if you were really there", "Réponds à voix haute comme si tu y étais")}</Meta>
         {prompt && <p className="font-semibold text-xl break-words mt-3">« {prompt} »</p>}
         {mode !== "cloze" && meaningBlock}
-        <textarea
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          rows={2}
-          placeholder={L(lang, "Kteb jawabek hna…", "Write your answer here…", "Écris ta réponse ici…")}
-          aria-label={L(lang, "Jawabek", "Your answer", "Ta réponse")}
-          className="w-full mt-3 rounded-[var(--r)] border border-line bg-surface2 px-3 py-2 text-ink outline-none focus:border-ink"
-        />
-        {!checked ? (
-          <Btn variant="primary" className="w-full mt-3" disabled={!typed.trim()} onClick={() => {
-            const target = mode === "cloze"
-              ? { ...line, fr: cloze.answers.join(" "), keywords: cloze.answers }
-              : { ...line, fr: lineText(state, script, line) };
-            const res = checkRecall(target, typed);
-            setChecked(res);
-            if (!res.ok) {
-              update((s) => withMistake(s, {
-                prompt: line.npc ?? script.titleFr,
-                yourAnswer: typed,
-                correct: lineText(s, script, line),
-                skill: "conversation",
-              }));
-            }
-          }}>
-            {L(lang, "Checki jawabek", "Check my answer", "Vérifier ma réponse")}
-          </Btn>
-        ) : (
-          <div className="mt-3">
-            <Pill tone={checked.ok ? "ok" : "warning"}>{checked.ok ? "✓" : "↺"} {Math.round(checked.score * 100)}%</Pill>
-            {checked.missing.length > 0 && (
-              <Meta className="mt-2">{L(lang, "Na9sin", "Missing", "Manquant")} : {checked.missing.join(" · ")}</Meta>
-            )}
-            {checked.notes.map((n, i) => <Meta key={i} className="mt-1">{n}</Meta>)}
-            <p className="font-semibold text-lg break-words mt-3">« {myLine} »</p>
-            {meaningBlock}
-            <Btn variant="primary" className="w-full mt-4" onClick={() => advance(checked.score)}>
-              {idx + 1 >= lines.length ? L(lang, "Sali", "Finish", "Terminer") : `${L(lang, "Jawab jay", "Next answer", "Réponse suivante")} →`}
-            </Btn>
-          </div>
-        )}
+        <div className="mt-3 grid gap-3">
+          <p dir="auto" className="font-semibold break-words">
+            {L(lang, "بلا كتابة: قول الجواب بصوت عالي، سجل صوتك وسمع راسك، من بعد بين النموذج وقارن",
+              "No writing: say the answer aloud, record and listen back, then reveal the model and compare.",
+              "Sans écrire : dis la réponse, enregistre-toi, puis révèle le modèle.")}
+          </p>
+          <VoiceRecorder lang={lang} resetKey={`${script.id}-${mode}-${idx}`} />
+          {!checked ? (
+            <div className="flex flex-wrap gap-2">
+              <Btn variant="primary" className="min-h-[52px]" onClick={() => setChecked({ ok: true, score: 1, missing: [], notes: [] })}>
+                {L(lang, "قلتها، بين النموذج", "I said it — reveal the model", "Je l'ai dite, révéler")}
+              </Btn>
+              <Btn variant="secondary" className="min-h-[52px]" onClick={() => {
+                setChecked({ ok: false, score: 0.3, missing: line.keywords, notes: [] });
+                update((s) => withMistake(s, {
+                  prompt: line.npc ?? script.titleFr, yourAnswer: "(spoken)",
+                  correct: lineText(s, script, line), skill: "conversation",
+                }));
+              }}>
+                {L(lang, "تعطلت، بين النموذج", "I got stuck — reveal", "Bloqué, révéler")}
+              </Btn>
+            </div>
+          ) : (
+            <div>
+              <Pill tone={checked.ok ? "ok" : "warning"}>{checked.ok ? "✓" : "↺"} {Math.round(checked.score * 100)}%</Pill>
+              {checked.missing.length > 0 && (
+                <Meta className="mt-2">{L(lang, "الكلمات المهمة", "Key words", "Mots clés")} : {checked.missing.join(" · ")}</Meta>
+              )}
+              <p className="font-semibold text-lg break-words mt-3">« {myLine} »</p>
+              {meaningBlock}
+              <Btn variant="primary" className="w-full mt-4" onClick={() => advance(checked.score)}>
+                {idx + 1 >= lines.length ? L(lang, "Sali", "Finish", "Terminer") : `${L(lang, "Jawab jay", "Next answer", "Réponse suivante")} →`}
+              </Btn>
+            </div>
+          )}
+        </div>
       </Panel>
     );
   } else if (mode === "ordre") {

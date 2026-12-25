@@ -11,7 +11,7 @@ import type { ProgressState } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import { haptic } from "../lib/soul";
 import {
-  checkDictation, fetchTatoebaRecording, licenceUrl, recordingFor,
+  fetchTatoebaRecording, licenceUrl, recordingFor,
   type RealRecording,
 } from "../lib/real-audio";
 import { proxyUrlFor, recordingByProxyId, recordingProxyId } from "../lib/audio-proxy";
@@ -21,6 +21,7 @@ import { withSkillResult } from "../lib/street-pedagogy";
 import { Btn, Empty, Heading, Meta, Panel, Pill, Progress, Stars } from "./ui";
 import { Celebration, CharacterFace } from "./StreetWorld";
 import { CompanionReaction } from "./Soul";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 
@@ -123,7 +124,7 @@ export function RealAudioButton({ text, lang, probe = false, big = false, rate =
 
 const MODE_TITLE: Record<ListeningMode, { darija: string; en: string; fr: string }> = {
   meaning: { darija: "سمع واختار المعنى", en: "Listen and pick the meaning", fr: "Écoute et choisis le sens" },
-  dictation: { darija: "سمع واكتب شنو سمعتي", en: "Listen and type what you heard", fr: "Écoute et écris ce que tu entends" },
+  dictation: { darija: "سمع وعاود بصوتك", en: "Listen and say it back", fr: "Écoute et redis-le" },
   register: { darija: "سمع واختار المقام", en: "Listen and pick the register", fr: "Écoute et choisis le registre" },
   shadow: { darija: "سمع وعاود بصوتك معاه", en: "Listen and shadow the real voice", fr: "Écoute et répète avec la voix" },
 };
@@ -140,8 +141,7 @@ export function StreetListening({ lang, update, onExit }: {
   );
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const [typed, setTyped] = useState("");
-  const [checked, setChecked] = useState<null | { ok: boolean; missing: string[] }>(null);
+  const [saidBack, setSaidBack] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [correct, setCorrect] = useState(0);
   const [done, setDone] = useState(false);
@@ -155,7 +155,7 @@ export function StreetListening({ lang, update, onExit }: {
   const next = (wasCorrect: boolean) => {
     const finalCorrect = correct + (wasCorrect ? 1 : 0);
     setCorrect(finalCorrect);
-    setPicked(null); setTyped(""); setChecked(null); setRevealed(false);
+    setPicked(null); setSaidBack(false); setRevealed(false);
     if (idx + 1 >= questions.length) finish(finalCorrect);
     else setIdx(idx + 1);
   };
@@ -191,11 +191,11 @@ export function StreetListening({ lang, update, onExit }: {
     );
   }
 
-  const answered = picked !== null || checked !== null || revealed;
+  const answered = picked !== null || saidBack || revealed;
   const wasCorrect =
     q.mode === "meaning" ? picked === q.item.meaningDarija
     : q.mode === "register" ? picked === q.item.register
-    : q.mode === "dictation" ? Boolean(checked?.ok)
+    : q.mode === "dictation" ? saidBack
     : revealed;
 
   return (
@@ -266,19 +266,16 @@ export function StreetListening({ lang, update, onExit }: {
           </div>
         )}
 
-        {q.mode === "dictation" && !checked && (
-          <div className="mt-5 grid gap-2">
-            <input value={typed} onChange={(e) => setTyped(e.target.value)}
-              placeholder={L(lang, "اكتب شنو سمعتي بالفرنسية", "Type what you heard, in French", "Écris ce que tu entends")}
-              aria-label="Dictation"
-              className="w-full rounded-xl border border-line bg-surface2 px-4 py-3 text-base font-semibold outline-none focus:border-muted" />
-            <Btn variant="primary" disabled={!typed.trim()}
-              onClick={() => {
-                const res = checkDictation(typed, q.item.text);
-                setChecked({ ok: res.correct, missing: res.missing });
-                haptic(res.correct ? 14 : 30);
-              }}>
-              {L(lang, "تحقق", "Check", "Vérifier")}
+        {q.mode === "dictation" && !saidBack && (
+          <div className="mt-5 grid gap-3">
+            <p dir="auto" className="font-semibold text-muted break-words">
+              {L(lang, "بلا كتابة: سمع مزيان، عاود العبارة بصوتك وسجلها، سمع راسك، من بعد بين العبارة وقارن",
+                "No writing: listen well, say the phrase back and record it, listen to yourself, then reveal and compare.",
+                "Sans écrire : écoute, redis la phrase, enregistre-toi, puis révèle et compare.")}
+            </p>
+            <VoiceRecorder lang={lang} resetKey={`${round}-${idx}`} />
+            <Btn variant="primary" onClick={() => { setSaidBack(true); haptic(12); }}>
+              {L(lang, "قلتها، بين العبارة وقارن", "I said it — reveal and compare", "Je l'ai dite, révéler")}
             </Btn>
           </div>
         )}
@@ -310,12 +307,6 @@ export function StreetListening({ lang, update, onExit }: {
                     "Presque. Réécoute en lisant la phrase.")}
             <div className="mt-1 text-lg">« {q.item.text} »</div>
             {q.item.meaningDarija && <div className="mt-1">{q.item.meaningDarija}</div>}
-            {checked && !checked.ok && checked.missing.length > 0 && (
-              <div className="mt-1">
-                {L(lang, "الكلمات اللي نقصاتك: ", "Words you missed: ", "Mots manqués : ")}
-                {checked.missing.join(" · ")}
-              </div>
-            )}
           </div>
         )}
       </Panel>

@@ -6,16 +6,16 @@
  * model in chunks (honest, no robot voice) -> repeat aloud in a
  * 3x loop, faster each time -> hide the text, say it unseen ->
  * record your own voice (stays on this device, never uploaded),
- * listen back, optional typed keyword self-check, register note.
+ * listen back, reveal and self-compare. Speaking only: no typing.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import type { ProgressState } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import { haptic } from "../lib/soul";
 import {
-  LOOP_RATES, checkKeywords, chunkLine, durationVerdict, recordingForLine,
-  branchesFor, isFullInterview, scriptForTopic, scriptsFor, shadowStats, youLines,
+  LOOP_RATES, chunkLine, recordingForLine,
+  branchesFor, checklistFor, isFullInterview, scriptForTopic, scriptsFor, shadowStats, youLines,
   type ShadowArea, type ShadowLevel, type ShadowScript,
 } from "../lib/shadowing";
 import { withSkillResult } from "../lib/street-pedagogy";
@@ -23,6 +23,8 @@ import { Btn, Heading, Meta, Panel, Pill, Progress, Stars } from "./ui";
 import { Celebration, CharacterFace } from "./StreetWorld";
 import { CompanionReaction } from "./Soul";
 import { RealAudioButton } from "./StreetListening";
+import { VoiceRecorder } from "./VoiceRecorder";
+import { paceVerdict, speakingScore } from "../lib/speaking-only";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
 type Stage = "model" | "hidden" | "check";
@@ -45,57 +47,11 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
   const [stage, setStage] = useState<Stage>(
     initialScript && isFullInterview(initialScript) ? "hidden" : "model");
   const [loops, setLoops] = useState(0);
-  const [typed, setTyped] = useState("");
-  const [checked, setChecked] = useState<ReturnType<typeof checkKeywords> | null>(null);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const [selfClose, setSelfClose] = useState<boolean | null>(null);
   const [scores, setScores] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const [revealedBranches, setRevealedBranches] = useState<Set<number>>(new Set());
-
-  // Own-voice recording: local only, deleted on demand / line change.
-  const [recUrl, setRecUrl] = useState<string | null>(null);
-  const [recSeconds, setRecSeconds] = useState(0);
-  const [recording, setRecording] = useState(false);
-  const [micError, setMicError] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const startedRef = useRef(0);
-
-  const clearRecording = () => {
-    if (recUrl) URL.revokeObjectURL(recUrl);
-    setRecUrl(null);
-    setRecSeconds(0);
-  };
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    if (recUrl) URL.revokeObjectURL(recUrl);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const startRecording = async () => {
-    setMicError(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const rec = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-        setRecUrl(URL.createObjectURL(blob));
-        setRecSeconds(Math.max(1, Math.round((Date.now() - startedRef.current) / 1000)));
-        setRecording(false);
-      };
-      recorderRef.current = rec;
-      startedRef.current = Date.now();
-      rec.start();
-      setRecording(true);
-      haptic(12);
-    } catch {
-      setMicError(true);
-    }
-  };
-  const stopRecording = () => recorderRef.current?.stop();
 
   const list = scriptsFor(area, level);
 
@@ -159,11 +115,10 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
     setDone(true);
   };
   const nextLine = () => {
-    const score = checked ? checked.pct : recUrl ? 80 : 60;
+    const score = speakingScore({ recorded: recSeconds > 0, seconds: recSeconds, modelFr: line.fr, selfClose, loops });
     const finalScores = [...scores, score];
     setScores(finalScores);
-    clearRecording();
-    setTyped(""); setChecked(null); setLoops(0); setStage(isFullInterview(script) ? "hidden" : "model"); setMicError(false);
+    setRecSeconds(0); setSelfClose(null); setLoops(0); setStage(isFullInterview(script) ? "hidden" : "model")
     if (idx + 1 >= lines.length) finish(finalScores);
     else setIdx(idx + 1);
   };
@@ -223,7 +178,7 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
 
   return (
     <div className="pb-10">
-      <Btn variant="link" onClick={() => { clearRecording(); setScript(null); }}>
+      <Btn variant="link" onClick={() => setScript(null)}>
         ← {L(lang, "المحادثات", "Conversations", "Conversations")}
       </Btn>
       <Heading title={L(lang, script.titleDarija, script.titleEn, script.titleEn)} />
@@ -236,7 +191,18 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
           : L(lang, "شارع", "Street", "Rue")}</Pill>
       </div>
 
-      <Panel className="anim-slide-up" key={`${script.id}-${idx}`}>
+      {checklistFor(script) && (
+        <details className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3">
+          <summary dir="auto" className="cursor-pointer font-bold break-words">
+            {L(lang, "لائحة نهار المقابلة: شنو تحضر قبل ما تمشي", "Day-of checklist: prepare before you go", "Checklist du jour J")}
+          </summary>
+          <ul dir="auto" className="mt-2 grid gap-1.5 font-semibold break-words">
+            {(lang === "darija" ? checklistFor(script)!.itemsDarija : checklistFor(script)!.itemsEn)
+              .map((item, i) => <li key={i}>☐ {item}</li>)}
+          </ul>
+        </details>
+      )}
+      <Panel className="anim-slide-up mt-3" key={`${script.id}-${idx}`}>
         {other && (
           <div className="flex items-start gap-3">
             <CharacterFace id={script.area === "entretien" ? "sophie" : "karim"} size={44} />
@@ -288,66 +254,28 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
                 "Now say it unseen, record your voice, listen back and compare.",
                 "Dis-le sans voir, enregistre ta voix et compare.")}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {!recording && !recUrl && (
-                <Btn variant="primary" onClick={startRecording}>
-                  {L(lang, "سجل صوتي", "Record my voice", "Enregistrer ma voix")}
-                </Btn>
-              )}
-              {recording && (
-                <Btn variant="primary" onClick={stopRecording}>
-                  {L(lang, "وقف التسجيل", "Stop recording", "Arrêter")}
-                </Btn>
-              )}
-              {recUrl && (
-                <>
-                  {/* own voice, local object URL only — never uploaded */}
-                  <audio src={recUrl} controls preload="metadata" className="max-w-full" />
-                  <Btn variant="secondary" onClick={clearRecording}>
-                    {L(lang, "مسح التسجيل", "Delete recording", "Supprimer")}
-                  </Btn>
-                  <span className="font-semibold text-muted">{recSeconds}s · {
-                    durationVerdict(recSeconds, line) === "good"
-                      ? L(lang, "إيقاع طبيعي", "Natural pace", "Rythme naturel")
-                      : durationVerdict(recSeconds, line) === "too-short"
-                        ? L(lang, "سريع بزاف، يمكن نقصتي كلمات", "Very fast — maybe words missing", "Très vite, mots manqués ?")
-                        : L(lang, "بطيء شوية، عاود بثقة أكثر", "A bit slow — again with more confidence", "Un peu lent, avec confiance")
-                  }</span>
-                </>
+            <div className="mt-3">
+              <VoiceRecorder lang={lang} resetKey={`${script.id}-${idx}`}
+                onRecorded={(s) => setRecSeconds(s)} />
+              {recSeconds > 0 && (
+                <p dir="auto" className="mt-2 font-semibold text-muted break-words">
+                  {paceVerdict(recSeconds, line.fr) === "good"
+                    ? L(lang, "إيقاع طبيعي، سمع راسك وقارن مع النموذج", "Natural pace — listen back and compare with the model.", "Rythme naturel, compare avec le modèle.")
+                    : paceVerdict(recSeconds, line.fr) === "too-short"
+                      ? L(lang, "سريع بزاف، يمكن نقصتي كلمات. عاود بشوية", "Very fast — maybe words missing. Again, slower.", "Très vite, mots manqués ? Plus lentement.")
+                      : L(lang, "بطيء شوية، عاود بثقة أكثر وأسرع", "A bit slow — again with more confidence, faster.", "Un peu lent, avec confiance, plus vite.")}
+                </p>
               )}
             </div>
-            {micError && (
-              <p dir="auto" className="mt-2 font-semibold text-bad break-words">
-                {L(lang, "ما قدرناش نفتحو الميكرو، يمكن الإذن مسدود. تقدر تكمل بلا تسجيل وتكتب شنو قلتي",
-                  "Microphone unavailable or permission denied. Continue without recording and type what you said.",
-                  "Micro indisponible. Continue sans enregistrer.")}
-              </p>
-            )}
-            <p dir="auto" className="mt-2 text-sm font-semibold text-muted break-words">
-              {L(lang, "التسجيل كيبقى غير في هاد الجهاز، ما كيتصيفط وما كيتخزن حتى في بلاصة أخرى",
-                "The recording stays only on this device — never sent, never stored elsewhere.",
-                "L'enregistrement reste sur cet appareil, jamais envoyé.")}
-            </p>
 
             {stage === "hidden" && (
-              <div className="mt-4 grid gap-2">
-                <input value={typed} onChange={(e) => setTyped(e.target.value)}
-                  placeholder={L(lang, "اختياري: اكتب شنو قلتي باش نتحققو من الكلمات المهمة",
-                    "Optional: type what you said to check the key words",
-                    "Optionnel : écris ce que tu as dit")}
-                  aria-label="Self check"
-                  className="w-full rounded-xl border border-line bg-surface2 px-4 py-3 text-base font-semibold outline-none focus:border-muted" />
-                <div className="flex flex-wrap gap-2">
-                  <Btn variant="primary" onClick={() => {
-                    if (typed.trim()) setChecked(checkKeywords(typed, line));
-                    setStage("check"); haptic(12);
-                  }}>
-                    {L(lang, "بين السطر وقارن", "Reveal and compare", "Révéler et comparer")}
-                  </Btn>
-                  <Btn variant="secondary" onClick={() => setStage("model")}>
-                    {L(lang, "شوف السطر مرة أخرى", "See the line again", "Revoir la ligne")}
-                  </Btn>
-                </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Btn variant="primary" onClick={() => { setStage("check"); haptic(12); }}>
+                  {L(lang, "بين السطر وقارن بصوتك", "Reveal and compare with your voice", "Révéler et comparer")}
+                </Btn>
+                <Btn variant="secondary" onClick={() => setStage("model")}>
+                  {L(lang, "شوف السطر مرة أخرى", "See the line again", "Revoir la ligne")}
+                </Btn>
               </div>
             )}
 
@@ -355,13 +283,17 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
               <div dir="auto" className="mt-4 rounded-2xl bg-surface2 px-4 py-3 font-semibold break-words anim-pop">
                 <div className="text-lg">« {line.fr} »</div>
                 <div className="mt-1">{L(lang, line.noteDarija, line.noteEn, line.noteEn)}</div>
-                {checked && (
-                  <div className="mt-1">
-                    {checked.ok
-                      ? L(lang, "الكلمات المهمة كلها حاضرة، مزيان", "All key words present — well done.", "Tous les mots clés sont là.")
-                      : `${L(lang, "الكلمات اللي نقصاتك: ", "Key words you missed: ", "Mots clés manqués : ")}${checked.missing.join(" · ")}`}
-                  </div>
-                )}
+                <p className="mt-2">{L(lang, "قولها مرة أخرى مع النموذج، من بعد اختار بصراحة",
+                  "Say it once more with the model, then choose honestly.",
+                  "Redis-la avec le modèle, puis choisis honnêtement.")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Btn variant={selfClose === true ? "primary" : "secondary"} onClick={() => setSelfClose(true)}>
+                    {L(lang, "قلتها قريبة بزاف", "I said it very close", "Je l'ai dite presque pareil")}
+                  </Btn>
+                  <Btn variant={selfClose === false ? "primary" : "secondary"} onClick={() => setSelfClose(false)}>
+                    {L(lang, "باقي ناقصة، غادي تعاود ليا", "Still missing bits — bring it back", "Encore incomplet, à refaire")}
+                  </Btn>
+                </div>
                 {lineRecording && <div className="mt-2"><RealAudioButton text={line.fr} lang={lang} /></div>}
               </div>
             )}
