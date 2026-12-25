@@ -52,8 +52,8 @@ describe("warehouse tour + 15-day mission scenario", () => {
     for (const item of checklist.itemsDarija) expect(item).not.toMatch(/[A-Za-z]/);
   });
 
-  it("home مهم دابا first row + deep link open the exact script", () => {
-    const first = HOME_IMPORTANT[0];
+  it("home مهم دابا row + deep link open the exact script", () => {
+    const first = HOME_IMPORTANT.find((e) => e.id === TOPIC)!;
     expect(first.id).toBe(TOPIC);
     expect(first.title("darija")).toBe("جولة المستودع");
     expect(first.meta("darija")).not.toMatch(/[A-Za-z]/);

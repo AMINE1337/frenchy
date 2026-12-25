@@ -31,6 +31,7 @@ import { BookCover, BookReader, DailyStreetSession } from "./StreetMethod";
 import { StreetPedagogy } from "./StreetPedagogy";
 import { RealAudioButton, StreetListening } from "./StreetListening";
 import { StreetShadowing } from "./StreetShadowing";
+import { HandsFree } from "./HandsFree";
 import { MODE_LABEL, diagnose, type PedagogyMode } from "../lib/street-pedagogy";
 import { Modal } from "./Modal";
 import { CompanionReaction } from "./Soul";
@@ -62,6 +63,7 @@ type View =
   | { name: "book" }
   | { name: "chapter"; id: string }
   | { name: "pedagogy"; mode: PedagogyMode }
+  | { name: "hands-free" }
   | { name: "listening" }
   | { name: "shadowing"; topic?: string };
 
@@ -839,6 +841,10 @@ export function StreetSection({ lang, state, update, onExit, onMistake, initialT
     <WordSheet result={tapped} lang={lang} state={state} update={update} onClose={() => setTapped(null)} />
   );
 
+  if (view.name === "hands-free") {
+    return <><HandsFree lang={lang} update={update}
+      onExit={() => setView({ name: "home" })} />{sheet}</>;
+  }
   if (view.name === "listening") {
     return <><StreetListening lang={lang} state={state} update={update}
       onExit={() => setView({ name: "home" })} />{sheet}</>;

@@ -314,6 +314,7 @@ export default function Page() {
     else if (name === "dialogue" && id) setView({ name: "dialogue", id, key: Date.now(), back: { name: "home" } });
     else if (name === "category" && id) setView({ name: "category", id });
     else if (name === "script" && id) setView({ name: "script", id, key: Date.now() });
+    else if (name === "street-hands-free") setView({ name: "oral", key: Date.now(), streetTarget: { name: "hands-free" } });
     else if (name === "street-listening") setView({ name: "oral", key: Date.now(), streetTarget: { name: "listening" } });
     else if (name === "street-shadowing") setView({ name: "oral", key: Date.now(), streetTarget: { name: "shadowing" } });
     else if (name === "street-shadow-script" && id) setView({ name: "oral", key: Date.now(), streetTarget: { name: "shadowing", topic: id } });
