@@ -64,7 +64,7 @@ export function Onboarding({
   );
 
   const back = step > 0 && step < 3 ? (
-    <button type="button" onClick={() => setStep(step - 1)} className="pressable text-sm font-medium text-muted py-1">
+    <button type="button" onClick={() => setStep(step - 1)} className="pressable min-h-[44px] text-sm font-medium text-muted py-2">
       {tri(lang, "رجع", "Back", "Retour")}
     </button>
   ) : null;
@@ -230,7 +230,7 @@ export function AccountPrompt({
           >
             {tri(lang, "دخل بـ Google", "Continue with Google", "Continuer avec Google")}
           </Btn>
-          <button type="button" onClick={onDismiss} className="pressable text-sm font-medium text-muted px-2 py-2">
+          <button type="button" onClick={onDismiss} className="pressable min-h-[44px] text-sm font-medium text-muted px-2 py-2">
             {tri(lang, "من بعد", "Later", "Plus tard")}
           </button>
         </div>

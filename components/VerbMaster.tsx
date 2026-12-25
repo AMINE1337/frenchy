@@ -417,7 +417,7 @@ function FamilyDetail({
             📋 {L(lang, "Mital", "Example", "Exemple")} : {example.infinitive}
           </h3>
           <div className="overflow-x-auto rounded-2xl border border-line">
-            <table className="w-full text-left font-semibold min-w-[320px]">
+            <table className="w-full text-left text-sm sm:text-base font-semibold min-w-[272px]">
               <thead>
                 <tr className="bg-surface2">
                   <th className="px-3 py-2"></th>

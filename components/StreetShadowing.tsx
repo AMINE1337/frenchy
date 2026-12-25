@@ -199,7 +199,7 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
 
       {checklistFor(script) && idx === 0 && (
         <details className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3">
-          <summary dir="auto" className="cursor-pointer font-bold break-words">
+          <summary dir="auto" className="flex min-h-[44px] cursor-pointer items-center font-bold break-words">
             {L(lang, "لائحة نهار المقابلة", "Day-of checklist", "Checklist du jour J")}
           </summary>
           <ul dir="auto" className="mt-2 grid gap-1.5 font-semibold break-words">
@@ -310,7 +310,7 @@ function ShadowLine({ lang, script, line, otherFr, otherName, isLast, onNext }: 
       )}
 
       {/* steps, three words */}
-      <div dir="auto" className="mt-5 flex items-center justify-center gap-2 text-center font-bold">
+      <div dir="auto" className="mt-5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-center text-sm sm:text-base font-bold">
         {[
           L(lang, "سمع وعاود", "Hear + repeat", "Écoute + répète"),
           L(lang, "سجل بوحدك", "Record alone", "Enregistre-toi"),
@@ -318,7 +318,7 @@ function ShadowLine({ lang, script, line, otherFr, otherName, isLast, onNext }: 
         ].map((label, i) => (
           <span key={label} className="flex items-center gap-2">
             <span className={
-              "rounded-full px-3 py-1 " + (step === i + 1
+              "rounded-full px-2.5 py-1.5 sm:px-3 " + (step === i + 1
                 ? "bg-accent text-accentInk"
                 : step > i + 1 ? "bg-okTint text-ok" : "bg-surface2 text-muted")
             }>{i + 1} · {label}</span>
@@ -329,7 +329,7 @@ function ShadowLine({ lang, script, line, otherFr, otherName, isLast, onNext }: 
 
       {/* THE phrase, big. Chunks light up in read-along. */}
       <div dir="ltr" className="mt-5 text-center">
-        <p className="text-3xl sm:text-4xl font-bold leading-snug break-words">
+        <p className="text-[1.7rem] sm:text-4xl font-bold leading-snug break-words">
           {chunks.map((c, i) => (
             <span key={i} className={
               "rounded-xl px-1 transition-colors " +
@@ -349,7 +349,7 @@ function ShadowLine({ lang, script, line, otherFr, otherName, isLast, onNext }: 
         onError={() => { setPlaying(false); setAudioError(true); }} />
       <button type="button" onClick={() => void hearAndRepeat()}
         aria-label={L(lang, "سمع وعاود", "Hear it and repeat", "Écoute et répète")}
-        className="btn-chunky pressable mt-6 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-6 text-2xl font-bold text-accentInk">
+        className="btn-chunky pressable mt-6 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-4 sm:px-6 text-xl sm:text-2xl font-bold text-accentInk">
         <span aria-hidden className={playing ? "" : "anim-bounce-soft"}>
           {playing ? "⏸" : "▶"}
         </span>

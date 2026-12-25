@@ -156,7 +156,7 @@ export function ReadingToolbar({ lang, progress, showNotes, onToggleNotes, canRe
             type="button"
             aria-pressed={showNotes}
             onClick={onToggleNotes}
-            className={`pressable rounded-full min-h-[40px] px-4 py-2 text-sm font-semibold ${
+            className={`pressable rounded-full min-h-[44px] px-4 py-2 text-sm font-semibold ${
               showNotes ? "bg-primary text-onPrimary" : "bg-control text-ink hover:bg-controlHover"
             }`}
           >
@@ -169,7 +169,7 @@ export function ReadingToolbar({ lang, progress, showNotes, onToggleNotes, canRe
           <button
             type="button"
             onClick={onRestart}
-            className="pressable rounded-full min-h-[40px] px-4 py-2 text-sm font-semibold bg-control text-ink hover:bg-controlHover"
+            className="pressable rounded-full min-h-[44px] px-4 py-2 text-sm font-semibold bg-control text-ink hover:bg-controlHover"
           >
             {L(lang, "من الأول", "From the start", "Depuis le début")}
           </button>
@@ -181,7 +181,7 @@ export function ReadingToolbar({ lang, progress, showNotes, onToggleNotes, canRe
           "Tap a word for its meaning, tap a line to save your place and come back to it next time.",
           "Touche un mot pour son sens, une ligne pour garder ta place et y revenir.")}
       </Meta>
-      <div className="sticky top-[calc(3.8125rem+env(safe-area-inset-top))] md:top-[calc(6.625rem+env(safe-area-inset-top))] z-20 -mx-1 px-1 py-2.5 mt-3 bg-surface/95 backdrop-blur">
+      <div className="sticky top-[calc(6.75rem+env(safe-area-inset-top))] min-[480px]:top-[calc(3.8125rem+env(safe-area-inset-top))] md:top-[calc(6.625rem+env(safe-area-inset-top))] z-20 -mx-1 px-1 py-2.5 mt-3 bg-surface/95 backdrop-blur">
         <div className="flex items-center gap-3">
           <span className="text-sm font-semibold text-muted shrink-0">
             {L(lang, "تقدم القراءة", "Reading progress", "Progression")}

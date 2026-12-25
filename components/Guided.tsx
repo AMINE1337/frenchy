@@ -80,7 +80,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
       )}
 
       {/* Game HUD: one compact line, no cards */}
-      <div className="mt-4 flex items-center gap-4 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
         <span>{game.xp} XP</span>
         <Pill tone="accent">{soulTri(lang, currentTitle(state).label)}</Pill>
         <span className="inline-flex items-center gap-1.5">
@@ -114,7 +114,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
       {/* مهم دابا: important features pinned on home, one tap to the
           exact script/mode — above الأساسيات, below today's quest. */}
       <section aria-label={L(lang, "مهم دابا", "Important now", "Important maintenant")}
-        className="rounded-[var(--r-xl)] border border-line bg-surface px-4 py-3">
+        className="rounded-[var(--r-xl)] border border-line bg-surface px-3 py-3 sm:px-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-onPrimary">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9z" /></svg>
@@ -144,7 +144,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
               <Row key={view} onClick={() => onOpen(view)} title={title}
                 trailing={(
                   <span className="flex items-center gap-2">
-                    <span className="block w-16 sm:w-20"><Progress value={b.pct} height={5} /></span>
+                    <span className="hidden min-[400px]:block w-12 sm:w-20"><Progress value={b.pct} height={5} /></span>
                     <Meta>{b.done}/{b.total}</Meta>
                     <span aria-hidden className="text-muted">›</span>
                   </span>
@@ -277,7 +277,7 @@ export function GuidedReview({ lang, state, update, onDone, onExit }: {
             <div className="grid grid-cols-4 gap-2 mt-3">
               {([["again", L(lang, "↺ عاود", "↺ Again", "↺ Encore")], ["hard", L(lang, "صعيبة", "Hard", "Difficile")], ["good", L(lang, "✓ مزيان", "✓ Good", "✓ Bien")], ["easy", L(lang, "ساهلة", "Easy", "Facile")]] as [Grade, string][]).map(([g, label]) => (
                 <Btn key={g} variant={g === "again" ? "danger" : g === "hard" ? "outline" : "secondary"}
-                  onClick={() => grade(g)} className="min-h-[52px] text-sm sm:text-base">
+                  onClick={() => grade(g)} className="min-h-[52px] !px-1 text-sm sm:text-base sm:!px-5">
                   {label}
                 </Btn>
               ))}

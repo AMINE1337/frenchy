@@ -92,7 +92,7 @@ export function VoiceRecorder({ lang, onRecorded, resetKey, bare = false }: {
         {url && !recording && (
           <>
             {/* own voice, local object URL only — never uploaded */}
-            <audio src={url} controls preload="metadata" className="max-w-full" />
+            <audio src={url} controls preload="metadata" className="w-full max-w-full min-w-0" />
             <span className="font-semibold text-muted">{seconds}s</span>
             <Btn variant="secondary" onClick={clear}>
               {L(lang, "مسح التسجيل", "Delete recording", "Supprimer")}

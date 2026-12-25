@@ -930,7 +930,7 @@ function DiaryMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
           </Btn>
         ) : (
           <>
-            <div className="grid grid-cols-4 gap-2 mt-4 text-center">
+            <div className="grid grid-cols-2 min-[430px]:grid-cols-4 gap-2 mt-4 text-center">
               {[
                 [result.sentences, L(lang, "phrases", "sentences")],
                 [result.words, L(lang, "kalemat", "words")],
@@ -1415,7 +1415,7 @@ function PlanMode({ props, onBack }: { props: LabProps; onBack: () => void }) {
       <BackBar title={L(lang, "🗓️ Plan dyal simana", "🗓️ Weekly plan", "🗓️ Plan de la semaine")} onBack={onBack} />
       <div className="bg-surface rounded-2xl p-5">
         <p className="font-semibold">{L(lang, "Chhal dyal wa9t 3ndek kol nhar?", "How much time do you have per day?")}</p>
-        <div className="grid grid-cols-4 gap-2 mt-2">
+        <div className="grid grid-cols-2 min-[430px]:grid-cols-4 gap-2 mt-2">
           {[10, 15, 30, 45].map((min) => (
             <button
               key={min}

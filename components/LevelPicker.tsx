@@ -26,7 +26,7 @@ export function LevelBadge({ lang, state, onPick, big = false, onOpenCurriculum 
         variant="secondary"
         onClick={() => setOpen(true)}
         aria-label={`${L(lang, "Niveau", "Level", "Niveau")} ${level} — ${L(lang, "bdel niveau", "change level", "changer de niveau")}`}
-        className={`shrink-0 ${big ? "text-lg min-h-[52px] px-5" : "text-sm min-h-[44px]"}`}
+        className={`shrink-0 ${big ? "text-lg min-h-[52px] px-5" : "text-sm min-h-[44px] !px-3 sm:!px-5"}`}
       >
         {/* level color lives only in this small dot */}
         <span aria-hidden className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />

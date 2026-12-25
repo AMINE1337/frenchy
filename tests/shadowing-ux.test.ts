@@ -44,7 +44,7 @@ describe("shadowing one-screen flow", () => {
   });
 
   it("big phrase, progress dots, character bubble, big record + next", () => {
-    expect(ui).toContain("text-3xl sm:text-4xl");
+    expect(ui).toContain("text-[1.7rem] sm:text-4xl");
     expect(ui).toContain("anim-node-pulse");
     expect(ui).toContain("CharacterFace");
     expect(ui).toContain("bare");

@@ -379,7 +379,7 @@ export function HandsFree({ lang, update, onExit }: {
       label: string, state: string, on: boolean, flip: () => void,
     ) => (
       <button type="button" aria-pressed={on} onClick={flip}
-        className="pressable flex min-h-[72px] w-full items-center gap-3 rounded-3xl border border-line bg-surface px-5 text-start">
+        className="pressable flex min-h-[72px] w-full items-center gap-3 rounded-3xl border border-line bg-surface px-4 sm:px-5 text-start">
         <span dir="auto" className="min-w-0 flex-1">
           <span className="block text-xl font-bold break-words">{label}</span>
           <span className="block font-semibold text-muted break-words">{state}</span>
@@ -398,16 +398,16 @@ export function HandsFree({ lang, update, onExit }: {
     );
 
     return (
-      <div className="pb-10">
+      <div className="pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
         {audioElement}
         <Btn variant="link" onClick={onExit}>
           ← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}
         </Btn>
 
         <div className="mt-2 flex items-center gap-4">
-          <span className="anim-float shrink-0"><SoulFox mood="happy" size={72} /></span>
+          <span className="anim-float shrink-0 hidden min-[400px]:block"><SoulFox mood="happy" size={72} /></span>
           <div className="min-w-0">
-            <h1 dir="auto" className="text-4xl font-bold leading-tight break-words">
+            <h1 dir="auto" className="text-3xl sm:text-4xl font-bold leading-tight break-words">
               {L(lang, "وضع السماعات", "Earbuds mode", "Mode écouteurs")}
             </h1>
             <p dir="auto" className="mt-1 text-lg font-semibold text-muted break-words">
@@ -423,25 +423,25 @@ export function HandsFree({ lang, update, onExit }: {
             <div key={c.key}>
               <button type="button" aria-pressed={c.selected} onClick={c.onPick}
                 className={
-                  "pressable flex min-h-[84px] w-full items-center gap-4 rounded-3xl border px-5 text-start " +
+                  "pressable flex min-h-[84px] w-full items-center gap-3 sm:gap-4 rounded-3xl border px-4 sm:px-5 text-start " +
                   (c.selected
                     ? "border-transparent bg-accent text-accentInk"
                     : "border-line bg-surface hover:border-muted")
                 }>
                 <span aria-hidden
                   className={
-                    "flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-bold " +
+                    "flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-full text-2xl font-bold " +
                     (c.selected ? "bg-accentInk/15" : "bg-surface2 text-accent")
                   }>
                   {c.glyph}
                 </span>
                 <span dir="auto" className="min-w-0 flex-1">
-                  <span className="block text-2xl font-bold break-words">{c.title}</span>
+                  <span className="block text-xl sm:text-2xl font-bold break-words">{c.title}</span>
                   <span className="block font-semibold opacity-80 break-words">{c.meta}</span>
                 </span>
                 <span aria-hidden
                   className={
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-lg font-bold " +
+                    "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border-2 text-lg font-bold " +
                     (c.selected ? "border-transparent bg-accentInk text-accent" : "border-line text-transparent")
                   }>
                   ✓
@@ -569,7 +569,7 @@ export function HandsFree({ lang, update, onExit }: {
         </button>
 
         <button type="button" onClick={start}
-          className="btn-chunky pressable sticky bottom-4 mt-3 flex min-h-[96px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-6 text-3xl font-bold text-accentInk">
+          className="btn-chunky pressable sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)] md:bottom-4 z-20 mt-3 flex min-h-[84px] sm:min-h-[96px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-4 sm:px-6 text-2xl sm:text-3xl font-bold text-accentInk shadow-float">
           <span aria-hidden className="anim-bounce-soft">▶</span>
           <span dir="auto" className="break-words">
             {L(lang, "ابدا، بلا ما تلمس", "Start, hands free", "Commencer, mains libres")}
@@ -588,7 +588,7 @@ export function HandsFree({ lang, update, onExit }: {
     : 0;
   const ringFraction = paused ? 0 : phase === "repeat" ? gapFraction : modelFraction;
   return (
-    <div className="pb-10">
+    <div className="pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
       {audioElement}
 
       <div className="flex items-center justify-between gap-3">
@@ -650,7 +650,7 @@ export function HandsFree({ lang, update, onExit }: {
       )}
 
       <div dir="ltr" className="mx-auto mt-3 max-w-2xl text-center">
-        <p className="text-4xl font-bold leading-snug break-words sm:text-5xl">
+        <p className="text-[2rem] font-bold leading-snug break-words sm:text-5xl">
           {item?.chunks.map((c, i) => (
             <span key={i} className={
               "rounded-2xl px-1.5 transition-colors " +
@@ -677,7 +677,7 @@ export function HandsFree({ lang, update, onExit }: {
       </div>
 
       <button type="button" onClick={stop}
-        className="btn-chunky pressable mt-10 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl border border-line bg-surface px-6 text-2xl font-bold text-bad">
+        className="btn-chunky pressable mt-10 mb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] md:mb-0 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl border border-line bg-surface px-4 sm:px-6 text-2xl font-bold text-bad">
         <span aria-hidden>⏹</span>
         {L(lang, "حبس", "Stop", "Arrêter")}
       </button>

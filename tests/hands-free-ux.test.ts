@@ -50,13 +50,13 @@ describe("hands-free UI/UX: radically simple", () => {
 
   it("one huge sticky start button with the minutes on it", () => {
     expect(setup).toContain("ابدا، بلا ما تلمس");
-    expect(setup).toContain("min-h-[96px]");
-    expect(setup).toContain("sticky bottom-4");
+    expect(setup).toContain("sm:min-h-[96px]");
+    expect(setup).toContain("sticky bottom-[calc(var(--bottom-nav-h)");
     expect(setup).toContain("mins(playlist)");
   });
 
   it("running: huge phrase, phase pill, countdown ring, progress, one stop", () => {
-    expect(running).toContain("text-4xl");
+    expect(running).toContain("text-[2rem]");
     expect(running).toContain("sm:text-5xl");
     expect(running).toContain("phaseLabel");
     expect(running).toContain("strokeDashoffset");

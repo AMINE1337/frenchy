@@ -189,7 +189,7 @@ export function NotificationSettingsCard({
           aria-label={L(lang, "Cha3el notifications", "Enable notifications", "Activer les notifications")}
           disabled={busy}
           onClick={toggleEnabled}
-          className={`shrink-0 w-16 h-10 rounded-full p-1 transition-colors ${settings.enabled ? "bg-primary" : "bg-control"}`}
+          className={`shrink-0 w-16 h-11 min-h-[44px] rounded-full p-1 transition-colors ${settings.enabled ? "bg-primary" : "bg-control"}`}
         >
           <span className={`block w-8 h-8 rounded-full transition-transform ${settings.enabled ? "translate-x-6 bg-onPrimary" : "bg-surface"}`} />
         </button>

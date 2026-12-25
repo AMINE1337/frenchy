@@ -363,7 +363,7 @@ export function UniversalDecoder({
               key={w}
               type="button"
               onClick={() => { setInput(w); submit(w); }}
-              className="min-h-[40px] rounded-full bg-control text-ink2 px-3 py-1.5 font-semibold text-sm"
+              className="min-h-[44px] rounded-full bg-control text-ink2 px-3 py-1.5 font-semibold text-sm"
             >
               {w}
             </button>
@@ -431,7 +431,7 @@ export function UniversalDecoder({
                 key={h}
                 type="button"
                 onClick={() => { setInput(h); submit(h); }}
-                className="min-h-[40px] bg-control text-ink2 rounded-full px-3 py-1.5 font-semibold break-words"
+                className="min-h-[44px] bg-control text-ink2 rounded-full px-3 py-1.5 font-semibold break-words"
               >
                 {h}
               </button>

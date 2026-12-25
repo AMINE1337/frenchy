@@ -349,7 +349,7 @@ export default function Page() {
       {/* header — hidden in Scroll (full-screen feed owns the screen) */}
       {!isScroll && (
       <header className="sticky top-0 z-30 bg-canvas border-b border-line pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-3xl lg:max-w-6xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex items-center gap-1 sm:gap-3 min-w-0">
+        <div className="mx-auto max-w-3xl lg:max-w-6xl px-2 min-[400px]:px-3 sm:px-4 py-2 flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-3 min-w-0">
           <button type="button" onClick={() => goTab("home")} aria-label="Frenchy — Accueil" className="pressable flex items-center gap-1.5 shrink-0 rounded-full">
             <span className="font-semibold text-lg min-[400px]:text-xl sm:text-2xl tracking-tight whitespace-nowrap">
               Frenchy<span aria-hidden>.</span>
@@ -361,11 +361,12 @@ export default function Page() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={pick(lang, "9alleb f l'app kamla", "Search the whole app", "Chercher dans toute l'app")}
-              className="pressable bg-control text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-medium text-base leading-none shrink-0"
+              className="pressable bg-control text-ink rounded-full w-11 h-11 font-medium text-base leading-none shrink-0"
             >
               ⌕
             </button>
             <Segmented
+              className="order-3 basis-full justify-center min-[480px]:order-none min-[480px]:basis-auto"
               ariaLabel="Help language"
               value={lang}
               onChange={(l) => update((s) => ({ ...s, helpLang: l as HelpLang }))}
@@ -381,7 +382,7 @@ export default function Page() {
                 onClick={() => goExtra("progress")}
                 aria-label={identity.name}
                 title={identity.name}
-                className="pressable flex h-10 w-10 min-[400px]:h-11 min-[400px]:w-11 shrink-0 items-center justify-center rounded-full bg-primary text-onPrimary font-semibold"
+                className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-onPrimary font-semibold"
               >
                 {nameInitial(identity.name)}
               </button>
@@ -391,7 +392,7 @@ export default function Page() {
               onClick={toggleTheme}
               aria-label={dark ? "Light mode" : "Dark mode"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="pressable bg-control text-ink rounded-full w-10 min-[400px]:w-11 h-11 font-medium text-base leading-none shrink-0"
+              className="pressable bg-control text-ink rounded-full w-11 h-11 font-medium text-base leading-none shrink-0"
             >
               {dark ? "☀️" : "🌙"}
             </button>
@@ -432,14 +433,14 @@ export default function Page() {
               <Btn variant="secondary" className="pointer-events-auto shrink-0" onClick={() => updateReady.postMessage({ type: "SKIP_WAITING" })}>
                 {pick(lang, "Recharger", "Reload", "Recharger")}
               </Btn>
-              <button type="button" aria-label={pick(lang, "Sedd", "Dismiss update", "Ignorer")} className="pointer-events-auto shrink-0 min-w-[36px] min-h-[36px] px-1" onClick={() => setUpdateReady(null)}>✕</button>
+              <button type="button" aria-label={pick(lang, "Sedd", "Dismiss update", "Ignorer")} className="pointer-events-auto shrink-0 min-w-[44px] min-h-[44px] px-1" onClick={() => setUpdateReady(null)}>✕</button>
             </div>
           )}
         </div>
       )}
 
       <main className={isScroll ? "min-w-0" : "mx-auto max-w-3xl lg:max-w-6xl min-w-0"}>
-        <Sheet className={isScroll ? "" : "px-3 sm:px-4 lg:px-8 pt-5 pb-28 md:pb-12"}>
+        <Sheet className={isScroll ? "" : "px-3 sm:px-4 lg:px-8 pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-12"}>
           {!ready ? (
             <SkeletonCards />
           ) : cloud.disabled ? (
@@ -552,7 +553,7 @@ export default function Page() {
       {/* bottom nav (mobile) — hidden in Scroll, feed has its own exit */}
       {!isScroll && (
       <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-canvas border-t border-line pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-3 px-1">
+        <div className="grid grid-cols-3 px-1 pb-0">
           {NAV.map((item) => {
             const active = activeTab === item.name;
             return (

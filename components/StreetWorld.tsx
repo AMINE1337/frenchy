@@ -286,7 +286,7 @@ export function StreetScene({ lang, places, userName, onEnterPlace }: {
           </p>
           {selected.status !== "locked" && (
             <button type="button" onClick={() => { haptic(14); onEnterPlace(selected); }}
-              className="pressable mt-2.5 rounded-full bg-primary px-4 py-2 font-semibold text-onPrimary">
+              className="pressable mt-2.5 min-h-[44px] rounded-full bg-primary px-4 py-2 font-semibold text-onPrimary">
               {selected.status === "current"
                 ? L(lang, "كمل من هنا", "Continue from here", "Continuer ici")
                 : L(lang, "ارجع تزورها", "Visit again", "Revisiter")}
@@ -360,7 +360,7 @@ export function BuildingsGrid({ lang, counts, openId, onOpen }: {
   onOpen: (id: BuildingId | null) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3">
       {STREET_BUILDINGS.map((b: StreetBuilding, i) => {
         const open = openId === b.id;
         return (

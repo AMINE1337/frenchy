@@ -207,7 +207,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
     }));
     return <McQuiz key={quizKey} questions={questions} lang={lang} emoji="🗣️" onFinish={onFinish} onExit={() => setQuizKey(null)} onMistake={onMistake} />;
   }
-  const chip = (active: boolean) => `shrink-0 rounded-full px-3.5 py-2 font-semibold text-sm min-h-[40px] ${active ? "bg-primary text-onPrimary" : "bg-surface text-muted"}`;
+  const chip = (active: boolean) => `shrink-0 rounded-full px-3.5 py-2 font-semibold text-sm min-h-[44px] ${active ? "bg-primary text-onPrimary" : "bg-surface text-muted"}`;
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
@@ -278,7 +278,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
                   <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${e.register === "attention" ? "bg-bad text-bad" : e.register === "amis" ? "bg-surface2 text-ink2" : "bg-good"}`}>
                     {e.register === "amis" ? "amis" : e.register === "attention" ? "attention" : "neutre"}
                   </span>
-                  <button type="button" aria-label="Favorite" onClick={() => onToggleOral?.(e.id)} className={`ml-auto text-2xl min-w-[40px] min-h-[40px] ${favoriteOral.includes(e.id) ? "" : "opacity-30 grayscale"}`}>⭐</button>
+                  <button type="button" aria-label="Favorite" onClick={() => onToggleOral?.(e.id)} className={`ml-auto text-2xl min-w-[44px] min-h-[44px] ${favoriteOral.includes(e.id) ? "" : "opacity-30 grayscale"}`}>⭐</button>
                 </div>
                 <div className="font-semibold text-ink2 mt-0.5 break-words">{L(lang, e.darija, e.english, e.francais ?? oralFr[e.id]?.meaning ?? e.written)}</div>
                 {e.example && <div className="font-semibold text-muted italic break-words">« {e.example} »</div>}
@@ -313,7 +313,7 @@ export function OralSection({ lang, level = "A1", onFinish, onExit, onMistake, o
                   <div className="font-semibold text-muted break-words">{L(lang, c.darija, c.english, c.francais ?? chunkFr[c.id] ?? c.fr)}</div>
                   {(c.whenDarija || c.whenEn) && <div className="font-semibold text-muted text-sm break-words">{L(lang, c.whenDarija ?? "", c.whenEn ?? "", c.francais ?? c.whenEn ?? "")}</div>}
                 </div>
-                <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase?.(c.fr)} className={`text-2xl min-w-[40px] min-h-[40px] shrink-0 ${favoritePhrases.includes(c.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
+                <button type="button" aria-label="Favorite" onClick={() => onTogglePhrase?.(c.fr)} className={`text-2xl min-w-[44px] min-h-[44px] shrink-0 ${favoritePhrases.includes(c.fr) ? "" : "opacity-30 grayscale"}`}>⭐</button>
               </Row>
             ))}
             {shownChunks.length === 0 && <Empty title={L(lang, "Ma l9ina walo.", "Nothing found.", "Rien trouvé.")} />}
@@ -715,7 +715,7 @@ export function StoryPlayer({
         {story.paragraphs.map(renderParagraph)}
       </div>
       {tapped && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-primary text-onPrimary rounded-2xl px-5 py-3 shadow-float anim-pop max-w-[92vw] w-[520px]">
+        <div className="fixed bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1rem)] md:bottom-8 left-1/2 -translate-x-1/2 z-40 bg-primary text-onPrimary rounded-2xl px-4 sm:px-5 py-3 shadow-float anim-pop w-[calc(100vw-1.5rem)] max-w-[520px]">
           <div className="flex items-start gap-2">
             <span className="font-semibold text-lg break-words flex-1">{tapped.title} <span className="text-xs bg-onPrimary/20 rounded-full px-2 py-0.5">{tapped.pos}</span></span>
             <button type="button" onClick={() => setTapped(null)} className="font-semibold min-w-[44px] min-h-[44px]" aria-label="Close">✕</button>

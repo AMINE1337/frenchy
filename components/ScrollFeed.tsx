@@ -678,7 +678,7 @@ export function ScrollFeed({
                 type="button"
                 aria-pressed={filter === f.id}
                 onClick={() => changeFilter(f.id)}
-                className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm backdrop-blur ${
+                className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[44px] font-semibold text-sm backdrop-blur ${
                   filter === f.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"
                 }`}
               >
@@ -1110,7 +1110,7 @@ function ChoiceOptions({
             type="button"
             disabled={picked !== null}
             onClick={(e) => { e.stopPropagation(); onPick(option); }}
-            className={`btn-chunky touch-manipulation rounded-2xl px-4 py-3 min-h-[48px] font-semibold text-left break-words [@media(max-height:640px)]:py-2 [@media(max-height:640px)]:min-h-[42px] ${cls}`}
+            className={`btn-chunky touch-manipulation rounded-2xl px-4 py-3 min-h-[48px] font-semibold text-left break-words [@media(max-height:640px)]:py-2 [@media(max-height:640px)]:min-h-[44px] ${cls}`}
           >
             {picked !== null && isAnswer ? "✓ " : picked !== null && isPicked ? "✕ " : ""}
             {option}
@@ -1929,7 +1929,7 @@ function CardBody({
                             type="button"
                             aria-pressed={activeGroup?.id === group.id}
                             onClick={(e) => { e.stopPropagation(); setGroupId(group.id); }}
-                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${activeGroup?.id === group.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
+                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[44px] font-semibold text-sm ${activeGroup?.id === group.id ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
                           >
                             {group.emoji} {personalize(group.label)}
                           </button>
@@ -1945,7 +1945,7 @@ function CardBody({
                               e.stopPropagation();
                               if (!episode.current) cb.onSelectEpisode(episode.id);
                             }}
-                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[40px] font-semibold text-sm ${episode.current ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
+                            className={`touch-manipulation shrink-0 rounded-full px-3 py-2 min-h-[44px] font-semibold text-sm ${episode.current ? "bg-white text-[#1E2A32]" : "bg-black/35 text-white"}`}
                           >
                             {episode.done ? "✓ " : ""}{episode.emoji} {personalize(episode.label)}
                           </button>

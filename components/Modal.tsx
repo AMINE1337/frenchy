@@ -172,11 +172,11 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} max-h-[92dvh] flex flex-col shadow-float anim-pop outline-none ${radiusClass} ${surfaceClassName} ${panelClassName}`}
+        className={`w-full min-w-0 ${maxWidthClass} max-h-[92dvh] flex flex-col shadow-float anim-pop outline-none ${radiusClass} ${surfaceClassName} ${panelClassName}`}
       >
         {/* Sticky header: title/custom slot + always-visible ✕. It sits
             outside the scrollable body, so it can never scroll away. */}
-        <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
+        <div className="shrink-0 flex items-center gap-3 px-4 sm:px-5 pt-4 sm:pt-5 pb-3">
           <div className="flex-1 min-w-0 t-panel">{header ?? title}</div>
           <button
             type="button"
@@ -190,12 +190,12 @@ export function Modal({
         {/* Internal scroll: every level/row stays reachable on short
             screens instead of being cut off above the viewport. */}
         <div
-          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${bodyClassName}`}
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${bodyClassName}`}
         >
           {children}
         </div>
         {footer && (
-          <div className="shrink-0 border-t border-line px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t border-line px-4 sm:px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

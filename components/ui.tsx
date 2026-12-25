@@ -193,7 +193,7 @@ export function Row({
   className?: string;
 }) {
   const cls = cx(
-    "soul-stagger flex items-center gap-3 w-full text-left text-ink py-3 min-w-0",
+    "soul-stagger flex min-h-[56px] items-center gap-3 w-full text-left text-ink py-3 min-w-0",
     divider && "border-b border-line last:border-b-0",
     (onClick || href) && "pressable",
     className,
@@ -310,7 +310,7 @@ export function Pill({
     <span
       className={cx(
         `tone-${tone}`,
-        "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+        "inline-flex max-w-full items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold break-words",
         className,
       )}
       style={{ backgroundColor: "var(--tone-tint)", color: "var(--tone)" }}
@@ -351,8 +351,8 @@ const BTN_VARIANTS: Record<BtnVariant, string> = {
   primary: "bg-primary text-onPrimary min-h-[48px] px-5 py-3 text-base",
   secondary: "bg-control text-ink hover:bg-controlHover min-h-[48px] px-5 py-3 text-base",
   outline: "bg-transparent text-ink border border-line hover:bg-surface2 min-h-[48px] px-5 py-3 text-base",
-  small: "bg-control text-ink hover:bg-controlHover min-h-[36px] px-3.5 py-1.5 text-sm",
-  link: "bg-transparent text-accentInk min-h-[40px] px-1 py-1 text-base underline-offset-4 hover:underline",
+  small: "bg-control text-ink hover:bg-controlHover min-h-[44px] px-3.5 py-2 text-sm",
+  link: "bg-transparent text-accentInk min-h-[44px] px-1 py-2 text-base underline-offset-4 hover:underline text-start",
   danger: "bg-badTint text-bad min-h-[48px] px-5 py-3 text-base",
   icon: "bg-control text-ink hover:bg-controlHover w-11 h-11 p-0 text-base",
 };
@@ -465,7 +465,7 @@ export function Tabs({
                 aria-selected={selected}
                 onClick={() => pick?.(id)}
                 className={cx(
-                  "shrink-0 inline-flex items-center gap-1.5 pb-2 -mb-px text-[15px] border-b-2 whitespace-nowrap",
+                  "shrink-0 inline-flex min-h-[44px] items-center gap-1.5 pb-2 -mb-px text-[15px] border-b-2 whitespace-nowrap",
                   selected
                     ? "text-ink font-semibold border-ink"
                     : "text-muted font-normal border-transparent",
@@ -511,7 +511,7 @@ export function Segmented({
             aria-pressed={selected}
             onClick={() => onChange(opt.value)}
             className={cx(
-              "shrink-0 rounded-pill px-3.5 py-1.5 min-h-[36px] text-sm whitespace-nowrap pressable",
+              "shrink-0 rounded-pill px-3 py-2 min-h-[44px] text-sm whitespace-nowrap pressable",
               selected ? "bg-primary text-onPrimary font-semibold" : "text-ink2 font-medium",
             )}
           >
@@ -787,11 +787,11 @@ export function FeedbackBanner({
   useEffect(() => { haptic(ok ? 14 : [12, 40, 12]); }, [ok]);
   return (
     <div
-      className={`fixed bottom-0 left-0 right-0 z-40 anim-slide-up shadow-float border-t border-line ${ok ? "bg-good" : "bg-bad"}`}
+      className={`fixed bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-40 anim-slide-up shadow-float border-t border-line ${ok ? "bg-good" : "bg-bad"}`}
       role="status"
     >
-      <div className="mx-auto max-w-2xl px-3 sm:px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 sm:gap-3">
-        <SoulFox mood={ok ? "celebrating" : "thinking"} size={52} />
+      <div className="mx-auto max-w-2xl px-3 sm:px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-2 sm:gap-3">
+        <span className="hidden min-[400px]:block shrink-0"><SoulFox mood={ok ? "celebrating" : "thinking"} size={52} /></span>
         <div className="flex-1 min-w-0">
           <div className={`font-semibold text-lg ${ok ? "text-good" : "text-bad"}`}>
             {title}
@@ -799,7 +799,7 @@ export function FeedbackBanner({
           </div>
           {detail && <div className="text-ink2 font-medium break-words">{detail}</div>}
         </div>
-        <Btn variant="primary" onClick={onContinue}>
+        <Btn variant="primary" onClick={onContinue} className="min-h-[52px] flex-1 min-[400px]:flex-none">
           {continueLabel}
         </Btn>
       </div>

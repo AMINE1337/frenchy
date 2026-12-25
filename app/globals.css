@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-html { -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /*
  * Frenchy design tokens — Orbit-adapted (see DESIGN-SYSTEM.md).
@@ -108,7 +108,7 @@ body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  min-height: 100vh;
+  min-height: 100dvh;
   transition: background-color .25s ease, color .25s ease;
 }
 
@@ -411,4 +411,23 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
     animation:none !important; }
   .street-building:hover, .street-start:hover, .street-node:hover .street-node-art { transform:none; }
   .street-ring, .street-journey-dot, .street-start { transition:none; }
+}
+
+/* ---------- mobile responsive pass (320/375/430) ---------- */
+:root { --bottom-nav-h: 56px; }
+@media (max-width: 767px) {
+  /* long French/Darija words wrap instead of pushing the page sideways */
+  h1, h2, h3, p, button, a, td, th { overflow-wrap: anywhere; }
+  /* native audio players (own-voice playback) never exceed the screen */
+  audio { max-width: 100%; }
+  /* street map nodes: smaller art so labels fit at 320px */
+  .street-node { width: 27%; }
+  .street-node-art svg { width: 42px; height: 42px; }
+  .street-node-label { font-size: 11px; padding: 1px 5px; }
+  .street-scene { min-height: 320px; }
+  .street-journey-label { font-size: 10.5px; }
+  .street-hud-chip { padding: 5px 9px; font-size: 13px; }
+}
+@media (max-width: 479px) {
+  .t-page { font-size: 26px; }
 }

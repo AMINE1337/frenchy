@@ -564,7 +564,7 @@ function HangmanKey({
       disabled={used}
       onClick={() => onGuess(letter)}
       aria-label={letter.toUpperCase()}
-      className={`w-9 h-11 rounded-xl font-semibold text-base ${
+      className={`w-11 h-12 rounded-xl font-semibold text-base ${
         correct
           ? "bg-good text-ink"
           : used

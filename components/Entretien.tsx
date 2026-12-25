@@ -202,7 +202,7 @@ function Bubble({ who, text, darija, pron, open, onTap }: {
       <button
         type="button"
         onClick={onTap}
-        className={`max-w-[85%] text-left rounded-[var(--r)] px-3 py-2 min-h-[44px] ${mine ? "bg-ink text-canvas" : "bg-surface2 text-ink border border-line"}`}
+        className={`max-w-[92%] sm:max-w-[85%] text-left rounded-[var(--r)] px-3 py-2 min-h-[44px] break-words ${mine ? "bg-ink text-canvas" : "bg-surface2 text-ink border border-line"}`}
       >
         <span className="t-meta block opacity-70">{mine ? "Moi" : "Recruteur"}</span>
         <span className="block break-words">{text}</span>
@@ -410,7 +410,7 @@ function Entrainer({ dialogue, lang, state, update, onExit }: {
           <Btn variant="primary" onClick={() => answer(true)} className="min-h-[52px]">
             {L(lang, "قلتها بصوت عالي، بين النموذج", "I said it aloud — reveal the model", "Je l'ai dite, révéler le modèle")}
           </Btn>
-          <div className="flex gap-2">
+          <div className="grid gap-2 min-[430px]:flex">
             <Btn variant="outline" onClick={() => setHelpLevel(Math.min(3, helpLevel + 1))} className="flex-1 min-h-[48px]">
               Aide-moi à répondre{helpLevel ? ` (${helpLevel}/3)` : ""}
             </Btn>

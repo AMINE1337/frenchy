@@ -144,7 +144,7 @@ export function AccountCard({ lang, cloud, customName, onCustomName }: {
             ? L(lang, "صايب حساب", "Create account", "Créer un compte")
             : L(lang, "دخل بالإيميل", "Sign in with email", "Se connecter par e-mail")}
         </Btn>
-        <button type="button" className="pressable text-sm font-medium text-muted py-1"
+        <button type="button" className="pressable min-h-[44px] text-sm font-medium text-muted py-2"
           onClick={() => { setMode(mode === "up" ? "in" : "up"); setLocalError(null); }}>
           {mode === "up"
             ? L(lang, "عندك حساب؟ دخل", "Already have an account? Sign in", "Déjà un compte ? Se connecter")
