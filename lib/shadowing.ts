@@ -10,6 +10,7 @@ import {
   type ShadowLevel, type ShadowLine, type ShadowScript,
 } from "../data/shadowing";
 import { normalizeFr, recordingFor, type RealRecording } from "./real-audio";
+import { decodePhrase } from "./decoder";
 
 export type { ShadowArea, ShadowBranch, ShadowLevel, ShadowLine, ShadowScript };
 export { shadowScripts };
@@ -39,6 +40,40 @@ export function chunkLine(fr: string): string[] {
     }
   }
   return chunks.length ? chunks : [fr];
+}
+
+/**
+ * The whole shadowing flow on one screen, three beats only:
+ * hear it and repeat together -> record it alone -> compare, next.
+ */
+export const SHADOW_STEPS = ["hear", "record", "compare"] as const;
+export type ShadowStep = (typeof SHADOW_STEPS)[number];
+
+export interface RespellingChunk {
+  chunk: string;
+  /** How it sounds, written simply (decoder respelling). */
+  sounds: string;
+}
+
+/**
+ * Slow read-along chunks with respelling, for lines with no real
+ * recording: the learner reads each chunk aloud as it lights up.
+ * Honest stand-in — never a robot voice.
+ */
+export function respellingChunks(fr: string): RespellingChunk[] {
+  return chunkLine(fr).map((chunk) => ({
+    chunk,
+    sounds: decodePhrase(chunk).words
+      .map((w) => w.decode.respelling)
+      .filter(Boolean)
+      .join(" "),
+  }));
+}
+
+/** How long a chunk stays lit in read-along: slow, speakable pace. */
+export function chunkStepMs(chunk: string): number {
+  const words = chunk.split(/\s+/).filter(Boolean).length;
+  return Math.min(3200, Math.max(900, words * 700));
 }
 
 /** Exact real recording for a line, or null — honest, never faked. */

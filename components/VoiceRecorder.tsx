@@ -13,11 +13,13 @@ import { pick as L } from "../lib/i18n";
 import { haptic } from "../lib/soul";
 import { Btn } from "./ui";
 
-export function VoiceRecorder({ lang, onRecorded, resetKey }: {
+export function VoiceRecorder({ lang, onRecorded, resetKey, bare = false }: {
   lang: HelpLang;
   onRecorded?: (seconds: number) => void;
   /** Change to clear the recording (new line/question). */
   resetKey?: string | number;
+  /** One big record button + listen back, no explanation text. */
+  bare?: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -72,14 +74,18 @@ export function VoiceRecorder({ lang, onRecorded, resetKey }: {
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {!recording && (
-          <Btn variant="primary" className="min-h-[52px]" onClick={start}>
+          <Btn variant="primary" className={bare ? "min-h-[64px] w-full text-lg" : "min-h-[52px]"} onClick={start}>
+            <span aria-hidden>{bare ? "● " : ""}</span>
             {url
               ? L(lang, "عاود سجل صوتي", "Record again", "Réenregistrer")
-              : L(lang, "سجل صوتي", "Record my voice", "Enregistrer ma voix")}
+              : bare
+                ? L(lang, "سجل صوتك بوحدك", "Record yourself alone", "Enregistre-toi seul")
+                : L(lang, "سجل صوتي", "Record my voice", "Enregistrer ma voix")}
           </Btn>
         )}
         {recording && (
-          <Btn variant="primary" className="min-h-[52px]" onClick={() => recorderRef.current?.stop()}>
+          <Btn variant="primary" className={bare ? "min-h-[64px] w-full text-lg anim-pulse" : "min-h-[52px]"} onClick={() => recorderRef.current?.stop()}>
+            <span aria-hidden>■ </span>
             {L(lang, "وقف التسجيل", "Stop recording", "Arrêter")}
           </Btn>
         )}
@@ -102,12 +108,14 @@ export function VoiceRecorder({ lang, onRecorded, resetKey }: {
             "Micro indisponible. Dis-la à voix haute sans enregistrer et continue.")}
         </p>
       )}
-      <p dir="auto" className="text-sm font-semibold text-muted break-words">
-        {L(lang,
-          "بلا كتابة وبلا تعرف على الصوت: التسجيل كيبقى غير في هاد الجهاز، ما كيتصيفط وما كيتخزن حتى في بلاصة أخرى",
-          "No writing, no speech recognition: the recording stays only on this device, never sent or stored elsewhere.",
-          "Sans écriture ni reconnaissance vocale : l'enregistrement reste sur cet appareil.")}
-      </p>
+      {!bare && (
+        <p dir="auto" className="text-sm font-semibold text-muted break-words">
+          {L(lang,
+            "بلا كتابة وبلا تعرف على الصوت: التسجيل كيبقى غير في هاد الجهاز، ما كيتصيفط وما كيتخزن حتى في بلاصة أخرى",
+            "No writing, no speech recognition: the recording stays only on this device, never sent or stored elsewhere.",
+            "Sans écriture ni reconnaissance vocale : l'enregistrement reste sur cet appareil.")}
+        </p>
+      )}
     </div>
   );
 }

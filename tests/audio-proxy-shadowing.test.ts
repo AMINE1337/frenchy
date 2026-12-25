@@ -150,7 +150,9 @@ describe("full priority interviews", () => {
     }
     const comp = readFileSync("components/StreetShadowing.tsx", "utf8")
       + readFileSync("components/VoiceRecorder.tsx", "utf8");
-    expect(comp).toContain("isFullInterview");
+    // Redesigned 2026-12-25: one simple hear-and-repeat screen for
+    // every script (full interviews included), branches kept at end.
+    expect(comp).toContain("سمع وعاود");
     expect(comp).toContain("branchesFor");
   });
 });
