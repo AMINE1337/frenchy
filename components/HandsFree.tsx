@@ -37,7 +37,8 @@ import {
   type HandsFreeGapMultiplier, type HandsFreePhase, type HandsFreeRepeats,
   type HandsFreeSource, type HandsFreeSpeed,
 } from "../lib/hands-free";
-import { Btn, Heading, Meta } from "./ui";
+import { Btn } from "./ui";
+import { SoulFox } from "./SoulFox";
 import { Attribution } from "./StreetListening";
 
 type Update = (fn: (s: ProgressState) => ProgressState) => void;
@@ -48,7 +49,12 @@ export function HandsFree({ lang, update, onExit }: {
   lang: HelpLang; update: Update; onExit: () => void;
 }) {
   const playlists = useMemo(() => handsFreePlaylists(), []);
-  const [source, setSource] = useState<HandsFreeSource>("story");
+  // Default = the audible path. The story/interview lines have no real
+  // recordings (0/96), so defaulting to them = silence in earbuds.
+  const [source, setSource] = useState<HandsFreeSource>("real-voices");
+  const [soundTest, setSoundTest] = useState<"idle" | "playing" | "ok" | "error">("idle");
+  // Which single interview, when the «مقابلة وحدة» card is chosen.
+  const [interview, setInterview] = useState<HandsFreeSource>("manutentionnaire-tour-full");
   const [speed, setSpeed] = useState<HandsFreeSpeed>(1);
   const [loop, setLoop] = useState(true);
   const [repeatOnce, setRepeatOnce] = useState(false);
@@ -63,6 +69,7 @@ export function HandsFree({ lang, update, onExit }: {
   const [round, setRound] = useState(0);
   const [lit, setLit] = useState(-1);
   const [gapLeft, setGapLeft] = useState(0);
+  const [gapFraction, setGapFraction] = useState(1);
   const [loops, setLoops] = useState(0);
   const [audioError, setAudioError] = useState(false);
 
@@ -146,9 +153,12 @@ export function HandsFree({ lang, update, onExit }: {
       const gap = repeatGapMs(item.fr, speed, gapMultiplier);
       const started = Date.now();
       setGapLeft(Math.ceil(gap / 1000));
+      setGapFraction(1);
       tickRef.current = setInterval(() => {
-        setGapLeft(Math.max(0, Math.ceil((gap - (Date.now() - started)) / 1000)));
-      }, 250);
+        const left = Math.max(0, gap - (Date.now() - started));
+        setGapLeft(Math.ceil(left / 1000));
+        setGapFraction(left / gap);
+      }, 100);
       later(gap, advance);
       return clearTimers;
     }
@@ -157,8 +167,13 @@ export function HandsFree({ lang, update, onExit }: {
     if (item.recording && src && el) {
       // Real human voice, through the same-origin proxy.
       setLit(-1);
-      if (el.getAttribute("src") !== src) el.src = src;
       el.playbackRate = speed;
+      // start() already primed this exact src inside the tap gesture;
+      // restarting it here would cut the first word / lose the unlock.
+      if (el.getAttribute("src") === src && !el.paused && el.currentTime > 0) {
+        return clearTimers;
+      }
+      if (el.getAttribute("src") !== src) el.src = src;
       el.currentTime = 0;
       el.play().catch(() => {
         // Honest fallback for this line: timed read-along, no fake voice.
@@ -200,8 +215,55 @@ export function HandsFree({ lang, update, onExit }: {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
   }, [clearTimers, releaseWake]);
 
+  // A short, clear real recording for the sound test / audio unlock.
+  const testRecording = () => {
+    const real = playlists.find((p) => p.source === "real-voices");
+    return real?.items.find((it) => it.fr.startsWith("Comment ça va"))?.recording
+      ?? real?.items[0]?.recording ?? null;
+  };
+
+  const playSoundTest = () => {
+    const el = audioRef.current;
+    const rec = testRecording();
+    const src = rec ? proxyUrlFor(rec) : null;
+    if (!el || !src) { setSoundTest("error"); return; }
+    haptic(12);
+    setSoundTest("playing");
+    el.muted = false;
+    el.src = src;
+    el.currentTime = 0;
+    el.play()
+      .then(() => setSoundTest("ok"))
+      .catch(() => setSoundTest("error"));
+  };
+
   const start = () => {
     haptic(12);
+    // Prime audio INSIDE the tap gesture: browsers (iOS especially)
+    // reject play() called later from an effect, which silently fell
+    // back to read-along. Play the first real line now, or unlock the
+    // element muted when the chosen playlist has no recordings.
+    const el = audioRef.current;
+    if (el) {
+      const first = playlist.items[0]?.recording ?? null;
+      const src = first ? proxyUrlFor(first) : null;
+      if (src) {
+        el.muted = false;
+        el.src = src;
+        el.currentTime = 0;
+        void el.play().catch(() => setAudioError(true));
+      } else {
+        const rec = testRecording();
+        const testSrc = rec ? proxyUrlFor(rec) : null;
+        if (testSrc) {
+          el.muted = true;
+          el.src = testSrc;
+          void el.play()
+            .then(() => { el.pause(); el.muted = false; })
+            .catch(() => { el.muted = false; });
+        }
+      }
+    }
     rewardedRef.current = false;
     setLoops(0);
     setIndex(0);
@@ -283,180 +345,341 @@ export function HandsFree({ lang, update, onExit }: {
       ? L(lang, "سمع وعاود معاه", "Listen and repeat with it", "Écoute et répète avec la voix")
       : L(lang, "قراها معايا وعاود", "Read it with me and repeat", "Lis-la avec moi et répète");
 
-  /* ---------- setup: choose once, then one tap ---------- */
+  /* ---------- setup: 3 choices, 2 switches, one huge start ---------- */
   if (!running) {
+    const bySource = (s: HandsFreeSource) => playlists.find((p) => p.source === s) ?? playlists[0];
+    const story = bySource("story");
+    const real = bySource("real-voices");
+    const one = bySource(interview);
+    const mins = (p: typeof story) => playlistMinutes(p, speed, repeats, gapMultiplier);
+    const choices: Array<{
+      key: string; glyph: string; title: string; meta: string;
+      selected: boolean; onPick: () => void;
+    }> = [
+      {
+        key: "real-voices", glyph: "♪",
+        title: L(lang, "أصوات حقيقية فقط", "Real voices only", "Vraies voix seulement"),
+        meta: `🔊 ${real.items.length} ${L(lang, "صوت إنسان حقيقي", "real human voices", "vraies voix humaines")} · ~${mins(real)} ${L(lang, "دقيقة", "min", "min")}`,
+        selected: source === "real-voices",
+        onPick: () => setSource("real-voices"),
+      },
+      {
+        key: "story", glyph: "▶",
+        title: L(lang, "الحكاية كاملة", "The whole story", "Toute l'histoire"),
+        meta: `${story.items.length} ${L(lang, "سطر", "lines", "lignes")} · ~${mins(story)} ${L(lang, "دقيقة", "min", "min")} · ${L(lang, "بلا صوت، قراءة بصوتك", "no sound, read aloud", "sans son, lis à voix haute")}`,
+        selected: source === "story",
+        onPick: () => setSource("story"),
+      },
+      {
+        key: "one", glyph: "★",
+        title: L(lang, "مقابلة وحدة", "One interview", "Un seul entretien"),
+        meta: `${one.items.length} ${L(lang, "سطر", "lines", "lignes")} · ~${mins(one)} ${L(lang, "دقيقة", "min", "min")} · ${L(lang, "بلا صوت، قراءة بصوتك", "no sound, read aloud", "sans son, lis à voix haute")}`,
+        selected: source === interview,
+        onPick: () => setSource(interview),
+      },
+    ];
+    const interviews = ([
+      "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full",
+    ] as HandsFreeSource[]).map(bySource);
+
+    const switchRow = (
+      label: string, state: string, on: boolean, flip: () => void,
+    ) => (
+      <button type="button" aria-pressed={on} onClick={flip}
+        className="pressable flex min-h-[72px] w-full items-center gap-3 rounded-3xl border border-line bg-surface px-5 text-start">
+        <span dir="auto" className="min-w-0 flex-1">
+          <span className="block text-xl font-bold break-words">{label}</span>
+          <span className="block font-semibold text-muted break-words">{state}</span>
+        </span>
+        <span aria-hidden
+          className={
+            "relative h-9 w-16 shrink-0 rounded-full transition-colors " +
+            (on ? "bg-accent" : "bg-surface2")
+          }>
+          <span className={
+            "absolute top-1 h-7 w-7 rounded-full bg-surface shadow transition-all " +
+            (on ? "start-8" : "start-1")
+          } />
+        </span>
+      </button>
+    );
+
     return (
       <div className="pb-10">
+        <audio ref={audioRef} preload="none"
+          onEnded={() => {
+            if (liveRef.current.running && !liveRef.current.paused) advance();
+            else setSoundTest((t) => (t === "playing" ? "ok" : t));
+          }}
+          onError={() => setSoundTest((t) => (t === "playing" ? "error" : t))} />
         <Btn variant="link" onClick={onExit}>
           ← {L(lang, "فرنسية الشارع والعبارات", "Street French", "Français de rue")}
         </Btn>
-        <Heading title={L(lang, "وضع السماعات", "Earbuds mode", "Mode écouteurs")} />
-        <p dir="auto" className="mt-1 text-lg font-semibold text-muted break-words">
-          {L(lang, "كليكي مرة وحدة، حط التيليفون في جيبك، سمع وعاود بصوتك. بلا ما تلمس والو",
-            "Tap once, phone in your pocket, listen and repeat aloud. No touching after that.",
-            "Un seul toucher, téléphone en poche, écoute et répète.")}
-        </p>
 
-        <div className="grid gap-2.5 mt-5">
-          {playlists.map((p) => (
-            <button key={p.source} type="button" aria-pressed={source === p.source}
-              onClick={() => setSource(p.source)}
-              className={
-                "text-start rounded-2xl border px-4 py-3.5 pressable min-h-[56px] " +
-                (source === p.source ? "border-transparent bg-accent text-accentInk" : "border-line bg-surface hover:border-muted")
-              }>
-              <span dir="auto" className="block text-lg font-bold break-words">
-                {L(lang, p.titleDarija, p.titleEn, p.titleEn)}
-              </span>
-              <span dir="auto" className="mt-1 block font-semibold opacity-80 break-words">
-                {p.items.length} {L(lang, "سطر", "lines", "lignes")} ·{" "}
-                {playlistMinutes(p, speed, repeats, gapMultiplier)} {L(lang, "دقيقة", "min", "min")} ·{" "}
-                {p.withAudio} {L(lang, "بصوت حقيقي", "with a real voice", "avec une vraie voix")}
-              </span>
-            </button>
+        <div className="mt-2 flex items-center gap-4">
+          <span className="anim-float shrink-0"><SoulFox mood="happy" size={72} /></span>
+          <div className="min-w-0">
+            <h1 dir="auto" className="text-4xl font-bold leading-tight break-words">
+              {L(lang, "وضع السماعات", "Earbuds mode", "Mode écouteurs")}
+            </h1>
+            <p dir="auto" className="mt-1 text-lg font-semibold text-muted break-words">
+              {L(lang, "سمع وعاود بصوتك. بلا ما تلمس والو",
+                "Listen and repeat aloud. No touching.",
+                "Écoute et répète. Sans toucher.")}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3">
+          {choices.map((c) => (
+            <div key={c.key}>
+              <button type="button" aria-pressed={c.selected} onClick={c.onPick}
+                className={
+                  "pressable flex min-h-[84px] w-full items-center gap-4 rounded-3xl border px-5 text-start " +
+                  (c.selected
+                    ? "border-transparent bg-accent text-accentInk"
+                    : "border-line bg-surface hover:border-muted")
+                }>
+                <span aria-hidden
+                  className={
+                    "flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-bold " +
+                    (c.selected ? "bg-accentInk/15" : "bg-surface2 text-accent")
+                  }>
+                  {c.glyph}
+                </span>
+                <span dir="auto" className="min-w-0 flex-1">
+                  <span className="block text-2xl font-bold break-words">{c.title}</span>
+                  <span className="block font-semibold opacity-80 break-words">{c.meta}</span>
+                </span>
+                <span aria-hidden
+                  className={
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-lg font-bold " +
+                    (c.selected ? "border-transparent bg-accentInk text-accent" : "border-line text-transparent")
+                  }>
+                  ✓
+                </span>
+              </button>
+
+              {c.key === "one" && c.selected && (
+                <div className="mt-2 grid gap-2 ps-4">
+                  {interviews.map((p) => (
+                    <button key={p.source} type="button" aria-pressed={interview === p.source}
+                      onClick={() => { setInterview(p.source); setSource(p.source); }}
+                      className={
+                        "pressable flex min-h-[60px] w-full items-center gap-3 rounded-2xl border px-5 text-start text-lg font-bold " +
+                        (interview === p.source
+                          ? "border-transparent bg-okTint text-ok"
+                          : "border-line bg-surface hover:border-muted")
+                      }>
+                      <span dir="auto" className="min-w-0 flex-1 break-words">
+                        {L(lang, p.titleDarija, p.titleEn, p.titleEn)}
+                      </span>
+                      {interview === p.source && <span aria-hidden>✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
         </div>
 
-        <p dir="auto" className="mt-4 text-lg font-bold break-words">
-          {L(lang, "الحكاية كاملة حوالي ثلاثين دقيقة: جولة المستودع، من بعد مقابلة عامل مناولة، من بعد مقابلة مطعم مدرسي، سطر بسطر بلا ما تلمس والو",
-            "The whole story is about 30 minutes: warehouse tour, then manutentionnaire, then canteen, line by line, no touching.",
-            "Toute l'histoire dure environ trente minutes, ligne par ligne, sans toucher.")}
-          {" · "}
-          {L(lang, "المختار دابا", "Selected now", "Sélection")} :{" "}
-          {playlistMinutes(playlist, speed, repeats, gapMultiplier)}{" "}
-          {L(lang, "دقيقة", "minutes", "minutes")}
-        </p>
-        <p dir="auto" className="mt-3 font-semibold text-muted break-words">
-          {playlist.withAudio < playlist.items.length
-            ? L(lang, "أغلب سطور المقابلة ما عندهاش تسجيل حقيقي، فالنموذج كيبان مكتوب بالنطق وكتقراه بصوتك، من بعد كيجي وقت التكرار. بلا صوت آلي. إلا بغيتي غير السمع، اختار أصوات حقيقية فقط",
-                "Most interview lines have no real recording, so the model shows as respelling you read aloud, then the repeat gap. No robot voice. For pure listening, choose Real voices only.",
-                "La plupart des lignes n'ont pas d'enregistrement réel : modèle en lecture, puis répétition. Pas de voix robot.")
-            : L(lang, "كل سطر هنا بصوت إنسان حقيقي",
-                "Every line here is a real human voice.",
-                "Chaque ligne est une vraie voix humaine.")}
-        </p>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span dir="auto" className="font-bold">{L(lang, "السرعة", "Speed", "Vitesse")}</span>
-          {HANDS_FREE_SPEEDS.map((s) => (
-            <Btn key={s} variant={speed === s ? "primary" : "secondary"} onClick={() => setSpeed(s)}>
-              {s}×
-            </Btn>
-          ))}
-          <button type="button" aria-pressed={loop} onClick={() => setLoop(!loop)}
-            className={
-              "pressable rounded-full border px-4 py-2 font-bold min-h-[44px] " +
-              (loop ? "border-transparent bg-okTint text-ok" : "border-line bg-surface text-muted")
-            }>
-            <span aria-hidden>↻ </span>
-            {L(lang, "عاود المحادثة", "Loop it", "En boucle")} {loop ? "✓" : ""}
-          </button>
-          <button type="button" aria-pressed={keepAwake} onClick={() => setKeepAwake(!keepAwake)}
-            className={
-              "pressable rounded-full border px-4 py-2 font-bold min-h-[44px] " +
-              (keepAwake ? "border-transparent bg-okTint text-ok" : "border-line bg-surface text-muted")
-            }>
-            {L(lang, "خلي الشاشة شاعلة", "Keep screen on", "Écran allumé")} {keepAwake ? "✓" : ""}
-          </button>
+        <div className="mt-4 grid gap-3">
+          {switchRow(
+            L(lang, "تعاود مرة وحدة", "Repeat once", "Répéter une fois"),
+            repeatOnce
+              ? L(lang, "كل سطر يتعاود مرة", "Each line plays twice", "Chaque ligne deux fois")
+              : L(lang, "بلا تعاود", "No repeat", "Sans répétition"),
+            repeatOnce, () => setRepeatOnce(!repeatOnce),
+          )}
+          {switchRow(
+            L(lang, "عاود الحكاية", "Loop it", "En boucle"),
+            loop
+              ? L(lang, "ملي تسالي ترجع من الأول", "Restarts when it ends", "Recommence à la fin")
+              : L(lang, "توقف ملي تسالي", "Stops at the end", "S'arrête à la fin"),
+            loop, () => setLoop(!loop),
+          )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={repeatOnce}
-            onClick={() => setRepeatOnce(!repeatOnce)}
-            className={
-              "pressable rounded-full border px-4 py-2 font-bold min-h-[44px] " +
-              (repeatOnce ? "border-transparent bg-okTint text-ok" : "border-line bg-surface text-muted")
-            }>
-            <span aria-hidden>↻ </span>
-            {repeatOnce
-              ? L(lang, "تعاود مرة وحدة", "Repeat once", "Répéter une fois")
-              : L(lang, "بلا تعاود", "No repeat", "Sans répétition")}
-            {repeatOnce ? " ✓" : ""}
-          </button>
-          <span dir="auto" className="font-bold">
-            {L(lang, "وقت التكرار", "Repeat time", "Temps pour répéter")}
+        <details className="group mt-4 rounded-3xl border border-line bg-surface">
+          <summary className="pressable flex min-h-[64px] cursor-pointer list-none items-center gap-3 px-5 text-lg font-bold [&::-webkit-details-marker]:hidden">
+            <span dir="auto" className="min-w-0 flex-1 break-words">
+              {L(lang, "إعدادات أخرى", "More settings", "Autres réglages")}
+            </span>
+            <span aria-hidden className="text-muted transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="grid gap-4 px-5 pb-5">
+            <div>
+              <p dir="auto" className="mb-2 font-bold">{L(lang, "السرعة", "Speed", "Vitesse")}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {HANDS_FREE_SPEEDS.map((s) => (
+                  <button key={s} type="button" aria-pressed={speed === s}
+                    onClick={() => setSpeed(s)}
+                    className={
+                      "pressable min-h-[56px] rounded-2xl border text-lg font-bold " +
+                      (speed === s
+                        ? "border-transparent bg-accent text-accentInk"
+                        : "border-line bg-surface2 hover:border-muted")
+                    }>
+                    {s}×
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p dir="auto" className="mb-2 font-bold">
+                {L(lang, "وقت التكرار", "Repeat time", "Temps pour répéter")}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {HANDS_FREE_GAP_MULTIPLIERS.map((g) => (
+                  <button key={g} type="button" aria-pressed={gapMultiplier === g}
+                    onClick={() => setGapMultiplier(g)}
+                    className={
+                      "pressable min-h-[56px] rounded-2xl border text-lg font-bold " +
+                      (gapMultiplier === g
+                        ? "border-transparent bg-accent text-accentInk"
+                        : "border-line bg-surface2 hover:border-muted")
+                    }>
+                    {g}×
+                  </button>
+                ))}
+              </div>
+            </div>
+            {switchRow(
+              L(lang, "خلي الشاشة شاعلة", "Keep screen on", "Écran allumé"),
+              keepAwake
+                ? L(lang, "الشاشة ما تطفيش", "Screen stays on", "L'écran reste allumé")
+                : L(lang, "الشاشة تطفي عادي", "Screen can sleep", "L'écran peut s'éteindre"),
+              keepAwake, () => setKeepAwake(!keepAwake),
+            )}
+            <p dir="auto" className="font-semibold text-muted break-words">
+              {L(lang, "سطور المقابلة ما عندهاش تسجيل حقيقي، فالنموذج كيبان مكتوب بالنطق وكتقراه بصوتك. بلا صوت آلي. إلا سديتي الشاشة، بعض التيليفونات كيوقفو وقت الصمت",
+                "Interview lines have no real recording, so the model shows as respelling you read aloud. No robot voice. On a locked screen some phones pause the silent gaps.",
+                "Les lignes d'entretien n'ont pas d'enregistrement réel : modèle en lecture. Pas de voix robot.")}
+            </p>
+          </div>
+        </details>
+
+        <button type="button" onClick={playSoundTest}
+          className={
+            "pressable mt-6 flex min-h-[72px] w-full items-center justify-center gap-3 rounded-3xl border px-6 text-xl font-bold " +
+            (soundTest === "ok"
+              ? "border-transparent bg-okTint text-ok"
+              : soundTest === "error"
+                ? "border-transparent bg-surface text-bad"
+                : "border-line bg-surface hover:border-muted")
+          }>
+          <span aria-hidden className="text-2xl">🔊</span>
+          <span dir="auto" className="break-words">
+            {soundTest === "playing"
+              ? L(lang, "كيتلعب دابا... سمعتيه؟", "Playing now... can you hear it?", "Lecture en cours... tu entends ?")
+              : soundTest === "ok"
+                ? L(lang, "الصوت خدام ✓", "Sound works ✓", "Le son marche ✓")
+                : soundTest === "error"
+                  ? L(lang, "الصوت ما خدمش، عاود جرّب", "Sound failed, try again", "Son en échec, réessaie")
+                  : L(lang, "جرّب الصوت قبل ما تبدا", "Test the sound before starting", "Teste le son avant de commencer")}
           </span>
-          {HANDS_FREE_GAP_MULTIPLIERS.map((g) => (
-            <Btn key={g} variant={gapMultiplier === g ? "primary" : "secondary"}
-              onClick={() => setGapMultiplier(g)}>
-              {g}×
-            </Btn>
-          ))}
-        </div>
-        <p dir="auto" className="mt-2 font-semibold text-muted break-words">
-          {L(lang, "من بعد كل سطر كيجي صمت طويل على قد السطر باش تقولو كامل بصوتك، من بعد كيتعاود ولا كيدوز للسطر اللي جاي. بلا وقوف وبلا كليك",
-            "After each line comes a silence long enough to say it fully aloud, then it repeats or moves on. No pausing, no clicking.",
-            "Après chaque ligne, un silence pour la dire en entier, puis elle se répète ou on avance.")}
-        </p>
+        </button>
 
         <button type="button" onClick={start}
-          className="btn-chunky pressable mt-6 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-6 text-2xl font-bold text-accentInk">
+          className="btn-chunky pressable sticky bottom-4 mt-3 flex min-h-[96px] w-full items-center justify-center gap-3 rounded-3xl bg-accent px-6 text-3xl font-bold text-accentInk">
           <span aria-hidden className="anim-bounce-soft">▶</span>
-          {L(lang, "ابدا، بلا ما تلمس", "Start, hands free", "Commencer, mains libres")}
+          <span dir="auto" className="break-words">
+            {L(lang, "ابدا، بلا ما تلمس", "Start, hands free", "Commencer, mains libres")}
+            {" · "}{mins(playlist)} {L(lang, "دقيقة", "min", "min")}
+          </span>
         </button>
-        <Meta className="mt-3">
-          {L(lang, "أزرار السماعات كيخدمو للوقوف والتالي إلا كان الصوت خدام. إلا سديتي الشاشة، بعض التيليفونات كيوقفو المؤقتات في وقت الصمت",
-            "Earbud buttons pause/skip while audio plays. On a locked screen some phones pause the silent-gap timers.",
-            "Les boutons des écouteurs marchent pendant l'audio. Écran verrouillé, certains téléphones pausent les silences.")}
-        </Meta>
       </div>
     );
   }
 
   /* ---------- running: it plays itself ---------- */
+  const ringR = 52;
+  const ringC = 2 * Math.PI * ringR;
+  const modelFraction = item && item.chunks.length > 0
+    ? Math.min(1, Math.max(0, (lit + 1) / item.chunks.length))
+    : 0;
+  const ringFraction = paused ? 0 : phase === "repeat" ? gapFraction : modelFraction;
   return (
     <div className="pb-10">
       <audio ref={audioRef} preload="auto"
         onEnded={() => { if (liveRef.current.running && !liveRef.current.paused) advance(); }}
         onError={() => setAudioError(true)} />
-      <div className="flex items-center justify-between gap-2">
-        <span dir="auto" className="font-bold break-words">
+
+      <div className="flex items-center justify-between gap-3">
+        <span dir="auto" className="min-w-0 text-lg font-bold break-words">
           {L(lang, playlist.titleDarija, playlist.titleEn, playlist.titleEn)}
         </span>
-        <span className="font-semibold text-muted">
+        <span className="shrink-0 font-semibold text-muted">
           {index + 1}/{playlist.items.length}
           {loops > 0 ? ` · ↻ ${loops}` : ""}
-          {" · "}
-          {Math.max(1, Math.ceil(remainingMs(playlist, index, phase, round, speed, repeats, gapMultiplier) / 60000))}
-          {" "}{L(lang, "دقيقة باقية", "min left", "min restantes")}
         </span>
       </div>
-      <div className="mt-2 h-2 rounded-full bg-surface2 overflow-hidden" aria-hidden>
-        <div className="h-full bg-accent transition-all"
+      <div className="mt-2 h-3 overflow-hidden rounded-full bg-surface2" aria-hidden>
+        <div className="h-full rounded-full bg-accent transition-all"
           style={{ width: `${((index + 1) / Math.max(1, playlist.items.length)) * 100}%` }} />
       </div>
+      <p dir="auto" className="mt-2 text-center font-semibold text-muted">
+        {Math.max(1, Math.ceil(remainingMs(playlist, index, phase, round, speed, repeats, gapMultiplier) / 60000))}
+        {" "}{L(lang, "دقيقة باقية", "min left", "min restantes")}
+      </p>
 
-      <p dir="auto" className="mt-6 text-center text-xl font-bold break-words">
-        {paused
-          ? L(lang, "واقف", "Paused", "En pause")
-          : phaseLabel}
-        {!paused && phase === "repeat" && gapLeft > 0
-          ? ` · ${gapLeft}` : ""}
+      <div className="relative mx-auto mt-6 h-[132px] w-[132px]" aria-hidden>
+        <svg viewBox="0 0 132 132" className="h-full w-full -rotate-90">
+          <circle cx="66" cy="66" r={ringR} fill="none" strokeWidth="10"
+            className="stroke-surface2" />
+          <circle cx="66" cy="66" r={ringR} fill="none" strokeWidth="10"
+            strokeLinecap="round" strokeDasharray={ringC}
+            strokeDashoffset={ringC * (1 - ringFraction)}
+            className={
+              "transition-[stroke-dashoffset] duration-100 " +
+              (phase === "repeat" && !paused ? "stroke-ok" : "stroke-accent")
+            } />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          {phase === "repeat" && !paused ? (
+            <span className="text-5xl font-bold tabular-nums">{Math.max(0, gapLeft)}</span>
+          ) : (
+            <span className={"text-5xl font-bold " + (paused ? "" : "anim-bounce-soft")}>
+              {paused ? "⏸" : "♪"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <p dir="auto" className="mt-4 text-center">
+        <span className={
+          "inline-block rounded-full px-5 py-2 text-xl font-bold " +
+          (paused
+            ? "bg-surface2 text-muted"
+            : phase === "repeat" ? "bg-okTint text-ok" : "bg-accent text-accentInk")
+        }>
+          {paused ? L(lang, "واقف", "Paused", "En pause") : phaseLabel}
+        </span>
       </p>
 
       {item?.promptFr && (
-        <p className="mt-4 text-center text-lg font-semibold text-muted break-words">
+        <p className="mx-auto mt-6 max-w-xl text-center text-lg font-semibold text-muted break-words">
           « {item.promptFr} »
         </p>
       )}
 
-      <div dir="ltr" className="mt-4 text-center">
-        <p className="text-3xl sm:text-4xl font-bold leading-snug break-words">
+      <div dir="ltr" className="mx-auto mt-3 max-w-2xl text-center">
+        <p className="text-4xl font-bold leading-snug break-words sm:text-5xl">
           {item?.chunks.map((c, i) => (
             <span key={i} className={
-              "rounded-xl px-1 transition-colors " +
+              "rounded-2xl px-1.5 transition-colors " +
               (lit === i && !paused ? "bg-accent text-accentInk" : "")
             }>
               {c.chunk}{i + 1 < item.chunks.length ? ", " : ""}
             </span>
           ))}
         </p>
-        <p className="mt-2 text-lg font-semibold text-muted break-words">
+        <p className="mt-3 text-xl font-semibold text-muted break-words">
           {item?.chunks.map((c) => c.sounds).filter(Boolean).join(" · ")}
         </p>
       </div>
 
-      <div className="mt-4 text-center">
+      <div className="mt-5 text-center">
         {item?.recording
           ? <Attribution rec={item.recording} lang={lang} />
           : (
@@ -476,15 +699,10 @@ export function HandsFree({ lang, update, onExit }: {
       </div>
 
       <button type="button" onClick={stop}
-        className="btn-chunky pressable mt-8 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl border border-line bg-surface px-6 text-2xl font-bold text-bad">
+        className="btn-chunky pressable mt-10 flex min-h-[84px] w-full items-center justify-center gap-3 rounded-3xl border border-line bg-surface px-6 text-2xl font-bold text-bad">
         <span aria-hidden>⏹</span>
         {L(lang, "حبس", "Stop", "Arrêter")}
       </button>
-      <Meta className="mt-4 text-center">
-        {L(lang, "ما خاصك تكليكي على والو: النموذج، صمت للتكرار، النموذج مرة أخرى، السطر اللي جاي",
-          "No tapping needed: model, silence to repeat, model again, next line.",
-          "Aucun toucher : modèle, silence, modèle, ligne suivante.")}
-      </Meta>
     </div>
   );
 }

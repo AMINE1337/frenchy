@@ -36,7 +36,7 @@ describe("hands-free earbuds shadowing", () => {
     const mins = playlistMinutes(story, 1, 1, 1.5);
     expect(mins).toBeGreaterThanOrEqual(25);
     expect(mins).toBeLessThanOrEqual(35);
-    expect(component).toContain('useState<HandsFreeSource>("story")');
+    expect(component).toContain('useState<HandsFreeSource>("real-voices")');
     expect(component).toContain("دقيقة باقية");
     expect(component).toContain("remainingMs");
   });
