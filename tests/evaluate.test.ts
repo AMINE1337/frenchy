@@ -7,7 +7,7 @@ import { verbConjugations, generateConjugationDrill } from "../data/verbs";
 import { chunks, generateOralQuiz, oralEntries } from "../data/oral";
 import { pronunciationLessons, readAloudSentences } from "../data/pronunciation";
 import { stories } from "../data/stories";
-import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses } from "../data/methods";
+import { delfMock, missions, placementQuestions, threeTenses } from "../data/methods";
 import {
   addDaysKey,
   currentStreak,
@@ -374,7 +374,7 @@ describe("stories", () => {
 });
 
 describe("methods", () => {
-  it("four tenses, missions, placement, DELF, shadowing data valid", () => {
+  it("four tenses, missions, placement, DELF data valid", () => {
     expect(threeTenses.length).toBeGreaterThanOrEqual(30);
     for (const item of threeTenses) {
       expect(new Set([item.imparfait, item.present, item.passeCompose, item.futurSimple]).size, item.id).toBe(4);
@@ -384,7 +384,6 @@ describe("methods", () => {
     for (const q of placementQuestions) expect(q.answer).toBeLessThan(q.options.length);
     expect(delfMock.readingQuestions.length).toBe(5);
     expect(delfMock.modelAnswer.trim().length).toBeGreaterThan(50);
-    expect(shadowingSentences.length).toBeGreaterThanOrEqual(12);
   });
 });
 

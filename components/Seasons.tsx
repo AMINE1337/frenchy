@@ -4,9 +4,8 @@
  * 🎬 Real-life story seasons + personalization.
  * Connected chapters (emploi, restaurant, hôtel, retail, logistique,
  * étudiant/vie quotidienne) with decisions, typed roleplay, clickable
- * translations, 4-tense highlights, formal↔oral dialogue and TEXT
- * shadowing. Honest limit shown in UI: no native audio model — Adam
- * reads aloud himself; roleplay checking is keyword/structure based.
+ * translations, 4-tense highlights and formal↔oral dialogue.
+ * Roleplay checking is keyword/structure based.
  */
 import { chapterChallengeLevel, chapterLevel, currentLevel, difficultyFor } from "../lib/level";
 import { useMemo, useState } from "react";
@@ -15,7 +14,6 @@ import { pick as L, t } from "../lib/i18n";
 import { personalize } from "../lib/identity";
 import { normalizeFr } from "../lib/evaluate";
 import { lookupWord, type LookupResult } from "../lib/lookup";
-import { decodeWord } from "../lib/decoder";
 import { checkRoleplay, orderSeasons, seasonProgress, tenseSpotterQuestions } from "../lib/seasons-logic";
 import { seasons, chapterById } from "../data/seasons";
 import { stories } from "../data/stories";
@@ -331,8 +329,8 @@ function WordSheet({ result, lang, state, update, source, onClose }: { result: L
 
 /* ---------------- chapter player ---------------- */
 
-type Phase = "read" | "dialogue" | "decisions" | "roleplay" | "shadow" | "vocab" | "tense" | "quiz" | "done";
-const PHASES: Phase[] = ["read", "dialogue", "decisions", "roleplay", "shadow", "vocab", "tense", "quiz", "done"];
+type Phase = "read" | "dialogue" | "decisions" | "roleplay" | "vocab" | "tense" | "quiz" | "done";
+const PHASES: Phase[] = ["read", "dialogue", "decisions", "roleplay", "vocab", "tense", "quiz", "done"];
 
 export function ChapterPlayer({
   chapterId,
@@ -371,10 +369,6 @@ export function ChapterPlayer({
   const [decisionGood, setDecisionGood] = useState(0);
   const [roleText, setRoleText] = useState("");
   const [roleResult, setRoleResult] = useState<ReturnType<typeof checkRoleplay> | null>(null);
-  const [shadowStep, setShadowStep] = useState(0);
-  const [shadowStart, setShadowStart] = useState<number | null>(null);
-  const [shadowWpm, setShadowWpm] = useState<number | null>(null);
-  const [shadowMarks, setShadowMarks] = useState(false);
   const [vocabIdx, setVocabIdx] = useState(0);
   const [vocabFlip, setVocabFlip] = useState(false);
   const [vocabKnown, setVocabKnown] = useState(0);
@@ -655,76 +649,6 @@ export function ChapterPlayer({
             </div>
           )}
         </div>
-      </div>
-    );
-  } else if (phase === "shadow") {
-    const lines = ch.dialogue.map((d) => d.oral);
-    const chunks = lines.flatMap((line) => line.split(/(?<=[,.!?])\s+|\s+\/\s+/).filter(Boolean));
-    const totalWords = chunks.join(" ").split(/\s+/).length;
-    body = (
-      <div className="mt-4">
-        <div className="bg-surface2 rounded-2xl p-4">
-          <h3 className="font-semibold">Shadowing b nass (bla sout)</h3>
-          <p className="font-semibold text-sm mt-1">
-            {L(lang,
-              "Ma kaynach voix native f l'app — nta howa ssout. 9ra koul morceau b sout 3ali, b zerba tabi3iya, w zid li morah.",
-              "There's no native voice in the app — you are the voice. Read each chunk aloud, at natural speed, then reveal the next.",
-              "Il n'y a pas de voix native dans l'app — c'est toi la voix. Lis chaque morceau à voix haute, à vitesse naturelle, puis révèle le suivant.")}
-          </p>
-        </div>
-        <Btn variant={shadowMarks ? "primary" : "secondary"} onClick={() => setShadowMarks(!shadowMarks)} className="mt-3">
-          {L(lang, "Marques décodeur", "Decoder marks", "Marques du décodeur")} {shadowMarks ? "✓" : ""}
-        </Btn>
-        <div className="bg-surface rounded-2xl p-5 mt-3 min-h-[180px]">
-          {chunks.slice(0, shadowStep + 1).map((c, i) => (
-            <p key={i} className={`font-semibold text-xl leading-relaxed break-words ${i === shadowStep ? "" : "text-muted"}`}>
-              {shadowMarks
-                ? c.split(/(\s+)/).map((tok, ti) =>
-                    /^\s+$/.test(tok) ? (
-                      <span key={ti}> </span>
-                    ) : (
-                      <span key={ti}>
-                        {decodeWord(tok.replace(/[^A-Za-zÀ-ÿ'-]/g, "") || tok).chunks.map((dc, di, arr) => (
-                          <span key={di} className={dc.silent ? "opacity-40 line-through" : dc.nasal ? "underline decoration-wavy underline-offset-4" : ""}>
-                            {dc.text}{di < arr.length - 1 ? "·" : ""}
-                          </span>
-                        ))}
-                      </span>
-                    ),
-                  )
-                : c}
-            </p>
-          ))}
-          {shadowStep >= chunks.length - 1 && shadowWpm !== null && (
-            <p className="font-semibold mt-3">⚡ {shadowWpm} {L(lang, "kalemat / minute", "words / minute", "mots / minute")}</p>
-          )}
-        </div>
-        {shadowStep < chunks.length - 1 ? (
-          <Btn variant="primary"
-            className="mt-4 w-full"
-            onClick={() => {
-              if (shadowStart === null) setShadowStart(Date.now());
-              setShadowStep(shadowStep + 1);
-            }}
-          >
-            {L(lang, "9ritou — li morah", "I read it — next chunk", "Je l'ai lu — morceau suivant")} ({shadowStep + 1}/{chunks.length})
-          </Btn>
-        ) : (
-          <>
-            {shadowWpm === null && (
-              <Btn variant="primary"
-                className="mt-4 w-full"
-                onClick={() => {
-                  const mins = shadowStart ? Math.max(0.1, (Date.now() - shadowStart) / 60000) : 1;
-                  setShadowWpm(Math.round(totalWords / mins));
-                }}
-              >
-                ✓ {L(lang, "Salit l9ira2a", "I finished reading", "J'ai fini de lire")}
-              </Btn>
-            )}
-            {shadowWpm !== null && continueBtn()}
-          </>
-        )}
       </div>
     );
   } else if (phase === "vocab" && vocabQuizIdx !== null) {

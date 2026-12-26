@@ -1,66 +1,45 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HOME_IMPORTANT, streetTargetForDeepLinkMode } from "../lib/home-important";
 import { parseDeepLinkWithMode } from "../lib/notifications";
-import { branchesFor, checklistFor, isFullInterview, scriptForTopic, youLines } from "../lib/shadowing";
 
-const TOPIC = "manutentionnaire-tour-full";
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-describe("warehouse tour + 15-day mission scenario", () => {
-  it("long realistic tour: 32 replies, arrival to contract closing", () => {
-    const script = scriptForTopic(TOPIC)!;
-    expect(script).toBeTruthy();
-    expect(script.titleDarija).toBe("جولة المستودع");
-    expect(isFullInterview(script)).toBe(true); // attempt-first hidden model
-    expect(youLines(script).length).toBe(32);
-    const all = script.lines.map((l) => l.fr).join(" ").toLowerCase();
-    for (const cat of [
-      "rendez-vous", "chaussures de sécurité", "gilet", "réception", "allée",
-      "scanner", "code-barres", "palette", "transpalette", "charges lourdes",
-      "rythme", "pause", "horaires", "chef d'équipe", "métro", "samedi",
-      "disponible immédiatement", "passages piétons", "carton", "quinze jours",
-      "contrat de mission", "salaire", "renouvelée", "documents", "signer",
-      "en avance", "merci beaucoup pour la visite",
-    ]) {
-      expect(all, `missing ${cat}`).toContain(cat);
+// Shadowing was removed completely (2026-12-26, user request).
+describe("shadowing removed completely", () => {
+  it("home مهم دابا keeps only story audio + listening", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["story-audio", "listening"]);
+    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
+    for (const e of HOME_IMPORTANT) {
+      expect(e.title("darija")).not.toMatch(/[A-Za-z]/);
+      expect(e.meta("darija")).not.toMatch(/[A-Za-z]/);
     }
-    // contract questions he must ask: dates, hours, pay, renewal
-    for (const q of ["commence quel jour", "avant de signer", "heures supplémentaires", "renouvelée après les quinze jours"]) {
-      expect(all).toContain(q);
-    }
-    // short memorizable replies, keywords, pure-Darija notes
-    for (const line of youLines(script)) {
-      expect(line.fr.split(/\s+/).length, line.fr).toBeLessThanOrEqual(26);
-      expect(line.keywords.length).toBeGreaterThanOrEqual(3);
-      expect(line.noteDarija).not.toMatch(/[A-Za-z]/);
-      expect(line.noteEn.length).toBeGreaterThan(5);
-    }
-    expect(script.contextDarija).not.toMatch(/[A-Za-z]/);
-    // generic documents, never invented status
-    expect(all).toContain("je peux vous montrer mes documents");
-    expect(all).not.toMatch(/\bvisa\b|titre de séjour|\bVLS\b/i);
   });
-
-  it("branching pièges + day-of checklist for the tour", () => {
-    const script = scriptForTopic(TOPIC)!;
-    expect(branchesFor(script).length).toBe(4);
-    for (const b of branchesFor(script)) {
-      expect(b.keywords.length).toBeGreaterThanOrEqual(3);
-      expect(b.noteDarija).not.toMatch(/[A-Za-z]/);
+  it("no shadowing/hands-free entry points anywhere in UI code", () => {
+    for (const f of ["app/page.tsx", "components/Street.tsx", "components/Guided.tsx", "components/Extras.tsx", "components/Seasons.tsx", "components/StreetListening.tsx", "lib/home-important.ts", "lib/notifications.ts", "lib/listening.ts"]) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/StreetShadowing|HandsFree|street-shadowing|street-hands-free|street-shadow-script|عاود مع الصوت|وضع السماعات|جولة المستودع|قصة نهار المقابلة/);
+      expect(src, f).not.toMatch(/"shadowing"|"hands-free"|"shadow"/);
     }
-    const checklist = checklistFor(script)!;
-    expect(checklist.itemsDarija.length).toBe(6);
-    for (const item of checklist.itemsDarija) expect(item).not.toMatch(/[A-Za-z]/);
   });
-
-  it("home مهم دابا row + deep link open the exact script", () => {
-    const first = HOME_IMPORTANT.find((e) => e.id === TOPIC)!;
-    expect(first.id).toBe(TOPIC);
-    expect(first.title("darija")).toBe("جولة المستودع");
-    expect(first.meta("darija")).not.toMatch(/[A-Za-z]/);
-    expect(first.view).toBe("street-shadow-script");
-    expect(first.targetId).toBe(TOPIC);
-    const parsed = parseDeepLinkWithMode(`?go=oral&mode=${TOPIC}`);
-    expect(parsed?.mode).toBe(TOPIC);
-    expect(streetTargetForDeepLinkMode(parsed?.mode)).toEqual({ name: "shadowing", topic: TOPIC });
+  it("player components and libs are inert stubs, imported nowhere", () => {
+    for (const f of ["components/StreetShadowing.tsx", "components/HandsFree.tsx", "lib/shadowing.ts", "lib/hands-free.ts", "data/shadowing.ts"]) {
+      expect(read(f).length, f).toBeLessThan(400);
+    }
+  });
+  it("old deep links no longer resolve to shadowing", () => {
+    for (const mode of ["shadowing", "hands-free", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day"]) {
+      expect(parseDeepLinkWithMode(`?go=oral&mode=${mode}`)?.mode, mode).toBeUndefined();
+      expect(streetTargetForDeepLinkMode(mode), mode).toBeNull();
+    }
+    expect(parseDeepLinkWithMode("?go=oral&mode=listening")?.mode).toBe("listening");
+    expect(parseDeepLinkWithMode("?go=oral&mode=story-audio")?.mode).toBe("story-audio");
+    expect(streetTargetForDeepLinkMode("listening")).toEqual({ name: "listening" });
+  });
+  it("listening and entretien trainer remain", () => {
+    expect(read("components/Street.tsx")).toContain("StreetListening");
+    expect(read("components/Street.tsx")).toContain("السمع بصوت حقيقي");
+    expect(read("components/Entretien.tsx").length).toBeGreaterThan(1000);
+    expect(read("components/StoryAudio.tsx")).toContain("قصة بصوت حقيقي");
   });
 });

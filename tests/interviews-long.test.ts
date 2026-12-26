@@ -1,62 +1,45 @@
-import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { branchesFor, checklistFor, scriptForTopic, youLines } from "../lib/shadowing";
+import { describe, expect, it } from "vitest";
+import { HOME_IMPORTANT, streetTargetForDeepLinkMode } from "../lib/home-important";
+import { parseDeepLinkWithMode } from "../lib/notifications";
 
-const CATEGORIES = {
-  "manutentionnaire-full": [
-    "rendez-vous", "CV", "Présentez-vous", "parcours", "expérience", "sécurité",
-    "transpalette", "disponibilités", "métro", "salaire", "point faible",
-    "documents", "questions", "Au revoir",
-  ],
-  "cantinier-full": [
-    "rendez-vous", "CV", "présentez-vous", "parcours", "hygiène", "HACCP",
-    "allergies", "enfants", "nettoyage", "disponibilités", "salaire",
-    "point faible", "documents", "question", "au revoir",
-  ],
-} as const;
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-describe("long detailed priority interviews", () => {
-  for (const topic of ["manutentionnaire-full", "cantinier-full"] as const) {
-    it(`${topic}: 32 questions, arrival to closing, every category`, () => {
-      const script = scriptForTopic(topic)!;
-      expect(script).toBeTruthy();
-      expect(youLines(script).length).toBe(32);
-      const all = script.lines.map((l) => l.fr).join(" ");
-      for (const cat of CATEGORIES[topic]) {
-        expect(all.toLowerCase(), `${topic} missing ${cat}`).toContain(cat.toLowerCase());
-      }
-      // short memorizable models + why + keywords on every answer
-      for (const line of youLines(script)) {
-        expect(line.fr.split(/\s+/).length, line.fr).toBeLessThanOrEqual(26);
-        expect(line.keywords.length).toBeGreaterThanOrEqual(3);
-        expect(line.noteDarija).not.toMatch(/[A-Za-z]/);
-        expect(line.noteEn.length).toBeGreaterThan(5);
-      }
-      // generic documents answer, never invented status
-      expect(all).toContain("je peux vous montrer mes documents");
-      expect(all).not.toMatch(/\bvisa\b|titre de séjour|\bVLS\b/i);
-    });
-
-    it(`${topic}: 8 branching pièges + day-of checklist`, () => {
-      const script = scriptForTopic(topic)!;
-      expect(branchesFor(script).length).toBe(8);
-      for (const b of branchesFor(script)) {
-        expect(b.answerFr.length).toBeGreaterThan(10);
-        expect(b.keywords.length).toBeGreaterThanOrEqual(3);
-        expect(b.noteDarija).not.toMatch(/[A-Za-z]/);
-      }
-      const checklist = checklistFor(script)!;
-      expect(checklist.itemsDarija.length).toBe(6);
-      expect(checklist.itemsEn.length).toBe(6);
-      for (const item of checklist.itemsDarija) expect(item).not.toMatch(/[A-Za-z]/);
-    });
-  }
-
-  it("speaking-only attempt-first flow stays, checklist rendered", () => {
-    const src = readFileSync("components/StreetShadowing.tsx", "utf8");
-    expect(src).not.toContain("<textarea");
-    expect(src).toContain("checklistFor");
-    expect(src).toContain("لائحة نهار المقابلة");
-    expect(src).toContain("VoiceRecorder");
+// Shadowing was removed completely (2026-12-26, user request).
+describe("shadowing removed completely", () => {
+  it("home مهم دابا keeps only story audio + listening", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["story-audio", "listening"]);
+    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
+    for (const e of HOME_IMPORTANT) {
+      expect(e.title("darija")).not.toMatch(/[A-Za-z]/);
+      expect(e.meta("darija")).not.toMatch(/[A-Za-z]/);
+    }
+  });
+  it("no shadowing/hands-free entry points anywhere in UI code", () => {
+    for (const f of ["app/page.tsx", "components/Street.tsx", "components/Guided.tsx", "components/Extras.tsx", "components/Seasons.tsx", "components/StreetListening.tsx", "lib/home-important.ts", "lib/notifications.ts", "lib/listening.ts"]) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/StreetShadowing|HandsFree|street-shadowing|street-hands-free|street-shadow-script|عاود مع الصوت|وضع السماعات|جولة المستودع|قصة نهار المقابلة/);
+      expect(src, f).not.toMatch(/"shadowing"|"hands-free"|"shadow"/);
+    }
+  });
+  it("player components and libs are inert stubs, imported nowhere", () => {
+    for (const f of ["components/StreetShadowing.tsx", "components/HandsFree.tsx", "lib/shadowing.ts", "lib/hands-free.ts", "data/shadowing.ts"]) {
+      expect(read(f).length, f).toBeLessThan(400);
+    }
+  });
+  it("old deep links no longer resolve to shadowing", () => {
+    for (const mode of ["shadowing", "hands-free", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day"]) {
+      expect(parseDeepLinkWithMode(`?go=oral&mode=${mode}`)?.mode, mode).toBeUndefined();
+      expect(streetTargetForDeepLinkMode(mode), mode).toBeNull();
+    }
+    expect(parseDeepLinkWithMode("?go=oral&mode=listening")?.mode).toBe("listening");
+    expect(parseDeepLinkWithMode("?go=oral&mode=story-audio")?.mode).toBe("story-audio");
+    expect(streetTargetForDeepLinkMode("listening")).toEqual({ name: "listening" });
+  });
+  it("listening and entretien trainer remain", () => {
+    expect(read("components/Street.tsx")).toContain("StreetListening");
+    expect(read("components/Street.tsx")).toContain("السمع بصوت حقيقي");
+    expect(read("components/Entretien.tsx").length).toBeGreaterThan(1000);
+    expect(read("components/StoryAudio.tsx")).toContain("قصة بصوت حقيقي");
   });
 });

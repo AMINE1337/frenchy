@@ -8,7 +8,7 @@ import { streetPhrases, type StreetRegister } from "../data/street";
 import { streetDeepEntries } from "../data/street-deep";
 import { normalizeFr } from "./real-audio";
 
-export type ListeningMode = "meaning" | "dictation" | "register" | "shadow";
+export type ListeningMode = "meaning" | "dictation" | "register";
 
 export interface ListeningItem {
   recording: RealRecording;
@@ -40,7 +40,7 @@ for (const e of streetDeepEntries) {
 
 /**
  * Every verified recording. Those pronouncing a known street phrase
- * carry meaning/register; extra real sentences train dictation/shadowing.
+ * carry meaning/register; extra real sentences train dictation.
  */
 export function listeningItems(): ListeningItem[] {
   const items: ListeningItem[] = [];
@@ -87,7 +87,7 @@ export interface ListeningQuestion {
   options: string[];
 }
 
-const MODES: ListeningMode[] = ["meaning", "dictation", "register", "shadow"];
+const MODES: ListeningMode[] = ["meaning", "dictation", "register"];
 
 /** One adult listening round: mixed modes, deterministic per seed. */
 export function listeningRound(seed: number, count = 8): ListeningQuestion[] {
@@ -95,7 +95,7 @@ export function listeningRound(seed: number, count = 8): ListeningQuestion[] {
   const matched = seededShuffle(matchedListeningItems(), seed);
   const rest = seededShuffle(all.filter((i) => !i.meaningDarija), seed + 7);
   // Lead with phrase-matched items (meaning/register), fill with real
-  // sentences for dictation/shadowing.
+  // sentences for dictation.
   const items = [...matched.slice(0, Math.ceil(count / 2)), ...rest]
     .slice(0, count);
   while (items.length < count && matched.length > items.length) {
@@ -112,9 +112,7 @@ export function listeningRound(seed: number, count = 8): ListeningQuestion[] {
       if (distractors.length === 2) break;
     }
     const wanted = MODES[i % MODES.length];
-    const mode: ListeningMode = item.meaningDarija
-      ? wanted
-      : (i % 2 === 0 ? "dictation" : "shadow");
+    const mode: ListeningMode = item.meaningDarija ? wanted : "dictation";
     return {
       item,
       mode,

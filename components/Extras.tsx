@@ -13,7 +13,7 @@ import { chunks, generateOralQuiz, oralEntries } from "../data/oral";
 import { oralLessons } from "../data/lessons-expand";
 import { pronunciationLessons, readAloudSentences } from "../data/pronunciation";
 import { stories, type Story } from "../data/stories";
-import { delfMock, missions, placementQuestions, shadowingSentences, threeTenses } from "../data/methods";
+import { delfMock, missions, placementQuestions, threeTenses } from "../data/methods";
 import { generateConjugationDrill } from "../data/verbs";
 import { starsForScore, type ProgressState } from "../lib/storage";
 import { atMostLevel, chunkLevel, difficultyFor, oralLevel, sortByLevel, type LearnerLevel } from "../lib/level";
@@ -749,7 +749,7 @@ export function StoryPlayer({
   );
 }
 
-/* ---------------- Methods: quatre temps, shadowing, missions ---------------- */
+/* ---------------- Methods: quatre temps, missions ---------------- */
 
 export function MethodsSection({
   lang,
@@ -766,11 +766,8 @@ export function MethodsSection({
   onFinish: (id: string, r: { pct: number; xp: number }) => void;
   onExit: () => void;
 }) {
-  const [tab, setTab] = useState<"trois" | "shadow" | "missions">("trois");
+  const [tab, setTab] = useState<"trois" | "missions">("trois");
   const [gameKey, setGameKey] = useState<number | null>(null);
-  const [shadowIdx, setShadowIdx] = useState(0);
-  const [revealed, setRevealed] = useState(0);
-  const [shadowDone, setShadowDone] = useState(0);
 
   const troisQuestions = useMemo<McQuestion[]>(() => {
     if (gameKey === null) return [];
@@ -803,12 +800,11 @@ export function MethodsSection({
     return <McQuiz key={gameKey} questions={troisQuestions} lang={lang} emoji="⏰" onFinish={(r) => onFinish("quatre-temps", r)} onExit={() => setGameKey(null)} />;
   }
 
-  const shadow = shadowingSentences[shadowIdx % shadowingSentences.length];
   return (
     <div className="pb-10">
       <Btn variant="link" onClick={onExit}>← {t(lang, "home")}</Btn>
       <Heading title="Méthodes" />
-      <Tabs items={[{ value: "trois", label: "Quatre temps" }, { value: "shadow", label: "Shadowing" }, { value: "missions", label: "Missions" }]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
+      <Tabs items={[{ value: "trois", label: "Quatre temps" }, { value: "missions", label: "Missions" }]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
 
       {tab === "trois" && (
         <div className="mt-4">
@@ -827,45 +823,6 @@ export function MethodsSection({
           <Btn variant="primary" className="mt-6 w-full" onClick={() => setGameKey(Date.now())}>
             ⏰ {L(lang, "L3ab: baddel zzaman (10 as2ila)", "Play: change the tense (10 questions)")}
           </Btn>
-        </div>
-      )}
-
-      {tab === "shadow" && (
-        <div className="mt-4">
-          <p className="font-semibold text-muted">
-            {L(lang, "Shadowing b nass: 9ra chunk, 3awdo b soutek b nafs rythme, w kammel. Bla sout dyal app — soutek nta howa lmohem!", "Text shadowing: read a chunk, repeat it aloud with the same rhythm, keep going. No app voice — your voice is the point!")}
-          </p>
-          <Panel className="mt-3">
-            <div className="font-semibold text-muted text-sm">{L(lang, shadow.focusDarija, shadow.focusEn)}</div>
-            <div className="flex flex-wrap gap-2 mt-3">
-              {shadow.chunks.map((c, i) => (
-                <span key={i} className={`rounded-xl px-3 py-2 font-semibold text-lg transition ${i < revealed ? "bg-good" : "bg-control text-transparent select-none"}`}>{c}</span>
-              ))}
-            </div>
-            {revealed >= shadow.chunks.length && (
-              <div className="mt-4 font-semibold text-muted anim-pop">
-                <div className="font-semibold text-lg">{shadow.full}</div>
-                <div>{L(lang, shadow.darija, shadow.english)}</div>
-                <div className="mt-2">{L(lang, "Daba 9olha kamla b sout 3ali, 3 marrat, b sor3a!", "Now say it all out loud, 3 times, faster each time!")}</div>
-              </div>
-            )}
-            <div className="flex gap-2 mt-4">
-              {revealed < shadow.chunks.length ? (
-                <Btn variant="primary" className="flex-1" onClick={() => setRevealed(revealed + 1)}>Chunk</Btn>
-              ) : (
-                <Btn variant="primary" className="flex-1" onClick={() => {
-                  const doneCount = shadowDone + 1;
-                  setShadowDone(doneCount);
-                  setShadowIdx(shadowIdx + 1);
-                  setRevealed(0);
-                  if (doneCount >= 5) onFinish("shadowing", { pct: 100, xp: 40 });
-                }}>
-                  ✓ {L(lang, `Salit (${shadowDone + 1}/5)`, `Done (${shadowDone + 1}/5)`)}
-                </Btn>
-              )}
-              <Btn variant="secondary" onClick={() => setRevealed(0)}>↺</Btn>
-            </div>
-          </Panel>
         </div>
       )}
 

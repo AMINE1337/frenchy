@@ -1,79 +1,45 @@
-import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  SHADOW_STEPS, chunkStepMs, recordingForLine, respellingChunks,
-  scriptForTopic, youLines,
-} from "../lib/shadowing";
+import { describe, expect, it } from "vitest";
+import { HOME_IMPORTANT, streetTargetForDeepLinkMode } from "../lib/home-important";
+import { parseDeepLinkWithMode } from "../lib/notifications";
 
-const ui = readFileSync("components/StreetShadowing.tsx", "utf8");
-const recorder = readFileSync("components/VoiceRecorder.tsx", "utf8");
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-describe("shadowing one-screen flow", () => {
-  it("three beats only: hear+repeat, record alone, compare", () => {
-    expect(SHADOW_STEPS).toEqual(["hear", "record", "compare"]);
-    expect(ui).toContain("سمع وعاود");
-    expect(ui).toContain("سجل بوحدك");
-    expect(ui).toContain("قارن");
-  });
-
-  it("ONE huge hear-and-repeat button plays the model via the proxy", () => {
-    expect(ui).toContain("min-h-[84px]");
-    expect(ui).toContain("proxyUrlFor(recording)");
-    expect(ui).toContain("hearAndRepeat");
-    // loop toggle replays with a pause to shadow again
-    expect(ui).toContain("التكرار");
-    expect(ui).toContain("loopRef");
-    expect(ui).toContain("onEnded={onAudioEnded}");
-  });
-
-  it("no recording = honest note + slow respelling read-along, never TTS", () => {
-    expect(ui).toContain("ما كاينش تسجيل حقيقي لهاد السطر، بلا صوت آلي");
-    expect(ui).toContain("قراها معايا بشوية وعاود");
-    expect(ui).toContain("respellingChunks");
-    expect(ui).toContain("litChunk");
-    for (const src of [ui, recorder]) {
-      expect(src).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance|SpeechRecognition/);
+// Shadowing was removed completely (2026-12-26, user request).
+describe("shadowing removed completely", () => {
+  it("home مهم دابا keeps only story audio + listening", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["story-audio", "listening"]);
+    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
+    for (const e of HOME_IMPORTANT) {
+      expect(e.title("darija")).not.toMatch(/[A-Za-z]/);
+      expect(e.meta("darija")).not.toMatch(/[A-Za-z]/);
     }
   });
-
-  it("no typing, no forms, no old three-stage clutter", () => {
-    expect(ui).not.toMatch(/<textarea|<input|<form/);
-    expect(ui).not.toContain("خبي النص وقولو بلا ما تشوف");
-    expect(ui).not.toContain("قلتها بصوت عالي");
-    expect(ui).not.toContain("Stage");
-  });
-
-  it("big phrase, progress dots, character bubble, big record + next", () => {
-    expect(ui).toContain("text-[1.7rem] sm:text-4xl");
-    expect(ui).toContain("anim-node-pulse");
-    expect(ui).toContain("CharacterFace");
-    expect(ui).toContain("bare");
-    expect(recorder).toContain("سجل صوتك بوحدك");
-    expect(ui).toContain("السطر اللي جاي");
-  });
-
-  it("respelling chunks cover every priority line and step slowly", () => {
-    for (const topic of ["manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full"]) {
-      const script = scriptForTopic(topic);
-      expect(script, topic).not.toBeNull();
-      for (const line of youLines(script!)) {
-        const chunks = respellingChunks(line.fr);
-        expect(chunks.length, line.fr).toBeGreaterThan(0);
-        expect(chunks.map((c) => c.chunk).join(" ").length).toBeGreaterThan(0);
-        expect(chunks.some((c) => c.sounds.length > 0), line.fr).toBe(true);
-        for (const c of chunks) {
-          expect(chunkStepMs(c.chunk)).toBeGreaterThanOrEqual(900);
-          expect(chunkStepMs(c.chunk)).toBeLessThanOrEqual(3200);
-        }
-      }
+  it("no shadowing/hands-free entry points anywhere in UI code", () => {
+    for (const f of ["app/page.tsx", "components/Street.tsx", "components/Guided.tsx", "components/Extras.tsx", "components/Seasons.tsx", "components/StreetListening.tsx", "lib/home-important.ts", "lib/notifications.ts", "lib/listening.ts"]) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/StreetShadowing|HandsFree|street-shadowing|street-hands-free|street-shadow-script|عاود مع الصوت|وضع السماعات|جولة المستودع|قصة نهار المقابلة/);
+      expect(src, f).not.toMatch(/"shadowing"|"hands-free"|"shadow"/);
     }
   });
-
-  it("recording lookup stays exact: a line either has a real one or none", () => {
-    const script = scriptForTopic("manutentionnaire-tour-full")!;
-    for (const line of youLines(script)) {
-      const rec = recordingForLine(line);
-      if (rec) expect(rec.text.toLowerCase()).toContain(line.fr.toLowerCase().slice(0, 12));
+  it("player components and libs are inert stubs, imported nowhere", () => {
+    for (const f of ["components/StreetShadowing.tsx", "components/HandsFree.tsx", "lib/shadowing.ts", "lib/hands-free.ts", "data/shadowing.ts"]) {
+      expect(read(f).length, f).toBeLessThan(400);
     }
+  });
+  it("old deep links no longer resolve to shadowing", () => {
+    for (const mode of ["shadowing", "hands-free", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day"]) {
+      expect(parseDeepLinkWithMode(`?go=oral&mode=${mode}`)?.mode, mode).toBeUndefined();
+      expect(streetTargetForDeepLinkMode(mode), mode).toBeNull();
+    }
+    expect(parseDeepLinkWithMode("?go=oral&mode=listening")?.mode).toBe("listening");
+    expect(parseDeepLinkWithMode("?go=oral&mode=story-audio")?.mode).toBe("story-audio");
+    expect(streetTargetForDeepLinkMode("listening")).toEqual({ name: "listening" });
+  });
+  it("listening and entretien trainer remain", () => {
+    expect(read("components/Street.tsx")).toContain("StreetListening");
+    expect(read("components/Street.tsx")).toContain("السمع بصوت حقيقي");
+    expect(read("components/Entretien.tsx").length).toBeGreaterThan(1000);
+    expect(read("components/StoryAudio.tsx")).toContain("قصة بصوت حقيقي");
   });
 });

@@ -126,7 +126,6 @@ const MODE_TITLE: Record<ListeningMode, { darija: string; en: string; fr: string
   meaning: { darija: "سمع واختار المعنى", en: "Listen and pick the meaning", fr: "Écoute et choisis le sens" },
   dictation: { darija: "سمع وعاود بصوتك", en: "Listen and say it back", fr: "Écoute et redis-le" },
   register: { darija: "سمع واختار المقام", en: "Listen and pick the register", fr: "Écoute et choisis le registre" },
-  shadow: { darija: "سمع وعاود بصوتك معاه", en: "Listen and shadow the real voice", fr: "Écoute et répète avec la voix" },
 };
 
 /** Adult listening training in the café: real voices only. */
@@ -280,27 +279,11 @@ export function StreetListening({ lang, update, onExit }: {
           </div>
         )}
 
-        {q.mode === "shadow" && !revealed && (
-          <div className="mt-5">
-            <p dir="auto" className="font-semibold text-muted break-words">
-              {L(lang, "عاود بصوت عالي مع التسجيل ثلاثة مرات، كل مرة أقرب لنبرة المتكلم، من بعد بين العبارة وقارن",
-                "Repeat aloud with the recording three times, closer to the speaker's rhythm each time, then reveal and compare.",
-                "Répète à voix haute trois fois, puis révèle et compare.")}
-            </p>
-            <Btn variant="primary" className="mt-3" onClick={() => setRevealed(true)}>
-              {L(lang, "بين العبارة وقارن", "Reveal and compare", "Révéler et comparer")}
-            </Btn>
-          </div>
-        )}
 
         {answered && (
           <div dir="auto" className={`mt-4 rounded-2xl px-4 py-3 font-semibold anim-pop break-words ${wasCorrect ? "bg-good" : "bg-bad text-bad"}`}>
             {wasCorrect && <Celebration xp={10} />}
-            {q.mode === "shadow"
-              ? L(lang, "قارن نبرتك مع المتكلم، وعاود مرة أخرى قبل ما تكمل",
-                  "Compare your rhythm with the speaker, once more before continuing.",
-                  "Compare ton rythme, encore une fois.")
-              : wasCorrect
+            {wasCorrect
                 ? L(lang, "صحيح، سمعتيها مزيان", "Right — you heard it well.", "Exact, bien entendu.")
                 : L(lang, "قريبة. سمع مرة أخرى وانت كتشوف العبارة",
                     "Close. Listen again while reading the phrase.",

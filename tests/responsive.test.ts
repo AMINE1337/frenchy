@@ -5,8 +5,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 const css = read("app/globals.css");
 const page = read("app/page.tsx");
 const ui = read("components/ui.tsx");
-const handsFree = read("components/HandsFree.tsx");
-const shadowing = read("components/StreetShadowing.tsx");
+const storyAudio = read("components/StoryAudio.tsx");
 
 describe("mobile responsive 320/375/430", () => {
   it("no horizontal page overflow, text wraps, dvh + text-size guard", () => {
@@ -42,25 +41,13 @@ describe("mobile responsive 320/375/430", () => {
     }
   });
 
-  it("hands-free sticky start sits above the bottom nav + safe area", () => {
-    expect(handsFree).toContain(
-      "sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.75rem)]",
-    );
-    expect(handsFree).not.toContain("sticky bottom-4");
-    expect(handsFree).toContain("text-[2rem]"); // running phrase fits 320px
-  });
-
-  it("shadowing step pills wrap on tiny screens", () => {
-    expect(shadowing).toContain("flex flex-wrap items-center justify-center gap-1.5");
-  });
-
   it("feedback banner and tapped-word sheet clear the bottom nav", () => {
     expect(ui).toContain("bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))]");
     expect(read("components/Extras.tsx")).toContain("w-[calc(100vw-1.5rem)]");
   });
 
   it("dark mode tokens stay paired (no light-only surfaces in key screens)", () => {
-    for (const src of [handsFree, shadowing, page]) {
+    for (const src of [storyAudio, page]) {
       expect(src).not.toMatch(/bg-white|text-black/);
     }
     expect(css).toContain(".dark {");

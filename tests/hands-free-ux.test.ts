@@ -1,106 +1,45 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HOME_IMPORTANT, streetTargetForDeepLinkMode } from "../lib/home-important";
+import { parseDeepLinkWithMode } from "../lib/notifications";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const component = read("components/HandsFree.tsx");
-const setup = component.slice(
-  component.indexOf("setup: 3 choices"),
-  component.indexOf("running: it plays itself"),
-);
-const running = component.slice(component.indexOf("running: it plays itself"));
 
-describe("hands-free UI/UX: radically simple", () => {
-  it("setup is one screen: big title, soul fox, short promise", () => {
-    expect(setup).toContain("وضع السماعات");
-    expect(setup).toContain("text-4xl");
-    expect(setup).toContain("<SoulFox");
-    expect(setup).toContain("سمع وعاود بصوتك. بلا ما تلمس والو");
+// Shadowing was removed completely (2026-12-26, user request).
+describe("shadowing removed completely", () => {
+  it("home مهم دابا keeps only story audio + listening", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["story-audio", "listening"]);
+    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
+    for (const e of HOME_IMPORTANT) {
+      expect(e.title("darija")).not.toMatch(/[A-Za-z]/);
+      expect(e.meta("darija")).not.toMatch(/[A-Za-z]/);
+    }
   });
-
-  it("exactly 3 big playlist choices, interview expands to 3 big rows", () => {
-    expect(setup).toContain("الحكاية كاملة");
-    expect(setup).toContain("أصوات حقيقية فقط");
-    expect(setup).toContain("مقابلة وحدة");
-    expect(setup).toContain("min-h-[84px]");
-    expect(setup).toContain("text-2xl font-bold");
-    // the old 5-card wall is gone
-    expect(setup).not.toContain("playlists.map");
-    expect(setup).toContain("manutentionnaire-tour-full");
-    expect(setup).toContain("cantinier-full");
-    expect(setup).toContain("min-h-[60px]");
+  it("no shadowing/hands-free entry points anywhere in UI code", () => {
+    for (const f of ["app/page.tsx", "components/Street.tsx", "components/Guided.tsx", "components/Extras.tsx", "components/Seasons.tsx", "components/StreetListening.tsx", "lib/home-important.ts", "lib/notifications.ts", "lib/listening.ts"]) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/StreetShadowing|HandsFree|street-shadowing|street-hands-free|street-shadow-script|عاود مع الصوت|وضع السماعات|جولة المستودع|قصة نهار المقابلة/);
+      expect(src, f).not.toMatch(/"shadowing"|"hands-free"|"shadow"/);
+    }
   });
-
-  it("only 2 switches on the main screen; speed/gap/wake hidden in advanced", () => {
-    const main = setup.slice(0, setup.indexOf("<details"));
-    expect(main).toContain("تعاود مرة وحدة");
-    expect(main).toContain("عاود الحكاية");
-    expect(main).not.toContain("HANDS_FREE_SPEEDS");
-    expect(main).not.toContain("HANDS_FREE_GAP_MULTIPLIERS");
-    expect(main).not.toContain("خلي الشاشة شاعلة");
-    expect(setup).toContain("<details");
-    expect(setup).toContain("إعدادات أخرى");
-    const advanced = setup.slice(setup.indexOf("<details"));
-    expect(advanced).toContain("HANDS_FREE_SPEEDS.map");
-    expect(advanced).toContain("HANDS_FREE_GAP_MULTIPLIERS.map");
-    expect(advanced).toContain("خلي الشاشة شاعلة");
-    // no small pill rows anywhere in setup
-    expect(setup).not.toContain("rounded-full border px-4 py-2");
-    expect(setup).not.toContain("min-h-[44px]");
+  it("player components and libs are inert stubs, imported nowhere", () => {
+    for (const f of ["components/StreetShadowing.tsx", "components/HandsFree.tsx", "lib/shadowing.ts", "lib/hands-free.ts", "data/shadowing.ts"]) {
+      expect(read(f).length, f).toBeLessThan(400);
+    }
   });
-
-  it("one huge sticky start button with the minutes on it", () => {
-    expect(setup).toContain("ابدا، بلا ما تلمس");
-    expect(setup).toContain("sm:min-h-[96px]");
-    expect(setup).toContain("sticky bottom-[calc(var(--bottom-nav-h)");
-    expect(setup).toContain("mins(playlist)");
+  it("old deep links no longer resolve to shadowing", () => {
+    for (const mode of ["shadowing", "hands-free", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day"]) {
+      expect(parseDeepLinkWithMode(`?go=oral&mode=${mode}`)?.mode, mode).toBeUndefined();
+      expect(streetTargetForDeepLinkMode(mode), mode).toBeNull();
+    }
+    expect(parseDeepLinkWithMode("?go=oral&mode=listening")?.mode).toBe("listening");
+    expect(parseDeepLinkWithMode("?go=oral&mode=story-audio")?.mode).toBe("story-audio");
+    expect(streetTargetForDeepLinkMode("listening")).toEqual({ name: "listening" });
   });
-
-  it("running: huge phrase, phase pill, countdown ring, progress, one stop", () => {
-    expect(running).toContain("text-[2rem]");
-    expect(running).toContain("sm:text-5xl");
-    expect(running).toContain("phaseLabel");
-    expect(running).toContain("strokeDashoffset");
-    expect(running).toContain("gapFraction");
-    expect(running).toContain("دقيقة باقية");
-    expect(running).toContain("onClick={stop}");
-    expect(running).toContain("min-h-[84px]");
-    // still zero interaction: no pause/prev/next buttons
-    expect(running).not.toContain("togglePause");
-    expect(running).not.toContain("skip(");
-    expect((running.match(/<button/g) ?? []).length).toBe(1);
-  });
-
-  it("never a robot voice, dark-readable theme tokens only", () => {
-    expect(component).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance/);
-    expect(component).not.toContain("بلا صوت، قراءة بصوتك");
-    expect(setup).not.toMatch(/bg-white|text-black|bg-gray-/);
-    expect(running).not.toMatch(/bg-white|text-black|bg-gray-/);
-  });
-});
-
-describe("hands-free sound: audible by default, never silent-by-surprise", () => {
-  it("default playlist is the audible story; every choice labelled real voice", () => {
-    expect(component).toContain('useState<HandsFreeSource>("story")');
-    expect(setup).toContain("سطر بصوت حقيقي");
-    expect(setup).not.toContain("بلا صوت، قراءة بصوتك");
-  });
-
-  it("clear sound-test button before start, plays a real recording", () => {
-    expect(setup).toContain("جرّب الصوت قبل ما تبدا");
-    expect(setup).toContain("onClick={playSoundTest}");
-    expect(setup.indexOf("جرّب الصوت قبل ما تبدا"))
-      .toBeLessThan(setup.indexOf("ابدا، بلا ما تلمس"));
-    expect(component).toContain("proxyUrlFor(rec)");
-    expect(component).toContain("الصوت خدام");
-    expect(component).toContain("الصوت ما خدمش، عاود جرّب");
-  });
-
-  it("audio primed inside the tap gesture, element exists before start", () => {
-    const start = component.slice(component.indexOf("const start = () =>"));
-    expect(start).toContain("el.play()");
-    expect(start.indexOf("el.play()")).toBeLessThan(start.indexOf("setRunning(true)"));
-    // setup renders the audio element so the tap can unlock it
-    expect(setup).toContain("{audioElement}");
-    expect(component).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance/);
+  it("listening and entretien trainer remain", () => {
+    expect(read("components/Street.tsx")).toContain("StreetListening");
+    expect(read("components/Street.tsx")).toContain("السمع بصوت حقيقي");
+    expect(read("components/Entretien.tsx").length).toBeGreaterThan(1000);
+    expect(read("components/StoryAudio.tsx")).toContain("قصة بصوت حقيقي");
   });
 });

@@ -7,7 +7,6 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 // Speaking flows: no required typing/keyboard anywhere.
 const VOICE_ONLY = [
-  "components/StreetShadowing.tsx",
   "components/StreetListening.tsx",
   "components/StreetMethod.tsx",
   "components/Entretien.tsx",
@@ -56,7 +55,7 @@ describe("speaking flows require no typing", () => {
   });
   it("home مهم دابا promises بلا كتابة", () => {
     const src = read("lib/home-important.ts");
-    expect(src.match(/بلا كتابة/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(src.match(/بلا كتابة/g)?.length).toBeGreaterThanOrEqual(1);
   });
   it("dictation typing is gone from listening", () => {
     const src = read("components/StreetListening.tsx");
