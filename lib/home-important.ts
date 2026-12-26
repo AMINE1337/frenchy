@@ -8,6 +8,7 @@ import { pick as L } from "./i18n";
  * a hub the learner then has to dig through.
  */
 export type StreetTarget =
+  | { name: "story-audio" }
   | { name: "hands-free" }
   | { name: "listening" }
   | { name: "shadowing"; topic?: string };
@@ -26,6 +27,14 @@ export interface HomeImportantEntry {
 }
 
 export const HOME_IMPORTANT: HomeImportantEntry[] = [
+  {
+    id: "story-audio",
+    view: "story-audio",
+    streetTarget: { name: "story-audio" },
+    deepLinkMode: "story-audio",
+    title: (lang) => L(lang, "قصة بصوت حقيقي", "Story in a real voice", "Histoire en vraie voix"),
+    meta: (lang) => L(lang, "سمع وعاود في السماعات، بلا ما تلمس التيليفون", "Listen and repeat in earbuds, no touching the phone", "Écoute et répète aux écouteurs, sans toucher le téléphone"),
+  },
   {
     id: "story-interview-day",
     view: "street-shadow-script",

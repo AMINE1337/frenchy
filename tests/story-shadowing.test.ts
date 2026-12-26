@@ -112,8 +112,8 @@ describe("story shadowing: interview day, home to signing to home", () => {
     expect(ui).not.toMatch(/<textarea|<input|<form/);
   });
 
-  it("home مهم دابا first row + deep link open the story", () => {
-    const first = HOME_IMPORTANT[0];
+  it("home مهم دابا story row + deep link open the story", () => {
+    const first = HOME_IMPORTANT.find((e) => e.id === STORY_TOPIC)!;
     expect(first.id).toBe(STORY_TOPIC);
     expect(first.title("darija")).toBe("قصة نهار المقابلة");
     expect(first.meta("darija")).not.toMatch(/[A-Za-z]/);

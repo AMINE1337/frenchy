@@ -44,7 +44,7 @@ const DEEP_LINK_TARGETS: DeepLinkTarget[] = [
   "lab", "stories", "phrasebook", "games", "entretien", "dictionary",
 ];
 
-export type DeepLinkMode = "story" | "ana" | "hands-free" | "listening" | "shadowing" | "manutentionnaire-full" | "cantinier-full" | "manutentionnaire-tour-full" | "story-interview-day";
+export type DeepLinkMode = "story" | "ana" | "hands-free" | "listening" | "shadowing" | "manutentionnaire-full" | "cantinier-full" | "manutentionnaire-tour-full" | "story-interview-day" | "story-audio";
 
 export interface ParsedDeepLink {
   target: DeepLinkTarget;
@@ -82,7 +82,7 @@ export function parseDeepLinkWithMode(input: string): ParsedDeepLink | null {
     ...(normalized === "scroll" && (normalizedMode === "story" || normalizedMode === "ana")
       ? { mode: normalizedMode }
       : normalized === "oral" && normalizedMode &&
-          ["hands-free", "listening", "shadowing", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day"].includes(normalizedMode)
+          ["hands-free", "listening", "shadowing", "manutentionnaire-full", "cantinier-full", "manutentionnaire-tour-full", "story-interview-day", "story-audio"].includes(normalizedMode)
         ? { mode: normalizedMode as DeepLinkMode }
         : {}),
   };

@@ -6,9 +6,9 @@
  *    the browser chooses the real interval, often 12h+);
  *  - notificationclick focuses/opens the deep link (?go=verbs etc.).
  */
-const CACHE = "frenchy-v4";
+const CACHE = "frenchy-v5";
 const NOTIF_CACHE = "frenchy-notif-v1";
-const AUDIO_CACHE = "frenchy-real-audio-v3";
+const AUDIO_CACHE = "frenchy-real-audio-v4";
 const NOTIF_QUEUE_URL = "/__frenchy_notif_queue";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   // Cache only full 200 responses: caching a partial 206 range
   // response throws and used to break playback entirely. Range
   // requests go straight to the network. Never precached/autoplay.
-  if (url.origin === self.location.origin && url.pathname.startsWith("/api/audio/")) {
+  if (url.origin === self.location.origin && (url.pathname.startsWith("/api/audio/") || url.pathname === "/story-real-voices.mp3")) {
     if (request.headers.has("range")) return;
     event.respondWith(
       caches.open(AUDIO_CACHE).then((cache) =>

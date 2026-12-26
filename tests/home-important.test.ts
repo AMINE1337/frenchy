@@ -15,11 +15,12 @@ const street = read("components/Street.tsx");
 const shadowing = read("components/StreetShadowing.tsx");
 
 describe("home «مهم دابا» important features", () => {
-  it("seven entries in order, story first, exact Darija labels", () => {
+  it("eight entries in order, story audio first, exact Darija labels", () => {
     expect(HOME_IMPORTANT.map((e) => e.id)).toEqual([
-      "story-interview-day", "hands-free", "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full", "listening", "shadowing",
+      "story-audio", "story-interview-day", "hands-free", "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full", "listening", "shadowing",
     ]);
     expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual([
+      "قصة بصوت حقيقي",
       "قصة نهار المقابلة",
       "وضع السماعات",
       "جولة المستودع",
@@ -46,6 +47,7 @@ describe("home «مهم دابا» important features", () => {
 
   it("each entry is one tap to its exact destination", () => {
     expect(HOME_IMPORTANT.map((e) => [e.view, e.targetId ?? null])).toEqual([
+      ["story-audio", null],
       ["street-shadow-script", "story-interview-day"],
       ["street-hands-free", null],
       ["street-shadow-script", "manutentionnaire-tour-full"],
@@ -62,7 +64,7 @@ describe("home «مهم دابا» important features", () => {
     expect(page).toContain('streetTarget: { name: "shadowing", topic: id }');
     expect(page).toContain("initialTarget={view.streetTarget}");
     // street section lands on the target; shadowing opens the exact script
-    expect(street).toContain("initialTarget ?? { name: \"home\" }");
+    expect(street).toContain('initialTarget.name !== "story-audio"');
     expect(street).toContain("initialTopic={view.topic}");
     expect(shadowing).toContain("scriptForTopic(initialTopic)");
     expect(shadowing).toContain("useState<ShadowScript | null>(initialScript)");

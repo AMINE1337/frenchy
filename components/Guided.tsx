@@ -80,9 +80,9 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
       )}
 
       {/* Game HUD: one compact line, no cards */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold tabular-nums" aria-label="XP, streak, daily goal">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-lg font-semibold tabular-nums" aria-label="XP, streak, daily goal">
         <span>{game.xp} XP</span>
-        <Pill tone="accent">{soulTri(lang, currentTitle(state).label)}</Pill>
+        <span className="hidden sm:inline">{soulTri(lang, currentTitle(state).label)}</span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="-rotate-90">
             <circle cx="11" cy="11" r="9" fill="none" strokeWidth="3" className="stroke-[rgb(var(--control))]" />
@@ -93,17 +93,17 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
           {game.xpToday}/{game.dailyGoal}
         </span>
       </div>
-      <div className="mt-4">
+      <div className="mt-4 hidden sm:block">
         <StreakPlant lang={lang} state={state} today={today} />
       </div>
 
       <div className="lg:grid lg:grid-cols-[1.15fr_.85fr] lg:gap-14 lg:items-start"><div className="mt-10 sm:mt-14 lg:mt-12">
         <Meta>{L(lang, "اقرأ دابا", "Read now", "À lire maintenant")} · {level}</Meta>
-        <h1 className="mt-2 text-3xl sm:text-4xl font-semibold leading-tight break-words">{nextTitle}</h1>
+        <h1 className="mt-2 text-4xl sm:text-4xl font-semibold leading-tight break-words">{nextTitle}</h1>
         <p className="mt-3 text-ink2">
           {L(lang, "مراجعة 5د · درس 10د · هضرة 5د", "Review 5 min · Lesson 10 min · Speaking 5 min", "Révision 5 min · Leçon 10 min · Oral 5 min")}
         </p>
-        <Btn variant="primary" className="w-full mt-8 min-h-[64px] text-lg" onClick={() => onOpen("session")}>
+        <Btn variant="primary" className="w-full mt-8 min-h-[80px] text-2xl" onClick={() => onOpen("session")}>
           {session
             ? L(lang, "كمّل", "Continue", "Continuer")
             : L(lang, "ابدأ", "Start", "Commencer")}
@@ -113,25 +113,33 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
       <div className="mt-12 lg:mt-12">
       {/* مهم دابا: important features pinned on home, one tap to the
           exact script/mode — above الأساسيات, below today's quest. */}
-      <section aria-label={L(lang, "مهم دابا", "Important now", "Important maintenant")}
-        className="rounded-[var(--r-xl)] border border-line bg-surface px-3 py-3 sm:px-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-onPrimary">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9z" /></svg>
-          </span>
+      <section aria-label={L(lang, "مهم دابا", "Important now", "Important maintenant")}>
+        <h2 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}
+          className="text-3xl font-semibold">
           {L(lang, "مهم دابا", "Important now", "Important maintenant")}
         </h2>
-        <div className="mt-1 divide-y divide-line">
+        <div className="mt-4 flex flex-col gap-3">
           {HOME_IMPORTANT.map((entry) => (
-            <Row key={entry.id} onClick={() => onOpen(entry.view, entry.targetId)}
-              title={entry.title(lang)} meta={entry.meta(lang)}
-              trailing={<span aria-hidden className="text-muted">›</span>} />
+            <button key={entry.id} type="button" onClick={() => onOpen(entry.view, entry.targetId)}
+              className="pressable flex min-h-[84px] w-full items-center gap-4 rounded-[var(--r-xl)] bg-surface px-5 py-4 text-start border border-line">
+              <span className="min-w-0 flex-1">
+                <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}
+                  className="block text-2xl font-semibold leading-snug break-words">
+                  {entry.title(lang)}
+                </span>
+                <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}
+                  className="mt-1 block text-lg leading-snug text-ink2 break-words">
+                  {entry.meta(lang)}
+                </span>
+              </span>
+              <span aria-hidden className="shrink-0 text-3xl text-muted">›</span>
+            </button>
           ))}
         </div>
       </section>
 
       <section className="mt-12" aria-label={L(lang, "الأساسيات", "Basics", "Les bases")}>
-        <h2 className="text-sm font-semibold text-muted">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
+        <h2 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-3xl font-semibold">{L(lang, "الأساسيات", "Basics", "Les bases")}</h2>
         <div className="mt-1 divide-y divide-line">
           {([
             ["verbs", L(lang, "أفعال Top 30", "Top 30 verbs", "Top 30 verbes")],
@@ -141,7 +149,7 @@ export function GuidedHome({ lang, state, today, onOpen, update }: {
           ] as const).map(([view, title]) => {
             const b = basics[view];
             return (
-              <Row key={view} onClick={() => onOpen(view)} title={title}
+              <Row key={view} onClick={() => onOpen(view)} className="min-h-[72px]" title={<span className="text-xl font-semibold">{title}</span>}
                 trailing={(
                   <span className="flex items-center gap-2">
                     <span className="hidden min-[400px]:block w-12 sm:w-20"><Progress value={b.pct} height={5} /></span>

@@ -75,6 +75,7 @@ import {
 // Heavy sections load on demand so the first paint stays light on mobile.
 const loading = () => <SkeletonCards />;
 const StreetSection = dynamic(() => import("../components/Street").then((m) => m.StreetSection), { loading });
+const StoryAudio = dynamic(() => import("../components/StoryAudio").then((m) => m.StoryAudio), { loading });
 const PronunciationSection = dynamic(() => import("../components/Extras").then((m) => m.PronunciationSection), { loading });
 const Phrasebook = dynamic(() => import("../components/Extras").then((m) => m.Phrasebook), { loading });
 const StoryPlayer = dynamic(() => import("../components/Extras").then((m) => m.StoryPlayer), { loading });
@@ -132,7 +133,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin"; key: number }
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
@@ -185,6 +186,8 @@ export default function Page() {
         const target = parsed.target;
         if (target === "scroll") {
           setView({ name: "scroll", key: Date.now(), mode: parsed.mode === "story" || parsed.mode === "ana" ? parsed.mode : undefined });
+        } else if (target === "oral" && parsed.mode === "story-audio") {
+          setView({ name: "story-audio", key: Date.now() });
         } else if (target === "oral") {
           setView({ name: "oral", key: Date.now(), streetTarget: streetTargetForDeepLinkMode(parsed.mode) ?? undefined });
         } else if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
@@ -314,6 +317,7 @@ export default function Page() {
     else if (name === "dialogue" && id) setView({ name: "dialogue", id, key: Date.now(), back: { name: "home" } });
     else if (name === "category" && id) setView({ name: "category", id });
     else if (name === "script" && id) setView({ name: "script", id, key: Date.now() });
+    else if (name === "story-audio") setView({ name: "story-audio", key: Date.now() });
     else if (name === "street-hands-free") setView({ name: "oral", key: Date.now(), streetTarget: { name: "hands-free" } });
     else if (name === "street-listening") setView({ name: "oral", key: Date.now(), streetTarget: { name: "listening" } });
     else if (name === "street-shadowing") setView({ name: "oral", key: Date.now(), streetTarget: { name: "shadowing" } });
@@ -658,6 +662,8 @@ function MainView({
         <GuidedHome lang={lang} state={state} today={today} onOpen={openGuided} onPickLevel={onPickLevel} update={update}
           onExplore={() => setView({ name: "explore" })} />
       );
+    case "story-audio":
+      return <StoryAudio key={view.key} lang={lang} onExit={() => setView({ name: "home" })} />;
     case "session":
       return (
         <TodaySession key={view.key} lang={lang} state={state} today={today} update={update}

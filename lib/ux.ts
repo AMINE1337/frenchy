@@ -19,7 +19,7 @@ export const NAV_DESTINATIONS: { name: NavDestination; label: (lang: HelpLang) =
 /** Which of the 3 destinations a view belongs to (nav highlight). */
 export function destinationForView(viewName: string): NavDestination {
   if (viewName === "home" || viewName === "session" || viewName === "guided-review" ||
-      viewName === "speaking" || viewName === "daily" || viewName === "review") {
+      viewName === "speaking" || viewName === "daily" || viewName === "review" || viewName === "story-audio") {
     return "home";
   }
   if (viewName === "curriculum") return "curriculum";
