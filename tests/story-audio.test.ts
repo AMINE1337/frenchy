@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STORY_AUDIO, STORY_AUDIO_PHRASES, STORY_AUDIO_SOURCES } from "../data/story-audio";
 import { HOME_IMPORTANT, streetTargetForDeepLinkMode } from "../lib/home-important";
@@ -15,11 +15,12 @@ const page = read("app/page.tsx");
 const sw = read("public/sw.js");
 
 describe("قصة بصوت حقيقي story audio file in app", () => {
-  it("the rendered real-voice file is in public/, size stated honestly", () => {
-    const stat = statSync(new URL(`../public${STORY_AUDIO.src}`, import.meta.url));
-    expect(stat.size).toBe(STORY_AUDIO.sizeBytes);
-    expect(stat.size).toBeGreaterThan(4_000_000);
-    expect(stat.size).toBeLessThan(5_000_000);
+  it("size stated honestly, served by route not a public binary", () => {
+    // Exact bytes/hash/range are verified in story-audio-route.test.ts;
+    // a binary public/ MP3 cannot ship through text-only snapshot push.
+    expect(STORY_AUDIO.src).toBe("/story-real-voices.mp3");
+    expect(STORY_AUDIO.sizeBytes).toBeGreaterThan(4_000_000);
+    expect(STORY_AUDIO.sizeBytes).toBeLessThan(5_000_000);
     expect(STORY_AUDIO.durationLabel).toBe("12:41");
     expect(STORY_AUDIO.sizeLabel).toBe("4.4 MB");
   });

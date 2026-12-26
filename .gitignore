@@ -6,3 +6,6 @@ out/
 next-env.d.ts
 .DS_Store
 coverage/
+
+# Story audio ships as base64 chunks in data/; local render only
+public/story-real-voices.mp3

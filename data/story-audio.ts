@@ -10,8 +10,10 @@
  *
  * No synthetic voice was used. This is an adaptation (selection,
  * ordering, repeat silences, looping) shared under CC BY-SA 4.0.
- * The file lives in public/ and is served same-origin so the
- * native player can seek, download and keep playing locked.
+ * The audio is stored as base64 text chunks in data/ and served
+ * same-origin by app/story-real-voices.mp3/route.ts (a binary
+ * public/ file cannot ship through text-only snapshot pushes),
+ * so the native player can seek, download and keep playing locked.
  */
 export const STORY_AUDIO = {
   src: "/story-real-voices.mp3",
