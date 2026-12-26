@@ -34,8 +34,8 @@ describe("قصة بصوت حقيقي story audio file in app", () => {
     expect(labels).toContain("vlecomte");
     expect(labels).toContain("Punsisil");
     expect(labels).toContain("CC BY-SA 4.0");
-    expect(player).toContain("STORY_AUDIO_PHRASES.map");
-    expect(player).toContain("STORY_AUDIO_SOURCES.map");
+    expect(player).toContain("config.phrases.map");
+    expect(player).toContain("config.sources.map");
   });
 
   it("one huge play, native seek player, download, media session, no robot voice", () => {
@@ -43,7 +43,7 @@ describe("قصة بصوت حقيقي story audio file in app", () => {
     expect(player).toContain("سمع وعاود");
     expect(player).toContain("controls");
     expect(player).toContain('preload="metadata"');
-    expect(player).toContain("download={STORY_AUDIO.downloadName}");
+    expect(player).toContain("download={config.audio.downloadName}");
     expect(player).toContain("mediaSession");
     expect(player).toContain("onPlaying");
     expect(player).toContain("onError");
@@ -53,8 +53,8 @@ describe("قصة بصوت حقيقي story audio file in app", () => {
     expect(player).not.toMatch(/bg-white|text-black/);
   });
 
-  it("home مهم دابا first row + deep link open the player in one tap", () => {
-    const first = HOME_IMPORTANT[0];
+  it("home مهم دابا row + deep link open the player in one tap", () => {
+    const first = HOME_IMPORTANT[1];
     expect(first.id).toBe("story-audio");
     expect(first.title("darija")).toBe("قصة بصوت حقيقي");
     expect(first.meta("darija")).not.toMatch(/[A-Za-z]/);

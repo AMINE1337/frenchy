@@ -76,6 +76,7 @@ import {
 const loading = () => <SkeletonCards />;
 const StreetSection = dynamic(() => import("../components/Street").then((m) => m.StreetSection), { loading });
 const StoryAudio = dynamic(() => import("../components/StoryAudio").then((m) => m.StoryAudio), { loading });
+const DayAudio = dynamic(() => import("../components/StoryAudio").then((m) => m.DayAudio), { loading });
 const PronunciationSection = dynamic(() => import("../components/Extras").then((m) => m.PronunciationSection), { loading });
 const Phrasebook = dynamic(() => import("../components/Extras").then((m) => m.Phrasebook), { loading });
 const StoryPlayer = dynamic(() => import("../components/Extras").then((m) => m.StoryPlayer), { loading });
@@ -133,7 +134,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio"; key: number }
+  | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio" | "day-audio"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
 
@@ -188,6 +189,8 @@ export default function Page() {
           setView({ name: "scroll", key: Date.now(), mode: parsed.mode === "story" || parsed.mode === "ana" ? parsed.mode : undefined });
         } else if (target === "oral" && parsed.mode === "story-audio") {
           setView({ name: "story-audio", key: Date.now() });
+        } else if (target === "oral" && parsed.mode === "day-audio") {
+          setView({ name: "day-audio", key: Date.now() });
         } else if (target === "oral") {
           setView({ name: "oral", key: Date.now(), streetTarget: streetTargetForDeepLinkMode(parsed.mode) ?? undefined });
         } else if (target === "categories" || target === "dialogues" || target === "grammar" || target === "progress") {
@@ -318,6 +321,7 @@ export default function Page() {
     else if (name === "category" && id) setView({ name: "category", id });
     else if (name === "script" && id) setView({ name: "script", id, key: Date.now() });
     else if (name === "story-audio") setView({ name: "story-audio", key: Date.now() });
+    else if (name === "day-audio") setView({ name: "day-audio", key: Date.now() });
     else if (name === "street-listening") setView({ name: "oral", key: Date.now(), streetTarget: { name: "listening" } });
     else goExtra(name);
     window.scrollTo({ top: 0 });
@@ -661,6 +665,8 @@ function MainView({
       );
     case "story-audio":
       return <StoryAudio key={view.key} lang={lang} onExit={() => setView({ name: "home" })} />;
+    case "day-audio":
+      return <DayAudio key={view.key} lang={lang} onExit={() => setView({ name: "home" })} />;
     case "session":
       return (
         <TodaySession key={view.key} lang={lang} state={state} today={today} update={update}

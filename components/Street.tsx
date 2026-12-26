@@ -805,7 +805,7 @@ export function StreetSection({ lang, state, update, onExit, onMistake, initialT
   /** Home «مهم دابا» / deep link: land on this exact mode/script. */
   initialTarget?: StreetTarget;
 }) {
-  const [view, setView] = useState<View>(initialTarget && initialTarget.name !== "story-audio" ? initialTarget : { name: "home" });
+  const [view, setView] = useState<View>(initialTarget && initialTarget.name !== "story-audio" && initialTarget.name !== "day-audio" ? initialTarget : { name: "home" });
   const [query, setQuery] = useState("");
   const [register, setRegister] = useState<StreetRegister | "all">("all");
   const [shown, setShown] = useState(40);

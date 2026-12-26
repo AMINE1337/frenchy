@@ -7,9 +7,9 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 
 // Shadowing was removed completely (2026-12-26, user request).
 describe("shadowing removed completely", () => {
-  it("home مهم دابا keeps only story audio + listening", () => {
-    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["story-audio", "listening"]);
-    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
+  it("home مهم دابا keeps only day audio + story audio + listening", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["day-audio", "story-audio", "listening"]);
+    expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual(["نهاري بصوتي", "قصة بصوت حقيقي", "السمع بصوت حقيقي"]);
     for (const e of HOME_IMPORTANT) {
       expect(e.title("darija")).not.toMatch(/[A-Za-z]/);
       expect(e.meta("darija")).not.toMatch(/[A-Za-z]/);

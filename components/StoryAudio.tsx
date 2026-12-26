@@ -10,8 +10,39 @@ import { useEffect, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { STORY_AUDIO, STORY_AUDIO_PHRASES, STORY_AUDIO_SOURCES } from "../data/story-audio";
+import { DAY_AUDIO, DAY_AUDIO_CHAPTERS, DAY_AUDIO_PHRASES, DAY_AUDIO_SOURCES } from "../data/day-audio";
+
+interface AudioStoryConfig {
+  titleDarija: string; titleEnglish: string; titleFrench: string;
+  subtitleDarija: string; subtitleEnglish: string; subtitleFrench: string;
+  audio: { src: string; downloadName: string; durationLabel: string; sizeLabel: string };
+  phrases: string[];
+  chapters?: { titleDarija: string; titleEnglish: string; titleFrench: string; phrases: string[] }[];
+  sources: readonly { label: string; href: string; note: string }[];
+}
 
 export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => void }) {
+  return <AudioStoryPlayer lang={lang} onExit={onExit} config={{
+    titleDarija: "قصة بصوت حقيقي", titleEnglish: "Story in a real voice", titleFrench: "Histoire en vraie voix",
+    subtitleDarija: "سمع العبارة، عاودها بصوتك في السكات، وغادي تعاود مرة وحدة. صافي، بلا ما تلمس التيليفون.",
+    subtitleEnglish: "Hear the phrase, say it aloud in the silence, it repeats once. Then put the phone away.",
+    subtitleFrench: "Écoute la phrase, répète-la dans le silence, elle se répète une fois. Puis range le téléphone.",
+    audio: STORY_AUDIO, phrases: STORY_AUDIO_PHRASES, sources: STORY_AUDIO_SOURCES,
+  }} />;
+}
+
+/** نهاري بصوتي — أنا اللي درت: first-person day, interview inside. */
+export function DayAudio({ lang, onExit }: { lang: HelpLang; onExit: () => void }) {
+  return <AudioStoryPlayer lang={lang} onExit={onExit} config={{
+    titleDarija: "نهاري بصوتي", titleEnglish: "My day, in my voice", titleFrench: "Ma journée, avec ma voix",
+    subtitleDarija: "أنا اللي درت: سمع شنو درت اليوم، وعاود كل عبارة بصوتك بحال إلا انت اللي درتيها، من الصباح حتى المقابلة والرجوع للدار.",
+    subtitleEnglish: "I did it: hear what I did today and repeat every line as if you did it, from morning to the interview and back home.",
+    subtitleFrench: "C'est moi qui l'ai fait : écoute ma journée et répète chaque phrase comme si c'était toi, du matin à l'entretien et au retour.",
+    audio: DAY_AUDIO, phrases: DAY_AUDIO_PHRASES, chapters: DAY_AUDIO_CHAPTERS, sources: DAY_AUDIO_SOURCES,
+  }} />;
+}
+
+function AudioStoryPlayer({ lang, onExit, config }: { lang: HelpLang; onExit: () => void; config: AudioStoryConfig }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -22,7 +53,7 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
     if (!audio || typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: L(lang, "قصة بصوت حقيقي", "Story in a real voice", "Histoire en vraie voix"),
+        title: L(lang, config.titleDarija, config.titleEnglish, config.titleFrench),
         artist: "Frenchy",
       });
       navigator.mediaSession.setActionHandler("play", () => { void audio.play().catch(() => setFailed(true)); });
@@ -39,7 +70,7 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
         }
       } catch { /* ignore */ }
     };
-  }, [lang]);
+  }, [lang, config.titleDarija, config.titleEnglish, config.titleFrench]);
 
   const toggle = () => {
     const audio = audioRef.current;
@@ -69,23 +100,18 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
         lang={rtl ? "ar" : undefined}
         className="mt-8 text-4xl font-semibold leading-tight break-words"
       >
-        {L(lang, "قصة بصوت حقيقي", "Story in a real voice", "Histoire en vraie voix")}
+        {L(lang, config.titleDarija, config.titleEnglish, config.titleFrench)}
       </h1>
       <p
         dir={rtl ? "rtl" : undefined}
         lang={rtl ? "ar" : undefined}
         className="mt-3 text-xl leading-relaxed text-ink2 break-words"
       >
-        {L(
-          lang,
-          "سمع العبارة، عاودها بصوتك في السكات، وغادي تعاود مرة وحدة. صافي، بلا ما تلمس التيليفون.",
-          "Hear the phrase, say it aloud in the silence, it repeats once. Then put the phone away.",
-          "Écoute la phrase, répète-la dans le silence, elle se répète une fois. Puis range le téléphone.",
-        )}
+{L(lang, config.subtitleDarija, config.subtitleEnglish, config.subtitleFrench)}
       </p>
       <p className="mt-2 text-lg font-semibold tabular-nums">
-        {STORY_AUDIO.durationLabel} · {STORY_AUDIO_PHRASES.length}{" "}
-        {L(lang, "عبارة", "phrases", "phrases")} · {STORY_AUDIO.sizeLabel}
+        {config.audio.durationLabel} · {config.phrases.length}{" "}
+        {L(lang, "عبارة", "phrases", "phrases")} · {config.audio.sizeLabel}
       </p>
 
       <button
@@ -117,7 +143,7 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
       {/* Native player: seek, speed and locked-screen controls. */}
       <audio
         ref={audioRef}
-        src={STORY_AUDIO.src}
+        src={config.audio.src}
         controls
         preload="metadata"
         playsInline
@@ -129,31 +155,54 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
       />
 
       <a
-        href={STORY_AUDIO.src}
-        download={STORY_AUDIO.downloadName}
+        href={config.audio.src}
+        download={config.audio.downloadName}
         className="pressable mt-5 flex min-h-[64px] w-full items-center justify-center rounded-[var(--r-xl)] bg-control px-6 text-xl font-semibold text-ink"
       >
         {L(lang, "نزلها في التيليفون", "Download to your phone", "Télécharger sur ton téléphone")}
-        {" "}· {STORY_AUDIO.sizeLabel}
+        {" "}· {config.audio.sizeLabel}
       </a>
 
       <h2 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined}
         className="mt-12 text-2xl font-semibold">
         {L(lang, "العبارات بالترتيب", "The phrases, in order", "Les phrases, dans l'ordre")}
       </h2>
-      <ol className="mt-4 divide-y divide-line">
-        {STORY_AUDIO_PHRASES.map((phrase, i) => (
-          <li key={`${i}-${phrase}`} className="flex items-baseline gap-4 py-4">
-            <span aria-hidden className="w-8 shrink-0 text-lg font-semibold tabular-nums text-muted">
-              {i + 1}
-            </span>
-            <span lang="fr" className="min-w-0 text-xl leading-relaxed break-words">{phrase}</span>
-          </li>
-        ))}
-      </ol>
+      {config.chapters ? (
+        config.chapters.map((chapter, ci) => {
+          const start = config.chapters!.slice(0, ci).reduce((n, c) => n + c.phrases.length, 0);
+          return (
+            <section key={chapter.titleDarija} className="mt-8">
+              <h3 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-xl font-semibold">
+                {L(lang, chapter.titleDarija, chapter.titleEnglish, chapter.titleFrench)}
+              </h3>
+              <ol className="mt-2 divide-y divide-line">
+                {chapter.phrases.map((phrase, i) => (
+                  <li key={`${start + i}-${phrase}`} className="flex items-baseline gap-4 py-4">
+                    <span aria-hidden className="w-8 shrink-0 text-lg font-semibold tabular-nums text-muted">
+                      {start + i + 1}
+                    </span>
+                    <span lang="fr" className="min-w-0 text-xl leading-relaxed break-words">{phrase}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })
+      ) : (
+        <ol className="mt-4 divide-y divide-line">
+          {config.phrases.map((phrase, i) => (
+            <li key={`${i}-${phrase}`} className="flex items-baseline gap-4 py-4">
+              <span aria-hidden className="w-8 shrink-0 text-lg font-semibold tabular-nums text-muted">
+                {i + 1}
+              </span>
+              <span lang="fr" className="min-w-0 text-xl leading-relaxed break-words">{phrase}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <p className="mt-8 text-base leading-relaxed text-muted break-words">
-        {STORY_AUDIO_SOURCES.map((s, i) => (
+        {config.sources.map((s, i) => (
           <span key={s.href}>
             {i > 0 ? " · " : ""}
             <a href={s.href} target="_blank" rel="noreferrer" className="underline underline-offset-4">

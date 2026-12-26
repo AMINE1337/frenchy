@@ -5,9 +5,11 @@ import { pick as L } from "./i18n";
  * «مهم دابا» — the important-now shortcuts pinned on the home page.
  * Each entry is one tap to an exact destination, never to a hub the
  * learner then has to dig through. Shadowing was removed completely
- * (2026-12-26) — only the real-voice story and listening remain.
+ * (2026-12-26) — the first-person day audio, the real-voice story
+ * and listening remain.
  */
 export type StreetTarget =
+  | { name: "day-audio" }
   | { name: "story-audio" }
   | { name: "listening" };
 
@@ -25,6 +27,14 @@ export interface HomeImportantEntry {
 }
 
 export const HOME_IMPORTANT: HomeImportantEntry[] = [
+  {
+    id: "day-audio",
+    view: "day-audio",
+    streetTarget: { name: "day-audio" },
+    deepLinkMode: "day-audio",
+    title: (lang) => L(lang, "نهاري بصوتي", "My day, in my voice", "Ma journée, avec ma voix"),
+    meta: (lang) => L(lang, "أنا اللي درت، من الصباح حتى المقابلة، سمع وعاود وانت غادي", "I did it, morning to interview, listen and repeat while walking", "C'est moi qui l'ai fait, du matin à l'entretien, écoute et répète en marchant"),
+  },
   {
     id: "story-audio",
     view: "story-audio",
