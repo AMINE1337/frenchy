@@ -7,12 +7,12 @@
  */
 import {
   interviewChecklists, shadowBranches, shadowScripts, type ShadowArea, type ShadowBranch,
-  type ShadowLevel, type ShadowLine, type ShadowScript,
+  type ShadowChapter, type ShadowLevel, type ShadowLine, type ShadowScript,
 } from "../data/shadowing";
 import { normalizeFr, recordingFor, type RealRecording } from "./real-audio";
 import { decodePhrase } from "./decoder";
 
-export type { ShadowArea, ShadowBranch, ShadowLevel, ShadowLine, ShadowScript };
+export type { ShadowArea, ShadowBranch, ShadowChapter, ShadowLevel, ShadowLine, ShadowScript };
 export { shadowScripts };
 
 export function scriptsFor(area: ShadowArea, level: ShadowLevel): ShadowScript[] {
@@ -146,4 +146,30 @@ export function branchesFor(script: ShadowScript): ShadowBranch[] {
 export function checklistFor(script: ShadowScript) {
   const base = script.topic.replace(/-full$/, "");
   return interviewChecklists.find((c) => c.topic === base) ?? null;
+}
+
+/** The interview-day story: leaving home to signing to home again. */
+export const STORY_TOPIC = "story-interview-day";
+export function storyScript(): ShadowScript | null {
+  return scriptForTopic(STORY_TOPIC);
+}
+
+/** Ordered chapters of a story script (empty for plain scripts). */
+export function chaptersOf(script: ShadowScript): ShadowChapter[] {
+  return script.chapters ?? [];
+}
+
+/** Chapter of the you-line at `index`, with its position in the story. */
+export function chapterAt(script: ShadowScript, index: number) {
+  const chapters = chaptersOf(script);
+  if (!chapters.length) return null;
+  let acc = 0;
+  for (let i = 0; i < chapters.length; i++) {
+    if (index < acc + chapters[i].lineCount) {
+      return { chapter: chapters[i], chapterIndex: i, indexInChapter: index - acc };
+    }
+    acc += chapters[i].lineCount;
+  }
+  const last = chapters.length - 1;
+  return { chapter: chapters[last], chapterIndex: last, indexInChapter: chapters[last].lineCount - 1 };
 }

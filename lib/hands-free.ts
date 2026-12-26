@@ -32,6 +32,10 @@ export interface HandsFreeItem {
   /** Conversation title in Darija, for the setup list / media session. */
   titleDarija: string;
   titleEn: string;
+  /** Story chapter (interview-day order) this line plays in. */
+  chapterIndex: number;
+  chapterDarija: string;
+  chapterEn: string;
   /** Verified human recording of this exact line. Always present:
    *  hands-free only contains lines that can actually be heard. */
   recording: RealRecording;
@@ -56,6 +60,31 @@ export interface HandsFreePlaylist {
  * Chapters order the recordings like one story: greeting, work,
  * school and food, home, learning French, daily life.
  */
+/** Interview-day story chapters, in order. Hands-free plays the
+ *  audible recordings chapter by chapter in this order; script lines
+ *  without a real recording stay out (honest, never silent). */
+export const STORY_CHAPTERS = [
+  { id: "leaving-home", titleDarija: "الخروج من الدار", titleEn: "Leaving home",
+    match: /maison|je dois partir|allons-y|appelle/i },
+  { id: "train-road", titleDarija: "القطار والطريق", titleEn: "Train and road",
+    match: /attendre|temps|couru|déménager|partir/i },
+  { id: "gate-reception", titleDarija: "الباب والاستقبال", titleEn: "Gate and reception",
+    match: /comment|téléphoné|restez|pouvons-nous parler|vie/i },
+  { id: "warehouse-tour", titleDarija: "جولة المستودع", titleEn: "Warehouse tour",
+    match: /attention|gaffe|patron|au travail|grave/i },
+  { id: "interview", titleDarija: "أسئلة المقابلة", titleEn: "Interview questions",
+    match: /français|je peux|parler|apprendre|étudi|école/i },
+  { id: "contract", titleDarija: "توقيع العقد", titleEn: "Signing the contract",
+    match: /payer|argent|je veux|ceci|mien|mienne|ça\./i },
+  { id: "finish-home", titleDarija: "الختام والرجوع للدار", titleEn: "Finish and going home",
+    match: /au revoir|merci|bsahtek|cuisine|manger|pain|œufs|délicieux|excellent|améliore/i },
+] as const;
+
+function storyChapterFor(rec: RealRecording): number {
+  const i = STORY_CHAPTERS.findIndex((c) => c.match.test(rec.text));
+  return i === -1 ? 4 : i; // interview chapter is the honest fallback
+}
+
 const CHAPTERS: Array<{
   titleDarija: string; titleEn: string; promptFr: string; match: RegExp;
 }> = [
@@ -74,12 +103,16 @@ const CHAPTERS: Array<{
 ];
 
 function itemFor(rec: RealRecording, i: number, chapter: (typeof CHAPTERS)[number]): HandsFreeItem {
+  const storyChapter = STORY_CHAPTERS[storyChapterFor(rec)];
   return {
     id: `hf-${i}-${rec.normalized.replace(/\s+/g, "-")}`,
     fr: rec.text,
     promptFr: chapter.promptFr,
     titleDarija: chapter.titleDarija,
     titleEn: chapter.titleEn,
+    chapterIndex: storyChapterFor(rec),
+    chapterDarija: storyChapter.titleDarija,
+    chapterEn: storyChapter.titleEn,
     recording: rec,
     chunks: respellingChunks(rec.text),
   };
@@ -96,7 +129,11 @@ function storyItems(): HandsFreeItem[] {
       items.push(itemFor(rec, items.length, chapter));
     }
   }
-  return items;
+  // Play like the interview-day story: chapter after chapter.
+  return items
+    .map((item, i) => ({ item, i }))
+    .sort((a, b) => a.item.chapterIndex - b.item.chapterIndex || a.i - b.i)
+    .map(({ item }) => item);
 }
 
 /** One hands-free playlist. Every item has playable real audio. */

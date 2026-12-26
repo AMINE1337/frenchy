@@ -27,6 +27,15 @@ export interface HomeImportantEntry {
 
 export const HOME_IMPORTANT: HomeImportantEntry[] = [
   {
+    id: "story-interview-day",
+    view: "street-shadow-script",
+    targetId: "story-interview-day",
+    streetTarget: { name: "shadowing", topic: "story-interview-day" },
+    deepLinkMode: "story-interview-day",
+    title: (lang) => L(lang, "قصة نهار المقابلة", "Story of interview day", "Histoire du jour de l'entretien"),
+    meta: (lang) => L(lang, "من الخروج من الدار حتى توقيع العقد، فصل بعد فصل، سمع وعاود وسجل صوتك", "Leaving home to signing, chapter by chapter, hear repeat record", "De la maison à la signature, chapitre par chapitre"),
+  },
+  {
     id: "hands-free",
     view: "street-hands-free",
     streetTarget: { name: "hands-free" },

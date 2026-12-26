@@ -21,6 +21,18 @@ export interface ShadowLine {
   /** Pure-Darija note on register / why this line works. */
   noteDarija: string;
   noteEn: string;
+  /** Story chapter this line belongs to (story scripts only). */
+  chapterId?: string;
+  chapterDarija?: string;
+  chapterEn?: string;
+}
+
+export interface ShadowChapter {
+  id: string;
+  titleDarija: string;
+  titleEn: string;
+  /** Your reply lines in this chapter. */
+  lineCount: number;
 }
 
 export interface ShadowScript {
@@ -33,6 +45,8 @@ export interface ShadowScript {
   contextDarija: string;
   contextEn: string;
   lines: ShadowLine[];
+  /** Ordered story chapters, when the script is one long story. */
+  chapters?: ShadowChapter[];
 }
 
 type Pair = [otherFr: string, youFr: string, keywords: string, noteDarija: string, noteEn: string];
@@ -56,6 +70,39 @@ function script(
   return {
     id: `shadow-${area}-${topic}-${level.toLowerCase()}-${++n}`,
     area, topic, level, titleDarija, titleEn, contextDarija, contextEn, lines,
+  };
+}
+
+interface ChapterPairs {
+  id: string; titleDarija: string; titleEn: string;
+  otherName: string; pairs: Pair[];
+}
+
+/** One long story script: chapters in order, dialogue throughout. */
+function storyScript(
+  area: ShadowArea, topic: string, level: ShadowLevel,
+  titleDarija: string, titleEn: string,
+  contextDarija: string, contextEn: string,
+  chapters: ChapterPairs[],
+): ShadowScript {
+  const lines: ShadowLine[] = [];
+  for (const ch of chapters) {
+    for (const [otherFr, youFr, keywords, noteDarija, noteEn] of ch.pairs) {
+      const chapter = { chapterId: ch.id, chapterDarija: ch.titleDarija, chapterEn: ch.titleEn };
+      lines.push({ speaker: "other", nameFr: ch.otherName, fr: otherFr, keywords: [], register: "safe", noteDarija: "", noteEn: "", ...chapter });
+      lines.push({
+        speaker: "you", nameFr: "Vous", fr: youFr,
+        keywords: keywords.split(",").map((k) => k.trim()).filter(Boolean),
+        register: "safe", noteDarija, noteEn, ...chapter,
+      });
+    }
+  }
+  return {
+    id: `shadow-${area}-${topic}-${level.toLowerCase()}-${++n}`,
+    area, topic, level, titleDarija, titleEn, contextDarija, contextEn, lines,
+    chapters: chapters.map((ch) => ({
+      id: ch.id, titleDarija: ch.titleDarija, titleEn: ch.titleEn, lineCount: ch.pairs.length,
+    })),
   };
 }
 
@@ -848,6 +895,175 @@ export const shadowScripts: ShadowScript[] = [
       ["Merci pour la visite, on se voit demain alors.",
         "Merci beaucoup pour la visite. Je suis motivé et prêt. À demain, bonne journée.",
         "merci, visite, motivé, prêt, à demain", "ختام دافئ وواثق في آخر الجولة.", "Warm confident closing after the tour."],
+    ]),
+
+  /* ===== STORY: interview day, leaving home to signing ===== */
+  storyScript("entretien", "story-interview-day", "A2",
+    "قصة نهار المقابلة", "Story of interview day",
+    "قصة وحدة طويلة: من الخروج من الدار حتى توقيع العقد والرجوع للدار، فصل بعد فصل.",
+    "One long story: leaving home, the road, the tour, the interview, signing, and going home.",
+    [
+      { id: "leaving-home", titleDarija: "الخروج من الدار", titleEn: "Leaving home", otherName: "Le matin", pairs: [
+        ["Il est six heures. Aujourd'hui, c'est le jour de l'entretien.",
+          "Je me lève tôt parce que je ne veux pas être en retard.",
+          "lève, tôt, retard", "السبب واضح من أول جملة ديال النهار.", "The reason is clear from the first line of the day."],
+        ["Hier soir, tu as préparé tes affaires ?",
+          "Oui, hier j'ai préparé mes documents parce que je pars tôt ce matin.",
+          "hier, préparé, documents, pars", "الماضي المركب للي درتي البارح، والحاضر للي كدير دابا.", "Passé composé for yesterday, présent for now."],
+        ["Tu prends quoi dans ton sac ?",
+          "Je prends mon CV et mes documents parce qu'on peut me les demander.",
+          "prends, CV, documents, demander", "فعل الأخذ مع السبب في جملة وحدة قصيرة.", "Taking, with the reason, in one short line."],
+        ["Tu vérifies l'adresse avant de partir ?",
+          "Oui, je vérifie l'adresse parce que je ne connais pas encore le quartier.",
+          "vérifie, adresse, connais, quartier", "التحقق قبل الخروج كيمنع الضياع.", "Checking before leaving prevents getting lost."],
+        ["Ton téléphone est chargé ?",
+          "Oui, je charge mon téléphone parce que je vais utiliser le plan.",
+          "charge, téléphone, utiliser, plan", "سبب عملي بسيط كيحفظ بسهولة.", "A simple practical reason, easy to memorise."],
+        ["Allez, c'est l'heure de partir !",
+          "Je dois partir.",
+          "je, dois, partir", "جملة قصيرة وقوية لبداية الطريق.", "Short and strong, to start the road."],
+        ["Tu fermes bien la porte ?",
+          "Je ferme la porte et je pars parce que je veux arriver en avance.",
+          "ferme, porte, pars, avance", "فعلين في الحاضر مع هدف واضح.", "Two present verbs with a clear goal."],
+      ]},
+      { id: "train-road", titleDarija: "القطار والطريق", titleEn: "Train and road", otherName: "À la gare", pairs: [
+        ["Tu prends quel transport ce matin ?",
+          "Je prends le train parce que c'est direct jusqu'à l'entrepôt.",
+          "prends, train, direct, entrepôt", "اختيار النقل مع السبب.", "Transport choice with its reason."],
+        ["Le train arrive dans cinq minutes, quai deux.",
+          "Je vais au quai deux parce que je ne veux pas rater le train.",
+          "vais, quai, rater, train", "الحركة والسبب بلا تردد.", "Movement and reason, no hesitation."],
+        ["Attention, le train a dix minutes de retard.",
+          "Ce n'est pas grave, je suis parti tôt parce que je prévois toujours une marge.",
+          "grave, parti, tôt, marge", "الماضي المركب كيبين أنك خططتي من قبل.", "Passé composé shows you planned ahead."],
+        ["Pardon, ce train va bien vers la zone industrielle ?",
+          "Pardon monsieur, ce train va vers la zone industrielle, s'il vous plaît ?",
+          "pardon, train, zone industrielle", "سؤال مهذب قصير في الطريق.", "A short polite question on the road."],
+        ["Oui, descendez dans trois stations.",
+          "Merci beaucoup. Je descends dans trois stations parce que l'entrepôt est là-bas.",
+          "merci, descends, trois stations, entrepôt", "الشكر مع تأكيد المحطة.", "Thanks plus confirming the stop."],
+        ["Tu arrives à la station, et maintenant ?",
+          "J'arrive à la station et je marche parce que l'entrepôt est à dix minutes.",
+          "arrive, station, marche, dix minutes", "فعل الوصول والمشي في الحاضر.", "Arriving and walking, present tense."],
+        ["Tu as peur d'arriver en retard ?",
+          "Un peu, mais je respire parce que j'ai encore vingt minutes d'avance.",
+          "peur, respire, vingt minutes, avance", "الخوف كيتحول لهدوء بسبب الهامش.", "Fear turns calm thanks to the margin."],
+      ]},
+      { id: "gate-reception", titleDarija: "الباب والاستقبال", titleEn: "Gate and reception", otherName: "L'accueil", pairs: [
+        ["Bonjour, vous cherchez qui ?",
+          "Bonjour, j'ai rendez-vous pour la visite parce que je candidate au poste de manutentionnaire.",
+          "bonjour, rendez-vous, visite, manutentionnaire", "الوصول مع سبب الزيارة والمنصب.", "Arrival with the reason and the role."],
+        ["Vous êtes en avance, asseyez-vous un moment.",
+          "Merci, je peux attendre.",
+          "je, peux, attendre", "جواب قصير وهادئ عند الاستقبال.", "Short calm answer at reception."],
+        ["Vous pouvez me montrer une pièce d'identité ?",
+          "Bien sûr, je montre mes documents parce que je les ai préparés hier.",
+          "montre, documents, préparés, hier", "فعل الإظهار مع التحضير ديال البارح.", "Showing, with yesterday's preparation."],
+        ["Le responsable arrive dans cinq minutes.",
+          "D'accord, j'attends ici parce que je ne connais pas encore les lieux.",
+          "attends, ici, connais, lieux", "الانتظار في البلاصة الصحيحة.", "Waiting in the right place."],
+        ["Bonjour, c'est vous pour la visite de l'entrepôt ?",
+          "Bonjour monsieur, oui, je suis venu parce que je veux découvrir le poste.",
+          "bonjour, venu, veux, poste", "الحضور مع الرغبة في اكتشاف الخدمة.", "Here because you want to discover the job."],
+        ["On commence la visite, suivez-moi.",
+          "Je vous suis parce que je veux bien comprendre chaque zone.",
+          "suis, veux, comprendre, zone", "الاتباع مع هدف الفهم.", "Following with the goal of understanding."],
+      ]},
+      { id: "warehouse-tour", titleDarija: "جولة المستودع", titleEn: "Warehouse tour", otherName: "Le chef d'équipe", pairs: [
+        ["D'abord, les chaussures de sécurité et le gilet.",
+          "Je mets les chaussures et le gilet parce que la sécurité est obligatoire ici.",
+          "mets, chaussures, gilet, sécurité", "معدات الحماية مع سببها.", "Safety gear with its reason."],
+        ["Ici, c'est la réception. Les camions déchargent là.",
+          "Ici, on décharge les camions parce que les produits arrivent le matin, c'est ça ?",
+          "décharge, camions, produits, matin", "سؤال التأكيد بعد كل شرح.", "Confirm after each explanation."],
+        ["Là-bas, le stockage, chaque allée a un numéro.",
+          "Je vérifie le numéro parce que je ne veux pas ranger au mauvais endroit.",
+          "vérifie, numéro, ranger, endroit", "التحقق كيمنع أخطاء الترتيب.", "Checking prevents storage mistakes."],
+        ["Le scanner : vous visez le code-barres, vous attendez le bip.",
+          "Je scanne et j'attends le bip parce que chaque produit doit être enregistré.",
+          "scanne, attends, bip, enregistré", "خطوات الجهاز مع سببها.", "Scanner steps with their reason."],
+        ["Vous savez utiliser le transpalette ?",
+          "Pas encore ici, mais montrez-moi une fois parce que j'apprends vite.",
+          "pas encore, montrez-moi, apprends, vite", "صراحة المعدات مع الحماس.", "Honest about equipment, keen to learn."],
+        ["Les charges vont jusqu'à vingt-cinq kilos.",
+          "Je plie les genoux parce que je protège mon dos, et je demande de l'aide si c'est lourd.",
+          "plie, genoux, protège, dos, aide", "سلامة الظهر هي الجواب المطلوب.", "Back safety is the answer they want."],
+        ["Le rythme est rapide quand les camions arrivent ensemble.",
+          "Avant, je travaillais dans de gros services, donc je garde le rythme sans paniquer.",
+          "avant, travaillais, services, rythme", "الماضي ديال العادة كيربط التجربة القديمة بالجديدة.", "Imparfait links old experience to the new job."],
+        ["Attention aux chariots, marchez dans les passages piétons.",
+          "Je marche dans les passages piétons parce que les chariots passent vite.",
+          "marche, passages piétons, chariots, vite", "قاعدة السلامة مع سببها.", "The safety rule with its reason."],
+      ]},
+      { id: "interview", titleDarija: "أسئلة المقابلة", titleEn: "Interview questions", otherName: "Le responsable", pairs: [
+        ["Présentez-vous en quelques mots, s'il vous plaît.",
+          "Je suis étudiant, sérieux et ponctuel, et je cherche un travail parce que je veux avancer.",
+          "étudiant, sérieux, ponctuel, travail", "تقديم قصير مع الدافع.", "Short presentation with motivation."],
+        ["Quelle est votre expérience ?",
+          "J'ai travaillé en livraison et en cuisine parce que j'aime le travail en équipe.",
+          "travaillé, livraison, cuisine, équipe", "التجربة بالماضي المركب مع السبب.", "Experience in passé composé, with a reason."],
+        ["Pourquoi ce poste, pourquoi chez nous ?",
+          "Je veux ce poste parce que j'aime le rythme, et votre entrepôt est proche de chez moi.",
+          "veux, poste, rythme, proche", "سبب للخدمة وسبب للشركة.", "A reason for the job and for this company."],
+        ["Vous pouvez porter des charges lourdes ?",
+          "Je peux le faire.",
+          "je, peux, faire", "جواب واثق وقصير.", "Confident and short."],
+        ["Et votre français, il est suffisant ?",
+          "Je parle français.",
+          "je, parle, français", "جواب بسيط بلا مبالغة.", "Simple answer, no exaggeration."],
+        ["Vous comprenez les consignes de sécurité ?",
+          "Je comprends les consignes parce que j'écoute bien et je demande si je doute.",
+          "comprends, consignes, écoute, demande", "الفهم مع السؤال عند الشك.", "Understanding, and asking when in doubt."],
+        ["Quelles sont vos disponibilités ?",
+          "Je suis disponible le matin et le week-end parce que j'ai cours l'après-midi.",
+          "disponible, matin, week-end, cours", "التوفر مع سبب الدراسة.", "Availability with the studies reason."],
+        ["Votre point faible, honnêtement ?",
+          "Je demande de l'aide tard parfois, mais je prépare mes questions parce que je veux progresser.",
+          "demande, aide, prépare, progresser", "ضعف حقيقي مع خطة تحسين.", "Real weakness with an improvement plan."],
+        ["Vous pouvez commencer quand ?",
+          "Je commencerai demain matin parce que je suis disponible immédiatement.",
+          "commencerai, demain, disponible, immédiatement", "المستقبل كيبين الجاهزية.", "Future tense shows readiness."],
+      ]},
+      { id: "contract", titleDarija: "توقيع العقد", titleEn: "Signing the contract", otherName: "Le responsable", pairs: [
+        ["On vous propose une mission de quinze jours.",
+          "D'accord, quinze jours. Elle commence quel jour parce que je dois m'organiser ?",
+          "quinze jours, commence, jour, organiser", "سؤال التواريخ قبل التوقيع.", "Ask the dates before signing."],
+        ["Les horaires sont écrits sur le contrat de mission.",
+          "Je relis les horaires parce que je veux signer en comprenant tout.",
+          "relis, horaires, signer, comprenant", "القراءة قبل التوقيع حقك.", "Reading before signing is your right."],
+        ["Le salaire est au taux horaire du poste.",
+          "Le paiement arrive à quelle date parce que je dois prévoir mon budget ?",
+          "paiement, date, prévoir, budget", "سؤال الراتب بهدوء.", "Ask about pay calmly."],
+        ["Si ça se passe bien, la mission peut continuer.",
+          "Je ferai mes preuves parce que je veux que la mission soit renouvelée.",
+          "ferai, preuves, mission, renouvelée", "المستقبل مع الطموح الهادئ.", "Future tense with quiet ambition."],
+        ["Il nous faut vos documents pour le contrat.",
+          "Je montre mes documents parce que je les ai apportés ce matin.",
+          "montre, documents, apportés, matin", "الوثائق جاهزة من الصباح.", "Documents ready since the morning."],
+        ["Vous pouvez signer ici, en bas de la page.",
+          "Je signe parce que j'ai tout relu et tout compris, merci.",
+          "signe, relu, compris, merci", "التوقيع بعد الفهم الكامل.", "Signing after fully understanding."],
+      ]},
+      { id: "finish-home", titleDarija: "الختام والرجوع للدار", titleEn: "Finish and going home", otherName: "Le responsable", pairs: [
+        ["Demain, premier jour. Soyez là en avance.",
+          "J'arriverai quinze minutes en avance parce que je veux commencer calmement.",
+          "arriverai, quinze minutes, avance, calmement", "المستقبل مع وعد الوصول بكري.", "Future tense, promising early arrival."],
+        ["Merci pour la visite, à demain alors.",
+          "Merci beaucoup pour la visite, je suis motivé parce que le poste me plaît.",
+          "merci, visite, motivé, poste", "ختام دافئ وواثق.", "Warm confident closing."],
+        ["Tu sors de l'entrepôt, il fait beau.",
+          "Je sors content parce que demain je commence un nouveau travail.",
+          "sors, content, demain, travail", "الفرحة مع سببها.", "Happiness with its reason."],
+        ["Tu reprends le train pour rentrer ?",
+          "Je reprends le train parce que je rentre à la maison me reposer.",
+          "reprends, train, rentre, maison", "طريق الرجوع للدار.", "The road back home."],
+        ["À la maison, tu prépares quoi pour demain ?",
+          "Je prépare mes affaires parce que demain je me lève tôt pour le premier jour.",
+          "prépare, affaires, demain, premier jour", "تحضير الغد من الليلة.", "Preparing tomorrow tonight."],
+        ["Et tu te dis quoi avant de dormir ?",
+          "Je me dis : demain, je vais réussir parce que je me suis bien préparé.",
+          "demain, réussir, préparé", "جملة ثقة لنهاية القصة.", "A confidence line to end the story."],
+      ]},
     ]),
 
 ];

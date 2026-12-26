@@ -22,7 +22,7 @@ import type { ProgressState } from "../lib/storage";
 import { pick as L } from "../lib/i18n";
 import { haptic } from "../lib/soul";
 import {
-  branchesFor, checklistFor, chunkStepMs, recordingForLine, respellingChunks,
+  branchesFor, chapterAt, chaptersOf, checklistFor, chunkStepMs, recordingForLine, respellingChunks,
   scriptForTopic, scriptsFor, shadowStats, youLines,
   type ShadowArea, type ShadowLevel, type ShadowLine, type ShadowScript,
 } from "../lib/shadowing";
@@ -91,7 +91,10 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
               <span dir="auto" className="block text-lg font-bold break-words">
                 {L(lang, s.titleDarija, s.titleEn, s.titleEn)}
               </span>
-              <span className="mt-1.5 flex gap-1.5"><Pill>{s.level}</Pill>
+              <span className="mt-1.5 flex flex-wrap gap-1.5"><Pill>{s.level}</Pill>
+                {chaptersOf(s).length > 0 && (
+                  <Pill>{chaptersOf(s).length} {L(lang, "فصول", "chapters", "chapitres")}</Pill>
+                )}
                 <Pill>{youLines(s).length} {L(lang, "سطر ديالك", "your lines", "tes lignes")}</Pill></span>
             </button>
           ))}
@@ -207,6 +210,21 @@ export function StreetShadowing({ lang, state, update, onExit, initialTopic }: {
               .map((item, i) => <li key={i}>☐ {item}</li>)}
           </ul>
         </details>
+      )}
+
+      {chapterAt(script, idx) && (
+        <div dir="auto" className="mt-4 rounded-2xl border border-line bg-surface px-4 py-3 text-center">
+          <p className="text-sm font-bold text-muted">
+            {L(lang, "الفصل", "Chapter", "Chapitre")}{" "}
+            {chapterAt(script, idx)!.chapterIndex + 1}/{chaptersOf(script).length}
+            {" · "}
+            {chapterAt(script, idx)!.indexInChapter + 1}/{chapterAt(script, idx)!.chapter.lineCount}
+          </p>
+          <p className="mt-0.5 text-xl font-bold break-words">
+            {L(lang, chapterAt(script, idx)!.chapter.titleDarija,
+              chapterAt(script, idx)!.chapter.titleEn, chapterAt(script, idx)!.chapter.titleEn)}
+          </p>
+        </div>
       )}
 
       <ShadowLine key={`${script.id}-${idx}`} lang={lang} script={script} line={line}

@@ -15,11 +15,12 @@ const street = read("components/Street.tsx");
 const shadowing = read("components/StreetShadowing.tsx");
 
 describe("home «مهم دابا» important features", () => {
-  it("six entries in order with exact Darija labels", () => {
+  it("seven entries in order, story first, exact Darija labels", () => {
     expect(HOME_IMPORTANT.map((e) => e.id)).toEqual([
-      "hands-free", "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full", "listening", "shadowing",
+      "story-interview-day", "hands-free", "manutentionnaire-tour-full", "manutentionnaire-full", "cantinier-full", "listening", "shadowing",
     ]);
     expect(HOME_IMPORTANT.map((e) => e.title("darija"))).toEqual([
+      "قصة نهار المقابلة",
       "وضع السماعات",
       "جولة المستودع",
       "مقابلة عامل مناولة كاملة",
@@ -45,6 +46,7 @@ describe("home «مهم دابا» important features", () => {
 
   it("each entry is one tap to its exact destination", () => {
     expect(HOME_IMPORTANT.map((e) => [e.view, e.targetId ?? null])).toEqual([
+      ["street-shadow-script", "story-interview-day"],
       ["street-hands-free", null],
       ["street-shadow-script", "manutentionnaire-tour-full"],
       ["street-shadow-script", "manutentionnaire-full"],

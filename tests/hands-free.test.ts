@@ -34,9 +34,15 @@ describe("hands-free earbuds shadowing", () => {
     expect(story.withAudio).toBe(story.items.length);
     expect(story.titleDarija).toBe("الحكاية كاملة");
     const titles = story.items.map((it) => it.titleDarija);
-    expect(titles[0]).toBe("جولة المستودع");
+    expect(titles).toContain("جولة المستودع");
     expect(titles).toContain("مقابلة عامل مناولة كاملة");
     expect(titles).toContain("مقابلة مطعم مدرسي كاملة");
+    // interview-day story order: chapters never go backwards
+    const chapters = story.items.map((it) => it.chapterIndex);
+    expect(chapters).toEqual([...chapters].sort((a, b) => a - b));
+    expect(new Set(chapters).size).toBe(7);
+    expect(story.items[0].chapterDarija).toBe("الخروج من الدار");
+    expect(story.items[story.items.length - 1].chapterDarija).toBe("الختام والرجوع للدار");
     // repeat-once default; loop carries it past half an hour
     const mins = playlistMinutes(story, 1, 2, 1.5);
     expect(mins).toBeGreaterThanOrEqual(10);
@@ -160,7 +166,7 @@ describe("hands-free earbuds shadowing", () => {
   });
 
   it("home مهم دابا row + deep link open hands-free directly", () => {
-    const entry = HOME_IMPORTANT[0];
+    const entry = HOME_IMPORTANT.find((e) => e.id === "hands-free")!;
     expect(entry.id).toBe("hands-free");
     expect(entry.title("darija")).toBe("وضع السماعات");
     expect(entry.view).toBe("street-hands-free");

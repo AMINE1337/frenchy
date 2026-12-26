@@ -604,6 +604,13 @@ export function HandsFree({ lang, update, onExit }: {
         <div className="h-full rounded-full bg-accent transition-all"
           style={{ width: `${((index + 1) / Math.max(1, playlist.items.length)) * 100}%` }} />
       </div>
+      {item && (
+        <p dir="auto" className="mt-3 text-center text-lg font-bold break-words">
+          {L(lang, "الفصل", "Chapter", "Chapitre")} {item.chapterIndex + 1}/7
+          {" · "}
+          {L(lang, item.chapterDarija, item.chapterEn, item.chapterEn)}
+        </p>
+      )}
       <p dir="auto" className="mt-2 text-center font-semibold text-muted">
         {Math.max(1, Math.ceil(remainingMs(playlist, index, phase, round, speed, repeats, gapMultiplier) / 60000))}
         {" "}{L(lang, "دقيقة باقية", "min left", "min restantes")}
