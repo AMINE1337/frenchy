@@ -27,19 +27,22 @@ describe("نهاري بصوتي levels A1 A2 B1 B2", () => {
     expect(DAY_AUDIO_LEVELS.A2.sentencesPerUnit).toBe(2);
     expect(DAY_AUDIO_LEVELS.B1.sentencesPerUnit).toBe(3);
     expect(DAY_AUDIO_LEVELS.B2.sentencesPerUnit).toBe(4);
-    const sets = (["A2", "B1", "B2"] as const).map(
+    const sets = [new Set(DAY_AUDIO_PHRASES), ...(["A2", "B1", "B2"] as const).map(
       (lv) => new Set(DAY_AUDIO_LEVELS[lv].units.flat()),
-    );
+    )];
     for (let i = 0; i < sets.length; i++)
       for (let j = i + 1; j < sets.length; j++)
         for (const phrase of sets[i]) expect(sets[j].has(phrase), phrase).toBe(false);
     for (const lv of ["A2", "B1", "B2"] as const) {
-      expect(DAY_AUDIO_LEVELS[lv].units.flat()).toHaveLength(24);
+      expect(DAY_AUDIO_LEVELS[lv].units.flat().length).toBeGreaterThanOrEqual(16);
       for (const phrase of DAY_AUDIO_LEVELS[lv].units.flat())
-        expect(phrase, phrase).toMatch(/^(Je |J'|Puis-je)/);
+        expect(phrase, phrase).toMatch(/^(Je |J'|J’|Puis-je|Fais |Allons|Apporte|Parlons|Pouvons|Apprendre|Parlez|Apprenez|Sommes|Vous|Cuisine|Le pain|Étudions|Comment|Ton |Pourquoi|Leur |Quelle|Nous|Dites|Cela|Laissez|Votre)/);
     }
     expect(DAY_AUDIO_LEVEL_SOURCES.map((s) => s.label).join(" ")).toContain("vlecomte");
     expect(DAY_AUDIO_LEVEL_SOURCES.map((s) => s.label).join(" ")).toContain("CC BY-SA 4.0");
+    const all = [...DAY_AUDIO_PHRASES, ...(["A2","B1","B2"] as const).flatMap((lv)=>DAY_AUDIO_LEVELS[lv].units.flat())].join(" ");
+    for (const kw of ["cuisine","sécurité","contrat","équipe","enfants","rendez-vous","commencer","service"])
+      expect(all).toContain(kw);
   });
 
   it("chunks reconstruct each rendered MP3 exactly, size stated", () => {

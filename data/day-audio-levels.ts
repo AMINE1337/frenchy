@@ -1,88 +1,127 @@
 /**
- * نهاري بصوتي by level — A1 short, then longer and longer.
- *
- * A1 is the original day file (data/day-audio.ts): one short
- * first-person sentence at a time. A2/B1/B2 chain real recorded
- * first-person sentences into one repeat unit: A2 = 2 sentences,
- * B1 = 3, B2 = 4, so each unit he must hold and repeat gets
- * progressively longer. Hear the whole unit, silence to say it
- * aloud, hear it once more, silence, next unit. Looped 3 times.
- *
- * Honest coverage: every sentence is the exact transcript of a
- * verified real recording, speaker vlecomte, Tatoeba CC BY-SA 4.0
- * (harvested 2026-12-26, licence-filtered; CC BY-NC and unknown
- * licences skipped). One dominant voice. No synthetic voice.
- * Longer single recorded sentences with parce que / quand / mais
- * reasons were searched and none exist under an allowed licence,
- * so length grows by chaining real sentences instead of faking
- * one long sentence. Adaptation shared under CC BY-SA 4.0.
- * Audio stored as base64 text chunks, served same-origin by
- * app/day-real-voices-<level>.mp3/route.ts.
+ * نهاري بصوتي by level, redone around interview subjects.
+ * A1 short unique lines; A2/B1/B2 coherent chained units
+ * (cuisine/cantinier, presentation/French, work/safety,
+ * contract/équipe), no phrase repeated across any level.
+ * Every sentence exact transcript of verified real recording
+ * vlecomte, Tatoeba CC BY-SA 4.0. No synthetic voice.
+ * Honest coverage: exact experience/scanner/charges/disponibilité/
+ * hygiène/15-day contract recordings do not exist under allowed
+ * licence; closest real subject lines used, never faked.
+ * Adaptation CC BY-SA 4.0. Audio base64 chunks, server routes.
  */
 export type DayAudioLevel = "A1" | "A2" | "B1" | "B2";
-
 export interface DayAudioLevelConfig {
-  level: DayAudioLevel;
-  src: string;
-  downloadName: string;
-  durationLabel: string;
-  durationSeconds: number;
-  sizeBytes: number;
-  sizeLabel: string;
-  loops: number;
-  /** sentences chained into one repeat unit */
-  sentencesPerUnit: number;
-  /** repeat units in heard order; A1 units are single sentences */
-  units: string[][];
+  level: DayAudioLevel; src: string; downloadName: string;
+  durationLabel: string; durationSeconds: number; sizeBytes: number;
+  sizeLabel: string; loops: number; sentencesPerUnit: number; units: string[][];
 }
-
 export const DAY_AUDIO_LEVELS: Record<Exclude<DayAudioLevel, "A1">, DayAudioLevelConfig> = {
   A2: {
     level: "A2", src: "/day-real-voices-a2.mp3", downloadName: "frenchy-day-real-voices-a2.mp3",
-    durationLabel: "6:46", durationSeconds: 406, sizeBytes: 2029588, sizeLabel: "2.0 MB", loops: 3, sentencesPerUnit: 2,
+    durationLabel: "5:06", durationSeconds: 306, sizeBytes: 2446893, sizeLabel: "2.4 MB", loops: 3, sentencesPerUnit: 2,
     units: [
-      ["Je me suis détendu.", "Je me suis entraîné."],
-      ["J'ai fait du riz.", "Je mange beaucoup."],
-      ["Je dois courir.", "Je vais aller le chercher."],
-      ["Je suis curieux.", "Je suis méticuleux."],
-      ["Je suis en bonne santé.", "Je suis vivant."],
-      ["Je suis en train de discuter.", "Je parle déjà français."],
-      ["J'étudie le français chez moi.", "J'apprends aussi le français."],
-      ["Je suis humble.", "Je suis normal."],
-      ["J'ai besoin de temps.", "Je veux du temps."],
-      ["Je peux y parvenir.", "J'arrive à le faire."],
-      ["Je suis excité.", "Je suis chanceux."],
-      ["J'étais fatigué.", "Je me sentais bien."]
-    ],
+      [
+            "J'apprécie la cuisine française.",
+            "Je mange du pain."
+      ],
+      [
+            "Je parle français.",
+            "Je parle français et anglais."
+      ],
+      [
+            "Je suis en train de travailler.",
+            "Je suis en train d'apprendre le français."
+      ],
+      [
+            "Je sais un peu parler français.",
+            "J'apprends le français maintenant."
+      ],
+      [
+            "Je me sens en sécurité.",
+            "Je suis plus rapide."
+      ],
+      [
+            "Fais attention !",
+            "Allons-y !"
+      ],
+      [
+            "Apporte à manger.",
+            "Je mange beaucoup."
+      ],
+      [
+            "Parlons en français.",
+            "Pouvons-nous parler ?"
+      ]
+],
   },
   B1: {
     level: "B1", src: "/day-real-voices-b1.mp3", downloadName: "frenchy-day-real-voices-b1.mp3",
-    durationLabel: "8:06", durationSeconds: 486, sizeBytes: 2432410, sizeLabel: "2.4 MB", loops: 3, sentencesPerUnit: 3,
+    durationLabel: "6:17", durationSeconds: 377, sizeBytes: 3016269, sizeLabel: "3.0 MB", loops: 3, sentencesPerUnit: 3,
     units: [
-      ["J'ai appris le français à Paris.", "Je suis en train d'apprendre le français.", "Je veux apprendre le français."],
-      ["Je dois apprendre le français.", "Je dois étudier le français.", "J'étudie toujours le français."],
-      ["Je sais un peu parler français.", "Je parle français et anglais.", "Je préfère écrire en français."],
-      ["Je me suis senti en sécurité.", "Je suis tout à fait prêt.", "Je peux y arriver."],
-      ["Je dois être là-bas à 14 h 30.", "Je peux attendre.", "Je suis calme."],
-      ["J'ai appris un peu de français.", "J'ai étudié le français.", "J'apprends désormais le français."],
-      ["Je suis en train de travailler.", "Je suis en service.", "Je suis sérieux !"],
-      ["Je suis revenu.", "Je suis à la maison.", "Je suis si heureux."]
-    ],
+      [
+            "J'essaye d'apprendre le français.",
+            "Je dois apprendre le français.",
+            "Apprendre le français est utile."
+      ],
+      [
+            "J'ai appris le français à l'école.",
+            "J'étudie le français à l'école.",
+            "Apprendre le français demande du temps."
+      ],
+      [
+            "Je ne comprends pas le français.",
+            "Parlez français, s'il vous plaît.",
+            "Apprenez-moi le français, s'il vous plaît."
+      ],
+      [
+            "Je me suis senti en sécurité.",
+            "Sommes-nous en sécurité ?",
+            "Vous êtes en sécurité."
+      ],
+      [
+            "Cuisine pour moi.",
+            "Cuisinez pour moi.",
+            "Le pain français est délicieux."
+      ],
+      [
+            "Je voudrais étudier le français.",
+            "Étudions le français.",
+            "Je rêve en français."
+      ]
+],
   },
   B2: {
     level: "B2", src: "/day-real-voices-b2.mp3", downloadName: "frenchy-day-real-voices-b2.mp3",
-    durationLabel: "8:09", durationSeconds: 489, sizeBytes: 2444053, sizeLabel: "2.4 MB", loops: 3, sentencesPerUnit: 4,
+    durationLabel: "4:45", durationSeconds: 285, sizeBytes: 2278125, sizeLabel: "2.3 MB", loops: 3, sentencesPerUnit: 4,
     units: [
-      ["Je pensais que j'avais jusqu'à deux heures et demie.", "Je dois y être à 2 h 30.", "Je suis plus rapide.", "Je peux le faire."],
-      ["J'ai appris le français par moi-même.", "Je ne suis pas bon en français.", "J'apprends également le français.", "Je suis patient."],
-      ["Je ne parle pas français du tout.", "Je ne sais pas parler français.", "J'apprends le français à l'école.", "J'étudie le français à l'école."],
-      ["Je veux un rapport complet avant quatorze heures trente.", "Je suis en train de conduire.", "Je suis en train de payer.", "Je suis honnête."],
-      ["J'ai été en retard.", "Je me suis remis.", "Je suis ordonné.", "Je suis prudent."],
-      ["J'ai dit oui.", "Je travaillerai.", "Puis-je commencer ?", "Je suis fatigué !"]
-    ],
+      [
+            "Je devrais apprendre le français.",
+            "Je dois étudier le français.",
+            "Je préfère écrire en français.",
+            "Votre français s'améliore."
+      ],
+      [
+            "Comment ça va ?",
+            "Comment est la vie ?",
+            "Ton français est excellent.",
+            "Pourquoi étudions-nous le français ?"
+      ],
+      [
+            "Leur contrat expire le vingt octobre.",
+            "Quelle équipe !",
+            "Nous commencerons.",
+            "Dites au revoir."
+      ],
+      [
+            "Cela peut-il attendre ?",
+            "Nous pouvons attendre.",
+            "Nous ne pouvons pas partir.",
+            "Laissez-moi parler."
+      ]
+],
   },
 };
-
 export const DAY_AUDIO_LEVEL_SOURCES = [
   { label: "vlecomte · Tatoeba · CC BY-SA 4.0", href: "https://tatoeba.org", note: "all sentences" },
   { label: "CC BY-SA 4.0", href: "https://creativecommons.org/licenses/by-sa/4.0/", note: "adaptation" },

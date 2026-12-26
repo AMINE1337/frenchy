@@ -12,36 +12,28 @@ const sw = read("public/sw.js");
 describe("نهاري بصوتي first-person day audio", () => {
   it("size and duration stated honestly, served by route", () => {
     expect(DAY_AUDIO.src).toBe("/day-real-voices.mp3");
-    expect(DAY_AUDIO.sizeBytes).toBe(4736749);
-    expect(DAY_AUDIO.durationLabel).toBe("15:47");
-    expect(DAY_AUDIO.sizeLabel).toBe("4.5 MB");
+    expect(DAY_AUDIO.sizeBytes).toBe(2818125);
+    expect(DAY_AUDIO.durationLabel).toBe("5:52");
+    expect(DAY_AUDIO.sizeLabel).toBe("2.8 MB");
     expect(DAY_AUDIO.loops).toBe(3);
   });
 
-  it("42 first-person phrases in day order, wake to home, interview inside", () => {
-    expect(DAY_AUDIO_PHRASES).toHaveLength(42);
+  it("16 unique interview-subject phrases, no repeats or filler", () => {
+    expect(DAY_AUDIO_PHRASES).toHaveLength(16);
+    expect(new Set(DAY_AUDIO_PHRASES).size).toBe(16);
     expect(DAY_AUDIO_CHAPTERS.map((c) => c.titleDarija)).toEqual([
-      "الصباح في الدار",
-      "الخروج والطريق",
-      "الوصول",
-      "الجولة والخدمة",
-      "أجوبة المقابلة",
-      "العقد",
-      "الرجوع للدار",
+      "تقديم راسي والفرنسية",
+      "الموعد والوصول",
+      "الجولة والسلامة والخدمة",
+      "الدافع والبداية والأطفال",
     ]);
-    expect(DAY_AUDIO_PHRASES[0]).toBe("Je suis au lit.");
-    expect(DAY_AUDIO_PHRASES).toContain("Je mange du pain.");
-    expect(DAY_AUDIO_PHRASES).toContain("Je pars maintenant.");
-    expect(DAY_AUDIO_PHRASES).toContain("Je parle un peu français.");
-    expect(DAY_AUDIO_PHRASES).toContain("J'ai été engagé.");
-    expect(DAY_AUDIO_PHRASES[41]).toBe("merci");
-    // first person throughout (merci aside): je / j' lines only
-    for (const phrase of DAY_AUDIO_PHRASES.slice(0, 41)) {
+    const joined = DAY_AUDIO_PHRASES.join(" ");
+    for (const kw of ["français", "rendez-vous", "sécurité", "service", "travaillerai", "commencer", "enfants", "propre", "rapide"])
+      expect(joined).toContain(kw);
+    for (const phrase of DAY_AUDIO_PHRASES)
       expect(phrase, phrase).toMatch(/^(Je |J'|J’|Puis-je)/);
-    }
     const labels = DAY_AUDIO_SOURCES.map((s) => s.label).join(" ");
     expect(labels).toContain("vlecomte");
-    expect(labels).toContain("Punsisil");
     expect(labels).toContain("CC BY-SA 4.0");
   });
 

@@ -19,7 +19,7 @@ describe("day audio base64 chunks + route delivery", () => {
       DAY_AUDIO_SHA256,
     );
     expect(DAY_AUDIO_SHA256).toBe(
-      "175aec7a7011b59290de0ef8469f327853ceb40bf383264ac8a353d1836d3b27",
+      "ed61949d67deb76d82247c1be609ba1a161ff14d8c4ddf1c193ef741e390b5ad",
     );
     // MP3 frame sync / ID3 sanity
     expect(decoded.subarray(0, 3).toString("latin1")).toMatch(/ID3|\xff\xfb/);
