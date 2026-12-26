@@ -72,7 +72,7 @@ describe("نهاري بصوتي first-person day audio", () => {
   });
 
   it("service worker never caches a partial day-audio range response", () => {
-    expect(sw).toContain('url.pathname === "/day-real-voices.mp3"');
+    expect(sw).toContain('url.pathname.startsWith("/day-real-voices")');
     expect(sw).toContain('request.headers.has("range")');
     expect(sw).toContain("res.status === 200");
     expect(sw).not.toContain('"/day-real-voices.mp3",'); // never precached

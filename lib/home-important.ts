@@ -33,7 +33,7 @@ export const HOME_IMPORTANT: HomeImportantEntry[] = [
     streetTarget: { name: "day-audio" },
     deepLinkMode: "day-audio",
     title: (lang) => L(lang, "نهاري بصوتي", "My day, in my voice", "Ma journée, avec ma voix"),
-    meta: (lang) => L(lang, "أنا اللي درت، من الصباح حتى المقابلة، سمع وعاود وانت غادي", "I did it, morning to interview, listen and repeat while walking", "C'est moi qui l'ai fait, du matin à l'entretien, écoute et répète en marchant"),
+    meta: (lang) => L(lang, "أنا اللي درت، عبارات قصار ومن بعد طوال شوية بشوية، سمع وعاود وانت غادي", "I did it, short sentences then longer and longer, listen and repeat while walking", "C'est moi qui l'ai fait, phrases courtes puis de plus en plus longues, écoute et répète en marchant"),
   },
   {
     id: "story-audio",

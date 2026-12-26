@@ -11,6 +11,7 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { STORY_AUDIO, STORY_AUDIO_PHRASES, STORY_AUDIO_SOURCES } from "../data/story-audio";
 import { DAY_AUDIO, DAY_AUDIO_CHAPTERS, DAY_AUDIO_PHRASES, DAY_AUDIO_SOURCES } from "../data/day-audio";
+import { DAY_AUDIO_LEVELS, DAY_AUDIO_LEVEL_SOURCES, type DayAudioLevel } from "../data/day-audio-levels";
 
 interface AudioStoryConfig {
   titleDarija: string; titleEnglish: string; titleFrench: string;
@@ -31,15 +32,44 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
   }} />;
 }
 
-/** نهاري بصوتي — أنا اللي درت: first-person day, interview inside. */
+/** نهاري بصوتي — أنا اللي درت: first-person day, by level.
+ * A1 short sentences, A2/B1/B2 longer and longer repeat units. */
 export function DayAudio({ lang, onExit }: { lang: HelpLang; onExit: () => void }) {
-  return <AudioStoryPlayer lang={lang} onExit={onExit} config={{
+  const [level, setLevel] = useState<DayAudioLevel>("A1");
+  const config: AudioStoryConfig = level === "A1" ? {
     titleDarija: "نهاري بصوتي", titleEnglish: "My day, in my voice", titleFrench: "Ma journée, avec ma voix",
     subtitleDarija: "أنا اللي درت: سمع شنو درت اليوم، وعاود كل عبارة بصوتك بحال إلا انت اللي درتيها، من الصباح حتى المقابلة والرجوع للدار.",
     subtitleEnglish: "I did it: hear what I did today and repeat every line as if you did it, from morning to the interview and back home.",
     subtitleFrench: "C'est moi qui l'ai fait : écoute ma journée et répète chaque phrase comme si c'était toi, du matin à l'entretien et au retour.",
     audio: DAY_AUDIO, phrases: DAY_AUDIO_PHRASES, chapters: DAY_AUDIO_CHAPTERS, sources: DAY_AUDIO_SOURCES,
-  }} />;
+  } : {
+    titleDarija: "نهاري بصوتي", titleEnglish: "My day, in my voice", titleFrench: "Ma journée, avec ma voix",
+    subtitleDarija: "أنا اللي درت: عبارات أطول شوية بشوية، سمع الوحدة كاملة وعاودها بصوتك في السكات، وغادي تعاود مرة وحدة.",
+    subtitleEnglish: "I did it: longer and longer units. Hear the whole unit, say it aloud in the silence, it repeats once.",
+    subtitleFrench: "C'est moi qui l'ai fait : des unités de plus en plus longues. Écoute toute l'unité, répète-la dans le silence, elle se répète une fois.",
+    audio: DAY_AUDIO_LEVELS[level],
+    phrases: DAY_AUDIO_LEVELS[level].units.map((unit) => unit.join(" ")),
+    sources: DAY_AUDIO_LEVEL_SOURCES,
+  };
+  return (
+    <div>
+      <div className="mx-auto flex w-full max-w-xl gap-2 pt-2" role="tablist" aria-label="Level">
+        {(["A1", "A2", "B1", "B2"] as DayAudioLevel[]).map((lv) => (
+          <button
+            key={lv}
+            type="button"
+            role="tab"
+            aria-selected={level === lv}
+            onClick={() => setLevel(lv)}
+            className={`pressable flex min-h-[64px] flex-1 items-center justify-center rounded-[var(--r-xl)] text-2xl font-semibold ${level === lv ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}
+          >
+            {lv}
+          </button>
+        ))}
+      </div>
+      <AudioStoryPlayer key={level} lang={lang} onExit={onExit} config={config} />
+    </div>
+  );
 }
 
 function AudioStoryPlayer({ lang, onExit, config }: { lang: HelpLang; onExit: () => void; config: AudioStoryConfig }) {
