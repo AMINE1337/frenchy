@@ -10,8 +10,9 @@ import { useEffect, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { STORY_AUDIO, STORY_AUDIO_PHRASES, STORY_AUDIO_SOURCES } from "../data/story-audio";
-import { DAY_AUDIO, DAY_AUDIO_CHAPTERS, DAY_AUDIO_PHRASES, DAY_AUDIO_SOURCES } from "../data/day-audio";
-import { DAY_AUDIO_LEVELS, DAY_AUDIO_LEVEL_SOURCES, type DayAudioLevel } from "../data/day-audio-levels";
+import { INTERVIEW_CHAPTERS, INTERVIEW_LEVELS, INTERVIEW_SCRIPT, type InterviewLevel } from "../data/interview-script";
+import { pronunciationGuide } from "../lib/street-pedagogy";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 interface AudioStoryConfig {
   titleDarija: string; titleEnglish: string; titleFrench: string;
@@ -32,42 +33,65 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
   }} />;
 }
 
-/** نهاري بصوتي — أنا اللي درت: first-person day, by level.
- * A1 short sentences, A2/B1/B2 longer and longer repeat units. */
+/** جمل المقابلة بصوتي — exact interview script, read aloud by learner.
+ * No model audio and no synthetic voice: big sentence, respelling,
+ * record own voice, listen back, next. */
 export function DayAudio({ lang, onExit }: { lang: HelpLang; onExit: () => void }) {
-  const [level, setLevel] = useState<DayAudioLevel>("A1");
-  const config: AudioStoryConfig = level === "A1" ? {
-    titleDarija: "نهاري بصوتي", titleEnglish: "My day, in my voice", titleFrench: "Ma journée, avec ma voix",
-    subtitleDarija: "أنا اللي درت: سمع شنو درت اليوم، وعاود كل عبارة بصوتك بحال إلا انت اللي درتيها، من الصباح حتى المقابلة والرجوع للدار.",
-    subtitleEnglish: "I did it: hear what I did today and repeat every line as if you did it, from morning to the interview and back home.",
-    subtitleFrench: "C'est moi qui l'ai fait : écoute ma journée et répète chaque phrase comme si c'était toi, du matin à l'entretien et au retour.",
-    audio: DAY_AUDIO, phrases: DAY_AUDIO_PHRASES, chapters: DAY_AUDIO_CHAPTERS, sources: DAY_AUDIO_SOURCES,
-  } : {
-    titleDarija: "نهاري بصوتي", titleEnglish: "My day, in my voice", titleFrench: "Ma journée, avec ma voix",
-    subtitleDarija: "أنا اللي درت: عبارات أطول شوية بشوية، سمع الوحدة كاملة وعاودها بصوتك في السكات، وغادي تعاود مرة وحدة.",
-    subtitleEnglish: "I did it: longer and longer units. Hear the whole unit, say it aloud in the silence, it repeats once.",
-    subtitleFrench: "C'est moi qui l'ai fait : des unités de plus en plus longues. Écoute toute l'unité, répète-la dans le silence, elle se répète une fois.",
-    audio: DAY_AUDIO_LEVELS[level],
-    phrases: DAY_AUDIO_LEVELS[level].units.map((unit) => unit.join(" ")),
-    sources: DAY_AUDIO_LEVEL_SOURCES,
-  };
+  const [level, setLevel] = useState<InterviewLevel>("A1");
+  const [index, setIndex] = useState(0);
+  const lines = INTERVIEW_SCRIPT[level];
+  const line = lines[Math.min(index, lines.length - 1)];
+  const chapter = INTERVIEW_CHAPTERS.find((c) => c.id === line.chapter) ?? INTERVIEW_CHAPTERS[0];
+  const chapterLines = lines.filter((l) => l.chapter === line.chapter);
+  const inChapter = chapterLines.indexOf(line) + 1;
+  const rtl = lang === "darija";
+  const guide = pronunciationGuide(line.fr);
+  const chooseLevel = (lv: InterviewLevel) => { setLevel(lv); setIndex(0); };
   return (
-    <div>
-      <div className="mx-auto flex w-full max-w-xl gap-2 pt-2" role="tablist" aria-label="Level">
-        {(["A1", "A2", "B1", "B2"] as DayAudioLevel[]).map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            role="tab"
-            aria-selected={level === lv}
-            onClick={() => setLevel(lv)}
-            className={`pressable flex min-h-[64px] flex-1 items-center justify-center rounded-[var(--r-xl)] text-2xl font-semibold ${level === lv ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}
-          >
+    <div className="mx-auto w-full max-w-xl pb-4">
+      <button type="button" onClick={onExit} className="pressable flex min-h-[56px] items-center gap-2 rounded-full bg-control px-5 text-lg font-semibold text-ink">
+        <span aria-hidden>←</span>{L(lang, "رجع", "Back", "Retour")}
+      </button>
+      <h1 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-8 text-4xl font-semibold leading-tight break-words">
+        {L(lang, "جمل المقابلة بصوتي", "Interview sentences in my voice", "Mes phrases d'entretien, avec ma voix")}
+      </h1>
+      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-3 text-xl leading-relaxed text-ink2 break-words">
+        {L(lang, "قرا الجملة بصوت عالي، سجل صوتك، سمع راسك، ومن بعد دوز للجملة اللي جاية.", "Read the sentence aloud, record yourself, listen back, then go to the next sentence.", "Lis la phrase à voix haute, enregistre-toi, écoute-toi, puis passe à la phrase suivante.")}
+      </p>
+      <div className="mt-6 flex gap-2" role="tablist" aria-label="Level">
+        {INTERVIEW_LEVELS.map((lv) => (
+          <button key={lv} type="button" role="tab" aria-selected={level === lv} onClick={() => chooseLevel(lv)}
+            className={`pressable flex min-h-[64px] flex-1 items-center justify-center rounded-[var(--r-xl)] text-2xl font-semibold ${level === lv ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
             {lv}
           </button>
         ))}
       </div>
-      <AudioStoryPlayer key={level} lang={lang} onExit={onExit} config={config} />
+      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-8 text-lg font-semibold text-muted break-words">
+        {L(lang, chapter.titleDarija, chapter.titleEnglish, chapter.titleFrench)} · {inChapter}/{chapterLines.length} · {index + 1}/{lines.length}
+      </p>
+      <div aria-hidden className="mt-3 h-3 overflow-hidden rounded-full bg-control">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${((index + 1) / lines.length) * 100}%` }} />
+      </div>
+      <p lang="fr" className="mt-10 text-4xl font-semibold leading-snug break-words">{line.fr}</p>
+      {guide.respelling && <p className="mt-5 text-2xl leading-relaxed text-ink2 break-words">{guide.respelling}</p>}
+      <div className="mt-10">
+        <VoiceRecorder key={`${level}-${index}`} lang={lang} bare resetKey={`${level}-${index}`} />
+      </div>
+      <div className="mt-8 flex gap-3">
+        <button type="button" disabled={index === 0} onClick={() => setIndex((i) => Math.max(0, i - 1))}
+          className="pressable flex min-h-[72px] flex-1 items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-xl font-semibold text-ink disabled:opacity-40">
+          {L(lang, "اللي قبل", "Previous", "Précédente")}
+        </button>
+        <button type="button" disabled={index >= lines.length - 1} onClick={() => setIndex((i) => Math.min(lines.length - 1, i + 1))}
+          className="pressable flex min-h-[72px] flex-[2] items-center justify-center rounded-[var(--r-xl)] bg-primary px-4 text-2xl font-semibold text-onPrimary disabled:opacity-40">
+          {L(lang, "الجملة اللي جاية", "Next sentence", "Phrase suivante")}
+        </button>
+      </div>
+      {index >= lines.length - 1 && (
+        <button type="button" onClick={() => setIndex(0)} className="pressable mt-4 flex min-h-[64px] w-full items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-xl font-semibold text-ink">
+          {L(lang, "عاود من الأول", "Start again", "Recommencer")}
+        </button>
+      )}
     </div>
   );
 }

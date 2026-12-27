@@ -53,12 +53,8 @@ describe("قصة بصوت حقيقي story audio file in app", () => {
     expect(player).not.toMatch(/bg-white|text-black/);
   });
 
-  it("home مهم دابا row + deep link open the player in one tap", () => {
-    const first = HOME_IMPORTANT[1];
-    expect(first.id).toBe("story-audio");
-    expect(first.title("darija")).toBe("قصة بصوت حقيقي");
-    expect(first.meta("darija")).not.toMatch(/[A-Za-z]/);
-    expect(first.view).toBe("story-audio");
+  it("removed from home مهم دابا, deep link still opens player", () => {
+    expect(HOME_IMPORTANT.map((e) => e.id)).toEqual(["day-audio"]);
     const parsed = parseDeepLinkWithMode("?go=oral&mode=story-audio");
     expect(parsed?.mode).toBe("story-audio");
     expect(streetTargetForDeepLinkMode(parsed?.mode)).toEqual({ name: "story-audio" });

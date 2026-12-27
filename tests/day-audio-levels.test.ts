@@ -71,8 +71,8 @@ describe("نهاري بصوتي levels A1 A2 B1 B2", () => {
 
   it("player has big level selector, no robot, no typing; SW range-safe", () => {
     const player = read("components/StoryAudio.tsx");
-    expect(player).toContain("DAY_AUDIO_LEVELS");
-    expect(player).toContain('["A1", "A2", "B1", "B2"]');
+    expect(player).toContain("INTERVIEW_LEVELS");
+    expect(player).toContain("INTERVIEW_SCRIPT");
     expect(player).toContain("min-h-[64px]");
     expect(player).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance|SpeechRecognition/);
     expect(player).not.toMatch(/<textarea|<input|<form/);
