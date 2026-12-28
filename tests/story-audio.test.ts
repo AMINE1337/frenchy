@@ -48,7 +48,7 @@ describe("قصة بصوت حقيقي story audio file in app", () => {
     expect(player).toContain("onPlaying");
     expect(player).toContain("onError");
     expect(player).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance|SpeechRecognition/);
-    expect(player).not.toMatch(/<textarea|<input|<form/);
+    expect(player).not.toMatch(/<textarea|<form/);
     // dark readable: theme tokens only
     expect(player).not.toMatch(/bg-white|text-black/);
   });

@@ -11,6 +11,7 @@ import type { HelpLang } from "../lib/types";
 import { pick as L } from "../lib/i18n";
 import { STORY_AUDIO, STORY_AUDIO_PHRASES, STORY_AUDIO_SOURCES } from "../data/story-audio";
 import { INTERVIEW_CHAPTERS, INTERVIEW_LEVELS, INTERVIEW_SCRIPT, type InterviewLevel } from "../data/interview-script";
+import { INTERVIEW_HELP, INTERVIEW_WHY } from "../data/interview-translations";
 import { pronunciationGuide } from "../lib/street-pedagogy";
 import { VoiceRecorder } from "./VoiceRecorder";
 
@@ -34,64 +35,223 @@ export function StoryAudio({ lang, onExit }: { lang: HelpLang; onExit: () => voi
 }
 
 /** جمل المقابلة بصوتي — exact interview script, read aloud by learner.
- * No model audio and no synthetic voice: big sentence, respelling,
- * record own voice, listen back, next. */
+ * Translation behind a tap, chapter list, search, hard/mastered,
+ * repeat count and exact resume. No model audio, no synthetic voice. */
+type LineStatus = "hard" | "mastered";
+interface ScriptState {
+  level: InterviewLevel;
+  indexByLevel: Partial<Record<InterviewLevel, number>>;
+  status: Record<string, LineStatus>;
+  repeats: Record<string, number>;
+}
+const SCRIPT_KEY = "frenchy-interview-script-v1";
+
 export function DayAudio({ lang, onExit }: { lang: HelpLang; onExit: () => void }) {
   const [level, setLevel] = useState<InterviewLevel>("A1");
   const [index, setIndex] = useState(0);
+  const [showTranslation, setShowTranslation] = useState(true);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<Record<string, LineStatus>>({});
+  const [repeats, setRepeats] = useState<Record<string, number>>({});
+  const [indexByLevel, setIndexByLevel] = useState<Partial<Record<InterviewLevel, number>>>({});
+  const [hydrated, setHydrated] = useState(false);
   const lines = INTERVIEW_SCRIPT[level];
-  const line = lines[Math.min(index, lines.length - 1)];
+  const safeIndex = Math.min(index, lines.length - 1);
+  const line = lines[safeIndex];
+  const help = INTERVIEW_HELP[level][safeIndex];
   const chapter = INTERVIEW_CHAPTERS.find((c) => c.id === line.chapter) ?? INTERVIEW_CHAPTERS[0];
+  const why = INTERVIEW_WHY[line.chapter];
   const chapterLines = lines.filter((l) => l.chapter === line.chapter);
   const inChapter = chapterLines.indexOf(line) + 1;
   const rtl = lang === "darija";
   const guide = pronunciationGuide(line.fr);
-  const chooseLevel = (lv: InterviewLevel) => { setLevel(lv); setIndex(0); };
+  const lineKey = `${level}:${safeIndex}`;
+  const mastered = lines.filter((_, i) => status[`${level}:${i}`] === "mastered").length;
+  const hard = lines.filter((_, i) => status[`${level}:${i}`] === "hard").length;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SCRIPT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<ScriptState>;
+        if (saved.level && INTERVIEW_LEVELS.includes(saved.level)) setLevel(saved.level);
+        if (saved.indexByLevel) {
+          setIndexByLevel(saved.indexByLevel);
+          const lv = saved.level && INTERVIEW_LEVELS.includes(saved.level) ? saved.level : "A1";
+          setIndex(Math.min(saved.indexByLevel[lv] ?? 0, INTERVIEW_SCRIPT[lv].length - 1));
+        }
+        if (saved.status) setStatus(saved.status);
+        if (saved.repeats) setRepeats(saved.repeats);
+      }
+    } catch { /* resume is a bonus, never a blocker */ }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const state: ScriptState = { level, indexByLevel: { ...indexByLevel, [level]: safeIndex }, status, repeats };
+      window.localStorage.setItem(SCRIPT_KEY, JSON.stringify(state));
+    } catch { /* ignore */ }
+  }, [hydrated, level, safeIndex, indexByLevel, status, repeats]);
+
+  const goTo = (i: number) => { setIndex(Math.max(0, Math.min(lines.length - 1, i))); setQuery(""); };
+  const chooseLevel = (lv: InterviewLevel) => {
+    setIndexByLevel((prev) => ({ ...prev, [level]: safeIndex }));
+    setLevel(lv);
+    setIndex(Math.min(indexByLevel[lv] ?? 0, INTERVIEW_SCRIPT[lv].length - 1));
+    setQuery("");
+  };
+  const toggleStatus = (value: LineStatus) =>
+    setStatus((prev) => {
+      const next = { ...prev };
+      if (next[lineKey] === value) delete next[lineKey]; else next[lineKey] = value;
+      return next;
+    });
+
+  const q = query.trim().toLowerCase();
+  const results = q
+    ? lines.map((l, i) => ({ l, i, help: INTERVIEW_HELP[level][i] }))
+        .filter(({ l, help: hp }) => `${l.fr} ${hp.da} ${hp.en} ${hp.keywords.join(" ")}`.toLowerCase().includes(q))
+        .slice(0, 8)
+    : [];
+
   return (
-    <div className="mx-auto w-full max-w-xl pb-4">
-      <button type="button" onClick={onExit} className="pressable flex min-h-[56px] items-center gap-2 rounded-full bg-control px-5 text-lg font-semibold text-ink">
-        <span aria-hidden>←</span>{L(lang, "رجع", "Back", "Retour")}
-      </button>
-      <h1 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-8 text-4xl font-semibold leading-tight break-words">
-        {L(lang, "جمل المقابلة بصوتي", "Interview sentences in my voice", "Mes phrases d'entretien, avec ma voix")}
-      </h1>
-      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-3 text-xl leading-relaxed text-ink2 break-words">
-        {L(lang, "قرا الجملة بصوت عالي، سجل صوتك، سمع راسك، ومن بعد دوز للجملة اللي جاية.", "Read the sentence aloud, record yourself, listen back, then go to the next sentence.", "Lis la phrase à voix haute, enregistre-toi, écoute-toi, puis passe à la phrase suivante.")}
+    <div className="mx-auto w-full max-w-xl pb-36 md:pb-28">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={onExit} aria-label={L(lang, "رجع", "Back", "Retour")}
+          className="pressable flex min-h-[52px] min-w-[52px] items-center justify-center rounded-full bg-control text-2xl font-semibold text-ink">
+          <span aria-hidden>←</span>
+        </button>
+        <h1 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="min-w-0 text-3xl font-semibold leading-tight break-words">
+          {L(lang, "جمل المقابلة بصوتي", "Interview sentences in my voice", "Mes phrases d'entretien")}
+        </h1>
+      </div>
+      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-2 text-lg leading-relaxed text-ink2 break-words">
+        {L(lang, "قرا بصوت عالي، سجل صوتك، سمع راسك، ودوز للي جاية.", "Read aloud, record yourself, listen back, then next.", "Lis à voix haute, enregistre-toi, écoute-toi, puis suivante.")}
       </p>
-      <div className="mt-6 flex gap-2" role="tablist" aria-label="Level">
+
+      <div className="mt-5 flex gap-2" role="tablist" aria-label="Level">
         {INTERVIEW_LEVELS.map((lv) => (
           <button key={lv} type="button" role="tab" aria-selected={level === lv} onClick={() => chooseLevel(lv)}
-            className={`pressable flex min-h-[64px] flex-1 items-center justify-center rounded-[var(--r-xl)] text-2xl font-semibold ${level === lv ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
+            className={`pressable flex min-h-[56px] flex-1 items-center justify-center rounded-[var(--r-xl)] text-xl font-semibold ${level === lv ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
             {lv}
           </button>
         ))}
       </div>
-      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-8 text-lg font-semibold text-muted break-words">
-        {L(lang, chapter.titleDarija, chapter.titleEnglish, chapter.titleFrench)} · {inChapter}/{chapterLines.length} · {index + 1}/{lines.length}
-      </p>
-      <div aria-hidden className="mt-3 h-3 overflow-hidden rounded-full bg-control">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${((index + 1) / lines.length) * 100}%` }} />
+
+      <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1" aria-label={L(lang, "الأجزاء", "Chapters", "Parties")}>
+        {INTERVIEW_CHAPTERS.map((c) => {
+          const first = lines.findIndex((l) => l.chapter === c.id);
+          const total = lines.filter((l) => l.chapter === c.id).length;
+          const done = lines.filter((l, i) => l.chapter === c.id && status[`${level}:${i}`] === "mastered").length;
+          const active = c.id === line.chapter;
+          return (
+            <button key={c.id} type="button" onClick={() => goTo(first)}
+              className={`pressable flex min-h-[52px] shrink-0 items-center gap-2 rounded-full px-4 text-base font-semibold ${active ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
+              <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined}>{L(lang, c.titleDarija, c.titleEnglish, c.titleFrench)}</span>
+              <span className="tabular-nums opacity-80">{done}/{total}</span>
+            </button>
+          );
+        })}
       </div>
-      <p lang="fr" className="mt-10 text-4xl font-semibold leading-snug break-words">{line.fr}</p>
-      {guide.respelling && <p className="mt-5 text-2xl leading-relaxed text-ink2 break-words">{guide.respelling}</p>}
-      <div className="mt-10">
-        <VoiceRecorder key={`${level}-${index}`} lang={lang} bare resetKey={`${level}-${index}`} />
-      </div>
-      <div className="mt-8 flex gap-3">
-        <button type="button" disabled={index === 0} onClick={() => setIndex((i) => Math.max(0, i - 1))}
-          className="pressable flex min-h-[72px] flex-1 items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-xl font-semibold text-ink disabled:opacity-40">
-          {L(lang, "اللي قبل", "Previous", "Précédente")}
-        </button>
-        <button type="button" disabled={index >= lines.length - 1} onClick={() => setIndex((i) => Math.min(lines.length - 1, i + 1))}
-          className="pressable flex min-h-[72px] flex-[2] items-center justify-center rounded-[var(--r-xl)] bg-primary px-4 text-2xl font-semibold text-onPrimary disabled:opacity-40">
-          {L(lang, "الجملة اللي جاية", "Next sentence", "Phrase suivante")}
-        </button>
-      </div>
-      {index >= lines.length - 1 && (
-        <button type="button" onClick={() => setIndex(0)} className="pressable mt-4 flex min-h-[64px] w-full items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-xl font-semibold text-ink">
-          {L(lang, "عاود من الأول", "Start again", "Recommencer")}
-        </button>
+
+      <label className="mt-4 block">
+        <span className="sr-only">{L(lang, "قلب على جملة", "Search phrases", "Chercher une phrase")}</span>
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder={L(lang, "قلب على جملة…", "Search phrases…", "Chercher une phrase…")}
+          className="min-h-[56px] w-full rounded-[var(--r-xl)] border border-line bg-surface px-5 text-lg text-ink placeholder:text-muted" />
+      </label>
+      {results.length > 0 && (
+        <ul className="mt-2 divide-y divide-line rounded-[var(--r-xl)] border border-line bg-surface">
+          {results.map(({ l, i }) => (
+            <li key={i}>
+              <button type="button" onClick={() => goTo(i)} className="pressable flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left">
+                <span className="shrink-0 font-semibold tabular-nums text-muted">{i + 1}</span>
+                <span lang="fr" className="min-w-0 text-lg leading-snug break-words">{l.fr}</span>
+                {status[`${level}:${i}`] === "mastered" && <span aria-hidden>✓</span>}
+                {status[`${level}:${i}`] === "hard" && <span aria-hidden>★</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold text-muted break-words">
+          {L(lang, chapter.titleDarija, chapter.titleEnglish, chapter.titleFrench)} · {inChapter}/{chapterLines.length} · {safeIndex + 1}/{lines.length}
+        </p>
+        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-base font-semibold text-muted tabular-nums">
+          {L(lang, `تقنتي ${mastered} · صعيبة ${hard}`, `Mastered ${mastered} · Hard ${hard}`, `Maîtrisées ${mastered} · Difficiles ${hard}`)}
+        </p>
+      </div>
+      <div aria-hidden className="mt-2 h-3 overflow-hidden rounded-full bg-control">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${((safeIndex + 1) / lines.length) * 100}%` }} />
+      </div>
+
+      <section className="mt-5 rounded-[var(--r-xl)] border border-line bg-surface px-5 py-6">
+        <p lang="fr" className="text-3xl font-semibold leading-snug break-words sm:text-4xl">{line.fr}</p>
+        {guide.respelling && <p className="mt-4 text-xl leading-relaxed text-ink2 break-words">{guide.respelling}</p>}
+        <div className="mt-4 flex flex-wrap gap-2" aria-label={L(lang, "كلمات مهمة", "Keywords", "Mots importants")}>
+          {help.keywords.map((kw) => (
+            <span key={kw} lang="fr" className="rounded-full bg-control px-3 py-2 text-base font-semibold">{kw}</span>
+          ))}
+        </div>
+        <button type="button" aria-expanded={showTranslation} onClick={() => setShowTranslation((v) => !v)}
+          className="pressable mt-5 flex min-h-[52px] w-full items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-lg font-semibold text-ink">
+          {showTranslation
+            ? L(lang, "خبي الترجمة", "Hide translation", "Cacher la traduction")
+            : L(lang, "بين الترجمة", "Show translation", "Voir la traduction")}
+        </button>
+        {showTranslation && (
+          <div className="mt-4 space-y-3">
+            <p dir="rtl" lang="ar" className="text-2xl leading-relaxed break-words">{help.da}</p>
+            {lang !== "darija" && <p className="text-lg leading-relaxed text-ink2 break-words">{help.en}</p>}
+            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-base leading-relaxed text-muted break-words">
+              {L(lang, why.da, why.en, why.fr)}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <div className="mt-5">
+        <VoiceRecorder key={lineKey} lang={lang} bare resetKey={lineKey} />
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <button type="button" onClick={() => setRepeats((prev) => ({ ...prev, [lineKey]: (prev[lineKey] ?? 0) + 1 }))}
+          className="pressable flex min-h-[56px] items-center justify-center rounded-[var(--r-xl)] bg-control px-2 text-base font-semibold text-ink">
+          {L(lang, `عاودتها ${repeats[lineKey] ?? 0}`, `Repeated ${repeats[lineKey] ?? 0}`, `Répétée ${repeats[lineKey] ?? 0}`)}
+        </button>
+        <button type="button" aria-pressed={status[lineKey] === "hard"} onClick={() => toggleStatus("hard")}
+          className={`pressable flex min-h-[56px] items-center justify-center rounded-[var(--r-xl)] px-2 text-base font-semibold ${status[lineKey] === "hard" ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
+          {L(lang, "صعيبة عليا", "Hard for me", "Difficile")}
+        </button>
+        <button type="button" aria-pressed={status[lineKey] === "mastered"} onClick={() => toggleStatus("mastered")}
+          className={`pressable flex min-h-[56px] items-center justify-center rounded-[var(--r-xl)] px-2 text-base font-semibold ${status[lineKey] === "mastered" ? "bg-primary text-onPrimary" : "bg-control text-ink"}`}>
+          {L(lang, "تقنتها", "Mastered", "Maîtrisée")}
+        </button>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas px-3 py-3 md:bottom-4 md:border-0 md:bg-transparent md:px-0">
+        <div className="mx-auto flex w-full max-w-xl gap-3">
+          <button type="button" disabled={safeIndex === 0} onClick={() => goTo(safeIndex - 1)}
+            className="pressable flex min-h-[64px] flex-1 items-center justify-center rounded-[var(--r-xl)] bg-control px-4 text-lg font-semibold text-ink disabled:opacity-40">
+            {L(lang, "اللي قبل", "Previous", "Précédente")}
+          </button>
+          {safeIndex >= lines.length - 1 ? (
+            <button type="button" onClick={() => goTo(0)}
+              className="pressable flex min-h-[64px] flex-[2] items-center justify-center rounded-[var(--r-xl)] bg-primary px-4 text-xl font-semibold text-onPrimary">
+              {L(lang, "عاود من الأول", "Start again", "Recommencer")}
+            </button>
+          ) : (
+            <button type="button" onClick={() => goTo(safeIndex + 1)}
+              className="pressable flex min-h-[64px] flex-[2] items-center justify-center rounded-[var(--r-xl)] bg-primary px-4 text-xl font-semibold text-onPrimary">
+              {L(lang, "الجملة اللي جاية", "Next sentence", "Phrase suivante")}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

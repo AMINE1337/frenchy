@@ -75,7 +75,7 @@ describe("نهاري بصوتي levels A1 A2 B1 B2", () => {
     expect(player).toContain("INTERVIEW_SCRIPT");
     expect(player).toContain("min-h-[64px]");
     expect(player).not.toMatch(/speechSynthesis|SpeechSynthesisUtterance|SpeechRecognition/);
-    expect(player).not.toMatch(/<textarea|<input|<form/);
+    expect(player).not.toMatch(/<textarea|<form/);
     const sw = read("public/sw.js");
     expect(sw).toContain('url.pathname.startsWith("/day-real-voices")');
     expect(sw).not.toContain('"/day-real-voices-a2.mp3",');
