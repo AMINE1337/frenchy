@@ -1,62 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { verbById, type MasterVerb } from "../data/verb-master";
 import {
   TOP30_GROUPS,
   TOP30_PRONOUNS,
-  TOP30_STORIES,
   TOP30_TENSE_MARKERS,
-  advanceLearn,
-  answerCurrent,
-  answerStory,
-  evidenceCount,
-  evidenceFor,
-  markSrsReported,
-  nextAfterFeedback,
-  nonJePronounCount,
-  recommendedTop30Action,
+  advanceCurrent,
+  beginTop30Battle,
+  currentTop30Step,
+  gradeCurrent,
+  isTop30VerbMastered,
   revealCurrent,
-  storyChoices,
-  tenseEvidenceCount,
-  top30AllPronounForms,
+  revealGate,
+  tapBuildRow,
   top30DarijaMeaning,
   top30ExampleSentence,
-  top30MethodCounts,
+  top30HiddenCue,
+  top30Monster,
+  top30PatternParts,
   top30PresentLadder,
   top30Pronoun,
   top30PronounForm,
-  top30PronounSentence,
   top30Timeline,
   type Top30MethodState,
-  type Top30Phase,
   type Top30PronounId,
+  type Top30Step,
 } from "../lib/top30-method";
-import { Btn, Panel, Progress } from "./ui";
+import {
+  loadTop30SoundMuted,
+  playTop30Sound,
+  saveTop30SoundMuted,
+  type Top30SoundKind,
+} from "../lib/top30-sound";
+import { Btn } from "./ui";
+import { SoulFox } from "./SoulFox";
+import { VoiceRecorder } from "./VoiceRecorder";
 
-/** Darija copy is authored in Arabic script; never run it through Arabizi conversion. */
 function copy(lang: HelpLang, darija: string, english: string, francais: string): string {
   return lang === "darija" ? darija : lang === "francais" ? francais : english;
 }
 
-function phaseLabel(lang: HelpLang, phase: Top30Phase): string {
-  switch (phase) {
-    case "learn": return copy(lang, "تعلم الفعل بكل الضمائر", "Learn the verb with every pronoun", "Apprendre le verbe avec tous les pronoms");
-    case "drills": return copy(lang, "تمارين متنوعة", "Varied drills", "Exercices variés");
-    case "story": return copy(lang, "قصة المجموعة", "Group story", "Histoire du groupe");
-    case "cumulative": return copy(lang, "مراجعة مخلطة", "Mixed review", "Révision mélangée");
-    case "review": return copy(lang, "مراجعة مخلطة", "Mixed review", "Révision mélangée");
-    case "done": return copy(lang, "ساليتي", "Finished", "Terminé");
-  }
-}
-
-function Meaning({ verbId, big = false }: { verbId: string; big?: boolean }) {
-  const verb = verbById[verbId];
-  if (!verb) return null;
+export function Top30MeaningBlock({ verb, big = true }: { verb: MasterVerb; big?: boolean }) {
   return (
-    <div className="min-w-0">
-      <p dir="rtl" lang="ar" className={`${big ? "text-3xl" : "text-2xl"} font-semibold leading-snug break-words`}>
+    <div className="min-w-0 text-center">
+      <p dir="rtl" lang="ar" className={`${big ? "text-4xl" : "text-2xl"} font-bold leading-snug break-words`}>
         {top30DarijaMeaning(verb)}
       </p>
       <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
@@ -64,46 +53,117 @@ function Meaning({ verbId, big = false }: { verbId: string; big?: boolean }) {
   );
 }
 
-/** All pronoun categories as tappable chips; French labels stay French. */
-export function Top30PronounSelector({
-  lang,
-  value,
-  onChange,
+/* ---------------- monster art (pure SVG, no assets) ---------------- */
+
+export function Top30MonsterAvatar({
+  verbId,
+  size = 132,
+  state = "idle",
+  boss = false,
+  locked = false,
 }: {
-  lang: HelpLang;
-  value: Top30PronounId;
-  onChange: (pronoun: Top30PronounId) => void;
+  verbId: string;
+  size?: number;
+  state?: "idle" | "hit" | "attack" | "captured";
+  boss?: boolean;
+  locked?: boolean;
 }) {
-  const rtl = lang === "darija";
+  const monster = top30Monster(verbId);
+  const body = locked ? "#8A8F98" : monster.color;
+  const accent = locked ? "#B8BDC4" : monster.accent;
+  const eyeXs = monster.eyes === 1 ? [60] : monster.eyes === 2 ? [45, 75] : [36, 60, 84];
+  const teeth = Array.from({ length: monster.teeth }, (_, i) => 42 + i * (36 / Math.max(1, monster.teeth - 1)));
+  const stateClass = state === "hit"
+    ? "top30-monster-hit"
+    : state === "attack"
+      ? "top30-monster-attack"
+      : state === "captured"
+        ? "top30-monster-captured"
+        : "top30-monster";
   return (
-    <div>
-      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold break-words">
-        {copy(lang, "اختار الضمير", "Choose the pronoun", "Choisis le pronom")}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={copy(lang, "الضمائر", "Pronouns", "Pronoms")}>
-        {TOP30_PRONOUNS.map((pronoun) => {
-          const active = pronoun.id === value;
-          return (
-            <button
-              key={pronoun.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(pronoun.id)}
-              className={`pressable min-h-[52px] rounded-full border px-4 py-2 font-semibold break-words ${
-                active ? "bg-primary text-onPrimary border-primary" : "bg-surface text-ink border-line"
-              }`}
-            >
-              <span lang="fr">{pronoun.label}</span>
-              <span dir="rtl" lang="ar" className="ms-2 text-sm opacity-80">{pronoun.darija}</span>
-            </button>
-          );
-        })}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label={boss ? `${monster.name} boss` : monster.name}
+      className={`${stateClass} shrink-0 ${locked ? "opacity-45 grayscale" : ""}`}
+    >
+      {monster.wings && (
+        <>
+          <path d="M28 58 Q2 42 8 22 Q28 28 38 46 Z" fill={accent} opacity=".82" />
+          <path d="M92 58 Q118 42 112 22 Q92 28 82 46 Z" fill={accent} opacity=".82" />
+        </>
+      )}
+      {monster.horns >= 1 && <path d="M34 34 Q24 10 42 18 Q38 30 44 38 Z" fill={accent} />}
+      {monster.horns >= 2 && <path d="M86 34 Q96 10 78 18 Q82 30 76 38 Z" fill={accent} />}
+      {boss && (
+        <path d="M38 24 L46 8 L58 20 L68 6 L76 20 L86 10 L84 28 Q60 20 38 24 Z" fill="#F59E0B" stroke="#92400E" strokeWidth="2" />
+      )}
+      {monster.variant === 0 && <ellipse cx="60" cy="68" rx="38" ry="36" fill={body} />}
+      {monster.variant === 1 && <rect x="24" y="34" width="72" height="68" rx="24" fill={body} />}
+      {monster.variant === 2 && <path d="M60 24 L96 58 L84 102 L36 102 L24 58 Z" fill={body} />}
+      {monster.variant === 3 && <path d="M28 96 Q20 42 60 28 Q100 42 92 96 Q60 108 28 96 Z" fill={body} />}
+      {monster.variant === 4 && <ellipse cx="60" cy="66" rx="42" ry="32" fill={body} />}
+      {monster.variant === 5 && <path d="M34 34 Q60 18 86 34 L94 82 Q60 108 26 82 Z" fill={body} />}
+      <ellipse cx="60" cy="82" rx="25" ry="17" fill="#FFF7ED" opacity=".92" />
+      <circle cx="34" cy="70" r="6" fill={accent} opacity=".55" />
+      <circle cx="86" cy="70" r="6" fill={accent} opacity=".55" />
+      {eyeXs.map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="55" r="8" fill="#FFF7ED" />
+          <circle cx={x} cy="56" r="3.6" fill="#1F2937" />
+          <circle cx={x + 1.3} cy="54.5" r="1.2" fill="#FFF7ED" />
+        </g>
+      ))}
+      <path d="M42 82 Q60 94 78 82 Q72 98 60 98 Q48 98 42 82 Z" fill="#431407" />
+      {teeth.map((x) => <path key={x} d={`M${x - 3} 85 L${x} 92 L${x + 3} 85 Z`} fill="#FFF7ED" />)}
+      <path d="M30 98 Q18 104 24 112" stroke={body} strokeWidth="8" strokeLinecap="round" fill="none" />
+      <path d="M90 98 Q102 104 96 112" stroke={body} strokeWidth="8" strokeLinecap="round" fill="none" />
+      {state === "captured" && (
+        <g>
+          <circle cx="92" cy="28" r="14" fill="#178A4C" stroke="#FFF7ED" strokeWidth="3" />
+          <path d="M85 28 L90 33 L100 21" stroke="#FFF7ED" strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function HealthBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className="w-full" role="img" aria-label={`${label} ${value}/${max}`}>
+      <div className="h-3 overflow-hidden rounded-full border border-line bg-surface2">
+        <div
+          className="top30-health h-full rounded-full"
+          style={{ width: `${pct}%`, background: pct > 50 ? "#178A4C" : pct > 25 ? "#D97706" : "#D63A3A" }}
+        />
       </div>
     </div>
   );
 }
 
-/** Present-tense ladder with every pronoun, ready to chant aloud. */
+function PatternForm({ verb, pronoun, tense = "present", className = "" }: {
+  verb: MasterVerb;
+  pronoun: Top30PronounId;
+  tense?: "present" | "passeCompose" | "imparfait" | "futurSimple";
+  className?: string;
+}) {
+  const parts = top30PatternParts(verb, pronoun, tense);
+  const full = top30PronounForm(verb, pronoun, tense);
+  const subject = full.slice(0, Math.max(0, full.length - parts.form.length));
+  return (
+    <span lang="fr" className={className}>
+      <span className="text-muted">{subject}</span>
+      {parts.stem && <span className="rounded-md bg-sky/15 px-0.5">{parts.stem}</span>}
+      <span className="rounded-md bg-accent/20 px-0.5 font-black">{parts.ending}</span>
+    </span>
+  );
+}
+
+/* ---------------- quiet reference pieces (not in battle) ---------------- */
+
 export function Top30PresentLadder({
   verb,
   lang,
@@ -115,50 +175,64 @@ export function Top30PresentLadder({
   selected?: Top30PronounId;
   onSelect?: (pronoun: Top30PronounId) => void;
 }) {
-  const rtl = lang === "darija";
   return (
-    <div>
-      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold break-words">
-        {copy(
-          lang,
-          "سلم الضمائر في الحاضر: قولهم بصوت عالي واحد بواحد.",
-          "Pronoun ladder in the present: chant them aloud one by one.",
-          "Échelle des pronoms au présent : dis-les à voix haute un par un.",
-        )}
-      </p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {top30PresentLadder(verb).map(({ pronoun, form }) => {
-          const active = pronoun.id === selected;
-          const content = (
-            <>
-              <span lang="fr" className="text-sm font-semibold text-muted">{pronoun.label}</span>
-              <span lang="fr" className="block text-xl font-semibold leading-snug break-words">{form}</span>
-              <span dir="rtl" lang="ar" className="block text-sm font-semibold text-muted break-words">{pronoun.darija}</span>
-            </>
-          );
-          const className = `min-h-[64px] rounded-2xl border px-4 py-3 text-start break-words ${
-            active ? "bg-primary text-onPrimary border-primary" : "bg-surface2 border-line text-ink"
-          }`;
-          return onSelect ? (
-            <button
-              key={pronoun.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelect(pronoun.id)}
-              className={`pressable ${className}`}
-            >
-              {content}
-            </button>
-          ) : (
-            <div key={pronoun.id} className={className}>{content}</div>
-          );
-        })}
-      </div>
+    <ol className="grid gap-1.5" aria-label={copy(lang, "سلم الضمائر", "Pronoun ladder", "Échelle des pronoms")}>
+      {top30PresentLadder(verb).map(({ pronoun }) => {
+        const active = selected === pronoun.id;
+        const row = (
+          <>
+            <span lang="fr" className="min-w-[104px] font-bold text-muted">{pronoun.label}</span>
+            <PatternForm verb={verb} pronoun={pronoun.id} className="text-xl font-bold break-words" />
+            <span dir="rtl" lang="ar" className="ms-auto text-sm font-semibold text-muted">{pronoun.darija}</span>
+          </>
+        );
+        return (
+          <li key={pronoun.id}>
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={() => onSelect(pronoun.id)}
+                aria-pressed={active}
+                className={`flex min-h-[52px] w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-3 py-2 text-start ${active ? "border-accent bg-accent/10" : "border-line bg-surface2"}`}
+              >
+                {row}
+              </button>
+            ) : (
+              <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface2 px-3 py-2">{row}</div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function Top30PronounSelector({
+  lang,
+  value,
+  onChange,
+}: {
+  lang: HelpLang;
+  value: Top30PronounId;
+  onChange: (pronoun: Top30PronounId) => void;
+}) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label={copy(lang, "اختار الضمير", "Choose a pronoun", "Choisis un pronom")}>
+      {TOP30_PRONOUNS.map((pronoun) => (
+        <button
+          key={pronoun.id}
+          type="button"
+          onClick={() => onChange(pronoun.id)}
+          aria-pressed={value === pronoun.id}
+          className={`min-h-[48px] shrink-0 rounded-full border px-4 font-bold ${value === pronoun.id ? "border-primary bg-primary text-onPrimary" : "border-line bg-surface2 text-ink"}`}
+        >
+          <span lang="fr">{pronoun.label}</span>
+        </button>
+      ))}
     </div>
   );
 }
 
-/** Avant / Hier / Aujourd'hui / Demain timeline for the selected pronoun. */
 export function Top30PronounTimeline({
   verb,
   lang,
@@ -168,142 +242,214 @@ export function Top30PronounTimeline({
   lang: HelpLang;
   pronoun: Top30PronounId;
 }) {
-  const rtl = lang === "darija";
-  const glosses: Record<string, string> = {
-    imparfait: copy(lang, "قبل، كل نهار", "before, every day", "avant, chaque jour"),
-    passeCompose: copy(lang, "البارح", "yesterday", "hier"),
-    present: copy(lang, "اليوم", "today", "aujourd'hui"),
-    futurSimple: copy(lang, "غدا", "tomorrow", "demain"),
-  };
+  void lang;
   return (
-    <div className="space-y-2">
+    <ol className="grid gap-2">
       {top30Timeline(verb, pronoun).map((row) => (
-        <div key={row.tense} className="rounded-2xl border border-line bg-surface px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span lang="fr" className="rounded-full bg-control px-3 py-1 text-sm font-semibold">{row.marker}</span>
-            <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-sm font-semibold text-muted">
-              {glosses[row.tense]}
-            </span>
-          </div>
-          <p lang="fr" className="mt-2 text-lg font-semibold leading-relaxed break-words">{row.sentence}</p>
-        </div>
+        <li key={row.tense} className="rounded-2xl bg-surface2 px-4 py-3">
+          <p lang="fr" className="text-sm font-black uppercase tracking-wide text-muted">{row.marker}</p>
+          <p lang="fr" className="mt-1 text-xl font-bold leading-snug break-words">{row.sentence}</p>
+        </li>
       ))}
+    </ol>
+  );
+}
+
+/* ---------------- game map for the hub ---------------- */
+
+export function Top30GameMap({
+  lang,
+  state,
+  currentGroupIndex,
+  onOpenGroup,
+  onOpenReview,
+  onOpenFinal,
+}: {
+  lang: HelpLang;
+  state: Top30MethodState;
+  currentGroupIndex: number;
+  onOpenGroup: (groupIndex: number) => void;
+  onOpenReview: () => void;
+  onOpenFinal: () => void;
+}) {
+  const reviewUnlocked = [0, 1, 2].every((index) => state.completedGroups.includes(index)) || state.day2ReviewDone;
+  const finalUnlocked = state.day2ReviewDone && state.completedGroups.length >= 6 || state.finalDone;
+  return (
+    <div className="grid gap-4" aria-label={copy(lang, "خريطة العوالم", "World map", "Carte des mondes")}>
+      {TOP30_GROUPS.map((group) => {
+        const done = state.completedGroups.includes(group.index);
+        const unlocked = group.index === 0
+          || done
+          || (state.completedGroups.includes(group.index - 1) && (group.index !== 3 || state.day2ReviewDone));
+        const current = unlocked && !done && group.index === currentGroupIndex;
+        const stars = state.groupStars[String(group.index)] ?? 0;
+        return (
+          <section
+            key={group.index}
+            className={`top30-game-scene rounded-[28px] border p-4 ${current ? "border-accent" : "border-line"} ${unlocked ? "" : "opacity-60"}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-black uppercase tracking-wide text-muted">
+                  {copy(lang, `العالم ${group.index + 1} · النهار ${group.day}`, `World ${group.index + 1} · Day ${group.day}`, `Monde ${group.index + 1} · Jour ${group.day}`)}
+                </p>
+                <h3 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-2xl font-black break-words">
+                  {copy(lang, group.worldDarija, group.worldEnglish, group.worldFrancais)}
+                </h3>
+              </div>
+              <span className="rounded-full bg-surface px-3 py-1 font-black" aria-label={`${stars}/3`}>
+                {"★".repeat(stars)}{"☆".repeat(3 - stars)}
+              </span>
+            </div>
+
+            <div className="relative mt-4">
+              <svg className="absolute inset-x-0 top-9 h-8 w-full" viewBox="0 0 320 32" preserveAspectRatio="none" aria-hidden>
+                <path d="M16 22 C70 2 105 30 160 14 S255 2 304 20" fill="none" stroke={group.color} strokeWidth="4" strokeLinecap="round" className="top30-path-line" opacity=".65" />
+              </svg>
+              <ol className="relative grid grid-cols-6 gap-1">
+                {group.verbs.map((verb, verbIndex) => {
+                  const captured = state.capturedVerbIds.includes(verb.id) || isTop30VerbMastered(state, verb.id);
+                  const isCurrentStop = current && !captured && group.verbs.findIndex((item) => !state.capturedVerbIds.includes(item.id)) === verbIndex;
+                  return (
+                    <li key={verb.id} className="min-w-0 text-center">
+                      <button
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => onOpenGroup(group.index)}
+                        aria-label={`${verb.infinitive} ${captured ? "captured" : unlocked ? "open" : "locked"}`}
+                        className={`relative mx-auto grid min-h-[64px] w-full place-items-center rounded-3xl border px-1 py-1 ${isCurrentStop ? "top30-node-current border-accent bg-surface" : "border-line bg-surface/85"}`}
+                      >
+                        <Top30MonsterAvatar verbId={verb.id} size={46} locked={!unlocked} state={captured ? "captured" : "idle"} />
+                      </button>
+                      <span lang="fr" className="mt-1 block truncate text-[11px] font-black">{verb.infinitive}</span>
+                      {captured && (
+                        <span dir="rtl" lang="ar" className="block truncate text-[11px] font-semibold text-muted">{top30DarijaMeaning(verb)}</span>
+                      )}
+                    </li>
+                  );
+                })}
+                <li className="min-w-0 text-center">
+                  <button
+                    type="button"
+                    disabled={!unlocked}
+                    onClick={() => onOpenGroup(group.index)}
+                    aria-label={copy(lang, group.bossDarija, group.bossEnglish, group.bossFrancais)}
+                    className={`relative mx-auto grid min-h-[64px] w-full place-items-center rounded-3xl border px-1 py-1 ${done ? "border-ok bg-good" : "border-line bg-surface/85"}`}
+                  >
+                    <Top30MonsterAvatar verbId={group.verbs[4].id} size={50} boss locked={!unlocked} state={done ? "captured" : "idle"} />
+                  </button>
+                  <span className="mt-1 block text-[11px] font-black">{done ? "✓ BOSS" : "BOSS"}</span>
+                </li>
+              </ol>
+            </div>
+            {!unlocked && (
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-3 font-semibold text-muted">
+                {copy(lang, "مسدود حتى تكمل العالم اللي قبلو.", "Locked until you clear the previous world.", "Verrouillé jusqu'au monde précédent.")}
+              </p>
+            )}
+          </section>
+        );
+      })}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          disabled={!reviewUnlocked}
+          onClick={onOpenReview}
+          className={`min-h-[76px] rounded-[24px] border p-4 text-start ${reviewUnlocked ? "top30-portal border-accent bg-surface" : "border-line bg-surface2 opacity-60"}`}
+        >
+          <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="block text-xl font-black">
+            {copy(lang, "بوابة مراجعة النهار الثاني", "Day 2 review portal", "Portail de révision du jour 2")}
+          </span>
+          <span className="mt-1 block font-semibold text-muted">{state.day2ReviewDone ? "✓ 15" : "15"}</span>
+        </button>
+        <button
+          type="button"
+          disabled={!finalUnlocked}
+          onClick={onOpenFinal}
+          className={`min-h-[76px] rounded-[24px] border p-4 text-start ${finalUnlocked ? "top30-portal border-accent bg-surface" : "border-line bg-surface2 opacity-60"}`}
+        >
+          <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="block text-xl font-black">
+            {copy(lang, "الوحش الأخير ديال ثلاثين فعل", "Final boss of 30 verbs", "Boss final des 30 verbes")}
+          </span>
+          <span className="mt-1 block font-semibold text-muted">{state.finalDone ? "✓ 30" : "30"}</span>
+        </button>
+      </div>
     </div>
   );
 }
 
-function FullPronounReference({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
-  const rtl = lang === "darija";
-  const all = top30AllPronounForms(verb);
-  const tenseOrder = ["imparfait", "passeCompose", "present", "futurSimple"] as const;
+
+/* ---------------- battle session ---------------- */
+
+function missionTitle(lang: HelpLang, step: Top30Step): string {
+  if (step.miniBoss) return copy(lang, "وحش صغير رجع", "Mini-boss returns", "Mini-boss de retour");
+  switch (step.kind) {
+    case "anchor": return copy(lang, "قابل الوحش", "Meet the monster", "Rencontre le monstre");
+    case "buildLadder": return copy(lang, "بني سلم الضمائر", "Build the pronoun ladder", "Construis l'échelle des pronoms");
+    case "hideLadder": return copy(lang, "خبي وقول", "Hide and say", "Cache et dis");
+    case "meaning": return copy(lang, "تعويذة المعنى", "Meaning spell", "Sort du sens");
+    case "flip": return copy(lang, "بوابة الضمير", "Pronoun portal", "Portail du pronom");
+    case "timeJourney": return copy(lang, "بوابات الزمن", "Time gates", "Portes du temps");
+    case "useIt": return copy(lang, "تعويذة الحوار", "Dialogue spell", "Sort du dialogue");
+    case "error": return copy(lang, "صلح وحش الغلط", "Fix the error monster", "Corrige le monstre d'erreur");
+    case "story": return copy(lang, "قصة الوحش الكبير", "Boss story", "Histoire du boss");
+    case "bossMeaning": return copy(lang, "ضربة الوحش الكبير", "Boss strike", "Frappe du boss");
+  }
+}
+
+function missionInstruction(lang: HelpLang, step: Top30Step): string {
+  switch (step.kind) {
+    case "anchor":
+      return copy(lang, "شوف الفعل والمعنى، وقول الجملة بصوت عالي.", "Look at the verb and meaning, then say the sentence aloud.", "Regarde le verbe et le sens, puis dis la phrase à voix haute.");
+    case "buildLadder":
+      return copy(lang, "ضغط على الضمائر بالترتيب، وقول كل صيغة بصوت عالي.", "Tap the pronouns in ladder order and say each form aloud.", "Touche les pronoms dans l'ordre et dis chaque forme à voix haute.");
+    case "hideLadder":
+      return copy(lang, "قول السلم كامل بصوت عالي قبل ما تبين الجواب.", "Say the whole ladder aloud before revealing.", "Dis toute l'échelle à voix haute avant de révéler.");
+    case "meaning":
+      return step.meaningDirection === "meaningToVerb"
+        ? copy(lang, "قول الفعل بالفرنسية بصوت عالي.", "Say the French verb aloud.", "Dis le verbe en français à voix haute.")
+        : copy(lang, "قول المعنى بصوت عالي.", "Say the meaning aloud.", "Dis le sens à voix haute.");
+    case "flip":
+      return copy(lang, "دوز من البوابة: قول الجملة بالضمير الجديد بصوت عالي.", "Go through the portal: say the sentence with the new pronoun aloud.", "Traverse le portail : dis la phrase avec le nouveau pronom à voix haute.");
+    case "timeJourney":
+      return copy(lang, "قول الجملة، من بعد ضغط على بوابة الزمن باش تبان.", "Say each sentence, then tap its time gate to reveal it.", "Dis chaque phrase, puis touche sa porte du temps pour la révéler.");
+    case "useIt":
+      return copy(lang, "جاوب بجملة كاملة بصوت عالي قبل ما تبين الجواب.", "Answer with a full sentence aloud before revealing.", "Réponds par une phrase complète à voix haute avant de révéler.");
+    case "error":
+      return copy(lang, "الوحش قالها غلاطة. قول الجملة الصحيحة بصوت عالي.", "The monster said it wrong. Say the correct sentence aloud.", "Le monstre l'a dit faux. Dis la phrase correcte à voix haute.");
+    case "story":
+      return copy(lang, "كمل سطر القصة بصوت عالي قبل ما يبان.", "Complete the story line aloud before it appears.", "Complète la ligne de l'histoire à voix haute avant qu'elle apparaisse.");
+    case "bossMeaning":
+      return copy(lang, "قول الفعل بالفرنسية بصوت عالي باش تضرب الوحش الكبير.", "Say the French verb aloud to hit the boss.", "Dis le verbe en français à voix haute pour frapper le boss.");
+  }
+}
+
+function FlipCard({ revealed, front, back }: { revealed: boolean; front: React.ReactNode; back: React.ReactNode }) {
   return (
-    <details className="rounded-2xl border border-line bg-surface px-4 py-3">
-      <summary className="min-h-[44px] cursor-pointer font-semibold break-words">
-        <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined}>
-          {copy(lang, "كل الضمائر وكل الأزمنة", "Every pronoun and every tense", "Tous les pronoms et tous les temps")}
-        </span>
-      </summary>
-      <div className="mt-3 overflow-x-auto no-scrollbar">
-        <table className="w-full min-w-[560px] border-separate" style={{ borderSpacing: 4 }}>
-          <thead>
-            <tr>
-              <th className="text-start text-xs font-semibold text-muted" aria-label={copy(lang, "الضمير", "Pronoun", "Pronom")} />
-              {tenseOrder.map((tense) => (
-                <th key={tense} lang="fr" className="text-start text-xs font-semibold text-muted break-words">
-                  {TOP30_TENSE_MARKERS[tense]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {TOP30_PRONOUNS.map((pronoun, pronounIndex) => (
-              <tr key={pronoun.id}>
-                <th lang="fr" className="text-start font-semibold text-muted align-top pt-1.5 break-words">{pronoun.label}</th>
-                {tenseOrder.map((tense) => (
-                  <td key={tense} lang="fr" className="bg-surface2 rounded-xl px-2 py-1.5 align-top font-semibold text-sm leading-snug break-words">
-                    {all[tense][pronounIndex].form}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="top30-flip-scene">
+      <div className={`top30-flip-card grid ${revealed ? "is-revealed" : ""}`}>
+        <div className="top30-flip-face col-start-1 row-start-1">{front}</div>
+        <div className="top30-flip-face top30-flip-back col-start-1 row-start-1">{back}</div>
       </div>
-    </details>
+    </div>
   );
 }
 
-function ChoiceButton({
-  children,
-  selected,
-  correct,
-  revealed,
-  onClick,
-  dir,
-  langAttr,
-}: {
-  children: React.ReactNode;
-  selected: boolean;
-  correct: boolean;
-  revealed: boolean;
-  onClick: () => void;
-  dir?: "rtl" | "ltr";
-  langAttr?: string;
-}) {
-  const stateClass = revealed && correct
-    ? "bg-good text-ink border-good"
-    : revealed && selected
-      ? "bg-bad text-ink border-bad"
-      : "bg-surface text-ink border-line";
+function LadderRows({ verb, hidden }: { verb: MasterVerb; hidden: boolean }) {
   return (
-    <button
-      type="button"
-      dir={dir}
-      lang={langAttr}
-      disabled={revealed}
-      onClick={onClick}
-      className={`pressable min-h-[60px] w-full rounded-2xl border px-4 py-3 text-start text-lg font-semibold break-words disabled:opacity-100 ${stateClass}`}
-    >
-      {children}
-      {revealed && correct ? <span aria-hidden> ✓</span> : null}
-    </button>
-  );
-}
-
-function LearnVerb({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
-  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
-  const rtl = lang === "darija";
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <p lang="fr" className="text-5xl font-black leading-tight break-words sm:text-6xl">{verb.infinitive}</p>
-      <div className="mt-3"><Meaning verbId={verb.id} big /></div>
-      <p lang="fr" className="mt-5 rounded-2xl bg-surface2 px-4 py-4 text-xl font-semibold leading-relaxed break-words">
-        {top30ExampleSentence(verb)}
-      </p>
-
-      <div className="mt-6">
-        <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
-      </div>
-
-      <div className="mt-6">
-        <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-4 text-lg font-semibold break-words">
-          {copy(
-            lang,
-            "قول هاد الجمل الأربعة بصوت عالي، وبدل الضمير حتى تدوز على الضمائر كاملين.",
-            "Say these four sentences aloud, then change the pronoun until you have covered them all.",
-            "Dis ces quatre phrases à voix haute, puis change de pronom jusqu'à les couvrir tous.",
+    <ol className="grid gap-1.5 text-start">
+      {TOP30_PRONOUNS.map((pronoun) => (
+        <li key={pronoun.id} className="flex min-h-[50px] flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface2 px-3 py-2">
+          <span lang="fr" className="min-w-[104px] font-black text-muted">{pronoun.label}</span>
+          {hidden ? (
+            <span lang="fr" className="text-2xl font-black tracking-wide">{top30HiddenCue(verb, pronoun.id)}</span>
+          ) : (
+            <PatternForm verb={verb} pronoun={pronoun.id} className="text-2xl font-black break-words" />
           )}
-        </p>
-        <div className="mt-3">
-          <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <FullPronounReference verb={verb} lang={lang} />
-      </div>
-    </section>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -322,510 +468,591 @@ export function Top30MethodSession({
   onVerbResult: (verbId: string, correct: boolean) => void;
   onBack: () => void;
   onNextRecommended: () => void;
-  /** Open CV questions filtered to this verb group (done screen). */
-  onOpenCv?: (groupIndex: number | null) => void;
+  onOpenCv: (groupIndex: number | null) => void;
 }) {
   const session = state.session;
-  const rtl = lang === "darija";
+  const step = currentTop30Step(state);
+  const [muted, setMuted] = useState(false);
+  const [wrongTap, setWrongTap] = useState<string | null>(null);
+  const swipeStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    setMuted(loadTop30SoundMuted());
+  }, []);
+
   if (!session) return null;
 
-  const counts = top30MethodCounts(state);
-  const group = session.groupIndex === null ? null : TOP30_GROUPS[session.groupIndex];
-  const title = session.kind === "group" && group
-    ? copy(lang, `المجموعة ${group.index + 1} من 6`, `Group ${group.index + 1} of 6`, `Groupe ${group.index + 1} sur 6`)
+  const sound = (kind: Top30SoundKind) => playTop30Sound(kind, muted);
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    saveTop30SoundMuted(next);
+    if (!next) playTop30Sound("tap", false);
+  };
+
+  const group = session.groupIndex !== null ? TOP30_GROUPS[session.groupIndex] : null;
+  const worldTitle = session.kind === "group" && group
+    ? copy(lang, group.worldDarija, group.worldEnglish, group.worldFrancais)
     : session.kind === "day2Review"
-      ? copy(lang, "مراجعة النهار الثاني", "Day 2 review", "Révision du jour 2")
-      : copy(lang, "الاختبار الأخير", "Final mixed test", "Test final mélangé");
+      ? copy(lang, "بوابة مراجعة النهار الثاني", "Day 2 review portal", "Portail de révision du jour 2")
+      : copy(lang, "الوحش الأخير", "Final boss", "Boss final");
+  const progress = session.steps.length ? Math.min(1, session.index / session.steps.length) : 0;
 
-  const queueTotal = session.queue.length;
-  const progressValue = session.phase === "done"
-    ? 1
-    : session.phase === "learn"
-      ? (session.index + 1) / 5
-      : session.phase === "story"
-        ? Math.min(1, (session.storyStep + 1) / 6)
-        : queueTotal
-          ? (session.index + (session.feedback ? 1 : 0)) / queueTotal
-          : 0;
-  const progressText = session.phase === "learn"
-    ? `${session.index + 1}/5`
-    : session.phase === "story"
-      ? `${Math.min(6, session.storyStep + 1)}/6`
-      : queueTotal
-        ? `${Math.min(queueTotal, session.index + 1)}/${queueTotal}`
-        : "";
-
-  const commit = (next: Top30MethodState) => {
-    let finalState = next;
-    if (next.session?.phase === "done" && !next.session.srsReported) {
-      // One SRS result per verb for the whole session: objective answers are
-      // already recorded as method evidence, so this avoids box inflation
-      // from many prompts about the same five verbs.
-      for (const [verbId, correct] of Object.entries(next.session.verbResults)) {
-        onVerbResult(verbId, correct);
-      }
-      finalState = markSrsReported(next);
-    }
-    onStateChange(finalState);
-  };
-
-  const stickyAction = (() => {
-    if (session.phase === "done") {
-      return {
-        label: copy(lang, "الخطوة اللي جاية", "Next step", "Étape suivante"),
-        action: onNextRecommended,
-      };
-    }
-    if (session.phase === "learn") {
-      return {
-        label: session.index < 4
-          ? copy(lang, "قلتها بصوت عالي، اللي جاي", "I said it aloud, next", "Je l'ai dit à voix haute, suivant")
-          : copy(lang, "قلتها بصوت عالي، بدا التمارين", "I said it aloud, start the drills", "Je l'ai dit à voix haute, commencer les exercices"),
-        action: () => commit(advanceLearn(state)),
-      };
-    }
-    if (session.phase === "story" && session.storyStep >= 5) {
-      return {
-        label: copy(lang, "قريت القصة بصوت عالي، المراجعة", "I read the story aloud, review", "J'ai lu l'histoire à voix haute, révision"),
-        action: () => commit(nextAfterFeedback(state)),
-      };
-    }
-    if (!session.revealed) {
-      return {
-        label: copy(lang, "قلت الجواب بصوت عالي", "I said my answer aloud", "J'ai dit ma réponse à voix haute"),
-        action: () => commit(revealCurrent(state)),
-      };
-    }
-    if (session.feedback) {
-      return {
-        label: copy(lang, "اللي جاي", "Next", "Suivant"),
-        action: () => commit(nextAfterFeedback(state)),
-      };
-    }
-    return null;
-  })();
-
-  const renderQueue = () => {
-    const item = session.queue[session.index];
-    if (!item) return null;
-    const verb = verbById[item.verbId];
-    const feedback = session.feedback;
-    const targetPronoun = item.pronoun ? top30Pronoun(item.pronoun) : null;
-    const choiceLabel = (choice: string) => {
-      if (item.kind === "meaningToVerb") {
-        const choiceVerb = verbById[choice];
-        if (!choiceVerb) return choice;
-        return item.pronoun
-          ? `${choiceVerb.infinitive} — ${top30PronounForm(choiceVerb, item.pronoun, "present")}`
-          : choiceVerb.infinitive;
-      }
-      if (item.kind === "verbToMeaning") {
-        const choiceVerb = verbById[choice];
-        return choiceVerb ? top30DarijaMeaning(choiceVerb) : choice;
-      }
-      return choice;
-    };
-    const correctText = (() => {
-      if (item.kind === "meaningToVerb") {
-        return item.pronoun
-          ? `${verb.infinitive} — ${top30PronounForm(verb, item.pronoun, "present")}`
-          : verb.infinitive;
-      }
-      if (item.kind === "verbToMeaning") return verb.infinitive;
-      if (item.kind === "pronounFlip" || item.kind === "errorHunt") {
-        return item.pronoun && item.tense
-          ? top30PronounSentence(verb, item.pronoun, item.tense)
-          : item.correctChoice;
-      }
-      if (item.kind === "pronounTense" && item.pronoun && item.tense) {
-        return top30PronounSentence(verb, item.pronoun, item.tense, TOP30_TENSE_MARKERS[item.tense]);
-      }
-      return item.correctChoice;
-    })();
-
-    const instruction = (() => {
-      switch (item.kind) {
-        case "meaningToVerb":
-          return copy(
-            lang,
-            "قول الفعل والجملة بالضمير اللي باين في الحاضر بصوت عالي.",
-            "Say the verb and the present sentence with the shown pronoun aloud.",
-            "Dis le verbe et la phrase au présent avec le pronom affiché, à voix haute.",
-          );
-        case "verbToMeaning":
-          return copy(lang, "قول المعنى بالدارجة بصوت عالي.", "Say the Darija meaning aloud.", "Dis le sens en darija à voix haute.");
-        case "pronounFlip":
-          return copy(
-            lang,
-            "بدل الضمير: قول نفس الجملة بالضمير الجديد بصوت عالي.",
-            "Flip the pronoun: say the same sentence with the new pronoun aloud.",
-            "Change de pronom : dis la même phrase avec le nouveau pronom, à voix haute.",
-          );
-        case "pronounTense":
-          return copy(
-            lang,
-            "قول الجملة كاملة بالضمير والزمن اللي باينين بصوت عالي.",
-            "Say the full sentence with the shown pronoun and time aloud.",
-            "Dis toute la phrase avec le pronom et le temps affichés, à voix haute.",
-          );
-        case "dialogue":
-          return copy(
-            lang,
-            "جاوب على السؤال بصوت عالي بالضمير الصحيح.",
-            "Answer the question aloud with the correct pronoun.",
-            "Réponds à la question à voix haute avec le bon pronom.",
-          );
-        case "errorHunt":
-          return copy(
-            lang,
-            "هاد الجملة فيها غلط. قول التصحيح بصوت عالي.",
-            "This sentence has a mistake. Say the correction aloud.",
-            "Cette phrase contient une erreur. Dis la correction à voix haute.",
-          );
-        case "ladder":
-          return copy(
-            lang,
-            "قول سلم الضمائر كامل بصوت عالي بهاد الترتيب، ومن بعد جاوب على الضمير اللي باين.",
-            "Chant the whole pronoun ladder aloud in this order, then answer for the shown pronoun.",
-            "Dis toute l'échelle des pronoms à voix haute dans cet ordre, puis réponds pour le pronom affiché.",
-          );
-      }
-    })();
-
-    return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-          {instruction}
-        </p>
-
-        {item.kind === "meaningToVerb" && (
-          <>
-            <div className="mt-4"><Meaning verbId={verb.id} big /></div>
-            {targetPronoun && (
-              <p className="mt-4">
-                <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
-                <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
-              </p>
-            )}
-          </>
-        )}
-
-        {item.kind === "verbToMeaning" && (
-          <p lang="fr" className="mt-4 text-5xl font-black leading-tight break-words">{verb.infinitive}</p>
-        )}
-
-        {(item.kind === "pronounFlip" || item.kind === "dialogue" || item.kind === "errorHunt") && item.promptFr && (
-          <>
-            <p lang="fr" className="mt-4 rounded-2xl bg-surface2 px-4 py-4 text-2xl font-semibold leading-relaxed break-words">
-              {item.promptFr}
-            </p>
-            {targetPronoun && item.kind !== "dialogue" && (
-              <p className="mt-4">
-                <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold">
-                  {copy(lang, "الضمير الجديد: ", "New pronoun: ", "Nouveau pronom : ")}
-                </span>
-                <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
-                <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
-              </p>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span lang="fr" className="text-2xl font-black break-words">{verb.infinitive}</span>
-            </div>
-            <div className="mt-2"><Meaning verbId={verb.id} /></div>
-          </>
-        )}
-
-        {item.kind === "pronounTense" && item.tense && targetPronoun && (
-          <>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span lang="fr" className="text-4xl font-black break-words">{verb.infinitive}</span>
-              <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
-              <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{TOP30_TENSE_MARKERS[item.tense]}</span>
-            </div>
-            <p dir="rtl" lang="ar" className="mt-2 font-semibold text-muted">{targetPronoun.darija}</p>
-            <div className="mt-3"><Meaning verbId={verb.id} /></div>
-          </>
-        )}
-
-        {item.kind === "ladder" && targetPronoun && (
-          <>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span lang="fr" className="text-4xl font-black break-words">{verb.infinitive}</span>
-            </div>
-            <div className="mt-2"><Meaning verbId={verb.id} /></div>
-            <div className="mt-4 flex flex-wrap gap-2" aria-label={copy(lang, "ترتيب الضمائر", "Pronoun order", "Ordre des pronoms")}>
-              {(item.sequence ?? TOP30_PRONOUNS.map((p) => p.id)).map((pronounId, i) => (
-                <span
-                  key={`${pronounId}-${i}`}
-                  lang="fr"
-                  className={`rounded-full px-3 py-2 font-semibold ${pronounId === item.pronoun ? "bg-primary text-onPrimary" : "bg-control"}`}
-                >
-                  {i + 1}. {top30Pronoun(pronounId).label}
-                </span>
-              ))}
-            </div>
-            <p className="mt-4">
-              <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold">
-                {copy(lang, "الجواب خاصو يكون على: ", "Answer for: ", "Réponds pour : ")}
-              </span>
-              <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
-              <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
-            </p>
-          </>
-        )}
-
-        {!session.revealed ? (
-          <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-6 rounded-2xl bg-surface2 px-4 py-4 text-lg font-semibold break-words">
-            {copy(lang, "الاختيارات مخبية حتى تقول جوابك بصوت عالي.", "Choices stay hidden until you say your answer aloud.", "Les choix restent cachés jusqu'à ta réponse à voix haute.")}
+  const header = (
+    <div className="mb-4">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onBack} aria-label={copy(lang, "رجع", "Back", "Retour")} className="min-h-[48px] min-w-[48px] rounded-full bg-surface2 text-2xl font-black">←</button>
+        <div className="min-w-0 flex-1">
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="truncate text-xl font-black">{worldTitle}</p>
+          <p className="text-sm font-bold text-muted">
+            {copy(lang, `أيام متتابعة ${state.streakDays}`, `Streak ${state.streakDays} days`, `Série ${state.streakDays} jours`)}
           </p>
-        ) : (
-          <div className="mt-6 grid gap-3">
-            {item.choices.map((choice) => (
-              <ChoiceButton
-                key={choice}
-                dir={item.kind === "verbToMeaning" ? "rtl" : "ltr"}
-                langAttr={item.kind === "verbToMeaning" ? "ar" : "fr"}
-                selected={feedback?.choice === choice}
-                correct={choice === item.correctChoice}
-                revealed={!!feedback}
-                onClick={() => commit(answerCurrent(state, choice))}
-              >
-                {choiceLabel(choice)}
-              </ChoiceButton>
-            ))}
-          </div>
-        )}
-
-        {feedback && (
-          <div className={`mt-5 rounded-2xl px-4 py-4 ${feedback.correct ? "bg-good" : "bg-bad"}`} role="status">
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-              {feedback.correct
-                ? copy(lang, "صحيح. هاد الدليل تسجل.", "Correct. This evidence is recorded.", "Correct. Cette preuve est enregistrée.")
-                : copy(lang, "ماشي هادي. غادي ترجع ليك بعد ثلاثة، ومرة أخرى في الأخير.", "Not this one. It will return after three items, and again at the end.", "Pas celui-ci. Il reviendra après trois questions, puis à la fin.")}
-            </p>
-            <p lang="fr" className="mt-2 text-lg font-semibold break-words">{correctText}</p>
-            <div className="mt-2"><Meaning verbId={verb.id} /></div>
-          </div>
-        )}
-      </section>
-    );
-  };
-
-  const renderStory = () => {
-    if (!group) return null;
-    const story = TOP30_STORIES[group.index];
-    if (session.storyStep >= 5) {
-      return (
-        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <h3 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-2xl font-semibold break-words">
-            {copy(lang, story.titleDarija, story.titleEnglish, story.titleFrancais)}
-          </h3>
-          <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-2 text-lg font-semibold break-words">
-            {copy(lang, "قرا القصة كاملة بصوت عالي.", "Read the whole story aloud.", "Lis toute l'histoire à voix haute.")}
-          </p>
-          <p lang="fr" className="mt-5 text-2xl font-semibold leading-relaxed break-words">
-            {story.segments.map((segment) => `${segment.before}${segment.answer}${segment.after}`).join("").trim()}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {story.segments.map((segment) => (
-              <span key={segment.verbId} lang="fr" className="rounded-full bg-control px-3 py-2 font-semibold">
-                {top30Pronoun(segment.pronoun).label} · {verbById[segment.verbId]?.infinitive}
-              </span>
-            ))}
-          </div>
-        </section>
-      );
-    }
-    const segment = story.segments[session.storyStep];
-    const verb = verbById[segment.verbId];
-    const previous = story.segments.slice(0, session.storyStep)
-      .map((s) => `${s.before}${s.answer}${s.after}`).join("").trim();
-    const feedback = session.feedback;
-    const correctChoice = top30PronounForm(verb, segment.pronoun, "present");
-    return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h3 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-2xl font-semibold break-words">
-          {copy(lang, story.titleDarija, story.titleEnglish, story.titleFrancais)}
-        </h3>
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-2 text-lg font-semibold break-words">
-          {copy(lang, "قول الجملة كاملة بصوت عالي قبل ما تبان الاختيارات.", "Say the full sentence aloud before the choices appear.", "Dis toute la phrase à voix haute avant les choix.")}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <span lang="fr" className="text-3xl font-black break-words">{verb.infinitive}</span>
-          <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">
-            {top30Pronoun(segment.pronoun).label}
-          </span>
         </div>
-        <div className="mt-2"><Meaning verbId={verb.id} /></div>
-        {previous && <p lang="fr" className="mt-5 text-lg leading-relaxed text-ink2 break-words">{previous}</p>}
-        <p lang="fr" className="mt-3 rounded-2xl bg-surface2 px-4 py-4 text-2xl font-semibold leading-relaxed break-words">
-          {segment.before}____{segment.after}
-        </p>
-        {!session.revealed ? (
-          <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 text-lg font-semibold break-words">
-            {copy(lang, "الاختيارات مخبية حتى تقول الجملة.", "Choices stay hidden until you say the sentence.", "Les choix restent cachés jusqu'à la phrase dite.")}
-          </p>
-        ) : (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {storyChoices(group.index, session.storyStep).map((choice) => (
-              <ChoiceButton
-                key={choice}
-                dir="ltr"
-                langAttr="fr"
-                selected={feedback?.choice === choice}
-                correct={choice === correctChoice}
-                revealed={!!feedback}
-                onClick={() => commit(answerStory(state, choice))}
-              >
-                {choice}
-              </ChoiceButton>
-            ))}
-          </div>
-        )}
-        {feedback && (
-          <div className={`mt-5 rounded-2xl px-4 py-4 ${feedback.correct ? "bg-good" : "bg-bad"}`} role="status">
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-              {feedback.correct
-                ? copy(lang, "صحيح.", "Correct.", "Correct.")
-                : copy(lang, "ماشي هادي. شوف الجملة الصحيحة وقولها بصوت عالي.", "Not this one. Read the correct sentence aloud.", "Pas celui-ci. Lis la phrase correcte à voix haute.")}
-            </p>
-            <p lang="fr" className="mt-2 text-xl font-semibold break-words">
-              {`${segment.before}${segment.answer}${segment.after}`.trim()}
-            </p>
-          </div>
-        )}
-      </section>
-    );
-  };
-
-  const renderDone = () => {
-    const pct = session.answered ? Math.round((session.correct / session.answered) * 100) : 100;
-    const next = recommendedTop30Action(state);
-    return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <h3 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-3xl font-semibold break-words">
-          {copy(lang, "ساليتي هاد الخطوة", "This step is finished", "Cette étape est terminée")}
-        </h3>
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-3 text-lg leading-relaxed break-words">
-          {copy(
-            lang,
-            `جاوبتي صحيح على ${session.correct} من ${session.answered} (${pct}٪). تقنتي ${counts.mastered} من 30 فعل بالمعنى والضمائر والأزمنة والإنتاج.`,
-            `You answered ${session.correct} of ${session.answered} correctly (${pct}%). You have mastered ${counts.mastered} of 30 verbs across meaning, pronouns, tenses and production.`,
-            `Tu as répondu juste à ${session.correct} questions sur ${session.answered} (${pct} %). Tu maîtrises ${counts.mastered} verbes sur 30 : sens, pronoms, temps et production.`,
-          )}
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.meaningBoth}/30</p>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "المعنى في جوج اتجاهات", "Meaning both ways", "Sens dans les deux sens")}
-            </p>
-          </Panel>
-          <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.pronounGate}/30</p>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "الضمائر من غير أنا", "Pronouns beyond je", "Pronoms au-delà de je")}
-            </p>
-          </Panel>
-          <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.tense}/30</p>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "جوج أزمنة على الأقل", "At least two tenses", "Au moins deux temps")}
-            </p>
-          </Panel>
-          <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.production}/30</p>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "حوار ولا تصحيح ولا سلم ولا قصة", "Dialogue, correction, ladder or story", "Dialogue, correction, échelle ou histoire")}
-            </p>
-          </Panel>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2" aria-label={copy(lang, "التقدم على حساب الضمير", "Progress by pronoun", "Progrès par pronom")}>
-          {TOP30_PRONOUNS.map((pronoun) => (
-            <span key={pronoun.id} className="rounded-full bg-surface2 px-3 py-2 font-semibold tabular-nums">
-              <span lang="fr">{pronoun.label}</span> {counts.pronouns[pronoun.id]}/30
-            </span>
-          ))}
-        </div>
-        {group && (
-          <div className="mt-5 space-y-2">
-            {group.verbs.map((verb) => {
-              const evidence = evidenceFor(state, verb.id);
-              return (
-                <div key={verb.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface2 px-4 py-3">
-                  <span lang="fr" className="text-lg font-semibold">{verb.infinitive}</span>
-                  <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold text-muted">
-                    {evidenceCount(evidence)}/4 {copy(lang, "أدلة", "proofs", "preuves")}
-                    {" · "}{nonJePronounCount(evidence)}/5 {copy(lang, "ضمائر", "pronouns", "pronoms")}
-                    {" · "}{tenseEvidenceCount(evidence)}/4 {copy(lang, "أزمنة", "tenses", "temps")}
-                    {evidenceCount(evidence) === 4 ? " ✓" : ""}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 font-semibold text-muted break-words">
-          {next.kind === "final"
-            ? copy(lang, "الخطوة اللي جاية هي الاختبار الأخير المختلط.", "Next is the final mixed test.", "La prochaine étape est le test final mélangé.")
-            : next.kind === "day2Review"
-              ? copy(lang, "الخطوة اللي جاية هي مراجعة أول خمسة عشر فعل.", "Next is the review of the first fifteen verbs.", "La prochaine étape est la révision des quinze premiers verbes.")
-              : copy(lang, "الخطوة اللي جاية واضحة في الزر لتحت.", "Your next step is on the button below.", "Ta prochaine étape est sur le bouton ci-dessous.")}
-        </p>
-        {onOpenCv && (
-          <Btn
-            variant="secondary"
-            className="mt-5 min-h-[64px] w-full text-lg"
-            onClick={() => onOpenCv(group ? group.index : null)}
-          >
-            {group
-              ? copy(lang, "نهضر على السيرة الذاتية ديالي بهاد الأفعال", "Talk about my CV with these verbs", "Parler de mon CV avec ces verbes")
-              : copy(lang, "نهضر على السيرة الذاتية ديالي", "Talk about my CV", "Parler de mon CV")}
-          </Btn>
-        )}
-      </section>
-    );
-  };
-
-  return (
-    <div className="anim-slide-up mx-auto w-full max-w-2xl pb-40 md:pb-32">
-      <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={onBack}
-          aria-label={copy(lang, "رجع", "Back", "Retour")}
-          className="pressable flex min-h-[52px] min-w-[52px] shrink-0 items-center justify-center rounded-full bg-control text-2xl font-semibold text-ink"
+          onClick={toggleMute}
+          aria-pressed={muted}
+          aria-label={muted ? copy(lang, "شعل الصوت", "Unmute game sounds", "Activer les sons du jeu") : copy(lang, "سكت الصوت", "Mute game sounds", "Couper les sons du jeu")}
+          className="min-h-[48px] min-w-[48px] rounded-full bg-surface2 px-3 font-black"
         >
-          <span aria-hidden>←</span>
+          {muted ? "🔇" : "🔊"}
         </button>
-        <div className="min-w-0">
-          <h2 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-2xl font-semibold leading-tight break-words sm:text-3xl">
-            {title}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 font-black" aria-label="XP combo hearts">
+        <span className="rounded-full bg-surface2 px-3 py-2">XP {state.totalXp}</span>
+        <span key={session.combo} className={`rounded-full bg-surface2 px-3 py-2 ${session.combo >= 2 ? "top30-combo-pop" : ""}`}>
+          {copy(lang, "سلسلة", "Combo", "Combo")} ×{session.combo}
+        </span>
+        <span className="rounded-full bg-surface2 px-3 py-2" aria-label={`${session.hearts} hearts`}>
+          {"♥".repeat(session.hearts)}{"♡".repeat(3 - session.hearts)}
+        </span>
+        <span className="ms-auto rounded-full bg-surface2 px-3 py-2 tabular-nums">
+          {Math.min(session.index + 1, session.steps.length)}/{session.steps.length}
+        </span>
+      </div>
+      <div className="mt-3 h-3 overflow-hidden rounded-full border border-line bg-surface2" role="img" aria-label={`${Math.round(progress * 100)}%`}>
+        <div className="top30-journey-fill h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
+      </div>
+      {group && (
+        <ol className="mt-3 grid grid-cols-6 gap-1" aria-label={copy(lang, "طريق الوحوش", "Monster path", "Chemin des monstres")}>
+          {group.verbs.map((verb, index) => {
+            const captured = state.capturedVerbIds.includes(verb.id) || (session.monsterHealth[verb.id] ?? 100) <= 0;
+            const current = step?.verbId === verb.id && !step.boss;
+            return (
+              <li key={verb.id} className={`relative grid min-h-[54px] place-items-center rounded-2xl border px-1 ${current ? "top30-node-current border-accent bg-surface" : "border-line bg-surface/80"}`}>
+                <Top30MonsterAvatar verbId={verb.id} size={38} state={captured ? "captured" : "idle"} locked={!captured && !current && index > (step?.verbIndex ?? 0) && session.phase !== "done"} />
+                <span lang="fr" className="max-w-full truncate text-[10px] font-black">{verb.infinitive}</span>
+              </li>
+            );
+          })}
+          <li className={`relative grid min-h-[54px] place-items-center rounded-2xl border px-1 ${session.phase === "boss" ? "top30-node-current border-accent bg-surface" : "border-line bg-surface/80"}`}>
+            <Top30MonsterAvatar verbId={group.verbs[4].id} size={42} boss state={session.phase === "done" ? "captured" : "idle"} />
+            <span className="text-[10px] font-black">BOSS</span>
+          </li>
+        </ol>
+      )}
+    </div>
+  );
+
+  const sticky = (children: React.ReactNode) => (
+    <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas px-3 py-3 md:bottom-4 md:border-0 md:bg-transparent md:px-0">
+      <div className="mx-auto flex w-full max-w-2xl gap-3">{children}</div>
+    </div>
+  );
+
+  if (session.phase === "intro") {
+    const verbs = group?.verbs ?? [];
+    return (
+      <div className="anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
+        {header}
+        <section className="top30-game-scene rounded-[32px] border border-line p-5 text-center">
+          <div className="flex items-end justify-center gap-2">
+            <SoulFox mood="thinking" size={76} />
+            {verbs[0] && <Top30MonsterAvatar verbId={verbs[0].id} size={118} />}
+          </div>
+          <h2 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-3 text-3xl font-black break-words">
+            {worldTitle}
           </h2>
-          <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-            {phaseLabel(lang, session.phase)}{progressText ? ` · ${progressText}` : ""}
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mx-auto mt-3 max-w-xl text-lg font-semibold leading-relaxed break-words">
+            {copy(
+              lang,
+              "نونو معاك. كل وحش هو فعل. ما غاديش يطيح بالقراية: خاصك تقول الصيغة المخبية بصوت عالي باش تضربو وتشدو.",
+              "Nounou is with you. Every monster is a verb. Reading will not defeat it: say the hidden form aloud to hit and capture it.",
+              "Nounou est avec toi. Chaque monstre est un verbe. Lire ne le battra pas : dis la forme cachée à voix haute pour le frapper et le capturer.",
+            )}
           </p>
+          {verbs.length > 0 && (
+            <ol className="mt-5 grid grid-cols-5 gap-1">
+              {verbs.map((verb) => (
+                <li key={verb.id} className="min-w-0 rounded-2xl bg-surface/85 px-1 py-2">
+                  <Top30MonsterAvatar verbId={verb.id} size={52} />
+                  <span lang="fr" className="block truncate text-xs font-black">{verb.infinitive}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {group && (
+            <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-4 font-black">
+              {copy(lang, `في الأخير: ${group.bossDarija}`, `At the end: ${group.bossEnglish}`, `À la fin : ${group.bossFrancais}`)}
+            </p>
+          )}
+        </section>
+        {sticky(
+          <Btn
+            variant="primary"
+            className="min-h-[68px] flex-1 text-xl"
+            onClick={() => { sound("unlock"); onStateChange(beginTop30Battle(state)); }}
+          >
+            {copy(lang, "دخل للمعركة", "Enter the battle", "Entrer dans le combat")}
+          </Btn>,
+        )}
+      </div>
+    );
+  }
+
+  if (session.phase === "done") {
+    const collected = group?.verbs ?? Object.keys(session.verbResults).map((id) => verbById[id]).filter(Boolean);
+    return (
+      <div className="anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
+        {header}
+        <section className="top30-game-scene relative overflow-hidden rounded-[32px] border border-line p-5 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-2" aria-hidden>
+            {["#178A4C", "#F59E0B", "#12809A", "#C026D3", "#D63A3A", "#2563EB"].map((color, i) => (
+              <span key={color} className="confetti-piece" style={{ background: color, animationDelay: `${i * 90}ms` }} />
+            ))}
+          </div>
+          <div className="flex items-end justify-center gap-3">
+            <SoulFox mood="celebrating" size={92} />
+            <svg className="top30-chest" width="104" height="92" viewBox="0 0 120 104" role="img" aria-label="reward chest">
+              <path d="M18 48 Q60 8 102 48 L102 58 L18 58 Z" fill="#92400E" />
+              <rect x="16" y="56" width="88" height="38" rx="8" fill="#B45309" />
+              <rect x="16" y="56" width="88" height="10" fill="#F59E0B" />
+              <rect x="52" y="48" width="16" height="24" rx="4" fill="#FDE68A" stroke="#92400E" strokeWidth="3" />
+              <circle cx="60" cy="60" r="4" fill="#92400E" />
+              <path d="M30 38 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#FDE68A" />
+              <path d="M88 28 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 Z" fill="#FDE68A" />
+            </svg>
+          </div>
+          <h2 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 text-3xl font-black">
+            {copy(lang, "فتحتي صندوق الكنز", "You opened the reward chest", "Tu as ouvert le coffre")}
+          </h2>
+          <p className="mt-3 text-4xl tracking-[0.18em]" aria-label={`${session.starsEarned}/3 stars`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={i < session.starsEarned ? "top30-star-pop inline-block" : "inline-block opacity-30"} style={{ animationDelay: `${i * 160}ms` }}>
+                {i < session.starsEarned ? "★" : "☆"}
+              </span>
+            ))}
+          </p>
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-3 text-lg font-bold">
+            {copy(lang, `ربحتي ${session.xpEarned} نقطة · أحسن سلسلة ${session.bestCombo}`, `Earned ${session.xpEarned} XP · best combo ${session.bestCombo}`, `${session.xpEarned} XP gagnés · meilleur combo ${session.bestCombo}`)}
+          </p>
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold text-muted">
+            {copy(lang, "العالم اللي جاي تحل. الوحوش اللي شديتي ولات بطاقات عندك.", "The next world is unlocked. Captured monsters are now your cards.", "Le prochain monde est débloqué. Les monstres capturés sont tes cartes.")}
+          </p>
+          <ol className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {collected.slice(0, 6).map((verb) => (
+              <li key={verb.id} className="rounded-3xl border border-line bg-surface p-3">
+                <Top30MonsterAvatar verbId={verb.id} size={62} state="captured" />
+                <p lang="fr" className="text-xl font-black break-words">{verb.infinitive}</p>
+                <p dir="rtl" lang="ar" className="text-xl font-bold leading-snug break-words">{top30DarijaMeaning(verb)}</p>
+                <p lang="en" className="text-xs font-semibold text-muted break-words">{verb.english}</p>
+              </li>
+            ))}
+          </ol>
+          <Btn variant="secondary" className="mt-5 min-h-[56px] w-full" onClick={() => { sound("tap"); onOpenCv(session.groupIndex); }}>
+            {copy(lang, "بوابة السيرة الذاتية بهاد الأفعال", "CV portal with these verbs", "Portail CV avec ces verbes")}
+          </Btn>
+        </section>
+        {sticky(
+          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" onClick={() => { sound("chest"); onNextRecommended(); }}>
+            {copy(lang, "العالم اللي جاي", "Next world", "Monde suivant")}
+          </Btn>,
+        )}
+      </div>
+    );
+  }
+
+  if (!step) return null;
+  const verb = verbById[step.verbId];
+  if (!verb) return null;
+  const monster = top30Monster(verb.id);
+  const feedback = session.feedback;
+  const monsterState = feedback ? (feedback.known ? (feedback.captured ? "captured" : "hit") : "attack") : "idle";
+  const health = step.boss ? session.bossHealth : session.monsterHealth[verb.id] ?? 100;
+  const healthMax = step.boss ? session.bossMaxHealth : 100;
+  const patternPronoun = step.pronoun ?? "je";
+  const pattern = top30PatternParts(verb, patternPronoun, step.tense ?? "present");
+
+  const grade = (known: boolean) => {
+    if (!session.revealed || feedback) return;
+    sound(known ? (step.boss ? "bossHit" : session.combo + 1 >= 3 ? "critical" : "success") : "wrong");
+    onVerbResult(verb.id, known);
+    onStateChange(gradeCurrent(state, known));
+  };
+
+  const reveal = () => {
+    sound("reveal");
+    onStateChange(revealCurrent(state));
+  };
+
+  const advance = () => {
+    sound(session.index + 1 >= session.steps.length ? "chest" : "tap");
+    onStateChange(advanceCurrent(state));
+  };
+
+  const answerBlock = (
+    <div className="rounded-[28px] border border-ok bg-good p-5 text-center">
+      <p lang="fr" className="text-3xl font-black leading-tight break-words sm:text-4xl">{step.answerFr}</p>
+      <div className="mt-3"><Top30MeaningBlock verb={verb} big={false} /></div>
+    </div>
+  );
+
+  let mission: React.ReactNode = null;
+  if (step.kind === "anchor") {
+    mission = (
+      <div className="text-center">
+        <p lang="fr" className="text-6xl font-black leading-none break-words sm:text-7xl">{verb.infinitive}</p>
+        <div className="mt-3"><Top30MeaningBlock verb={verb} /></div>
+        <p lang="fr" className="mx-auto mt-5 max-w-xl rounded-[24px] bg-surface2 px-4 py-4 text-2xl font-bold leading-snug break-words">
+          {top30ExampleSentence(verb)}
+        </p>
+        <p className="mt-4 text-lg font-bold">
+          <PatternForm verb={verb} pronoun="je" className="text-3xl font-black" />
+        </p>
+        <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold text-muted break-words">
+          {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
+        </p>
+      </div>
+    );
+  } else if (step.kind === "buildLadder") {
+    const tokenOrder: Top30PronounId[] = ["nous", "je", "ilsElles", "tu", "vous", "ilElleOn"];
+    mission = (
+      <div>
+        <div className="text-center">
+          <p lang="fr" className="text-5xl font-black break-words">{verb.infinitive}</p>
+          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
+        </div>
+        <ol className="mt-5 grid gap-1.5">
+          {TOP30_PRONOUNS.map((pronoun, index) => (
+            <li key={pronoun.id} className={`flex min-h-[52px] flex-wrap items-center gap-x-3 rounded-2xl px-3 py-2 ${index < session.buildReveal ? "bg-good" : "bg-surface2"}`}>
+              <span lang="fr" className="min-w-[104px] font-black text-muted">{pronoun.label}</span>
+              {index < session.buildReveal ? (
+                <PatternForm verb={verb} pronoun={pronoun.id} className="anim-pop text-2xl font-black break-words" />
+              ) : (
+                <span className="text-2xl font-black text-muted">…</span>
+              )}
+              <span dir="rtl" lang="ar" className="ms-auto text-sm font-semibold text-muted">{pronoun.darija}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label={copy(lang, "بطاقات الضمائر", "Pronoun tokens", "Jetons des pronoms")}>
+          {tokenOrder.map((pronounId) => {
+            const pronoun = top30Pronoun(pronounId);
+            const used = TOP30_PRONOUNS.findIndex((item) => item.id === pronounId) < session.buildReveal;
+            return (
+              <button
+                key={pronounId}
+                type="button"
+                disabled={used}
+                onClick={() => {
+                  const expected = TOP30_PRONOUNS[session.buildReveal]?.id;
+                  if (pronounId === expected) {
+                    sound("build");
+                    setWrongTap(null);
+                    onStateChange(tapBuildRow(state, pronounId));
+                  } else {
+                    sound("wrong");
+                    setWrongTap(pronounId);
+                  }
+                }}
+                className={`min-h-[56px] rounded-full border px-4 text-lg font-black ${used ? "border-line bg-surface2 opacity-35" : "border-accent bg-surface"} ${wrongTap === pronounId ? "anim-shake" : ""}`}
+              >
+                <span lang="fr">{pronoun.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
-      <div className="mt-4"><Progress value={progressValue} label={title} /></div>
-
-      <div className="mt-5">
-        {session.phase === "learn" && group && (
-          <LearnVerb key={group.verbs[session.index].id} verb={group.verbs[session.index]} lang={lang} />
-        )}
-        {(session.phase === "drills" || session.phase === "cumulative" || session.phase === "review") && renderQueue()}
-        {session.phase === "story" && renderStory()}
-        {session.phase === "done" && renderDone()}
+    );
+  } else if (step.kind === "hideLadder") {
+    mission = (
+      <div>
+        <div className="mb-4 text-center">
+          <p lang="fr" className="text-5xl font-black break-words">{verb.infinitive}</p>
+          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
+        </div>
+        <FlipCard
+          revealed={session.revealed}
+          front={<LadderRows verb={verb} hidden />}
+          back={<LadderRows verb={verb} hidden={false} />}
+        />
       </div>
+    );
+  } else if (step.kind === "meaning" || step.kind === "bossMeaning") {
+    const meaningFirst = step.meaningDirection === "meaningToVerb";
+    mission = (
+      <FlipCard
+        revealed={session.revealed}
+        front={(
+          <div className="rounded-[28px] border border-line bg-surface2 p-6 text-center">
+            {meaningFirst ? (
+              <>
+                <p dir="rtl" lang="ar" className="text-5xl font-black leading-snug break-words">{top30DarijaMeaning(verb)}</p>
+                <p lang="en" className="mt-2 font-semibold text-muted">{verb.english}</p>
+              </>
+            ) : (
+              <p lang="fr" className="text-6xl font-black break-words">{verb.infinitive}</p>
+            )}
+            <p className="mt-5 text-4xl" aria-hidden>?</p>
+          </div>
+        )}
+        back={(
+          <div className="rounded-[28px] border border-ok bg-good p-6 text-center">
+            <p lang="fr" className="text-6xl font-black break-words">{verb.infinitive}</p>
+            <div className="mt-3"><Top30MeaningBlock verb={verb} /></div>
+          </div>
+        )}
+      />
+    );
+  } else if (step.kind === "flip") {
+    const source = step.sourcePronoun ?? "je";
+    const target = step.pronoun ?? "nous";
+    mission = (
+      <div className="text-center">
+        <div className="flex items-center justify-center gap-2 sm:gap-4">
+          <div className="top30-portal grid min-h-[112px] min-w-[112px] place-items-center rounded-full border border-line bg-surface2 p-3">
+            <div>
+              <p lang="fr" className="text-sm font-black text-muted">{top30Pronoun(source).label}</p>
+              <p lang="fr" className="text-xl font-black break-words">{top30PronounForm(verb, source)}</p>
+            </div>
+          </div>
+          <span className="text-4xl font-black" aria-hidden>→</span>
+          <button
+            type="button"
+            onClick={session.revealed ? undefined : reveal}
+            aria-label={copy(lang, "بين الجواب من بعد ما تقولو", "Reveal after saying it", "Révéler après l'avoir dit")}
+            className="top30-portal grid min-h-[112px] min-w-[112px] place-items-center rounded-full border border-accent bg-surface p-3"
+          >
+            <div>
+              <p lang="fr" className="text-sm font-black text-muted">{top30Pronoun(target).label}</p>
+              <p lang="fr" className="text-2xl font-black">{session.revealed ? top30PronounForm(verb, target) : "?"}</p>
+            </div>
+          </button>
+        </div>
+        {session.revealed && <div className="mt-5">{answerBlock}</div>}
+      </div>
+    );
+  } else if (step.kind === "timeJourney") {
+    const pronoun = step.pronoun ?? "je";
+    const rows = top30Timeline(verb, pronoun);
+    mission = (
+      <div>
+        <div className="mb-4 text-center">
+          <p lang="fr" className="text-4xl font-black break-words">
+            {step.timeMode === "timeAcrossPronouns" ? "Aujourd'hui" : `${top30Pronoun(pronoun).label} · ${verb.infinitive}`}
+          </p>
+          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
+        </div>
+        {step.timeMode === "timeAcrossPronouns" ? (
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {TOP30_PRONOUNS.map((item, index) => {
+              const open = index < session.gateReveal;
+              const nextGate = index === session.gateReveal;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={open || Boolean(feedback)}
+                    onClick={() => {
+                      if (nextGate) {
+                        sound(index === 5 ? "reveal" : "build");
+                        setWrongTap(null);
+                        onStateChange(revealGate(state));
+                      } else {
+                        sound("wrong");
+                        setWrongTap(item.id);
+                      }
+                    }}
+                    className={`min-h-[104px] w-full rounded-[24px] border p-4 text-start ${open ? "top30-gate-open border-ok bg-good" : "top30-gate border-accent bg-surface2"} ${wrongTap === item.id ? "anim-shake" : ""}`}
+                    style={{ animationDelay: `${index * 140}ms` }}
+                  >
+                    <span lang="fr" className="block text-sm font-black uppercase tracking-wide text-muted">Aujourd&apos;hui · {item.label}</span>
+                    <span lang="fr" className="mt-2 block text-xl font-black leading-snug break-words">
+                      {open ? top30PronounForm(verb, item.id) : `${item.label} …`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {rows.map((row, index) => {
+              const open = index < session.gateReveal;
+              const nextGate = index === session.gateReveal;
+              return (
+                <li key={row.tense}>
+                  <button
+                    type="button"
+                    disabled={open || Boolean(feedback)}
+                    onClick={() => {
+                      if (nextGate) {
+                        sound(index === 3 ? "reveal" : "build");
+                        setWrongTap(null);
+                        onStateChange(revealGate(state));
+                      } else {
+                        sound("wrong");
+                        setWrongTap(row.tense);
+                      }
+                    }}
+                    className={`min-h-[118px] w-full rounded-[24px] border p-4 text-start ${open ? "top30-gate-open border-ok bg-good" : "top30-gate border-accent bg-surface2"} ${wrongTap === row.tense ? "anim-shake" : ""}`}
+                    style={{ animationDelay: `${index * 180}ms` }}
+                  >
+                    <span lang="fr" className="block text-sm font-black uppercase tracking-wide text-muted">{TOP30_TENSE_MARKERS[row.tense]}</span>
+                    <span lang="fr" className="mt-2 block text-xl font-black leading-snug break-words">
+                      {open ? row.sentence : `${top30Pronoun(pronoun).label} …`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    );
+  } else {
+    mission = (
+      <FlipCard
+        revealed={session.revealed}
+        front={(
+          <div className="rounded-[28px] border border-line bg-surface2 p-6 text-center">
+            <p lang="fr" className="text-3xl font-black leading-tight break-words sm:text-4xl">{step.promptFr}</p>
+            <p className="mt-5 text-4xl" aria-hidden>?</p>
+          </div>
+        )}
+        back={answerBlock}
+      />
+    );
+  }
 
-      {stickyAction && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas px-3 py-3 md:bottom-4 md:border-0 md:bg-transparent md:px-0">
-          <div className="mx-auto w-full max-w-2xl">
-            <Btn variant="primary" className="min-h-[64px] w-full text-lg" onClick={stickyAction.action}>
-              {stickyAction.label}
-            </Btn>
+  const isReading = step.kind === "anchor" || step.kind === "buildLadder";
+  const canAdvanceReading = step.kind === "anchor" || session.buildReveal >= 6;
+
+  return (
+    <div className="anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
+      {header}
+      <section
+        className="top30-game-scene top30-swipe-card rounded-[32px] border border-line p-4 sm:p-6"
+        onPointerDown={(event) => { swipeStartX.current = event.clientX; }}
+        onPointerUp={(event) => {
+          if (swipeStartX.current === null || !session.revealed || feedback || isReading) return;
+          const delta = event.clientX - swipeStartX.current;
+          swipeStartX.current = null;
+          if (delta > 72) grade(true);
+          else if (delta < -72) grade(false);
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <div className="relative shrink-0 text-center">
+            <Top30MonsterAvatar verbId={verb.id} size={step.boss ? 138 : 112} boss={step.boss} state={monsterState} />
+            {feedback?.known && (
+              <span className="top30-damage-float absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-badTint px-3 py-1 font-black text-bad">
+                -{feedback.damage}
+              </span>
+            )}
+            <p lang="fr" className="font-black">{step.boss && group ? group.bossFrancais : monster.name}</p>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-2">
+              <SoulFox mood={feedback ? (feedback.known ? "happy" : "thinking") : "thinking"} size={54} />
+              <div className="min-w-0 rounded-2xl rounded-ss-sm border border-line bg-surface px-3 py-2">
+                <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-black break-words">
+                  {missionTitle(lang, step)}
+                </p>
+                <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-1 font-semibold leading-relaxed break-words">
+                  {feedback
+                    ? feedback.known
+                      ? feedback.captured
+                        ? copy(lang, "شديتي الوحش. ولى بطاقة عندك.", "Monster captured. It is your card now.", "Monstre capturé. C'est ta carte maintenant.")
+                        : feedback.critical
+                          ? copy(lang, "ضربة قوية. كمل هاكا.", "Critical hit. Keep going.", "Coup critique. Continue comme ça.")
+                          : copy(lang, "ضربة مزيانة.", "Good hit.", "Bon coup.")
+                      : copy(lang, "الوحش هجم، ولكن باقي عندك فرصة. غادي يرجع كوحش صغير.", "The monster attacked, but you still have a chance. It will return as a mini-boss.", "Le monstre a attaqué, mais tu as encore une chance. Il reviendra en mini-boss.")
+                    : missionInstruction(lang, step)}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3">
+              <HealthBar value={health} max={healthMax} label={step.boss ? "Boss health" : `${monster.name} health`} />
+              <p className="mt-1 text-sm font-black text-muted tabular-nums">{health}/{healthMax}</p>
+            </div>
           </div>
         </div>
+
+        <div className="mt-5">{mission}</div>
+
+        {feedback && (
+          <div className={`mt-5 rounded-[24px] border p-4 text-center anim-pop ${feedback.known ? "border-ok bg-good" : "border-line bg-badTint"}`} role="status">
+            <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-xl font-black break-words">
+              {feedback.known
+                ? copy(lang, `صحيح · +${feedback.xpEarned} نقطة · سلسلة ${feedback.comboAfter}`, `Correct · +${feedback.xpEarned} XP · combo ${feedback.comboAfter}`, `Correct · +${feedback.xpEarned} XP · combo ${feedback.comboAfter}`)
+                : copy(lang, "باقي صعيبة. شوف النمط وعاود قولها بصوت عالي.", "Still hard. Look at the pattern and say it aloud again.", "Encore difficile. Regarde le modèle et redis-la à voix haute.")}
+            </p>
+            {!feedback.known && (
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold break-words">
+                {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
+              </p>
+            )}
+            {feedback.heartsRefilled && (
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-bold">
+                {copy(lang, "القلوب تعمرات. اللعبة ما كتوقفش.", "Hearts refilled. The game never blocks you.", "Les cœurs sont remplis. Le jeu ne te bloque jamais.")}
+              </p>
+            )}
+            {feedback.miniBossIn !== null && (
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-bold">
+                {copy(lang, `الوحش الصغير غادي يرجع من بعد ${feedback.miniBossIn} مهمة.`, `Mini-boss returns in ${feedback.miniBossIn} mission(s).`, `Le mini-boss revient dans ${feedback.miniBossIn} mission(s).`)}
+              </p>
+            )}
+          </div>
+        )}
+
+        {session.revealed && !feedback && !isReading && (
+          <div className="mt-4">
+            <VoiceRecorder key={step.id} lang={lang} resetKey={step.id} bare />
+          </div>
+        )}
+      </section>
+
+      {sticky(
+        feedback ? (
+          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" onClick={advance}>
+            {copy(lang, "كمل المعركة", "Continue the battle", "Continuer le combat")}
+          </Btn>
+        ) : isReading ? (
+          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" disabled={!canAdvanceReading} onClick={advance}>
+            {step.kind === "anchor"
+              ? copy(lang, "قريتها بصوت عالي، بدا المهمة", "I said it aloud, start the mission", "Je l'ai dit à voix haute, commencer")
+              : copy(lang, "بنيت السلم، خبيه عليا", "Ladder built, hide it from me", "Échelle construite, cache-la")}
+          </Btn>
+        ) : !session.revealed ? (
+          <Btn
+            variant="primary"
+            className="min-h-[68px] flex-1 text-xl"
+            disabled={step.kind === "timeJourney" && session.gateReveal < (step.timeMode === "timeAcrossPronouns" ? 6 : 4)}
+            onClick={reveal}
+          >
+            {copy(lang, "قلت الجواب بصوت عالي", "I said the answer aloud", "J'ai dit la réponse à voix haute")}
+          </Btn>
+        ) : (
+          <>
+            <Btn variant="secondary" className="min-h-[68px] flex-1 text-lg" onClick={() => grade(false)}>
+              {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
+            </Btn>
+            <Btn variant="primary" className="min-h-[68px] flex-[1.35] text-xl" onClick={() => grade(true)}>
+              {copy(lang, "عرفتها", "I knew it", "Je savais")}
+            </Btn>
+          </>
+        ),
       )}
     </div>
   );

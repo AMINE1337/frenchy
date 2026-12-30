@@ -10,8 +10,8 @@ import {
   type Top30PronounId,
 } from "../lib/top30-method";
 import {
+  Top30MonsterAvatar,
   Top30PresentLadder,
-  Top30PronounSelector,
   Top30PronounTimeline,
 } from "./Top30Method";
 import {
@@ -48,20 +48,22 @@ function VerbTagPanel({ verbId, lang }: { verbId: string; lang: HelpLang }) {
   const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   if (!verb) return null;
   return (
-    <div className="rounded-2xl border border-line bg-surface2 p-4">
-      <p lang="fr" className="text-3xl font-black leading-tight break-words">{verb.infinitive}</p>
-      <p dir="rtl" lang="ar" className="mt-2 text-3xl font-semibold leading-snug break-words">
-        {top30DarijaMeaning(verb)}
-      </p>
-      <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
+    <div className="rounded-[24px] border border-line bg-surface2 p-4">
+      <div className="flex items-center gap-3">
+        <Top30MonsterAvatar verbId={verb.id} size={72} />
+        <div className="min-w-0">
+          <p lang="fr" className="text-4xl font-black leading-tight break-words">{verb.infinitive}</p>
+          <p dir="rtl" lang="ar" className="mt-1 text-3xl font-bold leading-snug break-words">
+            {top30DarijaMeaning(verb)}
+          </p>
+          <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
+        </div>
+      </div>
       <div className="mt-4">
         <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
       </div>
       <div className="mt-4">
-        <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
-        <div className="mt-3">
-          <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
-        </div>
+        <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
       </div>
     </div>
   );

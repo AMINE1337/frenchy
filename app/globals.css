@@ -318,6 +318,66 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
   .soul-snap { scroll-behavior: auto; }
 }
 
+/* ---- Top 30 fantasy game: transform/opacity animation only ---- */
+.top30-game-scene { position:relative; overflow:hidden; isolation:isolate;
+  background:linear-gradient(165deg, rgb(var(--surface)), rgb(var(--sky) / .12) 52%, rgb(var(--surface-2))); }
+.top30-game-scene::before { content:""; position:absolute; inset:-45% -20%; z-index:-1; opacity:.5;
+  background:repeating-linear-gradient(115deg, transparent 0 34px, rgb(var(--ink) / .035) 34px 36px);
+  animation:top30-aurora 14s linear infinite; }
+@keyframes top30-aurora { to { transform:translateX(72px) rotate(1deg); } }
+@keyframes top30-node-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+.top30-node-current { animation:top30-node-pulse 1.25s ease-in-out infinite; }
+.top30-node-current::after { content:""; position:absolute; inset:-8px; border-radius:999px;
+  border:2px solid rgb(var(--accent) / .65); animation:top30-ring 1.25s ease-out infinite; }
+@keyframes top30-ring { from{opacity:.9; transform:scale(.82)} to{opacity:0; transform:scale(1.28)} }
+@keyframes top30-monster-float { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-8px) rotate(1deg)} }
+.top30-monster { animation:top30-monster-float 2.6s ease-in-out infinite; transform-origin:50% 72%; }
+@keyframes top30-monster-hit { 0%{transform:translateX(0) scale(1)} 25%{transform:translateX(-9px) rotate(-4deg) scale(.96)}
+  55%{transform:translateX(8px) rotate(3deg)} 100%{transform:translateX(0) scale(1)} }
+.top30-monster-hit { animation:top30-monster-hit .48s ease both; }
+@keyframes top30-monster-attack { 0%{transform:translate(0,0) scale(1)} 45%{transform:translate(-18px,8px) scale(1.08) rotate(-3deg)}
+  100%{transform:translate(0,0) scale(1)} }
+.top30-monster-attack { animation:top30-monster-attack .52s ease both; }
+@keyframes top30-captured { 0%{transform:scale(1); opacity:1} 55%{transform:scale(.72) rotate(-5deg); opacity:.85}
+  100%{transform:scale(.9); opacity:1} }
+.top30-monster-captured { animation:top30-captured .7s cubic-bezier(.34,1.56,.64,1) both; filter:saturate(.82); }
+.top30-health { transition:width .55s cubic-bezier(.34,1.3,.64,1); }
+.top30-journey-fill { transition:width .55s cubic-bezier(.34,1.3,.64,1); }
+.top30-flip-scene { perspective:900px; }
+.top30-flip-card { transform-style:preserve-3d; transition:transform .55s cubic-bezier(.34,1.3,.64,1); }
+.top30-flip-card.is-revealed { transform:rotateY(180deg); }
+.top30-flip-face { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.top30-flip-back { transform:rotateY(180deg); }
+@keyframes top30-portal-spin { to { transform:rotate(360deg); } }
+.top30-portal { position:relative; isolation:isolate; }
+.top30-portal::before { content:""; position:absolute; inset:-7px; z-index:-1; border-radius:999px;
+  background:conic-gradient(from 0deg, rgb(var(--accent) / .0), rgb(var(--accent) / .75), rgb(var(--sky) / .75), rgb(var(--accent) / .0));
+  animation:top30-portal-spin 3.2s linear infinite; }
+@keyframes top30-gate-glow { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+.top30-gate { animation:top30-gate-glow 2.2s ease-in-out infinite; }
+.top30-gate-open { animation:none; }
+@keyframes top30-damage-float { 0%{opacity:0; transform:translateY(8px) scale(.8)}
+  25%{opacity:1} 100%{opacity:0; transform:translateY(-42px) scale(1.12)} }
+.top30-damage-float { animation:top30-damage-float 1s ease-out both; }
+@keyframes top30-combo-pop { 0%{transform:scale(.82)} 55%{transform:scale(1.16)} 100%{transform:scale(1)} }
+.top30-combo-pop { animation:top30-combo-pop .38s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes top30-chest-open { 0%{transform:translateY(10px) scale(.92)} 55%{transform:translateY(-8px) scale(1.05) rotate(-2deg)}
+  100%{transform:translateY(0) scale(1)} }
+.top30-chest { animation:top30-chest-open .8s cubic-bezier(.34,1.56,.64,1) both; transform-origin:50% 80%; }
+@keyframes top30-star-pop { 0%{opacity:0; transform:scale(.2) rotate(-24deg)} 70%{opacity:1; transform:scale(1.25) rotate(6deg)}
+  100%{opacity:1; transform:scale(1) rotate(0)} }
+.top30-star-pop { animation:top30-star-pop .55s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes top30-path-dash { to { stroke-dashoffset:-22; } }
+.top30-path-line { stroke-dasharray:5 6; animation:top30-path-dash 1.6s linear infinite; }
+.top30-swipe-card { touch-action:pan-y; }
+@media (prefers-reduced-motion: reduce) {
+  .top30-game-scene::before, .top30-node-current, .top30-node-current::after, .top30-monster,
+  .top30-monster-hit, .top30-monster-attack, .top30-monster-captured, .top30-portal::before,
+  .top30-gate, .top30-damage-float, .top30-combo-pop, .top30-chest, .top30-star-pop,
+  .top30-path-line { animation:none !important; }
+  .top30-flip-card, .top30-health, .top30-journey-fill { transition:none; }
+}
+
 /* ---- street world: Paris scene, quest, buildings, juice (Orbit tokens) ---- */
 .street-hud-chip { display:inline-flex; align-items:center; gap:5px; border:1px solid rgb(var(--line));
   background:rgb(var(--surface)); border-radius:999px; padding:5px 11px; font-size:14px; font-weight:600; }
@@ -431,3 +491,4 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted)); opacity: 1
 @media (max-width: 479px) {
   .t-page { font-size: 26px; }
 }
+
