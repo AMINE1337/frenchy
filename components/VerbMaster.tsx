@@ -9,6 +9,29 @@ import type { ProgressState } from "../lib/storage";
 import { AddToDictionaryButton } from "./Dictionary";
 import { Btn, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
+import { Top30MethodSession } from "./Top30Method";
+import { Top30Cv } from "./Top30Cv";
+import {
+  cvCounts,
+  loadTop30CvState,
+  saveTop30CvState,
+  setCvGroupFilter,
+  type Top30CvState,
+} from "../lib/top30-cv";
+import {
+  TOP30_GROUPS,
+  evidenceCount,
+  evidenceFor,
+  loadTop30MethodState,
+  recommendedTop30Action,
+  saveTop30MethodState,
+  startGroupSession,
+  startReviewSession,
+  top30DarijaMeaning,
+  top30MethodCounts,
+  type Top30MethodState,
+  type Top30VerbEvidence,
+} from "../lib/top30-method";
 import {
   PERSONS,
   conjugate,
@@ -20,7 +43,6 @@ import {
   isIrregular,
   masterVerbs,
   sentenceFor,
-  top30DaySet,
   top30Verbs,
   trioSentences,
   verbById,
@@ -68,9 +90,25 @@ function meaning(verb: MasterVerb, lang: HelpLang): string {
   return L(lang, verb.darija, verb.english, verb.francais);
 }
 
+/** New Top 30 UI copy: Darija is authored in Arabic script, never Arabizi. */
+function copyTop30(lang: HelpLang, darija: string, english: string, francais: string): string {
+  return lang === "darija" ? darija : lang === "francais" ? francais : english;
+}
+
+function Top30Meaning({ verb, big = false }: { verb: MasterVerb; big?: boolean }) {
+  return (
+    <span className="block min-w-0">
+      <span dir="rtl" lang="ar" className={`block ${big ? "text-3xl" : "text-2xl"} font-semibold leading-snug break-words`}>
+        {top30DarijaMeaning(verb)}
+      </span>
+      <span lang="en" className="mt-0.5 block text-sm font-semibold text-muted break-words">{verb.english}</span>
+    </span>
+  );
+}
+
 export function verbDictionaryInput(verb: MasterVerb) {
   return {
-    fr: verb.infinitive, pos: "verbe", darija: darijaAr(verb.darija),
+    fr: verb.infinitive, pos: "verbe", darija: top30DarijaMeaning(verb) || darijaAr(verb.darija),
     english: verb.english, defFr: verb.francais, source: "Verb Master",
   };
 }
@@ -80,10 +118,17 @@ function VerbTranslation({ verb, lang, dictionaryState, onDictionaryUpdate }: {
   dictionaryState?: ProgressState;
   onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }) {
+  const exactDarija = top30DarijaMeaning(verb);
   return (
     <div className="grid gap-1 font-semibold break-words">
-      <p dir="rtl" lang="ar" className="text-lg">{darijaAr(verb.darija)}</p>
-      <p>{verb.english}</p>
+      {exactDarija ? (
+        <Top30Meaning verb={verb} big />
+      ) : (
+        <>
+          <p dir="rtl" lang="ar" className="text-lg">{darijaAr(verb.darija)}</p>
+          <p>{verb.english}</p>
+        </>
+      )}
       <p className="text-ink2">{verb.francais}</p>
       {dictionaryState && onDictionaryUpdate && (
         <div className="mt-1">
@@ -216,11 +261,13 @@ function BackBar({ title, onBack, lang }: { title: string; onBack: () => void; l
 
 function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb; personIndex: number; lang: HelpLang; big?: boolean }) {
   const trio = trioSentences(verb, personIndex);
+  // French time markers are taught French: render them raw, never through
+  // the Darija converter (which once corrupted Aujourd'hui).
   const markers: Record<string, string> = {
-    "Avant, chaque jour": L(lang, "Avant (kent kan…)", "Before (I used to…)", "Avant, chaque jour"),
-    Hier: L(lang, "Hier (lbar7)", "Hier (yesterday)", "Hier"),
-    "Aujourd'hui": L(lang, "Aujourd'hui (lyoum)", "Aujourd'hui (today)", "Aujourd'hui"),
-    Demain: L(lang, "Demain (ghadda)", "Demain (tomorrow)", "Demain"),
+    "Avant, chaque jour": "Avant, chaque jour",
+    Hier: "Hier",
+    "Aujourd'hui": "Aujourd'hui",
+    Demain: "Demain",
   };
   // Moment/state colors only: hier / aujourd'hui / demain tense trio.
   const colors = ["#6A28C9", "#C75B12", "#178A4C", "#4361EE"];
@@ -232,7 +279,7 @@ function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb;
             className="shrink-0 text-white text-xs sm:text-sm font-semibold rounded-full px-2.5 py-1 mt-0.5"
             style={{ backgroundColor: colors[i] }}
           >
-            {markers[row.marker]}
+            <span lang="fr">{markers[row.marker]}</span>
           </span>
           <p className={`font-semibold break-words min-w-0 ${big ? "text-lg sm:text-xl" : "text-base"}`}>{row.sentence}</p>
         </div>
@@ -345,7 +392,7 @@ function VerbDetail({
       </div>
 
       <h3 className="text-lg font-semibold mt-6 mb-2">
-        🕐 {L(lang, "Avant / Lbar7 / Lyoum / Ghadda (je)", "Before / Yesterday / Today / Tomorrow (je)", "Avant / Hier / Aujourd'hui / Demain (je)")}
+        {copyTop30(lang, "Avant / Hier / Aujourd'hui / Demain بصيغة أنا", "Avant / Hier / Aujourd'hui / Demain with je", "Avant / Hier / Aujourd'hui / Demain avec je")}
       </h3>
       <TrioCards verb={verb} personIndex={0} lang={lang} big />
 
@@ -582,27 +629,31 @@ function FlashSession({
           {family.titleFr} · {verb.auxiliary}
         </div>
         <div className="text-3xl sm:text-5xl font-black mt-2 break-words">{verb.infinitive}</div>
-        <div className="mt-2 font-bold text-lg break-words">{meaning(verb, lang)}</div>
+        {top30DarijaMeaning(verb) ? (
+          <div className="mt-2"><Top30Meaning verb={verb} /></div>
+        ) : (
+          <div className="mt-2 font-bold text-lg break-words">{meaning(verb, lang)}</div>
+        )}
       </div>
 
       {!revealed ? (
         <div className="mt-5 bg-surface border border-line rounded-2xl p-4 sm:p-5">
           <p className="font-semibold break-words">
-            🧠 {L(
+            {copyTop30(
               lang,
-              "Fakkar f 4 jomal b « je »: Avant… / Hier… / Aujourd'hui… / Demain…",
+              "تفكر أربعة جمل بصيغة أنا: Avant… / Hier… / Aujourd'hui… / Demain…",
               "Recall the 4 'je' sentences: Avant… / Hier… / Aujourd'hui… / Demain…",
               "Rappelle-toi les 4 phrases avec « je » : Avant… / Hier… / Aujourd'hui… / Demain…",
             )}
           </p>
           <ul className="mt-3 space-y-1.5 font-bold text-muted">
             <li>🟣 Avant, chaque jour, je … (imparfait)</li>
-            <li>🟠 Hier, je … (passé composé, sala)</li>
+            <li>🟠 Hier, je … (passé composé)</li>
             <li>🟢 Aujourd&apos;hui, je …</li>
             <li>🔵 Demain, je …</li>
           </ul>
           <Btn variant="primary" className="mt-5 w-full" onClick={() => setRevealed(true)}>
-            👀 {L(lang, "Werini ljawab", "Show the answer", "Voir la réponse")}
+            {copyTop30(lang, "بين الجواب", "Show the answer", "Voir la réponse")}
           </Btn>
         </div>
       ) : (
@@ -1217,6 +1268,7 @@ function Top30Card({
   rank,
   lang,
   progress,
+  evidence,
   onOpen,
   dictionaryState,
   onDictionaryUpdate,
@@ -1225,6 +1277,7 @@ function Top30Card({
   rank: number;
   lang: HelpLang;
   progress?: VerbProgress;
+  evidence?: Top30VerbEvidence;
   onOpen: (verb: MasterVerb) => void;
   dictionaryState?: ProgressState;
   onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
@@ -1239,22 +1292,26 @@ function Top30Card({
           <span className="bg-primary text-onPrimary rounded-full px-2 py-0.5 text-xs font-semibold shrink-0">#{rank}</span>
           <span className="font-semibold text-xl sm:text-2xl break-words">{verb.infinitive}</span>
           {isIrregular(verb) && <Pill>irrégulier</Pill>}
-          {isMastered(progress) ? (
-            <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✓ {L(lang, "t7afdat", "mastered", "appris")}</span>
+          {evidence && evidenceCount(evidence) === 3 ? (
+            <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✓ {copyTop30(lang, "تقنها", "mastered", "maîtrisé")}</span>
+          ) : evidence && evidenceCount(evidence) > 0 ? (
+            <span className="text-xs font-semibold bg-surface2 rounded-full px-2 py-0.5 tabular-nums">
+              {evidenceCount(evidence)}/3 {copyTop30(lang, "أدلة", "proofs", "preuves")}
+            </span>
           ) : isDue(progress, now) ? (
-            <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">{L(lang, "due", "due", "à réviser")}</span>
-          ) : progress?.seen ? (
-            <span className="text-xs font-bold text-muted">{L(lang, "boîte", "box", "boîte")} {progress.box}</span>
+            <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">{copyTop30(lang, "للمراجعة", "due", "à réviser")}</span>
           ) : null}
         </span>
-        <span className="block font-semibold text-muted break-words mt-0.5" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>{meaning(verb, lang)}</span>
+        <span className="mt-1 block"><Top30Meaning verb={verb} /></span>
       </button>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={verb.infinitive} className="min-w-[44px] min-h-[44px] text-muted font-semibold shrink-0">{open ? "▾" : "›"}</button>
       </div>
       {open && (
-        <div className="mt-1 anim-slide-up grid gap-2">
-          <VerbTranslation verb={verb} lang={lang} dictionaryState={dictionaryState} onDictionaryUpdate={onDictionaryUpdate} />
+        <div className="mt-2 anim-slide-up grid gap-2">
           <Top30TrioTable verb={verb} lang={lang} />
+          {dictionaryState && onDictionaryUpdate && (
+            <AddToDictionaryButton lang={lang} state={dictionaryState} update={onDictionaryUpdate} input={verbDictionaryInput(verb)} />
+          )}
         </div>
       )}
     </li>
@@ -1285,8 +1342,6 @@ function MasteryRing({ value, total }: { value: number; total: number }) {
 function ChantSession({
   queueIds,
   lang,
-  onVerbResult,
-  onFinishMode,
   onBack,
 }: {
   queueIds: string[];
@@ -1296,42 +1351,50 @@ function ChantSession({
   onBack: () => void;
 }) {
   const [idx, setIdx] = useState(0);
-  const [known, setKnown] = useState(0);
   const verb = verbById[queueIds[idx]];
   const total = queueIds.length;
   if (!verb) return null;
-  const next = (isKnown: boolean) => {
-    onVerbResult(verb.id, isKnown);
-    const k = known + (isKnown ? 1 : 0);
-    setKnown(k);
-    if (idx + 1 >= total) onFinishMode({ pct: Math.round((k / total) * 100), xp: k * 10 + (total - k) * 3 });
-    else setIdx(idx + 1);
-  };
+  const rtl = lang === "darija";
   return (
-    <div className="anim-slide-up">
-      <BackBar title={`🗣️ ${L(lang, "9ra b sout 3ali: Avant / Hier / Aujourd'hui / Demain", "Read aloud: Avant / Hier / Aujourd'hui / Demain", "Lis à voix haute : Avant / Hier / Aujourd'hui / Demain")}`} onBack={onBack} lang={lang} />
+    <div className="anim-slide-up mx-auto w-full max-w-2xl pb-40 md:pb-32">
+      <BackBar
+        title={copyTop30(lang, "قرا بصوت عالي", "Read aloud", "Lis à voix haute")}
+        onBack={onBack}
+        lang={lang}
+      />
+      <p lang="fr" className="mb-4 text-lg font-semibold text-muted">Avant / Hier / Aujourd&apos;hui / Demain</p>
       <div className="flex items-center gap-3 mb-4">
-        <div className="flex-1 min-w-0"><Progress value={idx / total} /></div>
-        <span className="font-semibold text-muted shrink-0">{idx + 1}/{total}</span>
+        <div className="flex-1 min-w-0"><Progress value={(idx + 1) / total} /></div>
+        <span className="font-semibold text-muted shrink-0 tabular-nums">{idx + 1}/{total}</span>
       </div>
-      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6">
-        <div className="font-black text-3xl sm:text-4xl break-words">{verb.infinitive}</div>
-        <p className="font-semibold text-muted break-words">{meaning(verb, lang)}</p>
-        <p className="mt-3 font-bold text-ink2 break-words">
-          🔊 {L(lang, "9ra l 4 jomal b sout 3ali, b rythme: HIER… AUJOURD'HUI… DEMAIN…", "Read the 4 sentences out loud, with rhythm: AVANT… HIER… AUJOURD'HUI… DEMAIN…", "Lis les 4 phrases à voix haute, avec le rythme : AVANT… HIER… AUJOURD'HUI… DEMAIN…")}
+      <div className="bg-surface border border-line rounded-2xl p-5 sm:p-6">
+        <div lang="fr" className="font-black text-4xl sm:text-5xl break-words">{verb.infinitive}</div>
+        <div className="mt-3"><Top30Meaning verb={verb} big /></div>
+        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 text-lg font-semibold break-words">
+          {copyTop30(lang, "قرا الجمل الأربعة بصوت عالي. هادي غير مراجعة، ماشي دليل على الحفظ.", "Read the four sentences aloud. This is reference only, not proof of memorisation.", "Lis les quatre phrases à voix haute. C'est une référence, pas une preuve de mémorisation.")}
         </p>
-        <div className="mt-3">
+        <div className="mt-4">
           <TrioCards verb={verb} personIndex={0} lang={lang} big />
         </div>
-        <div className="mt-3">
+        <div className="mt-4">
           <Top30TrioTable verb={verb} lang={lang} />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 mt-5">
-        <Btn color="#D63A3A" onClick={() => next(false)}>{t(lang, "reviewAgain")}</Btn>
-        <Btn color="#178A4C" onClick={() => next(true)}>
-          {L(lang, "9ritha mzyan ✓", "I read it well ✓", "Bien lu ✓")}
-        </Btn>
+      <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas px-3 py-3 md:bottom-4 md:border-0 md:bg-transparent md:px-0">
+        <div className="mx-auto flex w-full max-w-2xl gap-3">
+          <Btn variant="secondary" className="min-h-[64px] flex-1 text-lg" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
+            {copyTop30(lang, "اللي قبل", "Previous", "Précédent")}
+          </Btn>
+          {idx + 1 >= total ? (
+            <Btn variant="primary" className="min-h-[64px] flex-[2] text-lg" onClick={onBack}>
+              {copyTop30(lang, "رجع", "Back", "Retour")}
+            </Btn>
+          ) : (
+            <Btn variant="primary" className="min-h-[64px] flex-[2] text-lg" onClick={() => setIdx(idx + 1)}>
+              {copyTop30(lang, "الفعل اللي جاي", "Next verb", "Verbe suivant")}
+            </Btn>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1375,9 +1438,11 @@ type Screen =
   | { kind: "transform"; sessionKey: number }
   | { kind: "conversation"; sessionKey: number }
   | { kind: "chant"; queue: string[]; sessionKey: number }
+  | { kind: "top30Method"; sessionKey: number }
+  | { kind: "top30Cv"; sessionKey: number }
   | { kind: "speed"; sessionKey: number; top30?: boolean };
 
-export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, top30PlanStart, top30DaysDone, todayKey, onTop30PlanStart, onTop30DayDone, dictionaryState, onDictionaryUpdate }: VerbMasterProps) {
+export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, dictionaryState, onDictionaryUpdate }: VerbMasterProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "hub" });
   const [tab, setTab] = useState<"top30" | "all">("top30");
   const [search, setSearch] = useState("");
@@ -1385,6 +1450,29 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
   const [auxFilter, setAuxFilter] = useState<AuxFilter>("all");
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>("all");
   const [bestSpeed, setBestSpeed] = useState(0);
+  const [methodState, setMethodState] = useState<Top30MethodState | null>(null);
+  const [cvState, setCvState] = useState<Top30CvState | null>(null);
+
+  useEffect(() => {
+    setMethodState(loadTop30MethodState());
+    setCvState(loadTop30CvState());
+  }, []);
+
+  const updateCvState = (next: Top30CvState) => {
+    setCvState(next);
+    saveTop30CvState(next);
+  };
+
+  const openCv = (groupIndex: number | null) => {
+    if (!cvState) return;
+    updateCvState(setCvGroupFilter(cvState, groupIndex));
+    setScreen({ kind: "top30Cv", sessionKey: Date.now() });
+  };
+
+  const updateMethodState = (next: Top30MethodState) => {
+    setMethodState(next);
+    saveTop30MethodState(next);
+  };
 
   const now = Date.now();
   const total = masterVerbs.length;
@@ -1522,6 +1610,38 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       />
     );
   }
+  if (screen.kind === "top30Method" && methodState?.session) {
+    const openRecommended = () => {
+      const action = recommendedTop30Action(methodState);
+      if (action.kind === "group") updateMethodState(startGroupSession(methodState, action.groupIndex));
+      else if (action.kind === "day2Review") updateMethodState(startReviewSession(methodState, "day2Review"));
+      else if (action.kind === "final") updateMethodState(startReviewSession(methodState, "final"));
+      setScreen({ kind: "top30Method", sessionKey: Date.now() });
+    };
+    return (
+      <Top30MethodSession
+        key={screen.sessionKey}
+        lang={lang}
+        state={methodState}
+        onStateChange={updateMethodState}
+        onVerbResult={onVerbResult}
+        onBack={backToHub}
+        onNextRecommended={openRecommended}
+        onOpenCv={(groupIndex) => openCv(groupIndex)}
+      />
+    );
+  }
+  if (screen.kind === "top30Cv" && cvState) {
+    return (
+      <Top30Cv
+        key={screen.sessionKey}
+        lang={lang}
+        state={cvState}
+        onStateChange={updateCvState}
+        onBack={backToHub}
+      />
+    );
+  }
   if (screen.kind === "speed") {
     return (
       <SpeedSession
@@ -1555,19 +1675,44 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
     return true;
   });
 
-  const top30Mastered = top30Verbs.filter((v) => isMastered(progress[v.id])).length;
+  const methodCounts = methodState ? top30MethodCounts(methodState) : null;
+  const top30Mastered = methodCounts?.mastered ?? 0;
   const top30Due = top30Verbs.filter((v) => isDue(progress[v.id], now)).length;
   const top30Queue = [
     ...shuffle(top30Verbs.filter((v) => isWeak(progress[v.id], now))),
     ...shuffle(top30Verbs.filter((v) => !progress[v.id]?.seen)),
     ...shuffle(top30Verbs.filter((v) => progress[v.id]?.seen && !isWeak(progress[v.id], now))),
   ].slice(0, 12).map((v) => v.id);
-  const planDayToday = (() => {
-    if (!top30PlanStart || !todayKey) return 1;
-    const diff = Math.round((Date.parse(todayKey + "T12:00:00") - Date.parse(top30PlanStart + "T12:00:00")) / 86400000);
-    return Math.min(7, Math.max(1, diff + 1));
-  })();
-  const todaySet = top30DaySet(Math.min(planDayToday, 6) - 1);
+  const recommended = methodState ? recommendedTop30Action(methodState) : null;
+  const referenceGroupIndex = recommended?.kind === "group"
+    ? recommended.groupIndex
+    : methodState?.session?.groupIndex ?? 0;
+  const todaySet = TOP30_GROUPS[referenceGroupIndex].verbs;
+  const openMethod = (next: Top30MethodState) => {
+    updateMethodState(next);
+    setScreen({ kind: "top30Method", sessionKey: Date.now() });
+  };
+  const openRecommendedMethod = () => {
+    if (!methodState || !recommended) return;
+    if (recommended.kind === "continue") setScreen({ kind: "top30Method", sessionKey: Date.now() });
+    else if (recommended.kind === "group") openMethod(startGroupSession(methodState, recommended.groupIndex));
+    else if (recommended.kind === "day2Review") openMethod(startReviewSession(methodState, "day2Review"));
+    else openMethod(startReviewSession(methodState, "final"));
+  };
+  const recommendedLabel = !recommended
+    ? copyTop30(lang, "كنوجد الطريقة…", "Preparing the method…", "Préparation de la méthode…")
+    : recommended.kind === "continue"
+      ? copyTop30(lang, "كمل من البلاصة اللي وقفتي فيها", "Continue where you stopped", "Continuer où tu t'es arrêté")
+      : recommended.kind === "group"
+        ? copyTop30(
+            lang,
+            `بدا المجموعة ${recommended.groupIndex + 1} من 6`,
+            `Start group ${recommended.groupIndex + 1} of 6`,
+            `Commencer le groupe ${recommended.groupIndex + 1} sur 6`,
+          )
+        : recommended.kind === "day2Review"
+          ? copyTop30(lang, "بدا مراجعة النهار الثاني", "Start the Day 2 review", "Commencer la révision du jour 2")
+          : copyTop30(lang, "بدا الاختبار الأخير المختلط", "Start the final mixed test", "Commencer le test final mélangé");
 
   const modes: { emoji: string; title: string; desc: string; action: () => void }[] = [
     {
@@ -1630,11 +1775,11 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         <div className="min-w-0">
           <Heading title="Les verbes en 4 temps" />
           <p className="font-semibold text-muted break-words">
-            {L(
+            {copyTop30(
               lang,
-              "Avant / Hier / Aujourd'hui / Demain — t3allem les verbes b 4 jomal!",
-              "Avant / Hier / Aujourd'hui / Demain — learn verbs as 4 sentences!",
-              "Avant / Hier / Aujourd'hui / Demain — apprends les verbes en 4 phrases !",
+              "Avant / Hier / Aujourd'hui / Demain — تعلم الأفعال بأربعة جمل.",
+              "Avant / Hier / Aujourd'hui / Demain — learn verbs as four sentences.",
+              "Avant / Hier / Aujourd'hui / Demain — apprends les verbes en quatre phrases.",
             )}
           </p>
         </div>
@@ -1647,7 +1792,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         onChange={(v) => setTab(v as "top30" | "all")}
         options={[
           { value: "top30", label: "Top 30 — 4 temps" },
-          { value: "all", label: <>{L(lang, `Kol les verbes (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
+          { value: "all", label: <>{copyTop30(lang, `كل الأفعال (${total})`, `All verbs (${total})`, `Tous les verbes (${total})`)}</> },
         ]}
       />
 
@@ -1657,64 +1802,180 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             <MasteryRing value={top30Mastered} total={30} />
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-xl break-words" dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined}>
-                {L(lang, "Les 30 verbes li kaytsta3mlou bzaf", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
+                {copyTop30(lang, "ثلاثون فعل كيستعملو بزاف", "The 30 most-used verbs", "Les 30 verbes les plus utilisés")}
               </h3>
-              <p className="font-semibold text-muted break-words mt-1">Avant · Hier · Aujourd&apos;hui · Demain</p>
+              <p lang="fr" className="font-semibold text-muted break-words mt-1">Avant · Hier · Aujourd&apos;hui · Demain</p>
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold break-words">
+                {copyTop30(
+                  lang,
+                  `تقنتي ${top30Mastered} من 30 بثلاثة أدلة منفصلة.`,
+                  `Mastered ${top30Mastered} of 30 with three separated proofs.`,
+                  `${top30Mastered} verbes maîtrisés sur 30 avec trois preuves séparées.`,
+                )}
+              </p>
               {top30Due > 0 && (
                 <Pill tone="error" className="mt-2">
-                  {top30Due} {L(lang, "due l moraja3a", "due for review", "à réviser")}
+                  {top30Due} {copyTop30(lang, "للمراجعة", "due for review", "à réviser")}
                 </Pill>
               )}
             </div>
           </div>
 
-          <Panel className="mt-3">
-            <h3 className="font-semibold text-lg break-words">
-              {L(lang, "Plan: 5 verbes f nhar × 6 iyam", "Plan: 5 verbs a day × 6 days", "Plan : 5 verbes par jour × 6 jours")}
+          <Panel className="mt-4">
+            <h3 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-xl break-words">
+              {copyTop30(lang, "الطريقة: ثلاثون فعل في يومين", "The method: 30 verbs in two days", "La méthode : 30 verbes en deux jours")}
             </h3>
-            {!top30PlanStart ? (
-              <>
-                <p className="font-semibold text-ink2 break-words mt-1">
-                  {L(lang, "Nhar 1: être, avoir, aller, faire, pouvoir", "Day 1: être, avoir, aller, faire, pouvoir", "Jour 1 : être, avoir, aller, faire, pouvoir")}
-                </p>
-                <Btn variant="primary" className="mt-3 w-full" onClick={() => todayKey && onTop30PlanStart?.(todayKey)}>
-                  {L(lang, "Bda lplan lyoum", "Start the plan today", "Commencer le plan aujourd'hui")}
-                </Btn>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-1.5 mt-3" aria-label="plan days">
-                  {[1, 2, 3, 4, 5, 6].map((d) => (
-                    <span key={d} className={`rounded-full px-3 py-1.5 font-semibold text-sm ${top30DaysDone?.[String(d)] ? "bg-good" : d === planDayToday ? "bg-primary text-onPrimary" : "bg-surface"}`}>
-                      {top30DaysDone?.[String(d)] ? "✓" : d === planDayToday ? "●" : "○"} {L(lang, "Nhar", "Day", "Jour")} {d}
-                    </span>
-                  ))}
+            <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold leading-relaxed text-ink2 break-words">
+              {copyTop30(
+                lang,
+                "ست مجموعات، في كل مجموعة خمسة أفعال. تعلم المعنى وصيغة أنا في الأزمنة الأربعة، قول الجواب بصوت عالي قبل الاختيارات، وربط كل مجموعة بقصة قصيرة. الفعل ما كيتحسب متقن حتى تجاوب عليه من المعنى، ومن الفعل للمعنى، وفي زمن مفاجئ.",
+                "Six groups of five. Learn the meaning and je in four tenses, say each answer aloud before choices, and link each group in a short story. A verb counts as mastered only after meaning-to-verb, verb-to-meaning, and tense-surprise proofs.",
+                "Six groupes de cinq. Apprends le sens et je aux quatre temps, dis chaque réponse à voix haute avant les choix, puis relie chaque groupe dans une courte histoire. Un verbe est maîtrisé après trois preuves séparées.",
+              )}
+            </p>
+            {methodCounts && (
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                <div className="rounded-2xl bg-surface2 px-4 py-3">
+                  <p className="text-xl font-semibold tabular-nums">{methodCounts.meaningToVerb}/30</p>
+                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                    {copyTop30(lang, "من المعنى للفعل", "Meaning to verb", "Sens vers verbe")}
+                  </p>
                 </div>
-                <p className="font-bold text-ink2 break-words mt-3">
-                  {planDayToday > 6
-                    ? L(lang, "Saliti 6 iyam! Daba moraja3a: Flash Top 30 koul nhar chwiya.", "6 days done! Now review: a little Top-30 Flash every day.", "6 jours finis ! Maintenant, révision : un peu de Flash Top 30 chaque jour.")
-                    : `${L(lang, "Verbes dyal lyoum", "Today's verbs", "Les verbes du jour")} (Jour ${planDayToday}) : ${todaySet.map((v) => v.infinitive).join(" · ")}`}
-                </p>
-                <div className="grid grid-cols-2 gap-2 mt-3">
-                  <Btn variant="primary" onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })}>
-                    {L(lang, "9ra dyal lyoum", "Read today's 5", "Lire les 5 du jour")}
-                  </Btn>
-                  <Btn variant="secondary"
-                    disabled={planDayToday > 6 || !!top30DaysDone?.[String(planDayToday)]}
-                    onClick={() => todayKey && planDayToday <= 6 && onTop30DayDone?.(planDayToday, todayKey)}
-                  >
-                    ✓ {L(lang, "Salit lyoum", "Done today", "Fait aujourd'hui")}
-                  </Btn>
+                <div className="rounded-2xl bg-surface2 px-4 py-3">
+                  <p className="text-xl font-semibold tabular-nums">{methodCounts.verbToMeaning}/30</p>
+                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                    {copyTop30(lang, "من الفعل للمعنى", "Verb to meaning", "Verbe vers sens")}
+                  </p>
                 </div>
-              </>
+                <div className="rounded-2xl bg-surface2 px-4 py-3">
+                  <p className="text-xl font-semibold tabular-nums">{methodCounts.tense}/30</p>
+                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                    {copyTop30(lang, "الأزمنة الأربعة", "Four tenses", "Quatre temps")}
+                  </p>
+                </div>
+              </div>
             )}
+            <Btn
+              variant="primary"
+              className="mt-4 min-h-[64px] w-full text-lg"
+              disabled={!methodState}
+              onClick={openRecommendedMethod}
+            >
+              {recommendedLabel}
+            </Btn>
+
+            <div className="mt-6 space-y-5">
+              {[1, 2].map((day) => (
+                <div key={day}>
+                  <h4 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-lg break-words">
+                    {day === 1
+                      ? copyTop30(lang, "النهار الأول: المجموعات 1 حتى 3", "Day 1: groups 1 to 3", "Jour 1 : groupes 1 à 3")
+                      : copyTop30(lang, "النهار الثاني: مراجعة، المجموعات 4 حتى 6، اختبار أخير", "Day 2: review, groups 4 to 6, final test", "Jour 2 : révision, groupes 4 à 6, test final")}
+                  </h4>
+                  {day === 2 && (
+                    <button
+                      type="button"
+                      disabled={!methodState}
+                      onClick={() => methodState && openMethod(startReviewSession(methodState, "day2Review"))}
+                      className="pressable mt-3 flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-start disabled:opacity-50"
+                    >
+                      <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold break-words">
+                        {copyTop30(lang, "مراجعة مخلطة ديال أول خمسة عشر فعل", "Mixed review of the first fifteen verbs", "Révision mélangée des quinze premiers verbes")}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{methodState?.day2ReviewDone ? "✓" : "15"}</span>
+                    </button>
+                  )}
+                  <div className="mt-3 grid gap-2">
+                    {TOP30_GROUPS.filter((group) => group.day === day).map((group) => {
+                      const done = methodState?.completedGroups.includes(group.index);
+                      const mastered = methodState
+                        ? group.verbs.filter((verb) => evidenceCount(evidenceFor(methodState, verb.id)) === 3).length
+                        : 0;
+                      const isCurrent = methodState?.session?.kind === "group"
+                        && methodState.session.groupIndex === group.index
+                        && methodState.session.phase !== "done";
+                      return (
+                        <button
+                          key={group.index}
+                          type="button"
+                          disabled={!methodState}
+                          onClick={() => {
+                            if (!methodState) return;
+                            if (isCurrent) setScreen({ kind: "top30Method", sessionKey: Date.now() });
+                            else openMethod(startGroupSession(methodState, group.index));
+                          }}
+                          className="pressable min-h-[72px] w-full rounded-2xl border border-line bg-surface px-4 py-3 text-start disabled:opacity-50"
+                        >
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold break-words">
+                              {copyTop30(lang, `المجموعة ${group.index + 1}`, `Group ${group.index + 1}`, `Groupe ${group.index + 1}`)}
+                              {done ? " ✓" : ""}
+                              {isCurrent ? copyTop30(lang, " · كمل من هنا", " · continue here", " · continuer ici") : ""}
+                            </span>
+                            <span className="font-semibold tabular-nums text-muted">{mastered}/5</span>
+                          </span>
+                          <span lang="fr" className="mt-1 block font-semibold text-ink2 break-words">
+                            {group.verbs.map((verb) => verb.infinitive).join(" · ")}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {day === 2 && (
+                    <button
+                      type="button"
+                      disabled={!methodState}
+                      onClick={() => methodState && openMethod(startReviewSession(methodState, "final"))}
+                      className="pressable mt-3 flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-start disabled:opacity-50"
+                    >
+                      <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold break-words">
+                        {copyTop30(lang, "الاختبار الأخير المختلط ديال ثلاثين فعل", "Final mixed test of all thirty verbs", "Test final mélangé des trente verbes")}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{methodState?.finalDone ? "✓" : "30"}</span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel className="mt-4">
+            <h3 dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-xl break-words">
+              {copyTop30(lang, "نهضر على السيرة الذاتية ديالي", "Talk about my CV", "Parler de mon CV")}
+            </h3>
+            <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold leading-relaxed text-ink2 break-words">
+              {copyTop30(
+                lang,
+                "أسئلة المقابلة على تجربتك كاملة: تقديم راسك، كل خدمة بالتفاصيل، الأسئلة الصعيبة، ونقل التجربة للمخزن ومطعم المدرسة. جاوب بصوت عالي أولاً، وكل جواب مربوط بأفعال Top 30 اللي فيه.",
+                "Interview questions about your whole experience: presenting yourself, each job in detail, hard questions, and transferring experience to warehouse and school catering. Answer aloud first; every answer is tagged with its Top 30 verbs.",
+                "Les questions d'entretien sur toute ton expérience : te présenter, chaque travail en détail, les questions difficiles, et transférer ton expérience vers l'entrepôt et la cantine scolaire.",
+              )}
+            </p>
+            {cvState && (
+              <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-3 font-semibold break-words">
+                {copyTop30(
+                  lang,
+                  `تدربتي على ${cvCounts(cvState).practised} من ${cvCounts(cvState).total} سؤال · تقنتي ${cvCounts(cvState).mastered}`,
+                  `Practised ${cvCounts(cvState).practised} of ${cvCounts(cvState).total} questions · mastered ${cvCounts(cvState).mastered}`,
+                  `${cvCounts(cvState).practised} questions pratiquées sur ${cvCounts(cvState).total} · ${cvCounts(cvState).mastered} maîtrisées`,
+                )}
+              </p>
+            )}
+            <Btn
+              variant="primary"
+              className="mt-4 min-h-[64px] w-full text-lg"
+              disabled={!cvState}
+              onClick={() => openCv(null)}
+            >
+              {copyTop30(lang, "بدا أسئلة السيرة الذاتية", "Start CV questions", "Commencer les questions CV")}
+            </Btn>
           </Panel>
 
           <Panel className="mt-3" bodyClassName="divide-y divide-line">
-            <Row onClick={() => startFlash(top30Queue, "Flash Top 30", "fixed")} title="Flash Top 30" meta={L(lang, "Due w da3fin lwel, 12 verbes", "Due & weak first, 12 verbs", "À réviser d'abord, 12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} title={L(lang, "9ra b sout 3ali", "Read aloud chant", "Lire à voix haute")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={L(lang, "Vitesse Top 30", "Top-30 speed", "Vitesse Top 30")} meta="60s · je + 4 temps" trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => window.print()} title={L(lang, "Tbe3 Top 30", "Print Top-30 sheet", "Imprimer le Top 30")} meta={L(lang, "War9a wa7da l l7ayt", "One page for your wall", "Une page pour ton mur")} trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => startFlash(top30Queue, "Flash Top 30", "fixed")} title="Flash Top 30" meta={copyTop30(lang, "الضعاف واللي للمراجعة أولاً، اثنا عشر فعل", "Due and weak first, 12 verbs", "À réviser d'abord, 12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} title={copyTop30(lang, "قرا بصوت عالي", "Read aloud", "Lire à voix haute")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={copyTop30(lang, "سرعة Top 30", "Top-30 speed", "Vitesse Top 30")} meta="60s · je + 4 temps" trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => window.print()} title={copyTop30(lang, "طبع Top 30", "Print Top-30 sheet", "Imprimer le Top 30")} meta={copyTop30(lang, "ورقة وحدة للحيط", "One page for your wall", "Une page pour ton mur")} trailing={<span aria-hidden className="text-muted">›</span>} />
           </Panel>
 
           <ol className="divide-y divide-line mt-5 print-area">
@@ -1725,6 +1986,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                 rank={i + 1}
                 lang={lang}
                 progress={progress[verb.id]}
+                evidence={methodState ? evidenceFor(methodState, verb.id) : undefined}
                 dictionaryState={dictionaryState}
                 onDictionaryUpdate={onDictionaryUpdate}
                 onOpen={(v) => setScreen({ kind: "verb", verbId: v.id, from: { kind: "hub" } })}
@@ -1732,10 +1994,12 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             ))}
           </ol>
           <p className="mt-4 text-sm font-semibold text-muted break-words">
-            {L(lang,
-              "Tartib ta9ribi 3la hsab l'isti3mal lyawmi — machi classement 3ilmi b dabt. « irrégulier » khasso ythfed.",
-              "Approximate everyday-frequency order, not an exact corpus ranking. “irrégulier” = learn it by heart.",
-              "Ordre approximatif selon l'usage quotidien, pas un classement exact. « irrégulier » = à apprendre par cœur.")}
+            {copyTop30(
+              lang,
+              "الترتيب تقريبي على حساب الاستعمال اليومي، ماشي ترتيب علمي بالضبط. الفعل الشاذ خاصو يتحفظ.",
+              "Approximate everyday-frequency order, not an exact corpus ranking. Irregular verbs must be learned by heart.",
+              "Ordre approximatif selon l'usage quotidien, pas un classement exact. Les verbes irréguliers sont à apprendre par cœur.",
+            )}
           </p>
         </div>
       ) : (

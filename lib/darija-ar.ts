@@ -136,7 +136,7 @@ const FRENCH_KEEP = new Set(
     "mon ma mes ton ta tes son sa ses notre nos votre vos leurs " +
     "ce cet cette ces qui que quoi dont ou quand comment pourquoi " +
     "pas plus tres bien mal aussi mais donc alors parce comme si " +
-    "hier demain aujourd avant apres toujours souvent chaque " +
+    "hier demain aujourd aujourd'hui avant apres toujours souvent chaque " +
     "masculin feminin pluriel singulier verbe verbes nom adjectif adjectifs " +
     "pronom pronoms article articles temps present passe futur imparfait " +
     "conditionnel subjonctif infinitif conjugaison grammaire phrase phrases " +
@@ -446,7 +446,9 @@ function stripAccents(s: string): string {
 }
 
 function isFrenchWord(raw: string): boolean {
-  const w = stripAccents(raw.toLowerCase()).replace(/['’]$/, "");
+  const lower = raw.toLowerCase();
+  if (lower === "aujourd'hui" || lower === "aujourd’hui") return true;
+  const w = stripAccents(lower).replace(/['’]$/, "");
   if (/[éèêëàâäîïôöùûüçÿœæ]/.test(raw.toLowerCase())) return true;
   if (FRENCH_KEEP.has(w)) return true;
   // typical French endings that are not Darija
@@ -566,6 +568,8 @@ export function darijaAr(text: string): string {
     const arabizi = /\b(kay\w*|kat\w*|dyal\w*|bach|bzaf|chno|kifach|bghit|khass\w*|ghadi|machi|daba|hadi|hada)\b/i.test(inner) || /[379][a-z]|[a-z][379]\b/i.test(inner);
     return frenchish && !arabizi ? protect(m) : m;
   });
+  // Taught French time markers stay French even inside a Darija title.
+  text = text.replace(/\b(?:Avant(?:, chaque jour)?|Hier|Aujourd['’]hui|Demain)\b/g, protect);
   text = text.replace(/\b(?:bonne journée|au revoir|s['’]il vous plaît|merci beaucoup|excusez-moi|est-ce que|il faut|en revanche|par conséquent|d['’]accord|bonne chance|à bientôt)\b/gi, protect);
   text = text.replace(/\b(?:Mon, ma, mes|ton, ta, tes|son, sa, ses|notre, nos|votre, vos|leur, leurs)\b/g, protect)
     .replace(/«kount kan\.\.\.»/g, "«كنت كن...»");
