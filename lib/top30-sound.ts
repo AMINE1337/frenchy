@@ -1,20 +1,24 @@
 /**
- * Generated game sound effects only (WebAudio oscillators/noise).
- * This module never speaks French: no speech synthesis, no robot voice,
- * no model pronunciation. The learner says every French form himself.
+ * Generated Happy Farm sound effects only (WebAudio oscillators/noise):
+ * water, feeding, coins, birds, harvest and gentle nudges. This module never
+ * speaks French: no speech synthesis, no robot voice, no model pronunciation.
+ * The learner says every French form himself.
  */
 
 export type Top30SoundKind =
   | "tap"
-  | "build"
+  | "plant"
+  | "water"
+  | "feed"
   | "reveal"
-  | "success"
-  | "combo"
-  | "critical"
-  | "wrong"
-  | "bossHit"
+  | "coin"
+  | "sunny"
+  | "nudge"
+  | "harvest"
+  | "festival"
   | "unlock"
-  | "chest";
+  | "bird"
+  | "shop";
 
 export const TOP30_SOUND_MUTE_KEY = "frenchy-top30-sound-muted-v1";
 
@@ -68,7 +72,14 @@ function tone(
   oscillator.stop(start + duration + 0.02);
 }
 
-function noise(ctx: AudioContext, start: number, duration: number, volume: number): void {
+function noise(
+  ctx: AudioContext,
+  start: number,
+  duration: number,
+  volume: number,
+  frequency = 900,
+  slideTo?: number,
+): void {
   const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * duration)), ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
@@ -76,11 +87,19 @@ function noise(ctx: AudioContext, start: number, duration: number, volume: numbe
   const gain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.value = 900;
-  gain.gain.value = volume;
+  filter.frequency.setValueAtTime(frequency, start);
+  if (slideTo) filter.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   source.buffer = buffer;
   source.connect(filter).connect(gain).connect(ctx.destination);
   source.start(start);
+}
+
+function birdChirp(ctx: AudioContext, start: number): void {
+  tone(ctx, 1568, start, 0.09, "sine", 0.035, 2093);
+  tone(ctx, 1760, start + 0.11, 0.08, "sine", 0.03, 1318);
 }
 
 /** Call only from a user gesture (tap/click) so browsers allow audio. */
@@ -91,43 +110,59 @@ export function playTop30Sound(kind: Top30SoundKind, muted: boolean): void {
   const now = ctx.currentTime + 0.01;
   switch (kind) {
     case "tap":
-      tone(ctx, 520, now, 0.07, "triangle", 0.05, 700);
+      tone(ctx, 520, now, 0.07, "triangle", 0.045, 700);
       break;
-    case "build":
-      tone(ctx, 440, now, 0.09, "triangle", 0.06);
-      tone(ctx, 660, now + 0.06, 0.1, "triangle", 0.06);
+    case "plant":
+      noise(ctx, now, 0.14, 0.035, 500, 300);
+      tone(ctx, 392, now + 0.03, 0.12, "triangle", 0.055, 587);
+      break;
+    case "water":
+      noise(ctx, now, 0.34, 0.075, 1800, 650);
+      tone(ctx, 880, now + 0.08, 0.12, "sine", 0.035, 1175);
+      tone(ctx, 1046, now + 0.18, 0.14, "sine", 0.04, 1568);
+      break;
+    case "feed":
+      tone(ctx, 523, now, 0.1, "triangle", 0.06);
+      tone(ctx, 659, now + 0.08, 0.1, "triangle", 0.06);
+      noise(ctx, now + 0.12, 0.1, 0.025, 700, 450);
       break;
     case "reveal":
-      tone(ctx, 392, now, 0.12, "sine", 0.06, 784);
+      tone(ctx, 392, now, 0.14, "sine", 0.055, 784);
+      birdChirp(ctx, now + 0.08);
       break;
-    case "success":
-      tone(ctx, 523, now, 0.11, "triangle", 0.07);
-      tone(ctx, 659, now + 0.08, 0.11, "triangle", 0.07);
-      tone(ctx, 784, now + 0.16, 0.16, "triangle", 0.07);
+    case "coin":
+      tone(ctx, 1318, now, 0.09, "square", 0.035);
+      tone(ctx, 1760, now + 0.07, 0.16, "square", 0.035);
       break;
-    case "combo":
-      [523, 659, 784, 1046].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.06, 0.12, "square", 0.035));
+    case "sunny":
+      [523, 659, 784, 1046].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.06, 0.13, "triangle", 0.055));
+      birdChirp(ctx, now + 0.16);
       break;
-    case "critical":
-      noise(ctx, now, 0.16, 0.08);
-      tone(ctx, 880, now, 0.18, "sawtooth", 0.045, 1568);
-      tone(ctx, 1318, now + 0.1, 0.2, "triangle", 0.07);
+    case "nudge":
+      tone(ctx, 330, now, 0.16, "sine", 0.045, 294);
+      tone(ctx, 392, now + 0.12, 0.14, "sine", 0.035, 349);
       break;
-    case "wrong":
-      tone(ctx, 220, now, 0.18, "sawtooth", 0.045, 147);
-      noise(ctx, now, 0.12, 0.035);
+    case "harvest":
+      noise(ctx, now, 0.22, 0.04, 900, 500);
+      [523, 659, 784, 1046].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.08, 0.18, "triangle", 0.065));
+      tone(ctx, 1318, now + 0.3, 0.2, "sine", 0.05);
       break;
-    case "bossHit":
-      noise(ctx, now, 0.22, 0.1);
-      tone(ctx, 196, now, 0.24, "sawtooth", 0.06, 98);
-      tone(ctx, 784, now + 0.08, 0.16, "triangle", 0.06);
+    case "festival":
+      [392, 523, 659, 784, 1046].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.09, 0.2, "triangle", 0.065));
+      birdChirp(ctx, now + 0.28);
+      birdChirp(ctx, now + 0.48);
       break;
     case "unlock":
-      [392, 523, 659, 784].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.09, 0.16, "triangle", 0.065));
+      [392, 523, 659, 784].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.09, 0.16, "triangle", 0.06));
       break;
-    case "chest":
-      [523, 659, 784, 1046, 1318].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.1, 0.22, "triangle", 0.07));
-      noise(ctx, now + 0.35, 0.25, 0.025);
+    case "bird":
+      birdChirp(ctx, now);
+      birdChirp(ctx, now + 0.24);
+      break;
+    case "shop":
+      tone(ctx, 988, now, 0.09, "square", 0.032);
+      tone(ctx, 1318, now + 0.07, 0.09, "square", 0.032);
+      tone(ctx, 1760, now + 0.14, 0.16, "triangle", 0.05);
       break;
   }
 }

@@ -7,10 +7,11 @@ import { CV_CATEGORIES, cvQuestionById, type CvQuestion } from "../data/top30-cv
 import {
   TOP30_GROUPS,
   top30DarijaMeaning,
+  top30FarmFriend,
   type Top30PronounId,
 } from "../lib/top30-method";
 import {
-  Top30MonsterAvatar,
+  Top30FarmAvatar,
   Top30PresentLadder,
   Top30PronounTimeline,
 } from "./Top30Method";
@@ -48,15 +49,20 @@ function VerbTagPanel({ verbId, lang }: { verbId: string; lang: HelpLang }) {
   const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   if (!verb) return null;
   return (
-    <div className="rounded-[24px] border border-line bg-surface2 p-4">
+    <div className="top30-farm top30-plot rounded-[24px] border-2 border-[#B45309]/50 p-4">
       <div className="flex items-center gap-3">
-        <Top30MonsterAvatar verbId={verb.id} size={72} />
+        <Top30FarmAvatar verbId={verb.id} size={84} />
         <div className="min-w-0">
           <p lang="fr" className="text-4xl font-black leading-tight break-words">{verb.infinitive}</p>
           <p dir="rtl" lang="ar" className="mt-1 text-3xl font-bold leading-snug break-words">
             {top30DarijaMeaning(verb)}
           </p>
           <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
+          <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 inline-block rounded-full bg-[#FFFBEB] px-3 py-1 font-black">
+            {copy(lang, top30FarmFriend(verb.id).nameDarija, top30FarmFriend(verb.id).nameEnglish, top30FarmFriend(verb.id).nameFrancais)}
+            {" · "}
+            {copy(lang, `الحصاد: ${top30FarmFriend(verb.id).produceDarija}`, `Harvest: ${top30FarmFriend(verb.id).produceEnglish}`, `Récolte : ${top30FarmFriend(verb.id).produceFrancais}`)}
+          </p>
         </div>
       </div>
       <div className="mt-4">

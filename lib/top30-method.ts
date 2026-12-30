@@ -8,10 +8,11 @@ import {
 } from "../data/verb-master";
 
 /**
- * Top 30 fantasy game: six worlds of five verb monsters. A monster is only
- * damaged/captured by hidden spoken production (hide-and-say, flip, time
- * gates, use-it, meaning, error correction, boss story), never by reading.
- * Darija meanings are authored Arabic script; French stays untouched.
+ * Happy Farm: six bright farm zones of five verb friends/crops. Growth and
+ * harvest come only from hidden spoken production (plant, build, hide-and-say,
+ * meaning, pronoun flip, time journey, dialogue, gentle correction and the
+ * harvest-festival story), never from reading alone. Darija meanings are
+ * authored Arabic script; French stays untouched.
  */
 
 export const TOP30_METHOD_STORAGE_KEY = "frenchy-top30-method-v1";
@@ -57,35 +58,41 @@ export interface Top30Group {
   index: number;
   day: 1 | 2;
   verbs: MasterVerb[];
-  worldDarija: string;
-  worldEnglish: string;
-  worldFrancais: string;
-  bossDarija: string;
-  bossEnglish: string;
-  bossFrancais: string;
+  zoneDarija: string;
+  zoneEnglish: string;
+  zoneFrancais: string;
+  challengeDarija: string;
+  challengeEnglish: string;
+  challengeFrancais: string;
+  challengeKind: "scarecrow" | "barn" | "greenhouse" | "dairy" | "market" | "festival";
   color: string;
+  sky: string;
+  ground: string;
 }
 
-const WORLD_META = [
-  ["غابة البداية", "First Forest", "Forêt du début", "حارس الموعد", "Appointment Guardian", "Gardien du rendez-vous", "#178A4C"],
-  ["باب الوكالة", "Agency Gate", "Porte de l'agence", "عملاق الصباح", "Morning Giant", "Géant du matin", "#12809A"],
-  ["برج الكلام", "Tower of Speech", "Tour de la parole", "سيد المسؤول", "Manager Lord", "Seigneur du responsable", "#7C5CBF"],
-  ["سوق الخدمة", "Work Market", "Marché du travail", "وحش الخدمة", "Work Beast", "Bête du travail", "#D97706"],
-  ["نهر الخلاص", "River of Pay", "Rivière du paiement", "تنين التذاكر", "Ticket Dragon", "Dragon des tickets", "#2563EB"],
-  ["طريق الدار", "Road Home", "Route de la maison", "ملك الوصول", "Arrival King", "Roi de l'arrivée", "#C026D3"],
+const ZONE_META = [
+  ["حقل البداية", "Starter Field", "Champ du début", "مهرجان الحظيرة الكبيرة", "Grand Barn Harvest Festival", "Fête de la grande grange", "scarecrow", "#65A30D", "#BAE6FD", "#BBF7D0"],
+  ["بستان الفواكه", "Fruit Orchard", "Verger de fruits", "مهرجان البستان", "Orchard Harvest Festival", "Fête du verger", "barn", "#EA580C", "#FDE68A", "#FED7AA"],
+  ["الدفيئة الخضراء", "Greenhouse", "Serre verte", "مهرجان الدفيئة", "Greenhouse Harvest Festival", "Fête de la serre", "greenhouse", "#0F766E", "#A7F3D0", "#CCFBF1"],
+  ["حظيرة الحليب", "Dairy Barn", "Étable laitière", "مهرجان الحليب", "Dairy Harvest Festival", "Fête du lait", "dairy", "#B45309", "#FEF3C7", "#FDE68A"],
+  ["سوق القرية", "Village Market", "Marché du village", "مهرجان السوق", "Market Harvest Festival", "Fête du marché", "market", "#C026D3", "#FBCFE8", "#FCE7F3"],
+  ["مزرعة المهرجان", "Festival Farm", "Ferme du festival", "مهرجان الحصاد الكبير", "Great Harvest Festival", "Grande fête de la récolte", "festival", "#2563EB", "#BFDBFE", "#DBEAFE"],
 ] as const;
 
 export const TOP30_GROUPS: Top30Group[] = Array.from({ length: 6 }, (_, index) => ({
   index,
   day: index < 3 ? 1 : 2,
   verbs: top30Verbs.slice(index * 5, index * 5 + 5),
-  worldDarija: WORLD_META[index][0],
-  worldEnglish: WORLD_META[index][1],
-  worldFrancais: WORLD_META[index][2],
-  bossDarija: WORLD_META[index][3],
-  bossEnglish: WORLD_META[index][4],
-  bossFrancais: WORLD_META[index][5],
-  color: WORLD_META[index][6],
+  zoneDarija: ZONE_META[index][0],
+  zoneEnglish: ZONE_META[index][1],
+  zoneFrancais: ZONE_META[index][2],
+  challengeDarija: ZONE_META[index][3],
+  challengeEnglish: ZONE_META[index][4],
+  challengeFrancais: ZONE_META[index][5],
+  challengeKind: ZONE_META[index][6],
+  color: ZONE_META[index][7],
+  sky: ZONE_META[index][8],
+  ground: ZONE_META[index][9],
 }));
 
 /* ---------------- pronouns ---------------- */
@@ -183,49 +190,124 @@ export function top30AllPronounForms(
   ) as Record<Tense, { pronoun: Top30Pronoun; form: string }[]>;
 }
 
-/* ---------------- monsters, anchors, use-it spells ---------------- */
+/* ---------------- farm friends, anchors, dialogue missions ---------------- */
 
-export interface Top30Monster {
+export type Top30FarmFeature =
+  | "cow" | "chicken" | "sheep" | "pig" | "duck"
+  | "goat" | "donkey" | "rabbit" | "horse" | "bee"
+  | "parrot" | "owl" | "sunflower" | "cat" | "frog"
+  | "bear" | "wheat" | "pumpkin" | "strawberry" | "peacock"
+  | "corn" | "alpaca" | "turkey" | "dog" | "hedgehog"
+  | "rooster" | "deer" | "swan" | "mole" | "stork";
+
+export interface Top30FarmFriend {
   verbId: string;
-  name: string;
+  kind: "animal" | "crop";
+  feature: Top30FarmFeature;
+  nameDarija: string;
+  nameEnglish: string;
+  nameFrancais: string;
+  produceDarija: string;
+  produceEnglish: string;
+  produceFrancais: string;
   color: string;
   accent: string;
   variant: number;
-  eyes: 1 | 2 | 3;
-  horns: 0 | 1 | 2;
-  wings: boolean;
-  teeth: number;
 }
 
-const MONSTER_NAMES = [
-  "Êtreon", "Avoirix", "Allerion", "Fairon", "Pouvoiran",
-  "Voulor", "Devoirix", "Venirion", "Prendron", "Mettron",
-  "Dirion", "Voiran", "Savoirix", "Connaîtron", "Parleron",
-  "Mangeron", "Travaillon", "Habitron", "Aimerion", "Regardon",
-  "Écouteron", "Achetron", "Payron", "Chercheron", "Trouvron",
-  "Demandron", "Donnron", "Partiron", "Sortiron", "Arriveron",
-];
-const MONSTER_COLORS = ["#7C5CBF", "#F59E0B", "#178A4C", "#12809A", "#D63A3A", "#2563EB", "#C026D3", "#0F766E", "#EA580C", "#4F46E5"];
+const FARM_FRIEND_META = [
+  ["animal", "cow", "بقرة", "cow", "vache", "الحليب", "milk", "lait", "#FFF7ED", "#92400E"],
+  ["animal", "chicken", "دجاجة", "chicken", "poule", "البيض", "eggs", "œufs", "#FEF3C7", "#DC2626"],
+  ["animal", "sheep", "خروف", "sheep", "mouton", "الصوف", "wool", "laine", "#F8FAFC", "#475569"],
+  ["animal", "pig", "خنزير", "pig", "cochon", "الكمأة", "truffles", "truffes", "#FBCFE8", "#BE185D"],
+  ["animal", "duck", "بطة", "duck", "canard", "بيض البط", "duck eggs", "œufs de cane", "#FEF08A", "#F97316"],
+  ["animal", "goat", "معزة", "goat", "chèvre", "الجبن", "cheese", "fromage", "#E7E5E4", "#78716C"],
+  ["animal", "donkey", "حمار", "donkey", "âne", "الجزر", "carrots", "carottes", "#CBD5E1", "#64748B"],
+  ["animal", "rabbit", "أرنب", "rabbit", "lapin", "الخس", "lettuce", "laitue", "#F5F5F4", "#F472B6"],
+  ["animal", "horse", "حصان", "horse", "cheval", "التبن", "hay", "foin", "#D6A05A", "#78350F"],
+  ["animal", "bee", "نحلة", "bee", "abeille", "العسل", "honey", "miel", "#FDE047", "#292524"],
+  ["animal", "parrot", "ببغاء", "parrot", "perroquet", "زريعة عباد الشمس", "sunflower seeds", "graines de tournesol", "#4ADE80", "#EF4444"],
+  ["animal", "owl", "بومة", "owl", "chouette", "التوت", "berries", "baies", "#A78BFA", "#F59E0B"],
+  ["crop", "sunflower", "عباد الشمس", "sunflower", "tournesol", "الزريعة", "seeds", "graines", "#FACC15", "#92400E"],
+  ["animal", "cat", "قط", "cat", "chat", "السمك", "fish", "poisson", "#FDBA74", "#9A3412"],
+  ["animal", "frog", "ضفدع", "frog", "grenouille", "النعناع", "mint", "menthe", "#86EFAC", "#15803D"],
+  ["animal", "bear", "دب", "bear", "ours", "التفاح", "apples", "pommes", "#B45309", "#78350F"],
+  ["crop", "wheat", "القمح", "wheat", "blé", "سنابل القمح", "wheat ears", "épis de blé", "#FDE68A", "#D97706"],
+  ["crop", "pumpkin", "اليقطين", "pumpkin", "citrouille", "يقطين كبير", "big pumpkin", "grosse citrouille", "#FB923C", "#166534"],
+  ["crop", "strawberry", "الفراولة", "strawberry", "fraise", "الفراولة الحمراء", "red strawberries", "fraises rouges", "#F87171", "#15803D"],
+  ["animal", "peacock", "طاووس", "peacock", "paon", "الريش الملون", "colourful feathers", "plumes colorées", "#38BDF8", "#166534"],
+  ["crop", "corn", "الذرة", "corn", "maïs", "كوز الذرة", "corn cob", "épi de maïs", "#FDE047", "#65A30D"],
+  ["animal", "alpaca", "ألباكا", "alpaca", "alpaga", "وشاح الصوف", "wool scarf", "écharpe en laine", "#F5D0FE", "#A21CAF"],
+  ["animal", "turkey", "ديك رومي", "turkey", "dinde", "اليقطين", "pumpkin", "citrouille", "#A16207", "#DC2626"],
+  ["animal", "dog", "كلب", "dog", "chien", "سلة الخضرة", "vegetable basket", "panier de légumes", "#FCD34D", "#92400E"],
+  ["animal", "hedgehog", "قنفذ", "hedgehog", "hérisson", "الفطر", "mushrooms", "champignons", "#D6A05A", "#57534E"],
+  ["animal", "rooster", "ديك", "rooster", "coq", "بيض الصباح", "morning eggs", "œufs du matin", "#F8FAFC", "#DC2626"],
+  ["animal", "deer", "غزال", "deer", "cerf", "الإجاص", "pears", "poires", "#D6A05A", "#78350F"],
+  ["animal", "swan", "بجعة", "swan", "cygne", "القصب", "reeds", "roseaux", "#FFFFFF", "#F97316"],
+  ["animal", "mole", "خلد", "mole", "taupe", "البطاطس", "potatoes", "pommes de terre", "#78716C", "#F9A8D4"],
+  ["animal", "stork", "لقلاق", "stork", "cigogne", "الخوخ", "peaches", "pêches", "#FFFFFF", "#DC2626"],
+] as const;
 
-export const TOP30_MONSTERS: Record<string, Top30Monster> = Object.fromEntries(
-  top30Verbs.map((verb, i) => [
-    verb.id,
-    {
-      verbId: verb.id,
-      name: MONSTER_NAMES[i],
-      color: MONSTER_COLORS[i % MONSTER_COLORS.length],
-      accent: MONSTER_COLORS[(i + 3) % MONSTER_COLORS.length],
-      variant: i % 6,
-      eyes: ((i % 3) + 1) as 1 | 2 | 3,
-      horns: (i % 3) as 0 | 1 | 2,
-      wings: i % 4 === 0,
-      teeth: 2 + (i % 4),
-    },
-  ]),
+export const TOP30_FARM_FRIENDS: Record<string, Top30FarmFriend> = Object.fromEntries(
+  top30Verbs.map((verb, i) => {
+    const meta = FARM_FRIEND_META[i];
+    return [
+      verb.id,
+      {
+        verbId: verb.id,
+        kind: meta[0],
+        feature: meta[1],
+        nameDarija: meta[2],
+        nameEnglish: meta[3],
+        nameFrancais: meta[4],
+        produceDarija: meta[5],
+        produceEnglish: meta[6],
+        produceFrancais: meta[7],
+        color: meta[8],
+        accent: meta[9],
+        variant: i % 6,
+      },
+    ];
+  }),
 );
 
-export function top30Monster(verbId: string): Top30Monster {
-  return TOP30_MONSTERS[verbId] ?? TOP30_MONSTERS.etre;
+export function top30FarmFriend(verbId: string): Top30FarmFriend {
+  return TOP30_FARM_FRIENDS[verbId] ?? TOP30_FARM_FRIENDS.etre;
+}
+
+/* ---------------- farm shop ---------------- */
+
+export type Top30ShopItemId =
+  | "fence"
+  | "flowers"
+  | "windmill"
+  | "barnUpgrade"
+  | "hintToken"
+  | "streakFreeze";
+
+export interface Top30ShopItem {
+  id: Top30ShopItemId;
+  kind: "decoration" | "hint" | "freeze";
+  price: number;
+  nameDarija: string;
+  nameEnglish: string;
+  nameFrancais: string;
+  detailDarija: string;
+  detailEnglish: string;
+  detailFrancais: string;
+}
+
+export const TOP30_SHOP_ITEMS: Top30ShopItem[] = [
+  { id: "flowers", kind: "decoration", price: 30, nameDarija: "ورد المزرعة", nameEnglish: "Farm flowers", nameFrancais: "Fleurs de la ferme", detailDarija: "الورد غادي يبان حدا الحقول.", detailEnglish: "Flowers appear beside the fields.", detailFrancais: "Les fleurs apparaissent près des champs." },
+  { id: "fence", kind: "decoration", price: 40, nameDarija: "سياج خشبي", nameEnglish: "Wooden fence", nameFrancais: "Clôture en bois", detailDarija: "سياج جديد حول المزرعة.", detailEnglish: "A new fence around the farm.", detailFrancais: "Une nouvelle clôture autour de la ferme." },
+  { id: "hintToken", kind: "hint", price: 25, nameDarija: "بطاقة تلميح", nameEnglish: "Hint token", nameFrancais: "Jeton d'indice", detailDarija: "تلميح واحد قبل ما تبين الجواب.", detailEnglish: "One hint before revealing an answer.", detailFrancais: "Un indice avant de révéler une réponse." },
+  { id: "streakFreeze", kind: "freeze", price: 80, nameDarija: "تجميد السلسلة", nameEnglish: "Streak freeze", nameFrancais: "Gel de série", detailDarija: "كيحمي السلسلة إلا فاتك نهار واحد.", detailEnglish: "Protects your streak if you miss one day.", detailFrancais: "Protège ta série si tu manques un jour." },
+  { id: "windmill", kind: "decoration", price: 120, nameDarija: "طاحونة الهواء", nameEnglish: "Windmill", nameFrancais: "Moulin à vent", detailDarija: "طاحونة كتدور فوق التلة.", detailEnglish: "A turning windmill on the hill.", detailFrancais: "Un moulin qui tourne sur la colline." },
+  { id: "barnUpgrade", kind: "decoration", price: 180, nameDarija: "حظيرة كبيرة", nameEnglish: "Grand barn upgrade", nameFrancais: "Grande grange", detailDarija: "سقف ذهبي وراية فوق الحظيرة.", detailEnglish: "A golden roof and flag on the barn.", detailFrancais: "Un toit doré et un drapeau sur la grange." },
+];
+
+export function top30ShopItem(id: Top30ShopItemId): Top30ShopItem {
+  return TOP30_SHOP_ITEMS.find((item) => item.id === id) ?? TOP30_SHOP_ITEMS[0];
 }
 
 export const TOP30_ANCHORS: Record<string, string> = {
@@ -386,7 +468,7 @@ export function top30HiddenCue(verb: MasterVerb, pronounId: Top30PronounId, tens
 }
 
 
-/* ---------------- boss story scenes ---------------- */
+/* ---------------- harvest-festival story scenes ---------------- */
 
 export interface Top30StorySegment {
   verbId: string;
@@ -495,7 +577,7 @@ export function top30StorySentence(segment: Top30StorySegment): string {
   return `${segment.before}${segment.answer}${segment.after}`.trim();
 }
 
-/** Subject + form for the boss story segment. */
+/** Subject + form for the harvest-festival story segment. */
 export function top30StoryCorrectChoice(segment: Top30StorySegment): string {
   const verb = verbById[segment.verbId];
   return verb ? top30PronounForm(verb, segment.pronoun, "present") : segment.answer;
@@ -515,15 +597,15 @@ export type Top30StepKind =
   | "useIt"
   | "error"
   | "story"
-  | "bossMeaning";
+  | "festivalMeaning";
 
 export const TOP30_STEP_KINDS: Top30StepKind[] = [
   "anchor", "buildLadder", "hideLadder", "meaning", "flip",
-  "timeJourney", "useIt", "error", "story", "bossMeaning",
+  "timeJourney", "useIt", "error", "story", "festivalMeaning",
 ];
 
-export type Top30Phase = "intro" | "play" | "boss" | "done";
-export type Top30SessionKind = "group" | "day2Review" | "final";
+export type Top30Phase = "intro" | "play" | "festival" | "done";
+export type Top30SessionKind = "group" | "day2Review" | "final" | "wilting";
 
 export interface Top30VerbEvidence {
   meaningToVerb: boolean;
@@ -554,20 +636,21 @@ export interface Top30Step {
   wrongFr?: string;
   attempts: number;
   interleave: boolean;
-  boss: boolean;
-  miniBoss: boolean;
+  festival: boolean;
+  returnVisit: boolean;
 }
 
 export interface Top30Feedback {
   known: boolean;
   xpEarned: number;
-  damage: number;
-  comboAfter: number;
-  heartsAfter: number;
-  heartsRefilled: boolean;
-  miniBossIn: number | null;
-  captured: boolean;
-  critical: boolean;
+  coinsEarned: number;
+  growth: number;
+  sunnyAfter: number;
+  waterAfter: number;
+  waterRefilled: boolean;
+  returnIn: number | null;
+  harvested: boolean;
+  sunnyBonus: boolean;
 }
 
 export interface Top30Session {
@@ -578,15 +661,19 @@ export interface Top30Session {
   index: number;
   revealed: boolean;
   buildReveal: number;
-  gateReveal: number;
+  seasonReveal: number;
   feedback: Top30Feedback | null;
-  combo: number;
-  bestCombo: number;
+  sunnyStreak: number;
+  bestSunnyStreak: number;
   xpEarned: number;
-  hearts: number;
-  monsterHealth: Record<string, number>;
-  bossHealth: number;
-  bossMaxHealth: number;
+  coinsEarned: number;
+  waterDrops: number;
+  growth: Record<string, number>;
+  festivalGrowth: number;
+  festivalMaxGrowth: number;
+  hintRevealed: boolean;
+  festivalStartedAt: number | null;
+  festivalSeconds: number | null;
   verbResults: Record<string, { known: number; hard: number }>;
   starsEarned: number;
   srsReported: boolean;
@@ -595,18 +682,24 @@ export interface Top30Session {
 }
 
 export interface Top30MethodState {
-  version: 3;
+  version: 4;
   evidence: Record<string, Top30VerbEvidence>;
   completedGroups: number[];
   day2ReviewDone: boolean;
   finalDone: boolean;
   session: Top30Session | null;
   totalXp: number;
-  bestCombo: number;
+  coins: number;
+  bestSunnyStreak: number;
   streakDays: number;
   lastPlayedDay: string | null;
+  lastDailyBonusDay: string | null;
+  dailyBonusCoins: number;
   groupStars: Record<string, number>;
-  capturedVerbIds: string[];
+  harvestedVerbIds: string[];
+  decorations: Top30ShopItemId[];
+  hintTokens: number;
+  streakFreeze: number;
 }
 
 export function emptyEvidence(): Top30VerbEvidence {
@@ -627,18 +720,24 @@ export function emptyEvidence(): Top30VerbEvidence {
 
 export function emptyTop30MethodState(): Top30MethodState {
   return {
-    version: 3,
+    version: 4,
     evidence: {},
     completedGroups: [],
     day2ReviewDone: false,
     finalDone: false,
     session: null,
     totalXp: 0,
-    bestCombo: 0,
+    coins: 0,
+    bestSunnyStreak: 0,
     streakDays: 0,
     lastPlayedDay: null,
+    lastDailyBonusDay: null,
+    dailyBonusCoins: 0,
     groupStars: {},
-    capturedVerbIds: [],
+    harvestedVerbIds: [],
+    decorations: [],
+    hintTokens: 0,
+    streakFreeze: 0,
   };
 }
 
@@ -658,7 +757,7 @@ export function tenseEvidenceCount(evidence: Top30VerbEvidence): number {
   return TOP30_TENSES.filter((tense) => evidence.tenses[tense]).length;
 }
 
-/** Internal only: the game UI never shows these gates/counts. */
+/** Internal only: the game UI never shows these evidence counts. */
 export function evidenceCount(evidence: Top30VerbEvidence): number {
   return (
     (meaningEvidenceCount(evidence) === 2 ? 1 : 0) +
@@ -674,21 +773,29 @@ export function isTop30VerbMastered(state: Top30MethodState, verbId: string): bo
 
 export interface Top30MethodCounts {
   mastered: number;
-  captured: number;
+  harvested: number;
   totalXp: number;
-  bestCombo: number;
+  coins: number;
+  bestSunnyStreak: number;
   streakDays: number;
   stars: number;
+  hintTokens: number;
+  streakFreeze: number;
+  decorations: number;
 }
 
 export function top30MethodCounts(state: Top30MethodState): Top30MethodCounts {
   return {
     mastered: top30Verbs.filter((verb) => isTop30VerbMastered(state, verb.id)).length,
-    captured: state.capturedVerbIds.length,
+    harvested: state.harvestedVerbIds.length,
     totalXp: state.totalXp,
-    bestCombo: state.bestCombo,
+    coins: state.coins,
+    bestSunnyStreak: state.bestSunnyStreak,
     streakDays: state.streakDays,
     stars: Object.values(state.groupStars).reduce((sum, value) => sum + value, 0),
+    hintTokens: state.hintTokens,
+    streakFreeze: state.streakFreeze,
+    decorations: state.decorations.length,
   };
 }
 
@@ -712,7 +819,8 @@ export type Top30RecommendedAction =
   | { kind: "continue" }
   | { kind: "group"; groupIndex: number }
   | { kind: "day2Review" }
-  | { kind: "final" };
+  | { kind: "final" }
+  | { kind: "wilting" };
 
 export function recommendedTop30Action(state: Top30MethodState): Top30RecommendedAction {
   if (state.session && state.session.phase !== "done") return { kind: "continue" };
@@ -724,6 +832,7 @@ export function recommendedTop30Action(state: Top30MethodState): Top30Recommende
     if (!state.completedGroups.includes(groupIndex)) return { kind: "group", groupIndex };
   }
   if (!state.finalDone) return { kind: "final" };
+  if (top30WiltingVerbIds(state).length) return { kind: "wilting" };
   return { kind: "final" };
 }
 
@@ -768,8 +877,8 @@ function stepBase(
     answerFr: "",
     attempts: 0,
     interleave: false,
-    boss: false,
-    miniBoss: false,
+    festival: false,
+    returnVisit: false,
     ...extra,
   };
 }
@@ -839,7 +948,7 @@ function errorStep(verb: MasterVerb, verbIndex: number, pronoun: Top30PronounId,
   });
 }
 
-function verbBattleSteps(verb: MasterVerb, verbIndex: number): Top30Step[] {
+function verbFarmSteps(verb: MasterVerb, verbIndex: number): Top30Step[] {
   return [
     stepBase("anchor", verb, verbIndex, {
       pronoun: "je", tense: "present",
@@ -864,7 +973,7 @@ function groupSteps(groupIndex: number, seed: number): Top30Step[] {
   const group = TOP30_GROUPS[groupIndex];
   const steps: Top30Step[] = [];
   group.verbs.forEach((verb, verbIndex) => {
-    steps.push(...verbBattleSteps(verb, verbIndex));
+    steps.push(...verbFarmSteps(verb, verbIndex));
     if (verbIndex > 0) {
       const previous = group.verbs[verbIndex - 1];
       steps.push(meaningStep(previous, verbIndex - 1, "meaningToVerb", { interleave: true }));
@@ -878,17 +987,17 @@ function groupSteps(groupIndex: number, seed: number): Top30Step[] {
   story.segments.forEach((segment, segmentIndex) => {
     const verb = verbById[segment.verbId];
     steps.push(stepBase("story", verb, segmentIndex, {
-      pronoun: segment.pronoun, tense: "present", boss: true,
+      pronoun: segment.pronoun, tense: "present", festival: true,
       promptFr: `${segment.before}…${segment.after}`,
       answerFr: top30StorySentence(segment),
     }));
   });
   const last = group.verbs[4];
-  steps.push(stepBase("bossMeaning", last, 4, {
-    meaningDirection: "meaningToVerb", boss: true,
+  steps.push(stepBase("festivalMeaning", last, 4, {
+    meaningDirection: "meaningToVerb", festival: true,
     promptFr: top30DarijaMeaning(last), answerFr: last.infinitive,
   }));
-  steps.push(timeStep(group.verbs[0], 0, "vous", "timeAcrossPronouns", { boss: true }));
+  steps.push(timeStep(group.verbs[0], 0, "vous", "timeAcrossPronouns", { festival: true }));
   void seed;
   return steps;
 }
@@ -913,20 +1022,53 @@ function reviewSteps(kind: "day2Review" | "final", seed: number): Top30Step[] {
       answerFr: top30PresentLadder(verb).map((row) => row.form).join(" · "),
     });
   });
-  const bossVerbs = kind === "day2Review" ? verbs.slice(0, 5) : verbs.slice(25, 30);
-  bossVerbs.forEach((verb, index) => {
-    steps.push(stepBase("bossMeaning", verb, index, {
-      meaningDirection: "meaningToVerb", boss: true,
+  const festivalVerbs = kind === "day2Review" ? verbs.slice(0, 5) : verbs.slice(25, 30);
+  festivalVerbs.forEach((verb, index) => {
+    steps.push(stepBase("festivalMeaning", verb, index, {
+      meaningDirection: "meaningToVerb", festival: true,
       promptFr: top30DarijaMeaning(verb), answerFr: verb.infinitive,
     }));
   });
   return steps;
 }
 
-function makeSession(kind: Top30SessionKind, groupIndex: number | null, seed: number): Top30Session {
-  const steps = kind === "group" ? groupSteps(groupIndex ?? 0, seed) : reviewSteps(kind, seed);
-  const verbs = kind === "group" ? TOP30_GROUPS[groupIndex ?? 0].verbs : kind === "day2Review" ? top30Verbs.slice(0, 15) : top30Verbs;
-  const bossSteps = steps.filter((step) => step.boss).length;
+function wiltingSteps(state: Top30MethodState, now: number): Top30Step[] {
+  const ids = top30WiltingVerbIds(state, now).slice(0, 5);
+  return ids.map((verbId, position) => {
+    const verb = verbById[verbId];
+    const verbIndex = top30Verbs.findIndex((item) => item.id === verbId) % 5;
+    const kind = REVIEW_KINDS[position % REVIEW_KINDS.length];
+    if (kind === "meaning") return meaningStep(verb, verbIndex, position % 2 ? "verbToMeaning" : "meaningToVerb");
+    if (kind === "flip") return flipStep(verb, verbIndex, position + 1);
+    if (kind === "timeJourney") return timeStep(verb, verbIndex, TIME_PRONOUNS[position % TIME_PRONOUNS.length], "pronounJourney");
+    if (kind === "useIt") return dialogueStep(verb, verbIndex);
+    if (kind === "error") return errorStep(verb, verbIndex, TOP30_NON_JE_PRONOUNS[position % TOP30_NON_JE_PRONOUNS.length]);
+    return stepBase("hideLadder", verb, verbIndex, {
+      tense: "present", promptFr: verb.infinitive,
+      answerFr: top30PresentLadder(verb).map((row) => row.form).join(" · "),
+    });
+  });
+}
+
+function makeSession(
+  kind: Top30SessionKind,
+  groupIndex: number | null,
+  seed: number,
+  state?: Top30MethodState,
+): Top30Session {
+  const steps = kind === "group"
+    ? groupSteps(groupIndex ?? 0, seed)
+    : kind === "wilting"
+      ? wiltingSteps(state ?? emptyTop30MethodState(), seed)
+      : reviewSteps(kind, seed);
+  const verbs = kind === "group"
+    ? TOP30_GROUPS[groupIndex ?? 0].verbs
+    : kind === "day2Review"
+      ? top30Verbs.slice(0, 15)
+      : kind === "wilting"
+        ? [...new Set(steps.map((step) => step.verbId))].map((id) => verbById[id])
+        : top30Verbs;
+  const festivalSteps = steps.filter((step) => step.festival).length;
   return {
     kind,
     groupIndex,
@@ -935,32 +1077,114 @@ function makeSession(kind: Top30SessionKind, groupIndex: number | null, seed: nu
     index: 0,
     revealed: false,
     buildReveal: 0,
-    gateReveal: 0,
+    seasonReveal: 0,
     feedback: null,
-    combo: 0,
-    bestCombo: 0,
+    sunnyStreak: 0,
+    bestSunnyStreak: 0,
     xpEarned: 0,
-    hearts: 3,
-    monsterHealth: Object.fromEntries(verbs.map((verb) => [verb.id, 100])),
-    bossHealth: Math.max(1, bossSteps) * 20,
-    bossMaxHealth: Math.max(1, bossSteps) * 20,
+    coinsEarned: 0,
+    waterDrops: 3,
+    growth: Object.fromEntries(verbs.map((verb) => [verb.id, state?.harvestedVerbIds.includes(verb.id) ? 100 : 0])),
+    festivalGrowth: 0,
+    festivalMaxGrowth: Math.max(1, festivalSteps) * 20,
+    hintRevealed: false,
+    festivalStartedAt: null,
+    festivalSeconds: null,
     verbResults: {},
     starsEarned: 0,
     srsReported: false,
     seed,
-    startedAt: Date.now(),
+    startedAt: seed,
   };
 }
 
+/** Local calendar day, so the daily harvest follows the learner's midnight. */
+export function top30LocalDayKey(now: number): string {
+  const date = new Date(now);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function localDayOffset(now: number, offset: number): string {
+  const date = new Date(now);
+  date.setDate(date.getDate() + offset);
+  return top30LocalDayKey(date.getTime());
+}
+
 function touchStreak(state: Top30MethodState, now: number): Top30MethodState {
-  const day = new Date(now).toISOString().slice(0, 10);
+  const day = top30LocalDayKey(now);
   if (state.lastPlayedDay === day) return state;
-  const yesterday = new Date(now - 86400000).toISOString().slice(0, 10);
+  const yesterday = localDayOffset(now, -1);
+  const twoDaysAgo = localDayOffset(now, -2);
+  const freezeUsed = state.lastPlayedDay === twoDaysAgo && state.streakFreeze > 0 && state.streakDays > 0;
   return {
     ...state,
     lastPlayedDay: day,
-    streakDays: state.lastPlayedDay === yesterday ? state.streakDays + 1 : 1,
+    streakDays: state.lastPlayedDay === yesterday || freezeUsed ? state.streakDays + 1 : 1,
+    streakFreeze: freezeUsed ? state.streakFreeze - 1 : state.streakFreeze,
   };
+}
+
+export const TOP30_DAILY_BONUS_COINS = 20;
+
+/** Daily harvest bonus: coins once per local day, never twice. */
+export function claimTop30DailyBonus(state: Top30MethodState, now = Date.now()): Top30MethodState {
+  const day = top30LocalDayKey(now);
+  const touched = touchStreak(state, now);
+  if (touched.lastDailyBonusDay === day) return touched;
+  return {
+    ...touched,
+    coins: touched.coins + TOP30_DAILY_BONUS_COINS,
+    lastDailyBonusDay: day,
+    dailyBonusCoins: TOP30_DAILY_BONUS_COINS,
+  };
+}
+
+/** Buy a decoration or helpful item. Purchases never create verb mastery. */
+export function buyTop30ShopItem(state: Top30MethodState, itemId: Top30ShopItemId): Top30MethodState {
+  const item = top30ShopItem(itemId);
+  if (item.kind === "decoration" && state.decorations.includes(item.id)) return state;
+  if (state.coins < item.price) return state;
+  return {
+    ...state,
+    coins: state.coins - item.price,
+    decorations: item.kind === "decoration" ? [...state.decorations, item.id] : state.decorations,
+    hintTokens: item.kind === "hint" ? state.hintTokens + 1 : state.hintTokens,
+    streakFreeze: item.kind === "freeze" ? state.streakFreeze + 1 : state.streakFreeze,
+  };
+}
+
+/** Spend one hint token on the current hidden mission. */
+export function spendTop30Hint(state: Top30MethodState): Top30MethodState {
+  const session = state.session;
+  const step = currentTop30Step(state);
+  if (!session || !step || session.feedback || session.revealed || session.hintRevealed) return state;
+  if (step.kind === "anchor" || step.kind === "buildLadder" || state.hintTokens <= 0) return state;
+  return {
+    ...state,
+    hintTokens: state.hintTokens - 1,
+    session: { ...session, hintRevealed: true },
+  };
+}
+
+/**
+ * Harvested/mastered verbs that need watering: due for recall and at least
+ * three days since the last spoken review (evidence.lastAt = lastReviewed).
+ */
+export function top30WiltingVerbIds(state: Top30MethodState, now = Date.now()): string[] {
+  return top30Verbs
+    .filter((verb) => state.harvestedVerbIds.includes(verb.id) || isTop30VerbMastered(state, verb.id))
+    .map((verb) => {
+      const evidence = evidenceFor(state, verb.id);
+      const dueAt = evidence.lastAt === null
+        ? Number.POSITIVE_INFINITY
+        : Math.max(evidence.nextRecallAt ?? 0, evidence.lastAt + 3 * 86400000);
+      return { id: verb.id, dueAt };
+    })
+    .filter((item) => item.dueAt <= now)
+    .sort((a, b) => a.dueAt - b.dueAt)
+    .map((item) => item.id);
 }
 
 export function startGroupSession(
@@ -970,7 +1194,7 @@ export function startGroupSession(
 ): Top30MethodState {
   const safeIndex = Math.min(5, Math.max(0, Math.floor(groupIndex) || 0));
   if (!isTop30GroupUnlocked(state, safeIndex)) return state;
-  return touchStreak({ ...state, session: makeSession("group", safeIndex, seed) }, seed);
+  return touchStreak({ ...state, session: makeSession("group", safeIndex, seed, state) }, seed);
 }
 
 export function startReviewSession(
@@ -980,7 +1204,14 @@ export function startReviewSession(
 ): Top30MethodState {
   if (kind === "day2Review" && !isTop30Day2ReviewUnlocked(state)) return state;
   if (kind === "final" && !isTop30FinalUnlocked(state)) return state;
-  return touchStreak({ ...state, session: makeSession(kind, null, seed) }, seed);
+  return touchStreak({ ...state, session: makeSession(kind, null, seed, state) }, seed);
+}
+
+/** Short watering round for wilting crops: at most five hidden missions. */
+export function startWiltingSession(state: Top30MethodState, seed = Date.now()): Top30MethodState {
+  if (state.session && state.session.phase !== "done") return state;
+  if (!top30WiltingVerbIds(state, seed).length) return state;
+  return touchStreak({ ...state, session: makeSession("wilting", null, seed, state) }, seed);
 }
 
 export function currentTop30Step(state: Top30MethodState): Top30Step | null {
@@ -989,10 +1220,18 @@ export function currentTop30Step(state: Top30MethodState): Top30Step | null {
   return session.steps[session.index] ?? null;
 }
 
-export function beginTop30Battle(state: Top30MethodState): Top30MethodState {
+export function beginTop30Farm(state: Top30MethodState, now = Date.now()): Top30MethodState {
   const session = state.session;
   if (!session || session.phase !== "intro") return state;
-  return { ...state, session: { ...session, phase: session.steps[0]?.boss ? "boss" : "play" } };
+  const festival = Boolean(session.steps[0]?.festival);
+  return {
+    ...state,
+    session: {
+      ...session,
+      phase: festival ? "festival" : "play",
+      festivalStartedAt: festival ? now : session.festivalStartedAt,
+    },
+  };
 }
 
 /** Build-ladder interaction: tap pronoun rows in ladder order, saying each aloud. */
@@ -1005,15 +1244,15 @@ export function tapBuildRow(state: Top30MethodState, pronounId: Top30PronounId):
   return { ...state, session: { ...session, buildReveal: Math.min(6, session.buildReveal + 1) } };
 }
 
-export function revealGate(state: Top30MethodState): Top30MethodState {
+export function revealSeason(state: Top30MethodState): Top30MethodState {
   const session = state.session;
   const step = currentTop30Step(state);
   if (!session || !step || step.kind !== "timeJourney" || session.feedback) return state;
-  const gateTotal = step.timeMode === "timeAcrossPronouns" ? 6 : 4;
-  const gateReveal = Math.min(gateTotal, session.gateReveal + 1);
+  const seasonTotal = step.timeMode === "timeAcrossPronouns" ? 6 : 4;
+  const seasonReveal = Math.min(seasonTotal, session.seasonReveal + 1);
   return {
     ...state,
-    session: { ...session, gateReveal, revealed: gateReveal >= gateTotal ? true : session.revealed },
+    session: { ...session, seasonReveal, revealed: seasonReveal >= seasonTotal ? true : session.revealed },
   };
 }
 
@@ -1022,15 +1261,15 @@ export function revealCurrent(state: Top30MethodState): Top30MethodState {
   const step = currentTop30Step(state);
   if (!session || !step || session.feedback) return state;
   if (step.kind === "buildLadder" && session.buildReveal < 6) return state;
-  if (step.kind === "timeJourney" && session.gateReveal < (step.timeMode === "timeAcrossPronouns" ? 6 : 4)) return state;
+  if (step.kind === "timeJourney" && session.seasonReveal < (step.timeMode === "timeAcrossPronouns" ? 6 : 4)) return state;
   return { ...state, session: { ...session, revealed: true } };
 }
 
-function damageForStep(step: Top30Step): number {
+export function top30GrowthForStep(step: Top30Step): number {
   switch (step.kind) {
     case "hideLadder": return 25;
     case "meaning": return 10;
-    case "bossMeaning": return 20;
+    case "festivalMeaning": return 20;
     case "flip": return 20;
     case "timeJourney": return 25;
     case "useIt": return 20;
@@ -1040,9 +1279,9 @@ function damageForStep(step: Top30Step): number {
   }
 }
 
-function xpForStep(step: Top30Step, combo: number): number {
-  const base = step.boss || step.miniBoss ? 30 : step.kind === "meaning" ? 10 : 20;
-  return base + Math.min(20, combo * 2);
+function xpForStep(step: Top30Step, sunnyStreak: number): number {
+  const base = step.festival || step.returnVisit ? 30 : step.kind === "meaning" ? 10 : 20;
+  return base + Math.min(20, sunnyStreak * 2);
 }
 
 function applyEvidence(
@@ -1061,7 +1300,7 @@ function applyEvidence(
     recallStage: known ? Math.min(4, previous.recallStage + 1) : 0,
     nextRecallAt: now + (known ? [1, 3, 7, 14, 30][Math.min(4, previous.recallStage)] : 0) * 86400000,
   };
-  if (step.kind === "meaning" || step.kind === "bossMeaning") {
+  if (step.kind === "meaning" || step.kind === "festivalMeaning") {
     if (step.meaningDirection === "meaningToVerb") evidence.meaningToVerb = known;
     else evidence.verbToMeaning = known;
   }
@@ -1101,37 +1340,48 @@ export function gradeCurrent(
   if (!session || !step || !session.revealed || session.feedback) return state;
   if (step.kind === "anchor" || step.kind === "buildLadder") return state;
 
-  const comboAfter = known ? session.combo + 1 : 0;
-  const xpEarned = known ? xpForStep(step, comboAfter) : 0;
-  const damage = known ? damageForStep(step) : 0;
-  let heartsAfter = known ? session.hearts : session.hearts - 1;
-  let heartsRefilled = false;
-  if (known && comboAfter > 0 && comboAfter % 5 === 0 && heartsAfter < 3) {
-    heartsAfter += 1;
-    heartsRefilled = true;
+  const sunnyAfter = known ? session.sunnyStreak + 1 : 0;
+  const xpEarned = known ? xpForStep(step, sunnyAfter) : 0;
+  const growth = known ? top30GrowthForStep(step) : 0;
+  let waterAfter = known ? session.waterDrops : session.waterDrops - 1;
+  let waterRefilled = false;
+  if (known && sunnyAfter > 0 && sunnyAfter % 5 === 0 && waterAfter < 3) {
+    waterAfter += 1;
+    waterRefilled = true;
   }
-  if (heartsAfter <= 0) {
-    heartsAfter = 3;
-    heartsRefilled = true;
+  if (waterAfter <= 0) {
+    waterAfter = 3;
+    waterRefilled = true;
   }
 
-  const monsterHealth = { ...session.monsterHealth };
-  if (monsterHealth[step.verbId] !== undefined) {
-    monsterHealth[step.verbId] = Math.max(0, monsterHealth[step.verbId] - damage);
+  const growthByVerb = { ...session.growth };
+  const growthBefore = growthByVerb[step.verbId] ?? 0;
+  if (growthByVerb[step.verbId] !== undefined) {
+    growthByVerb[step.verbId] = Math.min(100, growthBefore + growth);
   }
-  const bossHealth = step.boss ? Math.max(0, session.bossHealth - damage) : session.bossHealth;
-  const capturedNow = known && monsterHealth[step.verbId] === 0 && !state.capturedVerbIds.includes(step.verbId);
+  const festivalGrowth = step.festival
+    ? Math.min(session.festivalMaxGrowth, session.festivalGrowth + growth)
+    : session.festivalGrowth;
+  const harvestedNow = known
+    && growthBefore < 100
+    && (growthByVerb[step.verbId] ?? 0) >= 100
+    && !state.harvestedVerbIds.includes(step.verbId);
+  const coinsEarned = known
+    ? (step.festival || step.returnVisit ? 8 : 5)
+      + (sunnyAfter > 0 && sunnyAfter % 5 === 0 ? 5 : 0)
+      + (harvestedNow ? 20 : 0)
+    : 0;
 
   let steps = session.steps;
-  let miniBossIn: number | null = null;
-  if (!known && step.attempts < 3) {
+  let returnIn: number | null = null;
+  if (!known) {
     const gap = REQUEUE_GAPS[Math.min(2, step.attempts)];
-    miniBossIn = gap;
+    returnIn = gap;
     const retry: Top30Step = {
       ...step,
       id: `${step.id}-retry-${step.attempts + 1}`,
       attempts: step.attempts + 1,
-      miniBoss: true,
+      returnVisit: true,
       interleave: true,
     };
     const insertAt = Math.min(steps.length, session.index + 1 + gap);
@@ -1150,28 +1400,31 @@ export function gradeCurrent(
     ...state,
     evidence: { ...state.evidence, [step.verbId]: evidence },
     totalXp: state.totalXp + xpEarned,
-    bestCombo: Math.max(state.bestCombo, comboAfter),
-    capturedVerbIds: capturedNow ? [...state.capturedVerbIds, step.verbId] : state.capturedVerbIds,
+    coins: state.coins + coinsEarned,
+    bestSunnyStreak: Math.max(state.bestSunnyStreak, sunnyAfter),
+    harvestedVerbIds: harvestedNow ? [...state.harvestedVerbIds, step.verbId] : state.harvestedVerbIds,
     session: {
       ...session,
       steps,
-      combo: comboAfter,
-      bestCombo: Math.max(session.bestCombo, comboAfter),
+      sunnyStreak: sunnyAfter,
+      bestSunnyStreak: Math.max(session.bestSunnyStreak, sunnyAfter),
       xpEarned: session.xpEarned + xpEarned,
-      hearts: heartsAfter,
-      monsterHealth,
-      bossHealth,
+      coinsEarned: session.coinsEarned + coinsEarned,
+      waterDrops: waterAfter,
+      growth: growthByVerb,
+      festivalGrowth,
       verbResults,
       feedback: {
         known,
         xpEarned,
-        damage,
-        comboAfter,
-        heartsAfter,
-        heartsRefilled,
-        miniBossIn,
-        captured: capturedNow,
-        critical: known && comboAfter >= 3,
+        coinsEarned,
+        growth,
+        sunnyAfter,
+        waterAfter,
+        waterRefilled,
+        returnIn,
+        harvested: harvestedNow,
+        sunnyBonus: known && sunnyAfter >= 3,
       },
     },
   }, now);
@@ -1182,12 +1435,14 @@ function starsForSession(session: Top30Session): number {
   const known = results.reduce((sum, result) => sum + result.known, 0);
   const hard = results.reduce((sum, result) => sum + result.hard, 0);
   const accuracy = known + hard ? known / (known + hard) : 1;
-  if (accuracy >= 0.9 && session.hearts >= 2) return 3;
+  if (accuracy >= 0.9 && session.waterDrops >= 2) return 3;
   if (accuracy >= 0.7) return 2;
   return 1;
 }
 
-export function advanceCurrent(state: Top30MethodState): Top30MethodState {
+export const TOP30_FESTIVAL_TARGET_SECONDS = 90;
+
+export function advanceCurrent(state: Top30MethodState, now = Date.now()): Top30MethodState {
   const session = state.session;
   const step = currentTop30Step(state);
   if (!session || !step) return state;
@@ -1200,6 +1455,10 @@ export function advanceCurrent(state: Top30MethodState): Top30MethodState {
   const nextIndex = session.index + 1;
   if (nextIndex >= session.steps.length) {
     const stars = starsForSession(session);
+    const festivalSeconds = session.festivalStartedAt === null
+      ? null
+      : Math.max(0, Math.round((now - session.festivalStartedAt) / 1000));
+    const festivalBonus = festivalSeconds !== null && festivalSeconds <= TOP30_FESTIVAL_TARGET_SECONDS ? 15 : 0;
     const completedGroups = session.kind === "group" && session.groupIndex !== null
       ? [...new Set([...state.completedGroups, session.groupIndex])].sort((a, b) => a - b)
       : state.completedGroups;
@@ -1208,11 +1467,22 @@ export function advanceCurrent(state: Top30MethodState): Top30MethodState {
       : state.groupStars;
     return {
       ...state,
+      coins: state.coins + festivalBonus,
       completedGroups,
       groupStars,
       day2ReviewDone: state.day2ReviewDone || session.kind === "day2Review",
       finalDone: state.finalDone || session.kind === "final",
-      session: { ...session, phase: "done", index: nextIndex, revealed: false, feedback: null, starsEarned: stars },
+      session: {
+        ...session,
+        phase: "done",
+        index: nextIndex,
+        revealed: false,
+        feedback: null,
+        hintRevealed: false,
+        coinsEarned: session.coinsEarned + festivalBonus,
+        festivalSeconds,
+        starsEarned: stars,
+      },
     };
   }
   const nextStep = session.steps[nextIndex];
@@ -1220,12 +1490,14 @@ export function advanceCurrent(state: Top30MethodState): Top30MethodState {
     ...state,
     session: {
       ...session,
-      phase: nextStep.boss ? "boss" : "play",
+      phase: nextStep.festival ? "festival" : "play",
       index: nextIndex,
       revealed: false,
       buildReveal: 0,
-      gateReveal: 0,
+      seasonReveal: 0,
       feedback: null,
+      hintRevealed: false,
+      festivalStartedAt: nextStep.festival && session.festivalStartedAt === null ? now : session.festivalStartedAt,
     },
   };
 }
@@ -1289,7 +1561,9 @@ function parseEvidence(raw: unknown, version: number): Record<string, Top30VerbE
 
 function parseStep(raw: unknown): Top30Step | null {
   if (!isRecord(raw)) return null;
-  if (!TOP30_STEP_KINDS.includes(raw.kind as Top30StepKind)) return null;
+  // v3 used the old festival-step name; migrate it to the farm name.
+  const rawKind = raw.kind === "bossMeaning" ? "festivalMeaning" : raw.kind;
+  if (!TOP30_STEP_KINDS.includes(rawKind as Top30StepKind)) return null;
   if (typeof raw.verbId !== "string" || !verbById[raw.verbId]) return null;
   const pronoun = TOP30_PRONOUNS.some((item) => item.id === raw.pronoun)
     ? raw.pronoun as Top30PronounId : undefined;
@@ -1297,8 +1571,8 @@ function parseStep(raw: unknown): Top30Step | null {
     ? raw.sourcePronoun as Top30PronounId : undefined;
   const tense = TOP30_TENSES.includes(raw.tense as Tense) ? raw.tense as Tense : undefined;
   return {
-    id: typeof raw.id === "string" && raw.id ? raw.id : `${raw.kind}-${raw.verbId}`,
-    kind: raw.kind as Top30StepKind,
+    id: typeof raw.id === "string" && raw.id ? raw.id : `${rawKind}-${raw.verbId}`,
+    kind: rawKind as Top30StepKind,
     verbId: raw.verbId,
     verbIndex: safeCount(raw.verbIndex, 29),
     pronoun,
@@ -1311,31 +1585,39 @@ function parseStep(raw: unknown): Top30Step | null {
     promptFr: typeof raw.promptFr === "string" ? raw.promptFr : "",
     answerFr: typeof raw.answerFr === "string" ? raw.answerFr : "",
     wrongFr: typeof raw.wrongFr === "string" ? raw.wrongFr : undefined,
-    attempts: safeCount(raw.attempts, 3),
+    attempts: safeCount(raw.attempts, 99),
     interleave: raw.interleave === true,
-    boss: raw.boss === true,
-    miniBoss: raw.miniBoss === true,
+    festival: raw.festival === true || raw.boss === true,
+    returnVisit: raw.returnVisit === true || raw.miniBoss === true,
   };
 }
 
-function parseSession(raw: unknown): Top30Session | null {
+function parseSession(raw: unknown, version: number): Top30Session | null {
   if (!isRecord(raw)) return null;
-  if (!["group", "day2Review", "final"].includes(String(raw.kind))) return null;
-  if (!["intro", "play", "boss", "done"].includes(String(raw.phase))) return null;
+  if (!["group", "day2Review", "final", "wilting"].includes(String(raw.kind))) return null;
+  const rawPhase = raw.phase === "boss" ? "festival" : raw.phase;
+  if (!["intro", "play", "festival", "done"].includes(String(rawPhase))) return null;
   if (!Array.isArray(raw.steps)) return null;
   const steps = raw.steps.map(parseStep).filter((step): step is Top30Step => step !== null);
   if (!steps.length) return null;
   const index = Math.min(steps.length, safeCount(raw.index, steps.length));
-  const phase = raw.phase as Top30Phase;
+  const phase = rawPhase as Top30Phase;
   if (phase !== "done" && phase !== "intro" && index >= steps.length) return null;
-  const monsterHealth: Record<string, number> = {};
-  if (isRecord(raw.monsterHealth)) {
+
+  const growth: Record<string, number> = {};
+  if (isRecord(raw.growth)) {
+    for (const verb of top30Verbs) {
+      if (raw.growth[verb.id] !== undefined) growth[verb.id] = safeCount(raw.growth[verb.id], 100);
+    }
+  } else if (version === 3 && isRecord(raw.monsterHealth)) {
+    // Old health counted down from 100; farm growth counts up to 100.
     for (const verb of top30Verbs) {
       if (raw.monsterHealth[verb.id] !== undefined) {
-        monsterHealth[verb.id] = safeCount(raw.monsterHealth[verb.id], 100);
+        growth[verb.id] = 100 - safeCount(raw.monsterHealth[verb.id], 100);
       }
     }
   }
+
   const verbResults: Top30Session["verbResults"] = {};
   if (isRecord(raw.verbResults)) {
     for (const verb of top30Verbs) {
@@ -1343,21 +1625,35 @@ function parseSession(raw: unknown): Top30Session | null {
       if (isRecord(item)) verbResults[verb.id] = { known: safeCount(item.known), hard: safeCount(item.hard) };
     }
   }
+
   let feedback: Top30Feedback | null = null;
   if (isRecord(raw.feedback) && typeof raw.feedback.known === "boolean") {
+    const old = raw.feedback;
     feedback = {
-      known: raw.feedback.known,
-      xpEarned: safeCount(raw.feedback.xpEarned),
-      damage: safeCount(raw.feedback.damage, 100),
-      comboAfter: safeCount(raw.feedback.comboAfter),
-      heartsAfter: Math.max(1, Math.min(3, safeCount(raw.feedback.heartsAfter, 3) || 3)),
-      heartsRefilled: raw.feedback.heartsRefilled === true,
-      miniBossIn: typeof raw.feedback.miniBossIn === "number" ? safeCount(raw.feedback.miniBossIn, 7) : null,
-      captured: raw.feedback.captured === true,
-      critical: raw.feedback.critical === true,
+      known: old.known === true,
+      xpEarned: safeCount(old.xpEarned),
+      coinsEarned: safeCount(old.coinsEarned),
+      growth: safeCount(old.growth ?? old.damage, 100),
+      sunnyAfter: safeCount(old.sunnyAfter ?? old.comboAfter),
+      waterAfter: Math.max(1, Math.min(3, safeCount(old.waterAfter ?? old.heartsAfter, 3) || 3)),
+      waterRefilled: old.waterRefilled === true || old.heartsRefilled === true,
+      returnIn: typeof (old.returnIn ?? old.miniBossIn) === "number"
+        ? safeCount(old.returnIn ?? old.miniBossIn, 7) : null,
+      harvested: old.harvested === true || old.captured === true,
+      sunnyBonus: old.sunnyBonus === true || old.critical === true,
     };
   }
-  const bossMaxHealth = Math.max(20, safeCount(raw.bossMaxHealth, 1000) || 20);
+
+  const festivalMaxGrowth = Math.max(
+    20,
+    safeCount(raw.festivalMaxGrowth ?? raw.bossMaxHealth, 1000) || 20,
+  );
+  const festivalGrowth = raw.festivalGrowth !== undefined
+    ? Math.min(festivalMaxGrowth, safeCount(raw.festivalGrowth, festivalMaxGrowth))
+    : version === 3
+      ? Math.max(0, festivalMaxGrowth - safeCount(raw.bossHealth, festivalMaxGrowth))
+      : 0;
+
   return {
     kind: raw.kind as Top30SessionKind,
     groupIndex: typeof raw.groupIndex === "number" ? Math.min(5, Math.max(0, Math.floor(raw.groupIndex))) : null,
@@ -1366,15 +1662,21 @@ function parseSession(raw: unknown): Top30Session | null {
     index,
     revealed: raw.revealed === true,
     buildReveal: safeCount(raw.buildReveal, 6),
-    gateReveal: safeCount(raw.gateReveal, 6),
+    seasonReveal: safeCount(raw.seasonReveal ?? raw.gateReveal, 6),
     feedback,
-    combo: safeCount(raw.combo),
-    bestCombo: safeCount(raw.bestCombo),
+    sunnyStreak: safeCount(raw.sunnyStreak ?? raw.combo),
+    bestSunnyStreak: safeCount(raw.bestSunnyStreak ?? raw.bestCombo),
     xpEarned: safeCount(raw.xpEarned),
-    hearts: Math.max(1, Math.min(3, safeCount(raw.hearts, 3) || 3)),
-    monsterHealth,
-    bossHealth: Math.min(bossMaxHealth, safeCount(raw.bossHealth, bossMaxHealth)),
-    bossMaxHealth,
+    coinsEarned: safeCount(raw.coinsEarned),
+    waterDrops: Math.max(1, Math.min(3, safeCount(raw.waterDrops ?? raw.hearts, 3) || 3)),
+    growth,
+    festivalGrowth,
+    festivalMaxGrowth,
+    hintRevealed: raw.hintRevealed === true,
+    festivalStartedAt: typeof raw.festivalStartedAt === "number" && Number.isFinite(raw.festivalStartedAt)
+      ? raw.festivalStartedAt : null,
+    festivalSeconds: typeof raw.festivalSeconds === "number" && Number.isFinite(raw.festivalSeconds)
+      ? safeCount(raw.festivalSeconds, 86400) : null,
     verbResults,
     starsEarned: safeCount(raw.starsEarned, 3),
     srsReported: raw.srsReported === true,
@@ -1383,11 +1685,15 @@ function parseSession(raw: unknown): Top30Session | null {
   };
 }
 
+function safeDay(value: unknown): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
 export function parseTop30MethodState(raw: unknown): Top30MethodState {
   const empty = emptyTop30MethodState();
   if (!isRecord(raw)) return empty;
   const version = typeof raw.version === "number" ? raw.version : 0;
-  if (![1, 2, 3].includes(version)) return empty;
+  if (![1, 2, 3, 4].includes(version)) return empty;
   const completedGroups = Array.isArray(raw.completedGroups)
     ? [...new Set(raw.completedGroups.filter((item): item is number =>
       typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 5))].sort((a, b) => a - b)
@@ -1399,25 +1705,39 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
       if (stars) groupStars[String(index)] = stars;
     }
   }
-  const capturedVerbIds = Array.isArray(raw.capturedVerbIds)
-    ? [...new Set(raw.capturedVerbIds.filter((item): item is string =>
-      typeof item === "string" && Boolean(verbById[item])))]
+  const harvestedRaw = Array.isArray(raw.harvestedVerbIds)
+    ? raw.harvestedVerbIds
+    : Array.isArray(raw.capturedVerbIds) ? raw.capturedVerbIds : [];
+  const harvestedVerbIds = [...new Set(harvestedRaw.filter((item): item is string =>
+    typeof item === "string" && Boolean(verbById[item])))];
+  const decorationIds = new Set(
+    TOP30_SHOP_ITEMS.filter((item) => item.kind === "decoration").map((item) => item.id),
+  );
+  const decorations = Array.isArray(raw.decorations)
+    ? [...new Set(raw.decorations.filter((item): item is Top30ShopItemId =>
+      typeof item === "string" && decorationIds.has(item as Top30ShopItemId)))]
     : [];
   return {
-    version: 3,
+    version: 4,
     evidence: parseEvidence(raw.evidence, version),
     completedGroups,
     day2ReviewDone: raw.day2ReviewDone === true,
     finalDone: raw.finalDone === true,
     // v1/v2 sessions used the rejected choice queue: keep evidence, reset session.
-    session: version === 3 ? parseSession(raw.session) : null,
+    // v3 farm-migrates in place, preserving the exact step and feedback.
+    session: version >= 3 ? parseSession(raw.session, version) : null,
     totalXp: safeCount(raw.totalXp),
-    bestCombo: safeCount(raw.bestCombo),
+    coins: safeCount(raw.coins),
+    bestSunnyStreak: safeCount(raw.bestSunnyStreak ?? raw.bestCombo),
     streakDays: safeCount(raw.streakDays, 3650),
-    lastPlayedDay: typeof raw.lastPlayedDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastPlayedDay)
-      ? raw.lastPlayedDay : null,
+    lastPlayedDay: safeDay(raw.lastPlayedDay),
+    lastDailyBonusDay: safeDay(raw.lastDailyBonusDay),
+    dailyBonusCoins: safeCount(raw.dailyBonusCoins, 1000),
     groupStars,
-    capturedVerbIds,
+    harvestedVerbIds,
+    decorations,
+    hintTokens: safeCount(raw.hintTokens, 999),
+    streakFreeze: safeCount(raw.streakFreeze, 999),
   };
 }
 

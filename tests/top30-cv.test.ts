@@ -189,11 +189,11 @@ describe("Top 30 CV progress and resume", () => {
 describe("Top 30 CV integration", () => {
   it("is reachable from the Top 30 hub and the group done screen, speaking only", () => {
     const verbMaster = readFileSync("components/VerbMaster.tsx", "utf8");
-    expect(verbMaster).toContain("بوابة السيرة الذاتية");
+    expect(verbMaster).toContain("نهضر على السيرة الذاتية ديالي");
     expect(verbMaster).toContain('kind: "top30Cv"');
     expect(verbMaster).toContain("onOpenCv");
     const method = readFileSync("components/Top30Method.tsx", "utf8");
-    expect(method).toContain("بوابة السيرة الذاتية بهاد الأفعال");
+    expect(method).toContain("نهضر على السيرة الذاتية بهاد الأفعال");
     const cv = readFileSync("components/Top30Cv.tsx", "utf8");
     expect(cv).toContain("VoiceRecorder");
     expect(cv).not.toMatch(/<input|<textarea/);
@@ -202,7 +202,7 @@ describe("Top 30 CV integration", () => {
     expect(cv).toContain("top30DarijaMeaning");
     expect(cv).toContain("Top30PresentLadder");
     expect(cv).not.toContain("Top30PronounSelector");
-    expect(cv).toContain("Top30MonsterAvatar");
+    expect(cv).toContain("Top30FarmAvatar");
     expect(cv).toContain("Top30PronounTimeline");
     expect(cv).not.toContain("trioSentences");
     expect(cv).not.toContain("بصيغة أنا");
