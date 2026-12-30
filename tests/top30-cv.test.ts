@@ -198,10 +198,13 @@ describe("Top 30 CV integration", () => {
     expect(cv).toContain("VoiceRecorder");
     expect(cv).not.toMatch(/<input|<textarea/);
     expect(cv).not.toMatch(/speechSynthesis|SpeechRecognition/);
-    // verb tag panel shows Arabic meaning big + four je markers
+    // verb tag panel shows Arabic meaning big + every pronoun and four tenses
     expect(cv).toContain("top30DarijaMeaning");
-    expect(cv).toContain("trioSentences");
-    expect(cv).toContain("row.marker");
+    expect(cv).toContain("Top30PresentLadder");
+    expect(cv).toContain("Top30PronounSelector");
+    expect(cv).toContain("Top30PronounTimeline");
+    expect(cv).not.toContain("trioSentences");
+    expect(cv).not.toContain("بصيغة أنا");
     expect(cv).not.toContain("وجوردهوي");
   });
 });

@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import type { HelpLang } from "../lib/types";
-import { conjugate, trioSentences, verbById, withSubject } from "../data/verb-master";
+import { verbById, type MasterVerb } from "../data/verb-master";
 import {
   TOP30_GROUPS,
+  TOP30_PRONOUNS,
   TOP30_STORIES,
   TOP30_TENSE_MARKERS,
   advanceLearn,
@@ -13,14 +15,23 @@ import {
   evidenceFor,
   markSrsReported,
   nextAfterFeedback,
+  nonJePronounCount,
   recommendedTop30Action,
   revealCurrent,
   storyChoices,
+  tenseEvidenceCount,
+  top30AllPronounForms,
   top30DarijaMeaning,
   top30ExampleSentence,
   top30MethodCounts,
+  top30PresentLadder,
+  top30Pronoun,
+  top30PronounForm,
+  top30PronounSentence,
+  top30Timeline,
   type Top30MethodState,
   type Top30Phase,
+  type Top30PronounId,
 } from "../lib/top30-method";
 import { Btn, Panel, Progress } from "./ui";
 
@@ -31,9 +42,8 @@ function copy(lang: HelpLang, darija: string, english: string, francais: string)
 
 function phaseLabel(lang: HelpLang, phase: Top30Phase): string {
   switch (phase) {
-    case "learn": return copy(lang, "تعلم الفعل", "Learn the verb", "Apprendre le verbe");
-    case "recall": return copy(lang, "تذكر المعنى", "Recall the meaning", "Rappeler le sens");
-    case "tense": return copy(lang, "زمن مفاجئ", "Tense surprise", "Temps surprise");
+    case "learn": return copy(lang, "تعلم الفعل بكل الضمائر", "Learn the verb with every pronoun", "Apprendre le verbe avec tous les pronoms");
+    case "drills": return copy(lang, "تمارين متنوعة", "Varied drills", "Exercices variés");
     case "story": return copy(lang, "قصة المجموعة", "Group story", "Histoire du groupe");
     case "cumulative": return copy(lang, "مراجعة مخلطة", "Mixed review", "Révision mélangée");
     case "review": return copy(lang, "مراجعة مخلطة", "Mixed review", "Révision mélangée");
@@ -51,6 +61,175 @@ function Meaning({ verbId, big = false }: { verbId: string; big?: boolean }) {
       </p>
       <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
     </div>
+  );
+}
+
+/** All pronoun categories as tappable chips; French labels stay French. */
+export function Top30PronounSelector({
+  lang,
+  value,
+  onChange,
+}: {
+  lang: HelpLang;
+  value: Top30PronounId;
+  onChange: (pronoun: Top30PronounId) => void;
+}) {
+  const rtl = lang === "darija";
+  return (
+    <div>
+      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold break-words">
+        {copy(lang, "اختار الضمير", "Choose the pronoun", "Choisis le pronom")}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={copy(lang, "الضمائر", "Pronouns", "Pronoms")}>
+        {TOP30_PRONOUNS.map((pronoun) => {
+          const active = pronoun.id === value;
+          return (
+            <button
+              key={pronoun.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(pronoun.id)}
+              className={`pressable min-h-[52px] rounded-full border px-4 py-2 font-semibold break-words ${
+                active ? "bg-primary text-onPrimary border-primary" : "bg-surface text-ink border-line"
+              }`}
+            >
+              <span lang="fr">{pronoun.label}</span>
+              <span dir="rtl" lang="ar" className="ms-2 text-sm opacity-80">{pronoun.darija}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Present-tense ladder with every pronoun, ready to chant aloud. */
+export function Top30PresentLadder({
+  verb,
+  lang,
+  selected,
+  onSelect,
+}: {
+  verb: MasterVerb;
+  lang: HelpLang;
+  selected?: Top30PronounId;
+  onSelect?: (pronoun: Top30PronounId) => void;
+}) {
+  const rtl = lang === "darija";
+  return (
+    <div>
+      <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold break-words">
+        {copy(
+          lang,
+          "سلم الضمائر في الحاضر: قولهم بصوت عالي واحد بواحد.",
+          "Pronoun ladder in the present: chant them aloud one by one.",
+          "Échelle des pronoms au présent : dis-les à voix haute un par un.",
+        )}
+      </p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {top30PresentLadder(verb).map(({ pronoun, form }) => {
+          const active = pronoun.id === selected;
+          const content = (
+            <>
+              <span lang="fr" className="text-sm font-semibold text-muted">{pronoun.label}</span>
+              <span lang="fr" className="block text-xl font-semibold leading-snug break-words">{form}</span>
+              <span dir="rtl" lang="ar" className="block text-sm font-semibold text-muted break-words">{pronoun.darija}</span>
+            </>
+          );
+          const className = `min-h-[64px] rounded-2xl border px-4 py-3 text-start break-words ${
+            active ? "bg-primary text-onPrimary border-primary" : "bg-surface2 border-line text-ink"
+          }`;
+          return onSelect ? (
+            <button
+              key={pronoun.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(pronoun.id)}
+              className={`pressable ${className}`}
+            >
+              {content}
+            </button>
+          ) : (
+            <div key={pronoun.id} className={className}>{content}</div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Avant / Hier / Aujourd'hui / Demain timeline for the selected pronoun. */
+export function Top30PronounTimeline({
+  verb,
+  lang,
+  pronoun,
+}: {
+  verb: MasterVerb;
+  lang: HelpLang;
+  pronoun: Top30PronounId;
+}) {
+  const rtl = lang === "darija";
+  const glosses: Record<string, string> = {
+    imparfait: copy(lang, "قبل، كل نهار", "before, every day", "avant, chaque jour"),
+    passeCompose: copy(lang, "البارح", "yesterday", "hier"),
+    present: copy(lang, "اليوم", "today", "aujourd'hui"),
+    futurSimple: copy(lang, "غدا", "tomorrow", "demain"),
+  };
+  return (
+    <div className="space-y-2">
+      {top30Timeline(verb, pronoun).map((row) => (
+        <div key={row.tense} className="rounded-2xl border border-line bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span lang="fr" className="rounded-full bg-control px-3 py-1 text-sm font-semibold">{row.marker}</span>
+            <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-sm font-semibold text-muted">
+              {glosses[row.tense]}
+            </span>
+          </div>
+          <p lang="fr" className="mt-2 text-lg font-semibold leading-relaxed break-words">{row.sentence}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FullPronounReference({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
+  const rtl = lang === "darija";
+  const all = top30AllPronounForms(verb);
+  const tenseOrder = ["imparfait", "passeCompose", "present", "futurSimple"] as const;
+  return (
+    <details className="rounded-2xl border border-line bg-surface px-4 py-3">
+      <summary className="min-h-[44px] cursor-pointer font-semibold break-words">
+        <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined}>
+          {copy(lang, "كل الضمائر وكل الأزمنة", "Every pronoun and every tense", "Tous les pronoms et tous les temps")}
+        </span>
+      </summary>
+      <div className="mt-3 overflow-x-auto no-scrollbar">
+        <table className="w-full min-w-[560px] border-separate" style={{ borderSpacing: 4 }}>
+          <thead>
+            <tr>
+              <th className="text-start text-xs font-semibold text-muted" aria-label={copy(lang, "الضمير", "Pronoun", "Pronom")} />
+              {tenseOrder.map((tense) => (
+                <th key={tense} lang="fr" className="text-start text-xs font-semibold text-muted break-words">
+                  {TOP30_TENSE_MARKERS[tense]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {TOP30_PRONOUNS.map((pronoun, pronounIndex) => (
+              <tr key={pronoun.id}>
+                <th lang="fr" className="text-start font-semibold text-muted align-top pt-1.5 break-words">{pronoun.label}</th>
+                {tenseOrder.map((tense) => (
+                  <td key={tense} lang="fr" className="bg-surface2 rounded-xl px-2 py-1.5 align-top font-semibold text-sm leading-snug break-words">
+                    {all[tense][pronounIndex].form}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
@@ -88,6 +267,43 @@ function ChoiceButton({
       {children}
       {revealed && correct ? <span aria-hidden> ✓</span> : null}
     </button>
+  );
+}
+
+function LearnVerb({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
+  const rtl = lang === "darija";
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <p lang="fr" className="text-5xl font-black leading-tight break-words sm:text-6xl">{verb.infinitive}</p>
+      <div className="mt-3"><Meaning verbId={verb.id} big /></div>
+      <p lang="fr" className="mt-5 rounded-2xl bg-surface2 px-4 py-4 text-xl font-semibold leading-relaxed break-words">
+        {top30ExampleSentence(verb)}
+      </p>
+
+      <div className="mt-6">
+        <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+      </div>
+
+      <div className="mt-6">
+        <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
+        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-4 text-lg font-semibold break-words">
+          {copy(
+            lang,
+            "قول هاد الجمل الأربعة بصوت عالي، وبدل الضمير حتى تدوز على الضمائر كاملين.",
+            "Say these four sentences aloud, then change the pronoun until you have covered them all.",
+            "Dis ces quatre phrases à voix haute, puis change de pronom jusqu'à les couvrir tous.",
+          )}
+        </p>
+        <div className="mt-3">
+          <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <FullPronounReference verb={verb} lang={lang} />
+      </div>
+    </section>
   );
 }
 
@@ -144,7 +360,7 @@ export function Top30MethodSession({
     if (next.session?.phase === "done" && !next.session.srsReported) {
       // One SRS result per verb for the whole session: objective answers are
       // already recorded as method evidence, so this avoids box inflation
-      // from ten prompts about the same five verbs.
+      // from many prompts about the same five verbs.
       for (const [verbId, correct] of Object.entries(next.session.verbResults)) {
         onVerbResult(verbId, correct);
       }
@@ -164,7 +380,7 @@ export function Top30MethodSession({
       return {
         label: session.index < 4
           ? copy(lang, "قلتها بصوت عالي، اللي جاي", "I said it aloud, next", "Je l'ai dit à voix haute, suivant")
-          : copy(lang, "قلتها بصوت عالي، بدا التذكر", "I said it aloud, start recall", "Je l'ai dit à voix haute, commencer le rappel"),
+          : copy(lang, "قلتها بصوت عالي، بدا التمارين", "I said it aloud, start the drills", "Je l'ai dit à voix haute, commencer les exercices"),
         action: () => commit(advanceLearn(state)),
       };
     }
@@ -189,87 +405,172 @@ export function Top30MethodSession({
     return null;
   })();
 
-  const renderLearn = () => {
-    if (!group) return null;
-    const verb = group.verbs[session.index];
-    const trio = trioSentences(verb, 0);
-    const glosses = [
-      copy(lang, "قبل، كل نهار", "before, every day", "avant, chaque jour"),
-      copy(lang, "البارح", "yesterday", "hier"),
-      copy(lang, "اليوم", "today", "aujourd'hui"),
-      copy(lang, "غدا", "tomorrow", "demain"),
-    ];
-    return (
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-        <p lang="fr" className="text-5xl font-black leading-tight break-words sm:text-6xl">{verb.infinitive}</p>
-        <div className="mt-3"><Meaning verbId={verb.id} big /></div>
-        <p lang="fr" className="mt-5 rounded-2xl bg-surface2 px-4 py-4 text-xl font-semibold leading-relaxed break-words">
-          {top30ExampleSentence(verb)}
-        </p>
-        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 text-lg font-semibold break-words">
-          {copy(lang, "قول هاد الجمل بصوت عالي، غير بصيغة أنا.", "Say these sentences aloud, only with je.", "Dis ces phrases à voix haute, seulement avec je.")}
-        </p>
-        <div className="mt-3 space-y-2">
-          {trio.map((row, i) => (
-            <div key={row.tense} className="rounded-2xl border border-line bg-surface px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span lang="fr" className="rounded-full bg-control px-3 py-1 text-sm font-semibold">{row.marker}</span>
-                <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-sm font-semibold text-muted">{glosses[i]}</span>
-              </div>
-              <p lang="fr" className="mt-2 text-lg font-semibold leading-relaxed break-words">{row.sentence}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-    );
-  };
-
   const renderQueue = () => {
     const item = session.queue[session.index];
     if (!item) return null;
     const verb = verbById[item.verbId];
     const feedback = session.feedback;
-    const correctVerb = verbById[item.correctChoice];
+    const targetPronoun = item.pronoun ? top30Pronoun(item.pronoun) : null;
     const choiceLabel = (choice: string) => {
-      if (item.kind === "tense") return choice;
-      const choiceVerb = verbById[choice];
-      if (!choiceVerb) return choice;
-      return item.kind === "meaningToVerb"
-        ? `${choiceVerb.infinitive} — ${withSubject(0, conjugate(choiceVerb, "present")[0])}`
-        : top30DarijaMeaning(choiceVerb);
+      if (item.kind === "meaningToVerb") {
+        const choiceVerb = verbById[choice];
+        if (!choiceVerb) return choice;
+        return item.pronoun
+          ? `${choiceVerb.infinitive} — ${top30PronounForm(choiceVerb, item.pronoun, "present")}`
+          : choiceVerb.infinitive;
+      }
+      if (item.kind === "verbToMeaning") {
+        const choiceVerb = verbById[choice];
+        return choiceVerb ? top30DarijaMeaning(choiceVerb) : choice;
+      }
+      return choice;
     };
-    const correctSentence = item.kind === "tense" && item.tense
-      ? trioSentences(verb, 0).find((row) => row.tense === item.tense)?.sentence
-      : undefined;
+    const correctText = (() => {
+      if (item.kind === "meaningToVerb") {
+        return item.pronoun
+          ? `${verb.infinitive} — ${top30PronounForm(verb, item.pronoun, "present")}`
+          : verb.infinitive;
+      }
+      if (item.kind === "verbToMeaning") return verb.infinitive;
+      if (item.kind === "pronounFlip" || item.kind === "errorHunt") {
+        return item.pronoun && item.tense
+          ? top30PronounSentence(verb, item.pronoun, item.tense)
+          : item.correctChoice;
+      }
+      if (item.kind === "pronounTense" && item.pronoun && item.tense) {
+        return top30PronounSentence(verb, item.pronoun, item.tense, TOP30_TENSE_MARKERS[item.tense]);
+      }
+      return item.correctChoice;
+    })();
+
+    const instruction = (() => {
+      switch (item.kind) {
+        case "meaningToVerb":
+          return copy(
+            lang,
+            "قول الفعل والجملة بالضمير اللي باين في الحاضر بصوت عالي.",
+            "Say the verb and the present sentence with the shown pronoun aloud.",
+            "Dis le verbe et la phrase au présent avec le pronom affiché, à voix haute.",
+          );
+        case "verbToMeaning":
+          return copy(lang, "قول المعنى بالدارجة بصوت عالي.", "Say the Darija meaning aloud.", "Dis le sens en darija à voix haute.");
+        case "pronounFlip":
+          return copy(
+            lang,
+            "بدل الضمير: قول نفس الجملة بالضمير الجديد بصوت عالي.",
+            "Flip the pronoun: say the same sentence with the new pronoun aloud.",
+            "Change de pronom : dis la même phrase avec le nouveau pronom, à voix haute.",
+          );
+        case "pronounTense":
+          return copy(
+            lang,
+            "قول الجملة كاملة بالضمير والزمن اللي باينين بصوت عالي.",
+            "Say the full sentence with the shown pronoun and time aloud.",
+            "Dis toute la phrase avec le pronom et le temps affichés, à voix haute.",
+          );
+        case "dialogue":
+          return copy(
+            lang,
+            "جاوب على السؤال بصوت عالي بالضمير الصحيح.",
+            "Answer the question aloud with the correct pronoun.",
+            "Réponds à la question à voix haute avec le bon pronom.",
+          );
+        case "errorHunt":
+          return copy(
+            lang,
+            "هاد الجملة فيها غلط. قول التصحيح بصوت عالي.",
+            "This sentence has a mistake. Say the correction aloud.",
+            "Cette phrase contient une erreur. Dis la correction à voix haute.",
+          );
+        case "ladder":
+          return copy(
+            lang,
+            "قول سلم الضمائر كامل بصوت عالي بهاد الترتيب، ومن بعد جاوب على الضمير اللي باين.",
+            "Chant the whole pronoun ladder aloud in this order, then answer for the shown pronoun.",
+            "Dis toute l'échelle des pronoms à voix haute dans cet ordre, puis réponds pour le pronom affiché.",
+          );
+      }
+    })();
 
     return (
       <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
+          {instruction}
+        </p>
+
         {item.kind === "meaningToVerb" && (
           <>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-              {copy(lang, "قول الفعل وصيغة أنا في الحاضر بصوت عالي.", "Say the verb and je in the present aloud.", "Dis le verbe et je au présent à voix haute.")}
-            </p>
             <div className="mt-4"><Meaning verbId={verb.id} big /></div>
+            {targetPronoun && (
+              <p className="mt-4">
+                <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
+                <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
+              </p>
+            )}
           </>
         )}
+
         {item.kind === "verbToMeaning" && (
+          <p lang="fr" className="mt-4 text-5xl font-black leading-tight break-words">{verb.infinitive}</p>
+        )}
+
+        {(item.kind === "pronounFlip" || item.kind === "dialogue" || item.kind === "errorHunt") && item.promptFr && (
           <>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-              {copy(lang, "قول المعنى بالدارجة بصوت عالي.", "Say the Darija meaning aloud.", "Dis le sens en darija à voix haute.")}
+            <p lang="fr" className="mt-4 rounded-2xl bg-surface2 px-4 py-4 text-2xl font-semibold leading-relaxed break-words">
+              {item.promptFr}
             </p>
-            <p lang="fr" className="mt-4 text-5xl font-black leading-tight break-words">{verb.infinitive}</p>
+            {targetPronoun && item.kind !== "dialogue" && (
+              <p className="mt-4">
+                <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold">
+                  {copy(lang, "الضمير الجديد: ", "New pronoun: ", "Nouveau pronom : ")}
+                </span>
+                <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
+                <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span lang="fr" className="text-2xl font-black break-words">{verb.infinitive}</span>
+            </div>
+            <div className="mt-2"><Meaning verbId={verb.id} /></div>
           </>
         )}
-        {item.kind === "tense" && item.tense && (
+
+        {item.kind === "pronounTense" && item.tense && targetPronoun && (
           <>
-            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-lg font-semibold break-words">
-              {copy(lang, "قول الجملة كاملة بصيغة أنا وبصوت عالي.", "Say the full je sentence aloud.", "Dis toute la phrase avec je à voix haute.")}
-            </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <span lang="fr" className="text-4xl font-black break-words">{verb.infinitive}</span>
+              <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
               <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{TOP30_TENSE_MARKERS[item.tense]}</span>
             </div>
+            <p dir="rtl" lang="ar" className="mt-2 font-semibold text-muted">{targetPronoun.darija}</p>
             <div className="mt-3"><Meaning verbId={verb.id} /></div>
+          </>
+        )}
+
+        {item.kind === "ladder" && targetPronoun && (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span lang="fr" className="text-4xl font-black break-words">{verb.infinitive}</span>
+            </div>
+            <div className="mt-2"><Meaning verbId={verb.id} /></div>
+            <div className="mt-4 flex flex-wrap gap-2" aria-label={copy(lang, "ترتيب الضمائر", "Pronoun order", "Ordre des pronoms")}>
+              {(item.sequence ?? TOP30_PRONOUNS.map((p) => p.id)).map((pronounId, i) => (
+                <span
+                  key={`${pronounId}-${i}`}
+                  lang="fr"
+                  className={`rounded-full px-3 py-2 font-semibold ${pronounId === item.pronoun ? "bg-primary text-onPrimary" : "bg-control"}`}
+                >
+                  {i + 1}. {top30Pronoun(pronounId).label}
+                </span>
+              ))}
+            </div>
+            <p className="mt-4">
+              <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold">
+                {copy(lang, "الجواب خاصو يكون على: ", "Answer for: ", "Réponds pour : ")}
+              </span>
+              <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">{targetPronoun.label}</span>
+              <span dir="rtl" lang="ar" className="ms-2 font-semibold text-muted">{targetPronoun.darija}</span>
+            </p>
           </>
         )}
 
@@ -302,13 +603,7 @@ export function Top30MethodSession({
                 ? copy(lang, "صحيح. هاد الدليل تسجل.", "Correct. This evidence is recorded.", "Correct. Cette preuve est enregistrée.")
                 : copy(lang, "ماشي هادي. غادي ترجع ليك بعد ثلاثة، ومرة أخرى في الأخير.", "Not this one. It will return after three items, and again at the end.", "Pas celui-ci. Il reviendra après trois questions, puis à la fin.")}
             </p>
-            <p lang="fr" className="mt-2 text-lg font-semibold break-words">
-              {item.kind === "tense"
-                ? correctSentence
-                : correctVerb
-                  ? `${correctVerb.infinitive} — ${withSubject(0, conjugate(correctVerb, "present")[0])}`
-                  : ""}
-            </p>
+            <p lang="fr" className="mt-2 text-lg font-semibold break-words">{correctText}</p>
             <div className="mt-2"><Meaning verbId={verb.id} /></div>
           </div>
         )}
@@ -332,8 +627,10 @@ export function Top30MethodSession({
             {story.segments.map((segment) => `${segment.before}${segment.answer}${segment.after}`).join("").trim()}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {group.verbs.map((verb) => (
-              <span key={verb.id} lang="fr" className="rounded-full bg-control px-3 py-2 font-semibold">{verb.infinitive}</span>
+            {story.segments.map((segment) => (
+              <span key={segment.verbId} lang="fr" className="rounded-full bg-control px-3 py-2 font-semibold">
+                {top30Pronoun(segment.pronoun).label} · {verbById[segment.verbId]?.infinitive}
+              </span>
             ))}
           </div>
         </section>
@@ -344,6 +641,7 @@ export function Top30MethodSession({
     const previous = story.segments.slice(0, session.storyStep)
       .map((s) => `${s.before}${s.answer}${s.after}`).join("").trim();
     const feedback = session.feedback;
+    const correctChoice = top30PronounForm(verb, segment.pronoun, "present");
     return (
       <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h3 dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="text-2xl font-semibold break-words">
@@ -354,6 +652,9 @@ export function Top30MethodSession({
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span lang="fr" className="text-3xl font-black break-words">{verb.infinitive}</span>
+          <span lang="fr" className="rounded-full bg-control px-4 py-2 text-lg font-semibold">
+            {top30Pronoun(segment.pronoun).label}
+          </span>
         </div>
         <div className="mt-2"><Meaning verbId={verb.id} /></div>
         {previous && <p lang="fr" className="mt-5 text-lg leading-relaxed text-ink2 break-words">{previous}</p>}
@@ -372,7 +673,7 @@ export function Top30MethodSession({
                 dir="ltr"
                 langAttr="fr"
                 selected={feedback?.choice === choice}
-                correct={choice === segment.answer}
+                correct={choice === correctChoice}
                 revealed={!!feedback}
                 onClick={() => commit(answerStory(state, choice))}
               >
@@ -408,30 +709,43 @@ export function Top30MethodSession({
         <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-3 text-lg leading-relaxed break-words">
           {copy(
             lang,
-            `جاوبتي صحيح على ${session.correct} من ${session.answered} (${pct}٪). تقنتي ${counts.mastered} من 30 فعل بثلاثة أدلة منفصلة.`,
-            `You answered ${session.correct} of ${session.answered} correctly (${pct}%). You have mastered ${counts.mastered} of 30 verbs with three separated proofs.`,
-            `Tu as répondu juste à ${session.correct} questions sur ${session.answered} (${pct} %). Tu maîtrises ${counts.mastered} verbes sur 30 avec trois preuves séparées.`,
+            `جاوبتي صحيح على ${session.correct} من ${session.answered} (${pct}٪). تقنتي ${counts.mastered} من 30 فعل بالمعنى والضمائر والأزمنة والإنتاج.`,
+            `You answered ${session.correct} of ${session.answered} correctly (${pct}%). You have mastered ${counts.mastered} of 30 verbs across meaning, pronouns, tenses and production.`,
+            `Tu as répondu juste à ${session.correct} questions sur ${session.answered} (${pct} %). Tu maîtrises ${counts.mastered} verbes sur 30 : sens, pronoms, temps et production.`,
           )}
         </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.meaningToVerb}/30</p>
+            <p className="text-2xl font-semibold tabular-nums">{counts.meaningBoth}/30</p>
             <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "من المعنى للفعل", "Meaning to verb", "Sens vers verbe")}
+              {copy(lang, "المعنى في جوج اتجاهات", "Meaning both ways", "Sens dans les deux sens")}
             </p>
           </Panel>
           <Panel className="p-4">
-            <p className="text-2xl font-semibold tabular-nums">{counts.verbToMeaning}/30</p>
+            <p className="text-2xl font-semibold tabular-nums">{counts.pronounGate}/30</p>
             <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "من الفعل للمعنى", "Verb to meaning", "Verbe vers sens")}
+              {copy(lang, "الضمائر من غير أنا", "Pronouns beyond je", "Pronoms au-delà de je")}
             </p>
           </Panel>
           <Panel className="p-4">
             <p className="text-2xl font-semibold tabular-nums">{counts.tense}/30</p>
             <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
-              {copy(lang, "الأزمنة الأربعة", "Four tenses", "Quatre temps")}
+              {copy(lang, "جوج أزمنة على الأقل", "At least two tenses", "Au moins deux temps")}
             </p>
           </Panel>
+          <Panel className="p-4">
+            <p className="text-2xl font-semibold tabular-nums">{counts.production}/30</p>
+            <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-1 font-semibold text-muted break-words">
+              {copy(lang, "حوار ولا تصحيح ولا سلم ولا قصة", "Dialogue, correction, ladder or story", "Dialogue, correction, échelle ou histoire")}
+            </p>
+          </Panel>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2" aria-label={copy(lang, "التقدم على حساب الضمير", "Progress by pronoun", "Progrès par pronom")}>
+          {TOP30_PRONOUNS.map((pronoun) => (
+            <span key={pronoun.id} className="rounded-full bg-surface2 px-3 py-2 font-semibold tabular-nums">
+              <span lang="fr">{pronoun.label}</span> {counts.pronouns[pronoun.id]}/30
+            </span>
+          ))}
         </div>
         {group && (
           <div className="mt-5 space-y-2">
@@ -441,8 +755,10 @@ export function Top30MethodSession({
                 <div key={verb.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface2 px-4 py-3">
                   <span lang="fr" className="text-lg font-semibold">{verb.infinitive}</span>
                   <span dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="font-semibold text-muted">
-                    {evidenceCount(evidence)}/3 {copy(lang, "أدلة", "proofs", "preuves")}
-                    {evidenceCount(evidence) === 3 ? " ✓" : ""}
+                    {evidenceCount(evidence)}/4 {copy(lang, "أدلة", "proofs", "preuves")}
+                    {" · "}{nonJePronounCount(evidence)}/5 {copy(lang, "ضمائر", "pronouns", "pronoms")}
+                    {" · "}{tenseEvidenceCount(evidence)}/4 {copy(lang, "أزمنة", "tenses", "temps")}
+                    {evidenceCount(evidence) === 4 ? " ✓" : ""}
                   </span>
                 </div>
               );
@@ -494,8 +810,10 @@ export function Top30MethodSession({
       <div className="mt-4"><Progress value={progressValue} label={title} /></div>
 
       <div className="mt-5">
-        {session.phase === "learn" && renderLearn()}
-        {(session.phase === "recall" || session.phase === "tense" || session.phase === "cumulative" || session.phase === "review") && renderQueue()}
+        {session.phase === "learn" && group && (
+          <LearnVerb key={group.verbs[session.index].id} verb={group.verbs[session.index]} lang={lang} />
+        )}
+        {(session.phase === "drills" || session.phase === "cumulative" || session.phase === "review") && renderQueue()}
         {session.phase === "story" && renderStory()}
         {session.phase === "done" && renderDone()}
       </div>

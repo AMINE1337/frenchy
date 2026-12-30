@@ -9,7 +9,12 @@ import type { ProgressState } from "../lib/storage";
 import { AddToDictionaryButton } from "./Dictionary";
 import { Btn, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
-import { Top30MethodSession } from "./Top30Method";
+import {
+  Top30MethodSession,
+  Top30PresentLadder,
+  Top30PronounSelector,
+  Top30PronounTimeline,
+} from "./Top30Method";
 import { Top30Cv } from "./Top30Cv";
 import {
   cvCounts,
@@ -20,6 +25,7 @@ import {
 } from "../lib/top30-cv";
 import {
   TOP30_GROUPS,
+  TOP30_PRONOUNS,
   evidenceCount,
   evidenceFor,
   loadTop30MethodState,
@@ -29,11 +35,13 @@ import {
   startReviewSession,
   top30DarijaMeaning,
   top30MethodCounts,
+  top30Pronoun,
+  top30PronounForm,
   type Top30MethodState,
+  type Top30PronounId,
   type Top30VerbEvidence,
 } from "../lib/top30-method";
 import {
-  PERSONS,
   conjugate,
   conjugateExtended,
   type ExtendedTense,
@@ -44,7 +52,6 @@ import {
   masterVerbs,
   sentenceFor,
   top30Verbs,
-  trioSentences,
   verbById,
   verbFamilies,
   verbsInFamily,
@@ -259,50 +266,20 @@ function BackBar({ title, onBack, lang }: { title: string; onBack: () => void; l
   );
 }
 
-function TrioCards({ verb, personIndex, lang, big = false }: { verb: MasterVerb; personIndex: number; lang: HelpLang; big?: boolean }) {
-  const trio = trioSentences(verb, personIndex);
-  // French time markers are taught French: render them raw, never through
-  // the Darija converter (which once corrupted Aujourd'hui).
-  const markers: Record<string, string> = {
-    "Avant, chaque jour": "Avant, chaque jour",
-    Hier: "Hier",
-    "Aujourd'hui": "Aujourd'hui",
-    Demain: "Demain",
-  };
-  // Moment/state colors only: hier / aujourd'hui / demain tense trio.
-  const colors = ["#6A28C9", "#C75B12", "#178A4C", "#4361EE"];
-  return (
-    <div className="space-y-2">
-      {trio.map((row, i) => (
-        <div key={row.tense} className="flex items-start gap-2 sm:gap-3 bg-surface border border-line rounded-2xl px-3 sm:px-4 py-3">
-          <span
-            className="shrink-0 text-white text-xs sm:text-sm font-semibold rounded-full px-2.5 py-1 mt-0.5"
-            style={{ backgroundColor: colors[i] }}
-          >
-            <span lang="fr">{markers[row.marker]}</span>
-          </span>
-          <p className={`font-semibold break-words min-w-0 ${big ? "text-lg sm:text-xl" : "text-base"}`}>{row.sentence}</p>
-        </div>
-      ))}
-      <span className="sr-only">{tenseLabel(lang, "present")}</span>
-    </div>
-  );
-}
-
 function TenseTable({ verb, tense, lang }: { verb: MasterVerb; tense: ExtendedTense; lang: HelpLang }) {
   const forms = conjugateExtended(verb, tense);
   return (
     <div className="bg-surface border border-line rounded-2xl p-3 sm:p-4 min-w-0">
       <h4 className="font-semibold text-base sm:text-lg mb-2 break-words">{tenseLabel(lang, tense)}</h4>
       <ul className="space-y-1">
-        {PERSONS.map((person, i) => {
-          const focus = i === 0 || i === 1 || i === 3; // je / tu / nous
+        {TOP30_PRONOUNS.map((pronoun) => {
+          const i = pronoun.personIndex;
           return (
             <li
-              key={person}
-              className={`flex flex-wrap gap-x-2 rounded-xl px-2 py-1 ${focus ? "bg-surface2 font-semibold" : "font-semibold text-ink2"}`}
+              key={pronoun.id}
+              className="flex flex-wrap gap-x-2 rounded-xl bg-surface2 px-2 py-1 font-semibold"
             >
-              <span className="text-muted min-w-[64px]">{person}</span>
+              <span lang="fr" className="text-muted min-w-[96px]">{pronoun.label}</span>
               <span className="break-words min-w-0">
                 <HighlightedForm verb={verb} tense={tense} form={forms[i]} />
               </span>
@@ -339,6 +316,7 @@ function VerbDetail({
 }) {
   const family = familyById[verb.family];
   const parts = irregularParts(verb);
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   return (
     <div className="anim-slide-up">
       <BackBar title={verb.infinitive} onBack={onBack} lang={lang} />
@@ -392,18 +370,13 @@ function VerbDetail({
       </div>
 
       <h3 className="text-lg font-semibold mt-6 mb-2">
-        {copyTop30(lang, "Avant / Hier / Aujourd'hui / Demain بصيغة أنا", "Avant / Hier / Aujourd'hui / Demain with je", "Avant / Hier / Aujourd'hui / Demain avec je")}
+        {copyTop30(lang, "كل الضمائر: Avant / Hier / Aujourd'hui / Demain", "Every pronoun: Avant / Hier / Aujourd'hui / Demain", "Tous les pronoms : Avant / Hier / Aujourd'hui / Demain")}
       </h3>
-      <TrioCards verb={verb} personIndex={0} lang={lang} big />
-
-      <div className="grid sm:grid-cols-2 gap-3 mt-4">
-        <div className="rounded-2xl border border-line bg-surface p-2">
-          <p className="font-semibold px-2 py-1">👉 tu</p>
-          <TrioCards verb={verb} personIndex={1} lang={lang} />
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-2">
-          <p className="font-semibold px-2 py-1">👉 nous</p>
-          <TrioCards verb={verb} personIndex={3} lang={lang} />
+      <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+      <div className="mt-4">
+        <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
+        <div className="mt-3">
+          <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
         </div>
       </div>
 
@@ -581,6 +554,7 @@ function FlashSession({
   const [revealed, setRevealed] = useState(false);
   const [known, setKnown] = useState(0);
   const [done, setDone] = useState(false);
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   const verb = verbById[queueIds[idx]];
   const total = queueIds.length;
 
@@ -610,6 +584,7 @@ function FlashSession({
     onVerbResult(verb.id, isKnown);
     if (isKnown) setKnown((k) => k + 1);
     setRevealed(false);
+    setPronoun("je");
     if (idx + 1 >= total) setDone(true);
     else setIdx(idx + 1);
   };
@@ -641,16 +616,14 @@ function FlashSession({
           <p className="font-semibold break-words">
             {copyTop30(
               lang,
-              "تفكر أربعة جمل بصيغة أنا: Avant… / Hier… / Aujourd'hui… / Demain…",
-              "Recall the 4 'je' sentences: Avant… / Hier… / Aujourd'hui… / Demain…",
-              "Rappelle-toi les 4 phrases avec « je » : Avant… / Hier… / Aujourd'hui… / Demain…",
+              "تفكر سلم الضمائر كامل في الحاضر، ومن بعد أربعة جمل لكل ضمير: Avant… / Hier… / Aujourd'hui… / Demain…",
+              "Recall the whole pronoun ladder in the present, then four sentences for each pronoun: Avant… / Hier… / Aujourd'hui… / Demain…",
+              "Rappelle-toi toute l'échelle des pronoms au présent, puis quatre phrases pour chaque pronom : Avant… / Hier… / Aujourd'hui… / Demain…",
             )}
           </p>
-          <ul className="mt-3 space-y-1.5 font-bold text-muted">
-            <li>🟣 Avant, chaque jour, je … (imparfait)</li>
-            <li>🟠 Hier, je … (passé composé)</li>
-            <li>🟢 Aujourd&apos;hui, je …</li>
-            <li>🔵 Demain, je …</li>
+          <ul lang="fr" className="mt-3 space-y-1.5 font-bold text-muted">
+            <li>je · tu · il / elle / on · nous · vous · ils / elles</li>
+            <li>Avant, chaque jour… · Hier… · Aujourd&apos;hui… · Demain…</li>
           </ul>
           <Btn variant="primary" className="mt-5 w-full" onClick={() => setRevealed(true)}>
             {copyTop30(lang, "بين الجواب", "Show the answer", "Voir la réponse")}
@@ -658,10 +631,13 @@ function FlashSession({
         </div>
       ) : (
         <div className="mt-5 anim-pop">
-          <TrioCards verb={verb} personIndex={0} lang={lang} big />
-          <p className="mt-3 bg-surface2 rounded-2xl px-4 py-3 font-bold break-words">
-            👉 tu : {sentenceFor(verb, "present", 1)} · nous : {sentenceFor(verb, "present", 3)}
-          </p>
+          <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+          <div className="mt-4">
+            <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
+            <div className="mt-3">
+              <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3 mt-5">
             <Btn color="#D63A3A" onClick={() => answer(false)}>{t(lang, "reviewAgain")}</Btn>
             <Btn color="#178A4C" onClick={() => answer(true)}>
@@ -1015,6 +991,7 @@ function ConversationSession({
 interface SpeedItem {
   verb: MasterVerb;
   tense: "present" | "passeCompose" | "futurSimple" | "imparfait";
+  pronoun: Top30PronounId;
 }
 
 function randomSpeedItem(exclude?: SpeedItem, pool: MasterVerb[] = masterVerbs): SpeedItem {
@@ -1024,8 +1001,14 @@ function randomSpeedItem(exclude?: SpeedItem, pool: MasterVerb[] = masterVerbs):
     item = {
       verb: pool[Math.floor(Math.random() * pool.length)],
       tense: tenses[Math.floor(Math.random() * tenses.length)],
+      pronoun: TOP30_PRONOUNS[Math.floor(Math.random() * TOP30_PRONOUNS.length)].id,
     };
-  } while (exclude && item.verb.id === exclude.verb.id && item.tense === exclude.tense);
+  } while (
+    exclude &&
+    item.verb.id === exclude.verb.id &&
+    item.tense === exclude.tense &&
+    item.pronoun === exclude.pronoun
+  );
   return item;
 }
 
@@ -1087,8 +1070,8 @@ function SpeedSession({
 
   const submit = () => {
     if (phase !== "running" || !input.trim()) return;
-    const form = conjugate(item.verb, item.tense)[0];
-    const expected = withSubject(0, form);
+    const form = conjugate(item.verb, item.tense)[top30Pronoun(item.pronoun).personIndex];
+    const expected = top30PronounForm(item.verb, item.pronoun, item.tense);
     const ok = [form, expected].some((c) => checkTyped(input, c).correct);
     setAttempts((a) => a + 1);
     if (ok) {
@@ -1097,7 +1080,7 @@ function SpeedSession({
     } else {
       setStreak(0);
       onMistake?.({
-        prompt: `${item.verb.infinitive} — je + ${item.tense}`,
+        prompt: `${item.verb.infinitive} — ${top30Pronoun(item.pronoun).label} + ${item.tense}`,
         yourAnswer: input,
         correct: expected,
       });
@@ -1136,11 +1119,11 @@ function SpeedSession({
         <div className="bg-surface border border-line rounded-2xl p-5 sm:p-7 text-center">
           <div className="text-7xl anim-bounce-soft" aria-hidden>⚡</div>
           <p className="mt-4 font-bold text-lg break-words">
-            {L(
+            {copyTop30(
               lang,
-              "60 taniya! Ghadi tchouf verbe w temps, kteb lforme dyal « je » b sor3a. Mital: manger + passé composé → j'ai mangé.",
-              "60 seconds! You'll see a verb and a tense — type the 'je' form fast. Example: manger + passé composé → j'ai mangé.",
-              "60 secondes ! Tu verras un verbe et un temps : écris vite la forme avec « je ». Exemple : manger + passé composé → j'ai mangé.",
+              "ستين ثانية. غادي تشوف فعل وضمير وزمن، وكتب الصيغة بسرعة. مثال: nous + manger + passé composé → nous avons mangé.",
+              "60 seconds! You'll see a verb, a pronoun and a tense — type the form fast. Example: nous + manger + passé composé → nous avons mangé.",
+              "60 secondes ! Tu verras un verbe, un pronom et un temps : écris vite la forme. Exemple : nous + manger + passé composé → nous avons mangé.",
             )}
           </p>
           {best > 0 && (
@@ -1163,12 +1146,12 @@ function SpeedSession({
 
           <div className="bg-surface border border-line rounded-2xl p-5 sm:p-7 text-center">
             <p className="font-semibold text-muted text-sm break-words">
-              je + {tenseLabel(lang, item.tense)}
+              <span lang="fr">{top30Pronoun(item.pronoun).label}</span> + {tenseLabel(lang, item.tense)}
             </p>
             <p className="text-3xl sm:text-5xl font-black mt-2 break-words">{item.verb.infinitive}</p>
             <p className="mt-1 font-bold text-muted break-words">{meaning(item.verb, lang)}</p>
 
-            <label className="sr-only" htmlFor="speed-input">je + {item.verb.infinitive}</label>
+            <label className="sr-only" htmlFor="speed-input">{top30Pronoun(item.pronoun).label} + {item.verb.infinitive}</label>
             <input
               id="speed-input"
               ref={inputRef}
@@ -1177,7 +1160,7 @@ function SpeedSession({
               onKeyDown={(e) => {
                 if (e.key === "Enter") submit();
               }}
-              placeholder="je … / j'…"
+              placeholder="…"
               autoCapitalize="none"
               autoCorrect="off"
               className="mt-5 w-full rounded-2xl border border-line bg-surface2 px-4 py-3.5 text-base font-semibold text-center outline-none focus:border-ink"
@@ -1208,21 +1191,16 @@ const TOP30_TENSES: { tense: ExtendedTense; emoji: string; label: string }[] = [
   { tense: "futurSimple", emoji: "🔵", label: "Demain" },
 ];
 
-/** One-screen 4-tense table: je / tu / on × imparfait / passé / présent / futur. */
+/** Compact reference: every pronoun category × four tenses. */
 function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
-  const persons: { label: string; idx: number; subject: string }[] = [
-    { label: "je", idx: 0, subject: "je" },
-    { label: "tu", idx: 1, subject: "tu" },
-    { label: "on", idx: 2, subject: "on" },
-  ];
   return (
     <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
-      <table className="w-full border-separate" style={{ borderSpacing: 4 }}>
+      <table className="w-full min-w-[560px] border-separate" style={{ borderSpacing: 4 }}>
         <thead>
           <tr>
-            <th className="text-left text-xs font-semibold text-muted w-8" aria-label="personne" />
+            <th className="text-left text-xs font-semibold text-muted w-24" aria-label={copyTop30(lang, "الضمير", "Pronoun", "Pronom")} />
             {TOP30_TENSES.map((t, ti) => (
-              <th key={t.tense} className="text-left text-xs sm:text-sm font-semibold text-muted break-words">
+              <th key={t.tense} lang="fr" className="text-left text-xs sm:text-sm font-semibold text-muted break-words">
                 <span aria-hidden className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ background: ["#8B5CF6", "#F59E0B", "#22C55E", "#3B82F6"][ti] }} />
                 {t.label}
               </th>
@@ -1230,30 +1208,22 @@ function Top30TrioTable({ verb, lang }: { verb: MasterVerb; lang: HelpLang }) {
           </tr>
         </thead>
         <tbody>
-          {persons.map((person) => (
-            <tr key={person.label}>
-              <th className="text-left font-semibold text-muted align-top pt-1.5">{person.label}</th>
-              {TOP30_TENSES.map((t) => {
-                const form = conjugateExtended(verb, t.tense)[person.idx];
-                const full =
-                  person.idx === 0
-                    ? withSubject(0, form)
-                    : `${person.subject} ${form}`;
-                return (
-                  <td key={t.tense} className="bg-surface2 rounded-xl px-2 py-1.5 align-top">
-                    <span className="font-semibold text-[13px] sm:text-base break-words leading-snug">
-                      {person.idx === 0 ? (
-                        full
-                      ) : (
-                        <>
-                          {person.subject}{" "}
-                          <HighlightedForm verb={verb} tense={t.tense} form={form} />
-                        </>
-                      )}
-                    </span>
-                  </td>
-                );
-              })}
+          {TOP30_PRONOUNS.map((pronoun) => (
+            <tr key={pronoun.id}>
+              <th lang="fr" className="text-left font-semibold text-muted align-top pt-1.5 break-words">{pronoun.label}</th>
+              {TOP30_TENSES.map((t) => (
+                <td key={t.tense} className="bg-surface2 rounded-xl px-2 py-1.5 align-top">
+                  <span lang="fr" className="font-semibold text-[13px] sm:text-base break-words leading-snug">
+                    {top30PronounForm(
+                      verb,
+                      pronoun.id,
+                      t.tense === "imparfait" || t.tense === "passeCompose" || t.tense === "futurSimple"
+                        ? t.tense
+                        : "present",
+                    )}
+                  </span>
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -1292,11 +1262,11 @@ function Top30Card({
           <span className="bg-primary text-onPrimary rounded-full px-2 py-0.5 text-xs font-semibold shrink-0">#{rank}</span>
           <span className="font-semibold text-xl sm:text-2xl break-words">{verb.infinitive}</span>
           {isIrregular(verb) && <Pill>irrégulier</Pill>}
-          {evidence && evidenceCount(evidence) === 3 ? (
+          {evidence && evidenceCount(evidence) === 4 ? (
             <span className="text-xs font-semibold bg-good rounded-full px-2 py-0.5">✓ {copyTop30(lang, "تقنها", "mastered", "maîtrisé")}</span>
           ) : evidence && evidenceCount(evidence) > 0 ? (
             <span className="text-xs font-semibold bg-surface2 rounded-full px-2 py-0.5 tabular-nums">
-              {evidenceCount(evidence)}/3 {copyTop30(lang, "أدلة", "proofs", "preuves")}
+              {evidenceCount(evidence)}/4 {copyTop30(lang, "أدلة", "proofs", "preuves")}
             </span>
           ) : isDue(progress, now) ? (
             <span className="text-xs font-semibold bg-bad rounded-full px-2 py-0.5">{copyTop30(lang, "للمراجعة", "due", "à réviser")}</span>
@@ -1351,6 +1321,7 @@ function ChantSession({
   onBack: () => void;
 }) {
   const [idx, setIdx] = useState(0);
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   const verb = verbById[queueIds[idx]];
   const total = queueIds.length;
   if (!verb) return null;
@@ -1371,10 +1342,16 @@ function ChantSession({
         <div lang="fr" className="font-black text-4xl sm:text-5xl break-words">{verb.infinitive}</div>
         <div className="mt-3"><Top30Meaning verb={verb} big /></div>
         <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 text-lg font-semibold break-words">
-          {copyTop30(lang, "قرا الجمل الأربعة بصوت عالي. هادي غير مراجعة، ماشي دليل على الحفظ.", "Read the four sentences aloud. This is reference only, not proof of memorisation.", "Lis les quatre phrases à voix haute. C'est une référence, pas une preuve de mémorisation.")}
+          {copyTop30(lang, "قرا سلم الضمائر والجمل الأربعة بصوت عالي، وبدل الضمير حتى تدوز عليهم كاملين. هادي غير مراجعة، ماشي دليل على الحفظ.", "Read the pronoun ladder and the four sentences aloud, changing pronoun until you cover them all. This is reference only, not proof of memorisation.", "Lis l'échelle des pronoms et les quatre phrases à voix haute, en changeant de pronom jusqu'à les couvrir tous. C'est une référence, pas une preuve de mémorisation.")}
         </p>
         <div className="mt-4">
-          <TrioCards verb={verb} personIndex={0} lang={lang} big />
+          <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+        </div>
+        <div className="mt-4">
+          <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
+          <div className="mt-3">
+            <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
+          </div>
         </div>
         <div className="mt-4">
           <Top30TrioTable verb={verb} lang={lang} />
@@ -1382,7 +1359,7 @@ function ChantSession({
       </div>
       <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-line bg-canvas px-3 py-3 md:bottom-4 md:border-0 md:bg-transparent md:px-0">
         <div className="mx-auto flex w-full max-w-2xl gap-3">
-          <Btn variant="secondary" className="min-h-[64px] flex-1 text-lg" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
+          <Btn variant="secondary" className="min-h-[64px] flex-1 text-lg" disabled={idx === 0} onClick={() => { setIdx(idx - 1); setPronoun("je"); }}>
             {copyTop30(lang, "اللي قبل", "Previous", "Précédent")}
           </Btn>
           {idx + 1 >= total ? (
@@ -1390,7 +1367,7 @@ function ChantSession({
               {copyTop30(lang, "رجع", "Back", "Retour")}
             </Btn>
           ) : (
-            <Btn variant="primary" className="min-h-[64px] flex-[2] text-lg" onClick={() => setIdx(idx + 1)}>
+            <Btn variant="primary" className="min-h-[64px] flex-[2] text-lg" onClick={() => { setIdx(idx + 1); setPronoun("je"); }}>
               {copyTop30(lang, "الفعل اللي جاي", "Next verb", "Verbe suivant")}
             </Btn>
           )}
@@ -1808,9 +1785,9 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
               <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold break-words">
                 {copyTop30(
                   lang,
-                  `تقنتي ${top30Mastered} من 30 بثلاثة أدلة منفصلة.`,
-                  `Mastered ${top30Mastered} of 30 with three separated proofs.`,
-                  `${top30Mastered} verbes maîtrisés sur 30 avec trois preuves séparées.`,
+                  `تقنتي ${top30Mastered} من 30 بالمعنى والضمائر والأزمنة والإنتاج.`,
+                  `Mastered ${top30Mastered} of 30 across meaning, pronouns, tenses and production.`,
+                  `${top30Mastered} verbes maîtrisés sur 30 : sens, pronoms, temps et production.`,
                 )}
               </p>
               {top30Due > 0 && (
@@ -1828,32 +1805,47 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 font-semibold leading-relaxed text-ink2 break-words">
               {copyTop30(
                 lang,
-                "ست مجموعات، في كل مجموعة خمسة أفعال. تعلم المعنى وصيغة أنا في الأزمنة الأربعة، قول الجواب بصوت عالي قبل الاختيارات، وربط كل مجموعة بقصة قصيرة. الفعل ما كيتحسب متقن حتى تجاوب عليه من المعنى، ومن الفعل للمعنى، وفي زمن مفاجئ.",
-                "Six groups of five. Learn the meaning and je in four tenses, say each answer aloud before choices, and link each group in a short story. A verb counts as mastered only after meaning-to-verb, verb-to-meaning, and tense-surprise proofs.",
-                "Six groupes de cinq. Apprends le sens et je aux quatre temps, dis chaque réponse à voix haute avant les choix, puis relie chaque groupe dans une courte histoire. Un verbe est maîtrisé après trois preuves séparées.",
+                "ست مجموعات، في كل مجموعة خمسة أفعال. تعلم المعنى وكل الضمائر في الأزمنة الأربعة، وتدرب بتمارين متنوعة: تبديل الضمير، ضمير وزمن مفاجئ، حوار، تصحيح غلط، سلم الضمائر وقصة. الفعل ما كيتحسب متقن حتى تثبت المعنى في جوج اتجاهات، وأربعة ضمائر من غير أنا على الأقل، وجوج أزمنة، وإنتاج في حوار ولا تصحيح ولا سلم ولا قصة.",
+                "Six groups of five. Learn the meaning and every pronoun across four tenses, then train with varied drills: pronoun flips, pronoun-and-tense surprises, dialogue, error hunting, pronoun ladders and a story. A verb counts as mastered only after meaning both ways, at least four non-je pronouns, two tenses, and a production proof.",
+                "Six groupes de cinq. Apprends le sens et tous les pronoms aux quatre temps, puis entraîne-toi avec des exercices variés : changements de pronom, surprises pronom et temps, dialogue, correction d'erreur, échelle des pronoms et histoire. Un verbe est maîtrisé après le sens dans les deux sens, au moins quatre pronoms au-delà de je, deux temps et une preuve de production.",
               )}
             </p>
             {methodCounts && (
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                <div className="rounded-2xl bg-surface2 px-4 py-3">
-                  <p className="text-xl font-semibold tabular-nums">{methodCounts.meaningToVerb}/30</p>
-                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
-                    {copyTop30(lang, "من المعنى للفعل", "Meaning to verb", "Sens vers verbe")}
-                  </p>
+              <>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-surface2 px-4 py-3">
+                    <p className="text-xl font-semibold tabular-nums">{methodCounts.meaningBoth}/30</p>
+                    <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                      {copyTop30(lang, "المعنى في جوج اتجاهات", "Meaning both ways", "Sens dans les deux sens")}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-surface2 px-4 py-3">
+                    <p className="text-xl font-semibold tabular-nums">{methodCounts.pronounGate}/30</p>
+                    <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                      {copyTop30(lang, "الضمائر من غير أنا", "Pronouns beyond je", "Pronoms au-delà de je")}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-surface2 px-4 py-3">
+                    <p className="text-xl font-semibold tabular-nums">{methodCounts.tense}/30</p>
+                    <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                      {copyTop30(lang, "جوج أزمنة على الأقل", "At least two tenses", "Au moins deux temps")}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-surface2 px-4 py-3">
+                    <p className="text-xl font-semibold tabular-nums">{methodCounts.production}/30</p>
+                    <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
+                      {copyTop30(lang, "حوار ولا تصحيح ولا سلم ولا قصة", "Dialogue, correction, ladder or story", "Dialogue, correction, échelle ou histoire")}
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded-2xl bg-surface2 px-4 py-3">
-                  <p className="text-xl font-semibold tabular-nums">{methodCounts.verbToMeaning}/30</p>
-                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
-                    {copyTop30(lang, "من الفعل للمعنى", "Verb to meaning", "Verbe vers sens")}
-                  </p>
+                <div className="mt-3 flex flex-wrap gap-2" aria-label={copyTop30(lang, "التقدم على حساب الضمير", "Progress by pronoun", "Progrès par pronom")}>
+                  {TOP30_PRONOUNS.map((pronoun) => (
+                    <span key={pronoun.id} className="rounded-full bg-surface2 px-3 py-2 font-semibold tabular-nums">
+                      <span lang="fr">{pronoun.label}</span> {methodCounts.pronouns[pronoun.id]}/30
+                    </span>
+                  ))}
                 </div>
-                <div className="rounded-2xl bg-surface2 px-4 py-3">
-                  <p className="text-xl font-semibold tabular-nums">{methodCounts.tense}/30</p>
-                  <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="font-semibold text-muted break-words">
-                    {copyTop30(lang, "الأزمنة الأربعة", "Four tenses", "Quatre temps")}
-                  </p>
-                </div>
-              </div>
+              </>
             )}
             <Btn
               variant="primary"
@@ -1889,7 +1881,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
                     {TOP30_GROUPS.filter((group) => group.day === day).map((group) => {
                       const done = methodState?.completedGroups.includes(group.index);
                       const mastered = methodState
-                        ? group.verbs.filter((verb) => evidenceCount(evidenceFor(methodState, verb.id)) === 3).length
+                        ? group.verbs.filter((verb) => evidenceCount(evidenceFor(methodState, verb.id)) === 4).length
                         : 0;
                       const isCurrent = methodState?.session?.kind === "group"
                         && methodState.session.groupIndex === group.index
@@ -1974,7 +1966,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           <Panel className="mt-3" bodyClassName="divide-y divide-line">
             <Row onClick={() => startFlash(top30Queue, "Flash Top 30", "fixed")} title="Flash Top 30" meta={copyTop30(lang, "الضعاف واللي للمراجعة أولاً، اثنا عشر فعل", "Due and weak first, 12 verbs", "À réviser d'abord, 12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
             <Row onClick={() => setScreen({ kind: "chant", queue: todaySet.map((v) => v.id), sessionKey: Date.now() })} title={copyTop30(lang, "قرا بصوت عالي", "Read aloud", "Lire à voix haute")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
-            <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={copyTop30(lang, "سرعة Top 30", "Top-30 speed", "Vitesse Top 30")} meta="60s · je + 4 temps" trailing={<span aria-hidden className="text-muted">›</span>} />
+            <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={copyTop30(lang, "سرعة Top 30", "Top-30 speed", "Vitesse Top 30")} meta={copyTop30(lang, "ستين ثانية · كل الضمائر والأزمنة الأربعة", "60s · every pronoun, four tenses", "60 s · tous les pronoms, quatre temps")} trailing={<span aria-hidden className="text-muted">›</span>} />
             <Row onClick={() => window.print()} title={copyTop30(lang, "طبع Top 30", "Print Top-30 sheet", "Imprimer le Top 30")} meta={copyTop30(lang, "ورقة وحدة للحيط", "One page for your wall", "Une page pour ton mur")} trailing={<span aria-hidden className="text-muted">›</span>} />
           </Panel>
 

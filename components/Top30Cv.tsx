@@ -2,9 +2,18 @@
 
 import { useEffect, useState } from "react";
 import type { HelpLang } from "../lib/types";
-import { trioSentences, verbById } from "../data/verb-master";
+import { verbById } from "../data/verb-master";
 import { CV_CATEGORIES, cvQuestionById, type CvQuestion } from "../data/top30-cv";
-import { TOP30_GROUPS, top30DarijaMeaning } from "../lib/top30-method";
+import {
+  TOP30_GROUPS,
+  top30DarijaMeaning,
+  type Top30PronounId,
+} from "../lib/top30-method";
+import {
+  Top30PresentLadder,
+  Top30PronounSelector,
+  Top30PronounTimeline,
+} from "./Top30Method";
 import {
   advanceCvMock,
   backCvMock,
@@ -36,14 +45,8 @@ function copy(lang: HelpLang, darija: string, english: string, francais: string)
 
 function VerbTagPanel({ verbId, lang }: { verbId: string; lang: HelpLang }) {
   const verb = verbById[verbId];
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   if (!verb) return null;
-  const trio = trioSentences(verb, 0);
-  const glosses = [
-    copy(lang, "قبل، كل نهار", "before, every day", "avant, chaque jour"),
-    copy(lang, "البارح", "yesterday", "hier"),
-    copy(lang, "اليوم", "today", "aujourd'hui"),
-    copy(lang, "غدا", "tomorrow", "demain"),
-  ];
   return (
     <div className="rounded-2xl border border-line bg-surface2 p-4">
       <p lang="fr" className="text-3xl font-black leading-tight break-words">{verb.infinitive}</p>
@@ -51,16 +54,14 @@ function VerbTagPanel({ verbId, lang }: { verbId: string; lang: HelpLang }) {
         {top30DarijaMeaning(verb)}
       </p>
       <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
-      <div className="mt-3 space-y-2">
-        {trio.map((row, i) => (
-          <div key={row.tense} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl bg-surface px-3 py-2">
-            <span lang="fr" className="rounded-full bg-control px-2.5 py-0.5 text-xs font-semibold">{row.marker}</span>
-            <span dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="text-xs font-semibold text-muted">
-              {glosses[i]}
-            </span>
-            <span lang="fr" className="font-semibold break-words">{row.sentence}</span>
-          </div>
-        ))}
+      <div className="mt-4">
+        <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+      </div>
+      <div className="mt-4">
+        <Top30PronounSelector lang={lang} value={pronoun} onChange={setPronoun} />
+        <div className="mt-3">
+          <Top30PronounTimeline verb={verb} lang={lang} pronoun={pronoun} />
+        </div>
       </div>
     </div>
   );
@@ -441,7 +442,7 @@ export function Top30Cv({
 
         <div className="mt-6">
           <h3 {...dirProps} className="font-semibold break-words">
-            {copy(lang, "أفعال Top 30 في هاد الجواب: ضغط على فعل تشوف المعنى والأزمنة", "Top 30 verbs in this answer: tap a verb for meaning and tenses", "Verbes Top 30 de cette réponse : touche un verbe pour le sens et les temps")}
+            {copy(lang, "أفعال Top 30 في هاد الجواب: ضغط على فعل تشوف المعنى وكل الضمائر والأزمنة", "Top 30 verbs in this answer: tap a verb for meaning, every pronoun and the tenses", "Verbes Top 30 de cette réponse : touche un verbe pour le sens, tous les pronoms et les temps")}
           </h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {question.verbs.map((verbId) => {
