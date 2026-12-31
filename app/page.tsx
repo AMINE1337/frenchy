@@ -45,7 +45,7 @@ import {
 } from "../lib/storage";
 import { generateQuiz, sample, shuffle } from "../lib/evaluate";
 import { t } from "../lib/i18n";
-import { CategoriesTab, CategoryDetail, HomeTab, ProgressTab } from "../components/Sections";
+import { CategoriesTab, CategoryDetail, ProgressTab } from "../components/Sections";
 import { Flashcards, MatchGame, QuizSession } from "../components/PhraseBank";
 import { DialogueList, DialoguePlayer } from "../components/Scene";
 import { GrammarList, GrammarPlayer } from "../components/Grammar";
@@ -64,6 +64,7 @@ import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, w
 import { chapterById } from "../data/seasons";
 import { NAV_DESTINATIONS, destinationForView } from "../lib/ux";
 import { streetTargetForDeepLinkMode, type StreetTarget } from "../lib/home-important";
+import { applyAnimeSession, type AnimeSessionResult } from "../lib/anime-city";
 import { useCloudSync, type CloudSync } from "../lib/cloud-sync";
 import { identityFromState, nameInitial, personalize, setPersonalName } from "../lib/identity";
 import {
@@ -90,6 +91,9 @@ const AdjectiveMaster = dynamic(() => import("../components/AdjectiveMaster").th
 const ReadingSection = dynamic(() => import("../components/Reading").then((m) => m.ReadingSection), { loading });
 const ScrollFeed = dynamic(() => import("../components/ScrollFeed").then((m) => m.ScrollFeed), { loading });
 const GamesHub = dynamic(() => import("../components/Games").then((m) => m.GamesHub), { loading });
+const AnimeCityArcade = dynamic(() => import("../components/AnimeCity").then((m) => m.AnimeCityArcade), { loading });
+const MarcheAnimeGame = dynamic(() => import("../components/AnimeCity").then((m) => m.MarcheAnimeGame), { loading });
+const CaisseExpressGame = dynamic(() => import("../components/AnimeCity").then((m) => m.CaisseExpressGame), { loading });
 const DarijaSection = dynamic(() => import("../components/Darija").then((m) => m.DarijaSection), { loading });
 const SeasonsHub = dynamic(() => import("../components/Seasons").then((m) => m.SeasonsHub), { loading });
 const ChapterPlayer = dynamic(() => import("../components/Seasons").then((m) => m.ChapterPlayer), { loading });
@@ -134,6 +138,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
+  | { name: "marche" | "caisse"; key: number }
   | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio" | "day-audio"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
@@ -336,7 +341,7 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "Top 30 verbes", adjectives: "Adjectifs", reading: "Lecture",
-      games: "Jeux",
+      games: "Jeux", marche: "Marché Anime", caisse: "Caisse Express",
       scroll: view.name === "scroll" && view.mode === "story" ? "Histoires" : "Scroll",
       oral: "Français oral", lab: "Labo", darija: "Français f Darija", ana: "Ana li kandwi", script: "Ana li kandwi",
     };
@@ -657,6 +662,28 @@ function MainView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.name === "quiz" || view.name === "daily" || view.name === "review" ? view.key : 0, lang]);
 
+  const claimAnime = (result: AnimeSessionResult) => {
+    const { state: animeCity, reward } = applyAnimeSession(state.animeCity, result);
+    if (!reward.alreadyClaimed) {
+      update((st) => {
+        let next: ProgressState = {
+          ...st,
+          animeCity,
+          sessionsDone: st.sessionsDone + 1,
+          gamesPlayed: (st.gamesPlayed ?? 0) + 1,
+        };
+        if (result.districtId === "marche") {
+          for (const id of [...new Set(result.correctIds)]) next = withWordResult(next, id, true);
+          for (const id of [...new Set(result.wrongIds)]) {
+            if (!result.correctIds.includes(id)) next = withWordResult(next, id, false);
+          }
+        }
+        return withStreakTouch(withXp(next, reward.xp, today), today);
+      });
+    }
+    return reward;
+  };
+
   switch (view.name) {
     case "home":
       return (
@@ -689,22 +716,36 @@ function MainView({
       );
     case "explore":
       return (
-        <HomeTab
-          categories={categories}
-          dialogues={dialogues}
+        <AnimeCityArcade
           lang={lang}
           state={state}
-          onCategory={openCategory}
-          onDaily={() => setView({ name: "daily", key: Date.now() })}
-          onReview={() => setView({ name: "review", key: Date.now() })}
-          onDialogue={(d) => openDialogue(d, { name: "home" })}
+          today={today}
           onExtra={goExtra}
           showAdmin={cloud.isAdmin}
           onGoal={(xp) => update((st) => ({ ...st, onboarded: true, dailyGoalXp: xp }))}
-          onDismissInstall={() => update((st) => ({ ...st, installDismissed: true }))}
-          onMission={(missionId, xp) =>
-            finishWith((st) => withMissionDone(st, missionId, today), xp, { name: "home" })
-          }
+        />
+      );
+    case "marche":
+      return (
+        <MarcheAnimeGame
+          key={view.key}
+          lang={lang}
+          categories={categories}
+          today={today}
+          onExit={() => setView({ name: "explore" })}
+          onNext={() => setView({ name: "caisse", key: Date.now() })}
+          onClaim={claimAnime}
+        />
+      );
+    case "caisse":
+      return (
+        <CaisseExpressGame
+          key={view.key}
+          lang={lang}
+          today={today}
+          onExit={() => setView({ name: "explore" })}
+          onNext={() => setView({ name: "marche", key: Date.now() })}
+          onClaim={claimAnime}
         />
       );
     case "categories":

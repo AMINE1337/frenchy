@@ -5,6 +5,7 @@ import {
   type SrsEntry,
   type WordProgress,
 } from "./storage";
+import { mergeAnimeCityStates } from "./anime-city";
 
 /**
  * Never-lose merge of two progress states (this device + cloud / other
@@ -151,6 +152,7 @@ export function mergeProgressStates(localRaw: unknown, cloudRaw: unknown): Progr
   out.seasonVocab = mergeWordRecord(local.seasonVocab, cloud.seasonVocab);
   out.srs = mergeSrs(local.srs, cloud.srs);
   out.myDictionary = mergeDictionary(local.myDictionary, cloud.myDictionary);
+  out.animeCity = mergeAnimeCityStates(local.animeCity, cloud.animeCity);
 
   // completion records (best/done/stars…)
   out.units = mergeBestRecord(local.units, cloud.units);

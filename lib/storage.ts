@@ -1,5 +1,7 @@
 import type { HelpLang } from "./types";
 import type { GoalId, LearnerLevel, PathId } from "../data/seasons-types";
+import { emptyAnimeCity, mergeAnimeCity, type AnimeCityState } from "./anime-city";
+export type { AnimeCityState } from "./anime-city";
 
 export const STORAGE_KEY = "frenchy-a1-v1";
 
@@ -217,6 +219,8 @@ export interface ProgressState {
   streetBookBookmark: { chapterId: string; paragraph: number } | null;
   /* --- street pedagogy skills (optional in old saves) --- */
   streetSkillProgress: Record<string, { best: number; done: boolean; attempts: number }>;
+  /* --- Anime City arcade (optional in old saves) --- */
+  animeCity: AnimeCityState;
   customName: string;
   /** Google/Firebase display name, remembered for personalization + sync */
   accountName: string;
@@ -420,6 +424,7 @@ export const emptyProgress: ProgressState = {
   streetBookProgress: {},
   streetBookBookmark: null,
   streetSkillProgress: {},
+  animeCity: { ...emptyAnimeCity },
   accountPromptSeen: false,
   adminEpoch: 0,
   customName: "",
@@ -717,6 +722,7 @@ export function mergeProgress(parsed: unknown): ProgressState {
     typeof merged.adminEpoch === "number" && Number.isFinite(merged.adminEpoch) && merged.adminEpoch > 0
       ? Math.floor(merged.adminEpoch) : 0;
   merged.onboarded = merged.onboarded === true;
+  merged.animeCity = mergeAnimeCity(merged.animeCity);
   return merged;
 }
 
