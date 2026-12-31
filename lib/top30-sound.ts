@@ -25,7 +25,13 @@ export type Top30SoundKind =
   | "combo"
   | "power"
   | "win"
-  | "lose";
+  | "lose"
+  | "cascade"
+  | "special"
+  | "chest"
+  | "character"
+  | "blip"
+  | "bonus";
 
 export const TOP30_SOUND_MUTE_KEY = "frenchy-top30-sound-muted-v1";
 
@@ -194,10 +200,76 @@ export function playTop30Sound(kind: Top30SoundKind, muted: boolean): void {
     case "lose":
       [392, 330, 262].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.16, 0.2, "sine", 0.05));
       break;
+    case "cascade":
+      [880, 1108, 1318, 1760].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.04, 0.1, "triangle", 0.045));
+      noise(ctx, now, 0.16, 0.03, 2000, 900);
+      break;
+    case "special":
+      tone(ctx, 523, now, 0.3, "sawtooth", 0.03, 1568);
+      noise(ctx, now + 0.05, 0.25, 0.05, 500, 3000);
+      birdChirp(ctx, now + 0.18);
+      break;
+    case "chest":
+      noise(ctx, now, 0.12, 0.04, 700, 350);
+      [659, 784, 1046, 1318].forEach((frequency, i) => tone(ctx, frequency, now + 0.08 + i * 0.07, 0.16, "triangle", 0.06));
+      break;
+    case "character":
+      tone(ctx, 784, now, 0.08, "sine", 0.05, 1046);
+      tone(ctx, 988, now + 0.09, 0.1, "sine", 0.045, 1318);
+      break;
+    case "blip":
+      tone(ctx, 660, now, 0.06, "square", 0.025, 880);
+      break;
+    case "bonus":
+      [1046, 1318, 1568, 2093].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.05, 0.12, "square", 0.03));
+      break;
     case "shop":
       tone(ctx, 988, now, 0.09, "square", 0.032);
       tone(ctx, 1318, now + 0.07, 0.09, "square", 0.032);
       tone(ctx, 1760, now + 0.14, 0.16, "triangle", 0.05);
       break;
+  }
+}
+
+
+/* Ambient farm loop: soft breeze noise, occasional birds and gentle music
+ * notes. Starts only after a user tap, stops on mute/unmount. Generated
+ * sound only — never a voice. */
+let ambienceTimer: ReturnType<typeof setInterval> | null = null;
+let ambienceStep = 0;
+const AMBIENCE_NOTES = [392, 440, 523, 587, 659, 587, 523, 440];
+
+export function startTop30Ambience(muted: boolean): void {
+  if (muted || ambienceTimer) return;
+  const ctx = context();
+  if (!ctx) return;
+  const tick = () => {
+    const now = ctx.currentTime + 0.02;
+    noise(ctx, now, 1.6, 0.012, 420, 260);
+    tone(ctx, AMBIENCE_NOTES[ambienceStep % AMBIENCE_NOTES.length], now + 0.2, 0.7, "sine", 0.018);
+    if (ambienceStep % 3 === 1) birdChirp(ctx, now + 0.7);
+    ambienceStep += 1;
+  };
+  tick();
+  ambienceTimer = setInterval(tick, 2400);
+}
+
+export function stopTop30Ambience(): void {
+  if (ambienceTimer) clearInterval(ambienceTimer);
+  ambienceTimer = null;
+}
+
+export function top30AmbiencePlaying(): boolean {
+  return ambienceTimer !== null;
+}
+
+/** Tiny haptics; respects mute and reduced-motion. */
+export function top30Haptic(pattern: number | number[], muted: boolean): void {
+  if (muted || typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    navigator.vibrate(pattern);
+  } catch {
+    // Haptics are best-effort only.
   }
 }

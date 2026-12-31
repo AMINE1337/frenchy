@@ -9,6 +9,8 @@ import {
   TOP30_GROUPS,
   TOP30_LEVELS_PER_PAGE,
   TOP30_LEVEL_NODES,
+  TOP30_SCENARIOS,
+  top30MixedTeachSteps,
   TOP30_NON_JE_PRONOUNS,
   TOP30_POWERUP_PRICES,
   TOP30_PRONOUNS,
@@ -20,6 +22,12 @@ import {
   nonJePronounCount,
   parseTop30MethodState,
   tenseEvidenceCount,
+  top30AdvanceTeach,
+  top30CurrentTeachStep,
+  top30PatternNote,
+  top30RevealTeach,
+  top30TenseChunk,
+  top30VerbTeachSteps,
   top30AttemptSwap,
   top30BeginMatch,
   top30BossMissions,
@@ -85,8 +93,22 @@ function craftedBoard(): Top30Tile[][] {
   return board;
 }
 
+function finishTeaching(state: Top30MethodState): Top30MethodState {
+  let next = state;
+  let guard = 0;
+  while (next.matchSession?.phase === "intro" && guard < 80) {
+    const step = top30CurrentTeachStep(next);
+    if (!step) break;
+    const noGrade = ["anchor", "pattern", "ready"].includes(step.stage);
+    if (!noGrade) next = top30RevealTeach(next);
+    next = top30AdvanceTeach(next, noGrade ? null : true);
+    guard += 1;
+  }
+  return next;
+}
+
 function startLevel(nodeId = "verb-1", state = emptyTop30MethodState(), seed = 42): Top30MethodState {
-  return top30BeginMatch(top30StartLevel(state, nodeId, seed));
+  return finishTeaching(top30StartLevel(state, nodeId, seed));
 }
 
 function playOneMove(state: Top30MethodState): Top30MethodState {
@@ -107,7 +129,7 @@ function answerMission(state: Top30MethodState, known = true): Top30MethodState 
 
 /** Play a whole level with valid moves and honest mission grades. */
 function playLevel(state: Top30MethodState, known = true): Top30MethodState {
-  let next = state.matchSession?.phase === "intro" ? top30BeginMatch(state) : state;
+  let next = state.matchSession?.phase === "intro" ? finishTeaching(state) : state;
   let guard = 0;
   while (next.matchSession
     && next.matchSession.phase !== "won"
@@ -340,8 +362,10 @@ describe("verb missions inside the board", () => {
     expect(pronouns.size).toBeGreaterThanOrEqual(4);
   });
 
-  it("a mission pauses the board every two moves; grading needs reveal first", () => {
+  it("a mission pauses the board every three moves; grading needs reveal first", () => {
     let state = startLevel("verb-1");
+    state = playOneMove(state);
+    expect(state.matchSession?.phase).toBe("board");
     state = playOneMove(state);
     expect(state.matchSession?.phase).toBe("board");
     state = playOneMove(state);
@@ -365,7 +389,7 @@ describe("verb missions inside the board", () => {
 
   it("wrong mission is gentle, returns later, and joins the review list", () => {
     let state = startLevel("verb-1");
-    state = playOneMove(playOneMove(state));
+    state = playOneMove(playOneMove(playOneMove(state)));
     const mission = top30CurrentMission(state)!;
     const totalBefore = state.matchSession!.missions.length;
     state = top30RevealMission(state);
@@ -544,7 +568,7 @@ describe("resume, review and migration", () => {
     const review = top30StartReviewLevel(withReview, 42);
     expect(review.matchSession?.kind).toBe("review");
     expect(review.matchSession?.verbIds).toEqual(["etre", "avoir"]);
-    const won = playLevel(top30BeginMatch(review));
+    const won = playLevel(finishTeaching(review));
     expect(won.matchSession?.phase).toBe("won");
     expect(won.reviewVerbIds).toEqual([]);
   });
@@ -636,6 +660,152 @@ describe("resume, review and migration", () => {
   });
 });
 
+
+describe("learning-first verb pedagogy", () => {
+  it("every verb teaches anchor, pattern, build, hide, flip, time, use-it, personal, ready in order", () => {
+    for (const verb of top30Verbs) {
+      const steps = top30VerbTeachSteps(verb, 1);
+      const stages = steps.map((step) => step.stage);
+      expect(stages[0], verb.id).toBe("anchor");
+      expect(stages[1], verb.id).toBe("pattern");
+      expect(stages.slice(2, 8), verb.id).toEqual(["build", "build", "build", "build", "build", "build"]);
+      expect(stages[8], verb.id).toBe("hide");
+      expect(stages.filter((stage) => stage === "flip").length, verb.id).toBeGreaterThanOrEqual(2);
+      expect(stages.filter((stage) => stage === "time").length, verb.id).toBe(4);
+      expect(stages.at(-3), verb.id).toBe("useIt");
+      expect(stages.at(-2), verb.id).toBe("personal");
+      expect(stages.at(-1), verb.id).toBe("ready");
+      const buildPronouns = steps.filter((step) => step.stage === "build").map((step) => step.pronoun);
+      expect(buildPronouns, verb.id).toEqual(["je", "tu", "ilElleOn", "nous", "vous", "ilsElles"]);
+      const timeTenses = new Set(steps.filter((step) => step.stage === "time").map((step) => step.tense));
+      expect(timeTenses.size, verb.id).toBe(4);
+    }
+  });
+
+  it("pattern notes group pronouns by sound with family-specific chunks", () => {
+    const parler = top30PatternNote(verbById.parler);
+    expect(parler.stem).toBe("parl");
+    expect(parler.endings).toEqual(["e", "es", "e", "ons", "ez", "ent"]);
+    expect(parler.groups.map((group) => group.label)).toEqual([
+      "je / tu / il-elle-on", "nous", "vous", "ils / elles",
+    ]);
+    expect(top30PatternNote(verbById.etre).noteDarija).toContain("suis / es / est");
+    expect(top30PatternNote(verbById.manger).noteDarija).toContain("nous mangeons");
+    expect(top30PatternNote(verbById.partir).noteDarija).toContain("je pars");
+    expect(top30TenseChunk(verbById.arriver, "passeCompose").chunkFr).toContain("être + arrivé");
+    expect(top30TenseChunk(verbById.etre, "imparfait").chunkFr).toContain("ét + ais");
+    expect(top30TenseChunk(verbById.aller, "futurSimple").chunkFr).toContain("ir + ai");
+  });
+
+  it("board stays locked until teaching finishes; wrong steps return after 1/3/7", () => {
+    let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    expect(state.matchSession?.phase).toBe("intro");
+    expect(top30BeginMatch(state).matchSession?.phase).toBe("intro");
+    expect(top30PlaySwap(state, { row: 0, col: 0 }, { row: 0, col: 1 }).valid).toBe(false);
+    // anchor + pattern (no grade), then first build step graded wrong.
+    state = top30AdvanceTeach(state, null);
+    state = top30AdvanceTeach(state, null);
+    expect(top30CurrentTeachStep(state)?.stage).toBe("build");
+    const wrongId = top30CurrentTeachStep(state)?.id;
+    state = top30RevealTeach(state);
+    state = top30AdvanceTeach(state, false);
+    const queueIds = state.matchSession?.teachQueue.map((step) => step.id) ?? [];
+    const retryIndex = queueIds.findIndex((id) => id.startsWith(`${wrongId}-retry`));
+    expect(retryIndex).toBe(state.matchSession!.teachIndex + 1);
+    expect(state.reviewVerbIds).toContain("etre");
+    const done = finishTeaching(state);
+    expect(done.matchSession?.phase).toBe("board");
+  });
+
+
+  it("no sentence is repeated inside one verb session", () => {
+    for (const verb of top30Verbs) {
+      const steps = top30VerbTeachSteps(verb, 3);
+      const answers = steps
+        .filter((step) => !["pattern", "hide"].includes(step.stage))
+        .map((step) => step.answerFr);
+      expect(new Set(answers).size, verb.id).toBe(answers.length);
+      const prompts = steps.map((step) => `${step.stage}:${step.promptFr}`);
+      expect(new Set(prompts).size, verb.id).toBe(prompts.length);
+    }
+  });
+
+  it("each group scenario uses all five verbs twice, varied pronouns and tenses", () => {
+    expect(TOP30_SCENARIOS).toHaveLength(6);
+    TOP30_SCENARIOS.forEach((scenario, groupIndex) => {
+      expect(scenario.lines.length, `group ${groupIndex}`).toBeGreaterThanOrEqual(10);
+      expect(scenario.lines.length, `group ${groupIndex}`).toBeLessThanOrEqual(15);
+      const groupVerbIds = TOP30_GROUPS[groupIndex].verbs.map((verb) => verb.id);
+      for (const verbId of groupVerbIds) {
+        expect(
+          scenario.lines.filter((line) => line.verbId === verbId).length,
+          `${groupIndex}:${verbId}`,
+        ).toBeGreaterThanOrEqual(2);
+      }
+      expect(new Set(scenario.lines.map((line) => line.pronoun)).size).toBeGreaterThanOrEqual(4);
+      expect(new Set(scenario.lines.map((line) => line.tense)).size).toBe(4);
+      const answers = scenario.lines.map((line) => line.answerFr);
+      expect(new Set(answers).size).toBe(answers.length);
+      if (groupIndex > 0) {
+        const earlier = scenario.lines.filter((line) => !groupVerbIds.includes(line.verbId));
+        expect(earlier.length, `interleave ${groupIndex}`).toBeGreaterThanOrEqual(2);
+      }
+    });
+  });
+
+  it("boss teaching is the scenario, and next group stays locked until it is passed", () => {
+    const steps = top30MixedTeachSteps(TOP30_GROUPS[0].verbs.map((verb) => verb.id));
+    expect(steps.filter((step) => step.stage === "useIt")).toHaveLength(12);
+    expect(steps.at(-1)?.stage).toBe("ready");
+    let state = emptyTop30MethodState();
+    for (const nodeId of ["verb-1", "verb-2", "verb-3", "verb-4", "verb-5"]) {
+      state = playLevel(startLevel(nodeId, state, 200 + state.unlockedNode));
+      expect(state.matchSession?.phase, nodeId).toBe("won");
+    }
+    // verb-6 (next group) is still locked: the scenario boss comes first.
+    expect(top30StartLevel(state, "verb-6", 1).matchSession?.nodeId).not.toBe("verb-6");
+    const boss = playLevel(startLevel("boss-1", state, 5150));
+    expect(boss.matchSession?.phase).toBe("won");
+    expect(boss.unlockedNode).toBeGreaterThanOrEqual(6);
+  });
+
+  it("wrong flip returns in a fresh sentence, not the same line", () => {
+    let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    let guard = 0;
+    while (top30CurrentTeachStep(state)?.stage !== "flip" && guard < 30) {
+      const step = top30CurrentTeachStep(state);
+      if (!step) break;
+      const noGrade = ["anchor", "pattern", "ready"].includes(step.stage);
+      if (!noGrade) state = top30RevealTeach(state);
+      state = top30AdvanceTeach(state, noGrade ? null : true);
+      guard += 1;
+    }
+    const flip = top30CurrentTeachStep(state);
+    expect(flip?.stage).toBe("flip");
+    state = top30RevealTeach(state);
+    state = top30AdvanceTeach(state, false);
+    const retry = state.matchSession?.teachQueue.find((step) => step.id.startsWith(`${flip?.id}-retry`));
+    expect(retry).toBeTruthy();
+    expect(retry?.answerFr).not.toBe(flip?.answerFr);
+    expect(retry?.promptFr).not.toBe(flip?.promptFr);
+  });
+
+  it("surprise gift tile pays coins and a bonus move when cleared", () => {
+    const state = startLevel("verb-1", emptyTop30MethodState(), 42);
+    const session = state.matchSession!;
+    const outcome = top30UseBlast(state, session.bonusPos);
+    expect(outcome.bonusEarned).toBe(true);
+    expect(outcome.state.coins).toBe(state.coins + 10);
+    expect(outcome.state.matchSession?.movesLeft).toBe(session.movesLeft + 1);
+    expect(outcome.state.matchSession?.bonusPos).toBeTruthy();
+  });
+
+  it("later levels interleave the previous verb", () => {
+    const steps = top30VerbTeachSteps(verbById.avoir, 2);
+    expect(steps.some((step) => step.verbId === "etre" && step.stage === "flip")).toBe(true);
+  });
+});
+
 describe("match-3 UI source guarantees", () => {
   const component = readFileSync(new URL("../components/Top30Method.tsx", import.meta.url), "utf8");
   const verbMaster = readFileSync(new URL("../components/VerbMaster.tsx", import.meta.url), "utf8");
@@ -673,7 +843,7 @@ describe("match-3 UI source guarantees", () => {
     for (const needle of [
       "top30RestartMatch", "top30ClaimChest", "top30ContinueWithCoins",
       "top30BuyPowerup", "top30UseUndo", "top30UseHint", "top30UseShuffle",
-      "top30UseBlast", "MissionCard", "IntroCard", "VoiceRecorder",
+      "top30UseBlast", "MissionCard", "TeachCard", "VoiceRecorder",
       "قلت الجواب بصوت عالي", "عرفتها", "باقي صعيبة",
     ]) {
       expect(component, needle).toContain(needle);
@@ -687,10 +857,19 @@ describe("match-3 UI source guarantees", () => {
     expect(component).not.toContain("SpeechRecognition");
     expect(sound).not.toContain("speechSynthesis");
     expect(sound).not.toContain("SpeechRecognition");
-    for (const kind of ["swap", "pop", "match", "combo", "power", "win", "lose", "coin"]) {
+    for (const kind of ["swap", "pop", "match", "combo", "power", "win", "lose", "coin", "cascade", "special", "chest", "character", "blip", "bonus"]) {
       expect(sound, kind).toContain(`case "${kind}"`);
     }
     expect(component).toContain("loadTop30SoundMuted");
+    for (const needle of [
+      "startTop30Ambience", "stopTop30Ambience", "top30Haptic",
+      "useFarmAmbience", "m3-combo-meter", "m3-float-reward",
+      "is-bonus", "is-charging", "m3-confetti", "m3-collection-card",
+    ]) {
+      expect(component + css, needle).toContain(needle);
+    }
+    expect(sound).toContain("navigator.vibrate");
+    expect(sound).toContain("prefers-reduced-motion");
   });
 
   it("old rejected farm/monster surfaces are gone from the Top 30 UI", () => {
@@ -701,6 +880,48 @@ describe("match-3 UI source guarantees", () => {
     ]) {
       expect(component, banned).not.toContain(banned);
       expect(verbMaster, banned).not.toContain(banned);
+    }
+  });
+
+
+  it("phone board fits one viewport: fixed game screen, height-aware tiles, nav reserved", () => {
+    for (const needle of [
+      "m3-game-screen", "m3-shell--game", "m3-hud-chips", "m3-board-hint",
+      "m3-power-label", "document.body.style.overflow",
+    ]) {
+      expect(component, needle).toContain(needle);
+    }
+    for (const needle of [
+      ".m3-game-screen", "height: 100dvh", "position: fixed",
+      "padding-bottom: calc(var(--bottom-nav-h, 56px) + env(safe-area-inset-bottom))",
+      "padding-top: env(safe-area-inset-top)",
+      ".m3-shell--game", "display: flex; flex-direction: column",
+      "container-type: size",
+      "width: min(100cqw, calc((100cqh - 30px) * 7 / 8), 470px)",
+      "aspect-ratio: 7 / 8",
+      "grid-template-rows: repeat(8, minmax(0, 1fr))",
+      "touch-action: none",
+      "@media (max-height: 740px)",
+      "@media (max-width: 380px)",
+    ]) {
+      expect(css, needle).toContain(needle);
+    }
+  });
+
+  it("teach, mission and shop cards scroll internally with sticky actions", () => {
+    for (const needle of [
+      "m3-teach-card", "m3-teach-actions", "m3-mission-card",
+      "m3-card-actions", "m3-overlay-fixed", "m3-level-select",
+    ]) {
+      expect(component, needle).toContain(needle);
+    }
+    for (const needle of [
+      ".m3-card", "max-height: 100%", "overflow-y: auto",
+      "overscroll-behavior: contain", ".m3-teach-actions",
+      "position: sticky", ".m3-overlay-fixed",
+      "clamp(42px, 13vw, 60px)",
+    ]) {
+      expect(css, needle).toContain(needle);
     }
   });
 

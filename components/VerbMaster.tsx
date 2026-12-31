@@ -249,7 +249,7 @@ function HighlightedForm({ verb, tense, form }: { verb: MasterVerb; tense: Exten
 
 function BackBar({ title, onBack, lang }: { title: string; onBack: () => void; lang: HelpLang }) {
   return (
-    <div className="flex items-center gap-2 mb-4">
+    <div className="flex items-center gap-2 mb-2 sm:mb-4">
       <button
         type="button"
         onClick={onBack}
@@ -1743,7 +1743,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       </div>
 
       <Segmented
-        className="mt-1 mb-4"
+        className="mt-0.5 mb-2 sm:mt-1 sm:mb-4"
         ariaLabel="Top 30 / Tous les verbes"
         value={tab}
         onChange={(v) => setTab(v as "top30" | "all")}

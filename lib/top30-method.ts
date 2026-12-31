@@ -1766,6 +1766,27 @@ function parseCollected(raw: unknown): Partial<Record<Top30TileKind, number>> {
   return collected;
 }
 
+
+function parseTeachStep(raw: unknown): Top30TeachStep | null {
+  if (!isRecord(raw)) return null;
+  if (!["anchor", "pattern", "build", "hide", "flip", "time", "useIt", "personal", "ready"]
+    .includes(String(raw.stage))) return null;
+  if (typeof raw.verbId !== "string" || !verbById[raw.verbId]) return null;
+  const pronoun = TOP30_PRONOUNS.some((item) => item.id === raw.pronoun)
+    ? raw.pronoun as Top30PronounId : undefined;
+  const tense = TOP30_TENSES.includes(raw.tense as Tense) ? raw.tense as Tense : undefined;
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id : `teach-${raw.verbId}`,
+    stage: raw.stage as Top30TeachStage,
+    verbId: raw.verbId,
+    pronoun,
+    tense,
+    promptFr: typeof raw.promptFr === "string" ? raw.promptFr : "",
+    answerFr: typeof raw.answerFr === "string" ? raw.answerFr : "",
+    attempts: safeCount(raw.attempts, 99),
+  };
+}
+
 function parseMatchSession(raw: unknown): Top30MatchSession | null {
   if (!isRecord(raw)) return null;
   if (!["verb", "boss", "review"].includes(String(raw.kind))) return null;
@@ -1846,8 +1867,27 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
     movesSinceMission: safeCount(raw.movesSinceMission, 99),
     missionRevealed: raw.missionRevealed === true,
     missionFeedback,
+    teachQueue: (() => {
+      const parsed = Array.isArray(raw.teachQueue)
+        ? raw.teachQueue.map(parseTeachStep).filter((step): step is Top30TeachStep => step !== null)
+        : [];
+      if (parsed.length) return parsed;
+      const node = typeof raw.nodeId === "string" ? top30LevelNode(raw.nodeId) : null;
+      const difficulty = node?.kind === "verb" ? (node.levelNumber ?? 1) - 1 : 10;
+      return top30TeachStepsForSession(
+        raw.kind as Top30MatchSession["kind"], verbIds, difficulty,
+      );
+    })(),
+    teachIndex: safeCount(raw.teachIndex, 999),
+    teachRevealed: raw.teachRevealed === true,
     undoSnapshot,
     hintMove,
+    bonusPos: isRecord(raw.bonusPos)
+      && typeof raw.bonusPos.row === "number" && typeof raw.bonusPos.col === "number"
+      && raw.bonusPos.row >= 0 && raw.bonusPos.row < TOP30_BOARD_ROWS
+      && raw.bonusPos.col >= 0 && raw.bonusPos.col < TOP30_BOARD_COLS
+      ? { row: Math.floor(raw.bonusPos.row), col: Math.floor(raw.bonusPos.col) }
+      : top30BonusPosForSeed(safeCount(raw.seed, Number.MAX_SAFE_INTEGER)),
     starsEarned: safeCount(raw.starsEarned, 3),
     coinsEarned: safeCount(raw.coinsEarned),
     xpEarned: safeCount(raw.xpEarned),
@@ -2604,6 +2644,437 @@ function applyMissionEvidence(
   return evidence;
 }
 
+
+/* ---------------- learning-first teaching queue ----------------
+ * One idea per screen, spoken production before reveal. The match-3 board
+ * is the reward/review arena AFTER this queue, never the teacher itself:
+ * anchor -> pattern -> build ladder -> hide-and-say -> flips -> time
+ * journey -> use it -> personal sentence -> board recall missions.
+ */
+
+export type Top30TeachStage =
+  | "anchor" | "pattern" | "build" | "hide" | "flip"
+  | "time" | "useIt" | "personal" | "ready";
+
+export interface Top30TeachStep {
+  id: string;
+  stage: Top30TeachStage;
+  verbId: string;
+  pronoun?: Top30PronounId;
+  tense?: Tense;
+  promptFr: string;
+  answerFr: string;
+  attempts: number;
+}
+
+export interface Top30PatternNote {
+  stem: string;
+  endings: string[];
+  groups: { label: string; forms: string[] }[];
+  noteDarija: string;
+  noteEnglish: string;
+  noteFrancais: string;
+}
+
+const IRREGULAR_NOTES: Record<string, [string, string, string]> = {
+  etre: ["احفظها كأغنية: suis / es / est، ومن بعد sommes / êtes / sont.", "Learn it as a chant: suis / es / est, then sommes / êtes / sont.", "Apprends-la comme un chant : suis / es / est, puis sommes / êtes / sont."],
+  avoir: ["احفظها كأغنية: ai / as / a، ومن بعد avons / avez / ont.", "Learn it as a chant: ai / as / a, then avons / avez / ont.", "Apprends-la comme un chant : ai / as / a, puis avons / avez / ont."],
+  aller: ["ثلاثة أشكال: vais / vas / va، ومن بعد allons / allez / vont. المستقبل: ir-.", "Three shapes: vais / vas / va, then allons / allez / vont. Future stem: ir-.", "Trois formes : vais / vas / va, puis allons / allez / vont. Futur : ir-."],
+  faire: ["fais / fais / fait بصوت واحد تقريبا، ومن بعد faisons / faites / font.", "fais / fais / fait sound almost the same, then faisons / faites / font.", "fais / fais / fait se ressemblent, puis faisons / faites / font."],
+  pouvoir: ["peux / peux / peut، ومن بعد pouvons / pouvez / peuvent. المستقبل: pourr-.", "peux / peux / peut, then pouvons / pouvez / peuvent. Future stem: pourr-.", "peux / peux / peut, puis pouvons / pouvez / peuvent. Futur : pourr-."],
+  vouloir: ["veux / veux / veut، ومن بعد voulons / voulez / veulent. المستقبل: voudr-.", "veux / veux / veut, then voulons / voulez / veulent. Future stem: voudr-.", "veux / veux / veut, puis voulons / voulez / veulent. Futur : voudr-."],
+  devoir: ["dois / dois / doit، ومن بعد devons / devez / doivent. المستقبل: devr-.", "dois / dois / doit, then devons / devez / doivent. Future stem: devr-.", "dois / dois / doit, puis devons / devez / doivent. Futur : devr-."],
+  venir: ["viens / viens / vient، ومن بعد venons / venez / viennent. الماضي مع être.", "viens / viens / vient, then venons / venez / viennent. Past uses être.", "viens / viens / vient, puis venons / venez / viennent. Passé avec être."],
+  prendre: ["prends / prends / prend، ومن بعد prenons / prenez / prennent.", "prends / prends / prend, then prenons / prenez / prennent.", "prends / prends / prend, puis prenons / prenez / prennent."],
+  mettre: ["mets / mets / met، ومن بعد mettons / mettez / mettent.", "mets / mets / met, then mettons / mettez / mettent.", "mets / mets / met, puis mettons / mettez / mettent."],
+  dire: ["dis / dis / dit، ومن بعد disons / dites / disent. انتبه: vous dites ماشي disez.", "dis / dis / dit, then disons / dites / disent. Careful: vous dites, not disez.", "dis / dis / dit, puis disons / dites / disent. Attention : vous dites."],
+  voir: ["vois / vois / voit، ومن بعد voyons / voyez / voient. المستقبل: verr-.", "vois / vois / voit, then voyons / voyez / voient. Future stem: verr-.", "vois / vois / voit, puis voyons / voyez / voient. Futur : verr-."],
+  savoir: ["sais / sais / sait، ومن بعد savons / savez / savent. المستقبل: saur-.", "sais / sais / sait, then savons / savez / savent. Future stem: saur-.", "sais / sais / sait, puis savons / savez / savent. Futur : saur-."],
+  connaitre: ["connais / connais / connaît، ومن بعد connaissons / connaissez / connaissent.", "connais / connais / connaît, then connaissons / connaissez / connaissent.", "connais / connais / connaît, puis connaissons / connaissez / connaissent."],
+};
+
+export function top30PatternNote(verb: MasterVerb): Top30PatternNote {
+  const forms = conjugate(verb, "present");
+  const groups = [
+    { label: "je / tu / il-elle-on", forms: [forms[0], forms[1], forms[2]] },
+    { label: "nous", forms: [forms[3]] },
+    { label: "vous", forms: [forms[4]] },
+    { label: "ils / elles", forms: [forms[5]] },
+  ];
+  const irregular = IRREGULAR_NOTES[verb.id];
+  if (irregular) {
+    return {
+      stem: verb.infinitive, endings: [], groups,
+      noteDarija: irregular[0], noteEnglish: irregular[1], noteFrancais: irregular[2],
+    };
+  }
+  if (verb.family === "er") {
+    const stem = verb.baseInfinitive.slice(0, -2);
+    return {
+      stem, endings: ["e", "es", "e", "ons", "ez", "ent"], groups,
+      noteDarija: `الجزء الثابت هو ${stem}. je وtu وil كيتنطقو تقريبا بحال بحال، ومن بعد ons / ez / ent.`,
+      noteEnglish: `Keep ${stem}. je, tu and il sound almost the same, then ons / ez / ent.`,
+      noteFrancais: `Garde ${stem}. je, tu et il se ressemblent, puis ons / ez / ent.`,
+    };
+  }
+  if (verb.family === "er-changements") {
+    const stem = commonPrefix(forms) || verb.baseInfinitive.slice(0, -2);
+    const note = verb.id === "manger"
+      ? ["مع nous كنزيدو e: nous mangeons، باش يبقى صوت g خفيف.", "With nous add e: nous mangeons, to keep the soft g sound.", "Avec nous, ajoute e : nous mangeons, pour garder le son doux."]
+      : verb.id === "acheter"
+        ? ["الصوت كيتبدل: j'achète / ils achètent، ولكن nous achetons.", "The sound changes: j'achète / ils achètent, but nous achetons.", "Le son change : j'achète / ils achètent, mais nous achetons."]
+        : verb.id === "payer"
+          ? ["je paie وils paient، ولكن nous payons وvous payez.", "je paie and ils paient, but nous payons and vous payez.", "je paie et ils paient, mais nous payons et vous payez."]
+          : ["الجزء الثابت كيبقى، والنهايات هي e / es / e / ons / ez / ent.", "Keep the stem; endings are e / es / e / ons / ez / ent.", "Garde le radical ; les fins sont e / es / e / ons / ez / ent."];
+    return {
+      stem, endings: ["e", "es", "e", "ons", "ez", "ent"], groups,
+      noteDarija: note[0], noteEnglish: note[1], noteFrancais: note[2],
+    };
+  }
+  if (verb.family === "ir-partir" || verb.pattern === "irPartir") {
+    const stem = commonPrefix([forms[3], forms[4], forms[5]]) || verb.baseInfinitive.slice(0, -2);
+    return {
+      stem, endings: ["s", "s", "t", "ons", "ez", "ent"], groups,
+      noteDarija: verb.auxiliary === "être" ? "في المفرد الحرف الأخير كيختفي: je pars / tu pars / il part، ومن بعد nous partons. الماضي مع être." : "في المفرد الحرف الأخير كيختفي من الصوت، ومن بعد nous وvous وils.",
+      noteEnglish: "In the singular the last letter drops in sound: je pars / tu pars / il part, then nous partons.",
+      noteFrancais: "Au singulier, la dernière lettre disparaît : je pars / tu pars / il part, puis nous partons.",
+    };
+  }
+  if (verb.auxiliary === "être") {
+    const stem = verb.baseInfinitive.slice(0, -2);
+    return {
+      stem, endings: ["e", "es", "e", "ons", "ez", "ent"], groups,
+      noteDarija: "فعل عادي في الحاضر، ولكن الماضي مع être: je suis arrivé.",
+      noteEnglish: "Regular in the present, but the past uses être: je suis arrivé.",
+      noteFrancais: "Régulier au présent, mais le passé utilise être : je suis arrivé.",
+    };
+  }
+  const stem = commonPrefix(forms) || verb.baseInfinitive;
+  return {
+    stem, endings: [], groups,
+    noteDarija: "شوف مجموعات الصوت: المفرد بوحدو، ومن بعد nous وvous وils.",
+    noteEnglish: "See the sound groups: singular first, then nous, vous and ils.",
+    noteFrancais: "Regarde les groupes de son : le singulier, puis nous, vous et ils.",
+  };
+}
+
+/** Tense chunk taught on the time-journey screens. */
+export function top30TenseChunk(verb: MasterVerb, tense: Tense): {
+  chunkFr: string; noteDarija: string; noteEnglish: string; noteFrancais: string;
+} {
+  if (tense === "passeCompose") {
+    return {
+      chunkFr: `${verb.auxiliary} + ${verb.participle}`,
+      noteDarija: `الماضي جوج أجزاء: ${verb.auxiliary} في الحاضر + ${verb.participle}.`,
+      noteEnglish: `Past = two parts: ${verb.auxiliary} in the present + ${verb.participle}.`,
+      noteFrancais: `Passé = deux parties : ${verb.auxiliary} au présent + ${verb.participle}.`,
+    };
+  }
+  if (tense === "imparfait") {
+    const nous = conjugate(verb, "present")[3];
+    const stem = verb.id === "etre" ? "ét" : nous.replace(/ons$/, "");
+    return {
+      chunkFr: `${stem} + ais / ais / ait / ions / iez / aient`,
+      noteDarija: `العادة في الماضي: ${stem} + ais / ait / ions / iez / aient.`,
+      noteEnglish: `Past habit: ${stem} + ais / ait / ions / iez / aient.`,
+      noteFrancais: `Habitude au passé : ${stem} + ais / ait / ions / iez / aient.`,
+    };
+  }
+  if (tense === "futurSimple") {
+    const stem = verb.futurStem ?? (verb.id === "aller" ? "ir" : verb.baseInfinitive);
+    return {
+      chunkFr: `${stem} + ai / as / a / ons / ez / ont`,
+      noteDarija: `المستقبل: ${stem} + ai / as / a / ons / ez / ont.`,
+      noteEnglish: `Future: ${stem} + ai / as / a / ons / ez / ont.`,
+      noteFrancais: `Futur : ${stem} + ai / as / a / ons / ez / ont.`,
+    };
+  }
+  const note = top30PatternNote(verb);
+  return {
+    chunkFr: note.endings.length ? `${note.stem} + ${note.endings.join(" / ")}` : verb.infinitive,
+    noteDarija: note.noteDarija, noteEnglish: note.noteEnglish, noteFrancais: note.noteFrancais,
+  };
+}
+
+
+/* Real-life group scenarios: after five verbs, use all five together in one
+ * connected scene. Adam speaks his lines attempt-first; every verb appears
+ * at least twice in different forms, pronouns and tenses. Later groups
+ * interleave two earlier verbs inside the new scene. */
+export interface Top30ScenarioLine {
+  verbId: string;
+  pronoun: Top30PronounId;
+  tense: Tense;
+  promptFr: string;
+  answerFr: string;
+}
+
+export interface Top30Scenario {
+  groupIndex: number;
+  titleDarija: string;
+  titleEnglish: string;
+  titleFrancais: string;
+  lines: Top30ScenarioLine[];
+}
+
+function scenarioLine(
+  verbId: string, pronoun: Top30PronounId, tense: Tense, promptFr: string, answerFr: string,
+): Top30ScenarioLine {
+  return { verbId, pronoun, tense, promptFr, answerFr };
+}
+
+export const TOP30_SCENARIOS: Top30Scenario[] = [
+  {
+    groupIndex: 0,
+    titleDarija: "صباح المقابلة في الوكالة", titleEnglish: "Interview morning at the agency", titleFrancais: "Matin d'entretien à l'agence",
+    lines: [
+      scenarioLine("etre", "je", "present", "Bonjour, vous êtes Adam ?", "Oui, je suis Adam, je suis prêt pour l'entretien."),
+      scenarioLine("avoir", "je", "present", "Vous avez vos documents ?", "Oui, j'ai mon CV et mes documents dans mon sac."),
+      scenarioLine("aller", "je", "passeCompose", "Comment êtes-vous venu hier ?", "Hier, je suis allé à l'agence en train."),
+      scenarioLine("faire", "je", "present", "Qu'est-ce que vous faites quand c'est difficile ?", "Je fais de mon mieux et je demande de l'aide."),
+      scenarioLine("pouvoir", "je", "present", "Vous pouvez commencer demain ?", "Oui, je peux commencer demain matin."),
+      scenarioLine("etre", "nous", "present", "Votre équipe est prête ?", "Oui, nous sommes prêts pour le service."),
+      scenarioLine("avoir", "nous", "imparfait", "Avant, vous aviez un rendez-vous chaque semaine ?", "Avant, nous avions un rendez-vous chaque lundi."),
+      scenarioLine("aller", "ilsElles", "futurSimple", "Demain, ils iront où ?", "Demain, ils iront au travail avec l'équipe."),
+      scenarioLine("faire", "ilsElles", "present", "Ils font quoi dans l'entrepôt ?", "Ils font les commandes et ils préparent les cartons."),
+      scenarioLine("pouvoir", "tu", "present", "Je porte ce carton tout seul ?", "Non, tu peux le porter avec moi, il n'est pas lourd."),
+      scenarioLine("etre", "nous", "futurSimple", "Vous serez là à sept heures ?", "Oui, nous serons là à sept heures, sans retard."),
+      scenarioLine("avoir", "ilsElles", "present", "Ils ont le temps de finir ?", "Oui, ils ont encore une heure pour finir."),
+    ],
+  },
+  {
+    groupIndex: 1,
+    titleDarija: "الوثائق والقطار", titleEnglish: "Documents and the train", titleFrancais: "Les documents et le train",
+    lines: [
+      scenarioLine("vouloir", "je", "present", "Qu'est-ce que vous voulez comme travail ?", "Je veux un travail stable, près de chez moi."),
+      scenarioLine("devoir", "je", "present", "Vous devez partir à quelle heure ?", "Je dois partir à six heures pour prendre le train."),
+      scenarioLine("venir", "ilElleOn", "present", "Il vient avec quoi ?", "Il vient avec son CV et ses documents."),
+      scenarioLine("prendre", "je", "present", "Vous prenez quel train ?", "Je prends le train de six heures vingt."),
+      scenarioLine("mettre", "je", "present", "Où mettez-vous vos documents ?", "Je mets mes documents dans mon sac, toujours au même endroit."),
+      scenarioLine("vouloir", "nous", "imparfait", "Avant, vous vouliez travailler le week-end ?", "Avant, nous voulions travailler aussi le week-end."),
+      scenarioLine("devoir", "je", "futurSimple", "Demain, vous devrez signer quoi ?", "Demain, je devrai signer le contrat de mission."),
+      scenarioLine("venir", "ilsElles", "passeCompose", "Ils sont venus hier ?", "Oui, ils sont venus hier avec leur dossier complet."),
+      scenarioLine("prendre", "je", "present", "Tu prends ton badge ?", "Oui, je prends mon badge avant d'entrer."),
+      scenarioLine("mettre", "nous", "present", "On met les cartons où ?", "Nous mettons les cartons près de la porte."),
+      scenarioLine("etre", "je", "imparfait", "Hier, vous étiez à l'heure ?", "Oui, hier, j'étais à l'heure à l'agence."),
+      scenarioLine("aller", "nous", "futurSimple", "Demain, on ira comment ?", "Demain, nous irons en train, comme aujourd'hui."),
+    ],
+  },
+  {
+    groupIndex: 2,
+    titleDarija: "التعليمات في الخدمة", titleEnglish: "Instructions at work", titleFrancais: "Les consignes au travail",
+    lines: [
+      scenarioLine("dire", "je", "present", "Qu'est-ce que vous dites au responsable ?", "Je dis bonjour et je demande les consignes."),
+      scenarioLine("voir", "je", "present", "Vous voyez les horaires ?", "Oui, je vois les horaires sur le mur."),
+      scenarioLine("savoir", "je", "present", "Vous savez préparer les commandes ?", "Oui, je sais préparer les commandes, mais montrez-moi votre machine une fois."),
+      scenarioLine("connaitre", "je", "present", "Vous connaissez ce quartier ?", "Oui, je connais ce quartier, j'habite près de la gare."),
+      scenarioLine("parler", "ilElleOn", "present", "Il parle français ?", "Il parle lentement, mais il comprend les consignes."),
+      scenarioLine("dire", "nous", "passeCompose", "Hier, vous avez dit quoi au chef ?", "Hier, nous avons dit que la machine ne marchait pas."),
+      scenarioLine("voir", "je", "futurSimple", "Demain, vous verrez le nouveau planning ?", "Oui, demain, je verrai le nouveau planning à l'entrée."),
+      scenarioLine("savoir", "ilsElles", "present", "Ils savent où sont les produits ?", "Oui, ils savent où sont les produits frais."),
+      scenarioLine("connaitre", "nous", "present", "Vous connaissez le responsable ?", "Oui, nous connaissons le responsable, il est calme et clair."),
+      scenarioLine("parler", "nous", "imparfait", "Avant, vous parliez avec les clients ?", "Avant, nous parlions avec les clients chaque matin."),
+      scenarioLine("vouloir", "je", "present", "Vous voulez apprendre quoi ?", "Je veux apprendre les mots du travail, chaque jour."),
+      scenarioLine("prendre", "nous", "present", "On prend les produits où ?", "Nous prenons les produits dans la réserve."),
+    ],
+  },
+  {
+    groupIndex: 3,
+    titleDarija: "خدمة المطعم والدار", titleEnglish: "Restaurant shift and home", titleFrancais: "Service au restaurant et maison",
+    lines: [
+      scenarioLine("manger", "je", "present", "Vous mangez avant le service ?", "Oui, je mange avant le service, avec l'équipe."),
+      scenarioLine("travailler", "je", "present", "Vous travaillez où ?", "Je travaille au restaurant, en plonge et en aide-cuisine."),
+      scenarioLine("habiter", "je", "present", "Vous habitez loin ?", "Non, j'habite près de la gare, à vingt minutes."),
+      scenarioLine("aimer", "je", "present", "Qu'est-ce que vous aimez dans ce travail ?", "J'aime le contact avec les clients et le travail en équipe."),
+      scenarioLine("regarder", "ilElleOn", "present", "Il regarde quoi avant de partir ?", "Il regarde l'heure et il vérifie son sac."),
+      scenarioLine("manger", "nous", "passeCompose", "Hier, vous avez mangé où ?", "Hier, nous avons mangé à la cantine, après le service."),
+      scenarioLine("travailler", "nous", "futurSimple", "Demain, vous travaillerez le soir ?", "Oui, demain, nous travaillerons le soir jusqu'à vingt-deux heures."),
+      scenarioLine("habiter", "ilsElles", "imparfait", "Avant, ils habitaient à Paris ?", "Avant, ils habitaient à Paris, près du restaurant."),
+      scenarioLine("aimer", "nous", "present", "Vous aimez le travail de nuit ?", "Oui, nous aimons le calme de la nuit à l'hôtel."),
+      scenarioLine("regarder", "nous", "present", "On regarde les réservations ?", "Nous regardons les réservations avant le service du soir."),
+      scenarioLine("dire", "je", "present", "Vous dites quoi aux clients ?", "Je dis bonjour et je demande ce qu'ils veulent."),
+      scenarioLine("savoir", "nous", "present", "Vous savez fermer la cuisine ?", "Oui, nous savons fermer la cuisine proprement."),
+    ],
+  },
+  {
+    groupIndex: 4,
+    titleDarija: "السوق والبنك والخدمة", titleEnglish: "Market, bank and job search", titleFrancais: "Marché, banque et recherche d'emploi",
+    lines: [
+      scenarioLine("ecouter", "je", "present", "Vous écoutez les consignes ?", "Oui, j'écoute les consignes du responsable, sans téléphone."),
+      scenarioLine("acheter", "je", "present", "Vous achetez quoi pour le train ?", "J'achète un ticket et un café avant de partir."),
+      scenarioLine("payer", "ilElleOn", "present", "Il paie comment ?", "Il paie par carte, et il garde le reçu."),
+      scenarioLine("chercher", "je", "present", "Vous cherchez quoi ?", "Je cherche un travail à temps partiel, le soir et le week-end."),
+      scenarioLine("trouver", "je", "passeCompose", "Hier, vous avez trouvé une offre ?", "Oui, hier, j'ai trouvé une offre près de chez moi."),
+      scenarioLine("ecouter", "nous", "imparfait", "Avant, vous écoutiez la radio le matin ?", "Avant, nous écoutions la radio pendant le petit déjeuner."),
+      scenarioLine("acheter", "nous", "futurSimple", "Demain, vous achèterez les courses ?", "Oui, demain, nous achèterons les courses au marché."),
+      scenarioLine("payer", "ilsElles", "present", "Ils paient le loyer quand ?", "Ils paient le loyer le premier jour du mois."),
+      scenarioLine("chercher", "nous", "present", "Vous cherchez vos badges ?", "Oui, nous cherchons nos badges dans nos sacs."),
+      scenarioLine("trouver", "nous", "present", "On trouve la banque où ?", "Nous trouvons la banque à côté de la gare."),
+      scenarioLine("travailler", "je", "futurSimple", "Demain, vous travaillerez ?", "Oui, demain, je travaillerai avec une nouvelle équipe."),
+      scenarioLine("habiter", "nous", "present", "Vous habitez ensemble ?", "Nous habitons dans le même quartier, chacun son contrat."),
+    ],
+  },
+  {
+    groupIndex: 5,
+    titleDarija: "نهار التوصيل والمقابلة", titleEnglish: "Delivery and interview day", titleFrancais: "Journée de livraison et d'entretien",
+    lines: [
+      scenarioLine("demander", "je", "present", "Vous demandez quoi au responsable ?", "Je demande les horaires et le lieu de livraison."),
+      scenarioLine("donner", "je", "present", "Vous donnez votre numéro ?", "Oui, je donne mon numéro à l'agence, sans problème."),
+      scenarioLine("partir", "ilElleOn", "present", "Il part à quelle heure ?", "Il part de la maison à sept heures."),
+      scenarioLine("sortir", "je", "present", "Vous sortez où ?", "Je sors du train à la gare, puis je marche cinq minutes."),
+      scenarioLine("arriver", "je", "present", "Vous arrivez à l'heure ?", "Oui, j'arrive au travail en avance, toujours."),
+      scenarioLine("demander", "nous", "passeCompose", "Hier, vous avez demandé quoi ?", "Hier, nous avons demandé une pause après les livraisons."),
+      scenarioLine("donner", "je", "futurSimple", "Demain, vous donnerez le colis à qui ?", "Demain, je donnerai le colis au client, avec le bon de livraison."),
+      scenarioLine("partir", "ilsElles", "imparfait", "Avant, ils partaient tôt ?", "Avant, ils partaient tôt, avant les embouteillages."),
+      scenarioLine("sortir", "nous", "present", "Vous sortez par quelle porte ?", "Nous sortons par la porte de service, près des cartons."),
+      scenarioLine("arriver", "nous", "futurSimple", "Demain, on arrivera quand ?", "Demain, nous arriverons à huit heures, avec les documents."),
+      scenarioLine("chercher", "je", "present", "Vous cherchez encore un travail ?", "Je cherche toujours des heures en plus, le week-end."),
+      scenarioLine("payer", "nous", "present", "On paie le transport comment ?", "Nous payons le transport avec le pass Navigo."),
+    ],
+  },
+];
+
+export function top30ScenarioForGroup(groupIndex: number): Top30Scenario {
+  return TOP30_SCENARIOS[groupIndex] ?? TOP30_SCENARIOS[0];
+}
+
+function teachStep(
+  stage: Top30TeachStage, verb: MasterVerb, promptFr: string, answerFr: string,
+  extra: Partial<Top30TeachStep> = {},
+): Top30TeachStep {
+  return {
+    id: `${stage}-${verb.id}-${extra.pronoun ?? "x"}-${extra.tense ?? "x"}`,
+    stage, verbId: verb.id, promptFr, answerFr, attempts: 0, ...extra,
+  };
+}
+
+const TEACH_CONTEXTS = [
+  "Ce matin", "Au travail", "À la maison", "Avec l'équipe",
+  "À l'agence", "Dans le train", "Chez moi", "Avec mon ami",
+];
+
+function variedSentence(sentence: string, index: number): string {
+  const core = sentence.charAt(0).toLowerCase() + sentence.slice(1);
+  return `${TEACH_CONTEXTS[index % TEACH_CONTEXTS.length]}, ${core}`;
+}
+
+/** Full learning-first queue for one verb level. Short, varied sentences:
+ * never the same sentence twice in one session. */
+export function top30VerbTeachSteps(verb: MasterVerb, levelNumber: number): Top30TeachStep[] {
+  const steps: Top30TeachStep[] = [
+    teachStep("anchor", verb, verb.infinitive, top30ExampleSentence(verb)),
+    teachStep("pattern", verb, verb.infinitive, top30PresentLadder(verb).map((row) => row.form).join(" · ")),
+  ];
+  TOP30_PRONOUNS.forEach((pronoun, i) => {
+    steps.push(teachStep(
+      "build", verb,
+      `${verb.infinitive} · ${pronoun.label}`,
+      variedSentence(top30PronounSentence(verb, pronoun.id, "present"), i),
+      { pronoun: pronoun.id, tense: "present" },
+    ));
+  });
+  steps.push(teachStep(
+    "hide", verb, verb.infinitive,
+    top30PresentLadder(verb).map((row) => row.form).join(" · "),
+  ));
+  const flipPronouns: Top30PronounId[] = ["nous", "ilsElles"];
+  flipPronouns.forEach((pronoun, i) => {
+    const source = TOP30_PRONOUNS[(levelNumber + i) % 3];
+    steps.push(teachStep(
+      "flip", verb,
+      `${top30PronounSentence(verb, source.id, "present")} → ${top30Pronoun(pronoun).label} ?`,
+      variedSentence(top30PronounSentence(verb, pronoun, "present"), 6 + i),
+      { pronoun, tense: "present" },
+    ));
+  });
+  // Interleave the previous verb so old learning keeps returning.
+  const verbIndex = top30Verbs.findIndex((item) => item.id === verb.id);
+  if (verbIndex > 0) {
+    const previous = top30Verbs[verbIndex - 1];
+    steps.push(teachStep(
+      "flip", previous,
+      `${top30DarijaMeaning(previous)} → ${previous.infinitive} · nous ?`,
+      variedSentence(top30PronounSentence(previous, "nous", "present"), 3),
+      { pronoun: "nous", tense: "present" },
+    ));
+  }
+  for (const tense of TOP30_TENSES) {
+    steps.push(teachStep(
+      "time", verb,
+      `${TOP30_TENSE_MARKERS[tense]}, je … (${verb.infinitive})`,
+      top30PronounSentence(verb, "je", tense, TOP30_TENSE_MARKERS[tense]),
+      { pronoun: "je", tense },
+    ));
+  }
+  const useIt = TOP30_USE_IT[verb.id];
+  steps.push(teachStep("useIt", verb, useIt.promptFr, variedSentence(useIt.answerFr, 4), {
+    pronoun: useIt.pronoun, tense: useIt.tense,
+  }));
+  steps.push(teachStep(
+    "personal", verb, verb.infinitive,
+    variedSentence(top30PronounSentence(verb, "nous", "present"), 5),
+    { pronoun: "nous", tense: "present" },
+  ));
+  steps.push(teachStep(
+    "ready", verb, verb.infinitive,
+    variedSentence(top30PronounSentence(verb, "vous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 7),
+    { pronoun: "vous", tense: "futurSimple" },
+  ));
+  return steps;
+}
+
+/** Boss = real-life scenario with all five verbs. Review = short recall. */
+export function top30MixedTeachSteps(verbIds: string[]): Top30TeachStep[] {
+  const firstIndex = top30Verbs.findIndex((verb) => verb.id === verbIds[0]);
+  const groupIndex = firstIndex >= 0 ? Math.floor(firstIndex / 5) : 0;
+  const groupVerbIds = TOP30_GROUPS[groupIndex].verbs.map((verb) => verb.id);
+  const isFullGroup = verbIds.length >= 5
+    && groupVerbIds.every((id) => verbIds.includes(id));
+  if (isFullGroup) {
+    const scenario = top30ScenarioForGroup(groupIndex);
+    const steps = scenario.lines.map((line) => teachStep(
+      "useIt", verbById[line.verbId], line.promptFr, line.answerFr,
+      { pronoun: line.pronoun, tense: line.tense },
+    ));
+    const first = verbById[verbIds[0]];
+    steps.push(teachStep("ready", first, first.infinitive,
+      variedSentence(top30PronounSentence(first, "nous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 2),
+      { pronoun: "nous", tense: "futurSimple" }));
+    return steps;
+  }
+  const steps: Top30TeachStep[] = [];
+  verbIds.forEach((verbId, i) => {
+    const verb = verbById[verbId];
+    if (!verb) return;
+    steps.push(teachStep(
+      "flip", verb, `${top30DarijaMeaning(verb)} → ?`, verb.infinitive,
+    ));
+    const plan = MISSION_FORM_PLAN[i % MISSION_FORM_PLAN.length];
+    steps.push(teachStep(
+      "time", verb,
+      `${TOP30_TENSE_MARKERS[plan.tense]}, ${top30Pronoun(plan.pronoun).label} … (${verb.infinitive})`,
+      variedSentence(
+        top30PronounSentence(verb, plan.pronoun, plan.tense, TOP30_TENSE_MARKERS[plan.tense]), i + 1,
+      ),
+      { pronoun: plan.pronoun, tense: plan.tense },
+    ));
+  });
+  const first = verbById[verbIds[0]];
+  if (first) steps.push(teachStep("ready", first, first.infinitive,
+    variedSentence(top30PronounSentence(first, "nous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 2),
+    { pronoun: "nous", tense: "futurSimple" }));
+  return steps;
+}
+
+export function top30TeachStepsForSession(
+  kind: "verb" | "boss" | "review", verbIds: string[], difficulty: number,
+): Top30TeachStep[] {
+  if (kind === "verb" && verbById[verbIds[0]]) {
+    return top30VerbTeachSteps(verbById[verbIds[0]], difficulty + 1);
+  }
+  return top30MixedTeachSteps(verbIds);
+}
+
 /* ---------------- match session ---------------- */
 
 export type Top30MatchPhase = "intro" | "board" | "mission" | "won" | "lost";
@@ -2650,8 +3121,13 @@ export interface Top30MatchSession {
   movesSinceMission: number;
   missionRevealed: boolean;
   missionFeedback: Top30MissionFeedback | null;
+  teachQueue: Top30TeachStep[];
+  teachIndex: number;
+  teachRevealed: boolean;
   undoSnapshot: Top30MatchSnapshot | null;
   hintMove: [Top30Pos, Top30Pos] | null;
+  /** Surprise gift tile: clear it for coins and a bonus move. */
+  bonusPos: Top30Pos;
   starsEarned: number;
   coinsEarned: number;
   xpEarned: number;
@@ -2664,6 +3140,20 @@ export interface Top30MatchSession {
 }
 
 const TARGET_KINDS: Top30TileKind[] = ["tomato", "melon", "eggplant", "pumpkin", "carrot", "corn"];
+
+export function top30BonusPosForSeed(seed: number, salt = 0): Top30Pos {
+  const value = Math.abs(Math.floor(seed) + salt * 2654435761);
+  return {
+    row: value % TOP30_BOARD_ROWS,
+    col: Math.floor(value / TOP30_BOARD_ROWS) % TOP30_BOARD_COLS,
+  };
+}
+
+function bonusCleared(steps: Top30CascadeStep[], bonusPos: Top30Pos): boolean {
+  return steps.some((step) => step.cleared.some(
+    (item) => item.pos.row === bonusPos.row && item.pos.col === bonusPos.col,
+  ));
+}
 
 function makeMatchSession(
   nodeId: string,
@@ -2703,8 +3193,12 @@ function makeMatchSession(
     movesSinceMission: 0,
     missionRevealed: false,
     missionFeedback: null,
+    teachQueue: top30TeachStepsForSession(kind, verbIds, difficulty),
+    teachIndex: 0,
+    teachRevealed: false,
     undoSnapshot: null,
     hintMove: null,
+    bonusPos: top30BonusPosForSeed(seed),
     starsEarned: 0,
     coinsEarned: 0,
     xpEarned: 0,
@@ -2753,7 +3247,79 @@ export function top30StartReviewLevel(
 export function top30BeginMatch(state: Top30MethodState): Top30MethodState {
   const session = state.matchSession;
   if (!session || session.phase !== "intro") return state;
-  return { ...state, matchSession: { ...session, phase: "board" } };
+  if (session.teachIndex < session.teachQueue.length) return state;
+  return { ...state, matchSession: { ...session, phase: "board", teachRevealed: false } };
+}
+
+export function top30CurrentTeachStep(state: Top30MethodState): Top30TeachStep | null {
+  const session = state.matchSession;
+  if (!session || session.phase !== "intro") return null;
+  return session.teachQueue[session.teachIndex] ?? null;
+}
+
+export function top30RevealTeach(state: Top30MethodState): Top30MethodState {
+  const session = state.matchSession;
+  if (!session || session.phase !== "intro" || !top30CurrentTeachStep(state)) return state;
+  return { ...state, matchSession: { ...session, teachRevealed: true } };
+}
+
+/**
+ * Advance one teaching screen. known=null for anchor/pattern/ready screens
+ * (say it aloud, then continue). Wrong hidden production returns after
+ * 1, then 3, then 7 prompts and joins the review list.
+ */
+export function top30AdvanceTeach(
+  state: Top30MethodState,
+  known: boolean | null,
+  now = Date.now(),
+): Top30MethodState {
+  const session = state.matchSession;
+  const step = top30CurrentTeachStep(state);
+  if (!session || !step) return state;
+  if (known !== null && !session.teachRevealed) return state;
+  let teachQueue = session.teachQueue;
+  if (known === false) {
+    const retryVerb = verbById[step.verbId];
+    const retry: Top30TeachStep = {
+      ...step,
+      id: `${step.id}-retry-${step.attempts + 1}`,
+      attempts: step.attempts + 1,
+      // A wrong line returns as a NEW real sentence, never the same line
+      // drilled again. Build/hide keep the ladder itself (that is the
+      // pattern being memorized) but in a fresh spoken context.
+      promptFr: step.stage === "flip" && retryVerb && step.pronoun
+        ? `${variedSentence(top30PronounSentence(retryVerb, "je", "present"), step.attempts + 2)} → ${top30Pronoun(step.pronoun).label} ?`
+        : session.kind === "boss" ? `Autrement : ${step.promptFr}` : step.promptFr,
+      answerFr: retryVerb && step.pronoun && step.stage !== "hide"
+        ? variedSentence(
+          top30PronounSentence(retryVerb, step.pronoun, step.tense ?? "present",
+            step.tense ? TOP30_TENSE_MARKERS[step.tense] : undefined),
+          step.attempts + 4,
+        )
+        : step.answerFr,
+    };
+    const offset = [1, 3, 7][Math.min(2, step.attempts)];
+    const insertAt = Math.min(teachQueue.length, session.teachIndex + 1 + offset);
+    teachQueue = [...teachQueue.slice(0, insertAt), retry, ...teachQueue.slice(insertAt)];
+  }
+  const teachIndex = session.teachIndex + 1;
+  const finished = teachIndex >= teachQueue.length;
+  const xpEarned = known ? 3 : 0;
+  return touchStreak({
+    ...state,
+    totalXp: state.totalXp + xpEarned,
+    reviewVerbIds: known === false
+      ? [...new Set([...state.reviewVerbIds, step.verbId])]
+      : state.reviewVerbIds,
+    matchSession: {
+      ...session,
+      teachQueue,
+      teachIndex,
+      teachRevealed: false,
+      xpEarned: session.xpEarned + xpEarned,
+      phase: finished ? "board" : "intro",
+    },
+  }, now);
 }
 
 export function top30RestartMatch(state: Top30MethodState, seed = Date.now()): Top30MethodState {
@@ -2839,6 +3405,7 @@ export interface Top30MoveOutcome {
   steps: Top30CascadeStep[];
   missionTriggered: boolean;
   shuffledForNoMoves: boolean;
+  bonusEarned: boolean;
 }
 
 /** Play one swap. The returned steps drive the pop/cascade animation. */
@@ -2851,7 +3418,7 @@ export function top30PlaySwap(
   const session = state.matchSession;
   const idle: Top30MoveOutcome = {
     state, valid: false, swappedBoard: null, steps: [],
-    missionTriggered: false, shuffledForNoMoves: false,
+    missionTriggered: false, shuffledForNoMoves: false, bonusEarned: false,
   };
   if (!session || session.phase !== "board" || session.movesLeft <= 0) return idle;
   const outcome = top30AttemptSwap(session.board, a, b, {
@@ -2869,7 +3436,8 @@ export function top30PlaySwap(
     collected[tileKind] = (collected[tileKind] ?? 0) + (count ?? 0);
   }
   const combo = resolve.maxCombo;
-  const coinsEarned = Math.floor(resolve.score / 100) + (combo >= 3 ? 5 : 0);
+  const bonusEarned = bonusCleared(resolve.steps, session.bonusPos);
+  const coinsEarned = Math.floor(resolve.score / 100) + (combo >= 3 ? 5 : 0) + (bonusEarned ? 10 : 0);
   const xpEarned = Math.floor(resolve.score / 50);
   let board = resolve.board;
   let rngState = resolve.rngState;
@@ -2881,13 +3449,13 @@ export function top30PlaySwap(
     shuffledForNoMoves = true;
   }
   const movesSinceMission = session.movesSinceMission + 1;
-  const missionTriggered = !top30MissionsMet(session) && movesSinceMission >= 2;
+  const missionTriggered = !top30MissionsMet(session) && movesSinceMission >= 3;
   const nextSession: Top30MatchSession = {
     ...session,
     board,
     collected,
     score: session.score + resolve.score,
-    movesLeft: session.movesLeft - 1,
+    movesLeft: session.movesLeft - 1 + (bonusEarned ? 1 : 0),
     movesPlayed: session.movesPlayed + 1,
     combo,
     bestCombo: Math.max(session.bestCombo, combo),
@@ -2896,6 +3464,9 @@ export function top30PlaySwap(
     missionRevealed: false,
     missionFeedback: null,
     hintMove: null,
+    bonusPos: bonusEarned
+      ? top30BonusPosForSeed(session.seed, session.movesPlayed + 1)
+      : session.bonusPos,
     coinsEarned: session.coinsEarned + coinsEarned,
     xpEarned: session.xpEarned + xpEarned,
     nextTileId: resolve.nextTileId,
@@ -2923,6 +3494,7 @@ export function top30PlaySwap(
     steps: resolve.steps,
     missionTriggered,
     shuffledForNoMoves,
+    bonusEarned,
   };
 }
 
@@ -2955,10 +3527,22 @@ export function top30GradeMission(
   const xpEarned = known ? 15 : 0;
   let missions = session.missions;
   if (!known) {
+    const retryVerb = verbById[mission.verbId];
     const retry: Top30Mission = {
       ...mission,
       id: `${mission.id}-retry-${mission.attempts + 1}`,
       attempts: mission.attempts + 1,
+      // Recall returns in a fresh sentence, not the same line again.
+      promptFr: mission.kind === "flip" && retryVerb && mission.pronoun
+        ? `${variedSentence(top30PronounSentence(retryVerb, "je", "present"), mission.attempts + 3)} → ${top30Pronoun(mission.pronoun).label} ?`
+        : mission.promptFr,
+      answerFr: retryVerb && mission.pronoun && mission.kind !== "meaning"
+        ? variedSentence(
+          top30PronounSentence(retryVerb, mission.pronoun, mission.tense ?? "present",
+            mission.tense ? TOP30_TENSE_MARKERS[mission.tense] : undefined),
+          mission.attempts + 5,
+        )
+        : mission.answerFr,
     };
     const insertAt = Math.min(missions.length, session.missionIndex + 3);
     missions = [...missions.slice(0, insertAt), retry, ...missions.slice(insertAt)];
@@ -3071,13 +3655,14 @@ export function top30UseShuffle(state: Top30MethodState): Top30MethodState {
 export interface Top30BlastOutcome {
   state: Top30MethodState;
   steps: Top30CascadeStep[];
+  bonusEarned: boolean;
 }
 
 /** Star blast: clear a 3x3 patch, cascades follow, no move spent. */
 export function top30UseBlast(state: Top30MethodState, pos: Top30Pos): Top30BlastOutcome {
   const session = state.matchSession;
   if (!session || session.phase !== "board" || state.powerups.blast <= 0) {
-    return { state, steps: [] };
+    return { state, steps: [], bonusEarned: false };
   }
   const forced = specialClearPositions(session.board, pos, "bomb");
   const resolve = top30ResolveBoard(session.board, {
@@ -3098,11 +3683,17 @@ export function top30UseBlast(state: Top30MethodState, pos: Top30Pos): Top30Blas
     board = shuffledBoard.board;
     rngState = shuffledBoard.rngState;
   }
+  const bonusEarned = bonusCleared(resolve.steps, session.bonusPos);
   const nextSession: Top30MatchSession = {
     ...session,
     board,
     collected,
     score: session.score + resolve.score,
+    movesLeft: session.movesLeft + (bonusEarned ? 1 : 0),
+    coinsEarned: session.coinsEarned + (bonusEarned ? 10 : 0),
+    bonusPos: bonusEarned
+      ? top30BonusPosForSeed(session.seed, session.movesPlayed + 7)
+      : session.bonusPos,
     combo: resolve.maxCombo,
     bestCombo: Math.max(session.bestCombo, resolve.maxCombo),
     nextTileId: resolve.nextTileId,
@@ -3113,9 +3704,11 @@ export function top30UseBlast(state: Top30MethodState, pos: Top30Pos): Top30Blas
   return {
     state: settleMatchPhase({
       ...state,
+      coins: state.coins + (bonusEarned ? 10 : 0),
       powerups: { ...state.powerups, blast: state.powerups.blast - 1 },
     }, nextSession),
     steps: resolve.steps,
+    bonusEarned,
   };
 }
 

@@ -17,8 +17,15 @@ import {
   TOP30_LEVEL_NODES,
   TOP30_POWERUP_PRICES,
   TOP30_TENSE_MARKERS,
+  top30AdvanceTeach,
+  top30CurrentTeachStep,
+  top30HiddenCue,
+  top30PatternNote,
+  top30RevealTeach,
+  top30ScenarioForGroup,
+  top30TenseChunk,
+  TOP30_PRONOUNS,
   top30AreAdjacent,
-  top30BeginMatch,
   top30BoardGoalMet,
   top30BuyPowerup,
   top30ClaimChest,
@@ -28,7 +35,6 @@ import {
   top30CurrentMission,
   top30CurrentNodeIndex,
   top30DarijaMeaning,
-  top30ExampleSentence,
   top30ExitMatch,
   top30FarmFriend,
   top30GradeMission,
@@ -63,6 +69,9 @@ import {
   loadTop30SoundMuted,
   playTop30Sound,
   saveTop30SoundMuted,
+  startTop30Ambience,
+  stopTop30Ambience,
+  top30Haptic,
   type Top30SoundKind,
 } from "../lib/top30-sound";
 import { VoiceRecorder } from "./VoiceRecorder";
@@ -73,6 +82,19 @@ function copy(lang: HelpLang, darija: string, english: string, francais: string)
 
 function dirProps(lang: HelpLang) {
   return lang === "darija" ? { dir: "rtl" as const, lang: "ar" } : {};
+}
+
+/** Ambient farm loop after the first tap; stops on mute/unmount. */
+function useFarmAmbience(muted: boolean) {
+  useEffect(() => {
+    if (muted) { stopTop30Ambience(); return; }
+    const start = () => startTop30Ambience(false);
+    window.addEventListener("pointerdown", start, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", start);
+      stopTop30Ambience();
+    };
+  }, [muted]);
 }
 
 export function Top30MeaningBlock({ verb, big = true }: { verb: MasterVerb; big?: boolean }) {
@@ -438,9 +460,11 @@ export function Top30LevelSelect({
   const pageCount = Math.ceil(TOP30_LEVEL_NODES.length / TOP30_LEVELS_PER_PAGE);
   const [page, setPage] = useState(() => Math.floor(currentIndex / TOP30_LEVELS_PER_PAGE));
   const [shopOpen, setShopOpen] = useState(false);
+  const [collectionOpen, setCollectionOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   useEffect(() => { setMuted(loadTop30SoundMuted()); }, []);
   const sound = (kind: Top30SoundKind) => playTop30Sound(kind, muted);
+  useFarmAmbience(muted);
   const wilting = new Set(top30WiltingVerbIds(state));
   const reviewCount = new Set([...state.reviewVerbIds, ...wilting]).size;
   const nodes = TOP30_LEVEL_NODES.slice(page * TOP30_LEVELS_PER_PAGE, (page + 1) * TOP30_LEVELS_PER_PAGE);
@@ -452,12 +476,12 @@ export function Top30LevelSelect({
     const next = !muted;
     setMuted(next);
     saveTop30SoundMuted(next);
-    if (!next) playTop30Sound("tap", false);
+    if (!next) { playTop30Sound("tap", false); startTop30Ambience(false); }
   };
 
   return (
-    <div className="m3-shell" aria-label={copy(lang, "اختار المستوى", "Select level", "Choisir le niveau")}>
-      <div className="relative z-10 px-4 pb-5 pt-7 sm:px-6">
+    <div className="m3-shell m3-level-select" aria-label={copy(lang, "اختار المستوى", "Select level", "Choisir le niveau")}>
+      <div className="m3-level-inner relative z-10 px-3 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-7">
         <div className="m3-banner-wrap">
           <span className="m3-banner-post" aria-hidden />
           <div className="m3-banner">
@@ -515,7 +539,7 @@ export function Top30LevelSelect({
           </button>
         )}
 
-        <div className="mt-7 grid grid-cols-4 gap-x-3 gap-y-7" role="list">
+        <div className="m3-level-grid mt-6 grid grid-cols-4 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-7" role="list">
           {nodes.map((node) => {
             const locked = node.nodeIndex > state.unlockedNode;
             const stars = state.levelStars[node.id] ?? 0;
@@ -547,7 +571,7 @@ export function Top30LevelSelect({
                   ) : node.kind === "boss" ? (
                     <span className="m3-chest"><ChestIcon size={42} /></span>
                   ) : (
-                    <span className="text-4xl font-black leading-none" style={{ textShadow: "0 3px 0 rgb(69 26 3 / .8)" }}>
+                    <span className="m3-level-number text-4xl font-black leading-none" style={{ textShadow: "0 3px 0 rgb(69 26 3 / .8)" }}>
                       {node.levelNumber}
                     </span>
                   )}
@@ -610,6 +634,9 @@ export function Top30LevelSelect({
           <button type="button" className="m3-wood-btn" onClick={() => { sound("shop"); setShopOpen(true); }}>
             🛒 {copy(lang, "الحانوت", "Shop", "Boutique")}
           </button>
+          <button type="button" className="m3-wood-btn" onClick={() => { sound("bonus"); setCollectionOpen(true); }}>
+            🃏 {copy(lang, `بطاقاتي (${state.harvestedVerbIds.length})`, `My cards (${state.harvestedVerbIds.length})`, `Mes cartes (${state.harvestedVerbIds.length})`)}
+          </button>
           <button type="button" className="m3-wood-btn" onClick={() => { sound("tap"); onOpenCv(); }}>
             {copy(lang, "نهضر على السيرة الذاتية", "Talk about my CV", "Parler de mon CV")}
           </button>
@@ -619,8 +646,41 @@ export function Top30LevelSelect({
         </div>
       </div>
 
+      {collectionOpen && (
+        <div className="m3-overlay m3-overlay-fixed" role="dialog" aria-modal="true" aria-label={copy(lang, "بطاقات الأفعال", "Verb cards", "Cartes de verbes")}>
+          <div className="m3-card">
+            <h4 {...dirProps(lang)} className="text-center text-2xl font-black">
+              🃏 {copy(lang, "بطاقات الأفعال اللي جمعتي", "Your collected verb cards", "Tes cartes de verbes")}
+            </h4>
+            {state.harvestedVerbIds.length === 0 ? (
+              <p {...dirProps(lang)} className="mt-3 text-center font-bold opacity-70">
+                {copy(lang, "كمل مستوى وغادي تجمع أول بطاقة.", "Finish a level to collect your first card.", "Termine un niveau pour ta première carte.")}
+              </p>
+            ) : (
+              <ul className="mt-3 grid grid-cols-2 gap-2">
+                {state.harvestedVerbIds.map((verbId) => {
+                  const verb = verbById[verbId];
+                  if (!verb) return null;
+                  return (
+                    <li key={verbId} className="m3-collection-card">
+                      <Top30FarmAvatar verbId={verbId} size={52} state="happy" />
+                      <span lang="fr" className="block text-xl font-black">{verb.infinitive}</span>
+                      <span dir="rtl" lang="ar" className="block font-bold">{top30DarijaMeaning(verb)}</span>
+                      <span lang="en" className="block text-xs font-semibold opacity-60">{verb.english}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <button type="button" className="m3-green-btn mt-4 w-full" onClick={() => setCollectionOpen(false)}>
+              {copy(lang, "سد", "Close", "Fermer")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {shopOpen && (
-        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "الحانوت", "Shop", "Boutique")}>
+        <div className="m3-overlay m3-overlay-fixed" role="dialog" aria-modal="true" aria-label={copy(lang, "الحانوت", "Shop", "Boutique")}>
           <div className="m3-card">
             <h4 {...dirProps(lang)} className="text-center text-2xl font-black">
               🛒 {copy(lang, "حانوت المزرعة", "Farm shop", "Boutique de la ferme")}
@@ -719,12 +779,17 @@ function MissionCard({
 
   return (
     <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "مهمة الفعل", "Verb mission", "Mission verbe")}>
-      <div className="m3-card">
+      <div className="m3-card m3-mission-card">
         <div className="flex items-center justify-between gap-2">
           <span className="rounded-full bg-[#65A30D] px-3 py-1 font-black text-white">
             {copy(lang, "مهمة", "Mission", "Mission")} {Math.min(session.missionsDone + 1, session.missions.length)}/{session.missions.length}
           </span>
-          {verb && <Top30FarmAvatar verbId={verb.id} size={54} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />}
+          {verb && (
+          <button type="button" className="rounded-full" aria-label={copy(lang, "سلم على الصديق", "Say hi to your farm friend", "Dire bonjour à ton ami")}
+            onClick={() => sound("character")}>
+            <Top30FarmAvatar verbId={verb.id} size={54} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />
+          </button>
+        )}
         </div>
 
         <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#4D7C0F]">
@@ -763,7 +828,7 @@ function MissionCard({
         {!session.missionRevealed && !feedback && (
           <button
             type="button"
-            className="m3-green-btn mt-5 w-full text-lg"
+            className="m3-green-btn m3-card-action mt-4 w-full text-lg"
             onClick={() => { sound("reveal"); onStateChange(top30RevealMission(state)); }}
           >
             {copy(lang, "قلت الجواب بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
@@ -793,7 +858,7 @@ function MissionCard({
             <div className="mt-2">
               <VoiceRecorder lang={lang} resetKey={mission.id} bare />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="m3-card-actions mt-3 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 className="m3-wood-btn min-h-[60px] text-lg"
@@ -844,106 +909,266 @@ function MissionCard({
   );
 }
 
-function IntroCard({
+const TEACH_STAGE_LABELS: Record<string, [string, string, string]> = {
+  anchor: ["المعنى", "Meaning anchor", "Le sens"],
+  pattern: ["اكتشف النمط", "Discover the pattern", "Découvre le modèle"],
+  build: ["بني السلم", "Build the ladder", "Construis l'échelle"],
+  hide: ["خبي وقول", "Hide and say", "Cache et dis"],
+  flip: ["بدل الضمير", "Flip the pronoun", "Change le pronom"],
+  time: ["رحلة الوقت", "Time journey", "Voyage dans le temps"],
+  useIt: ["استعملها", "Use it", "Utilise-la"],
+  personal: ["جملتك نتا", "Your sentence", "Ta phrase"],
+  ready: ["جاهز للعب", "Ready to play", "Prêt à jouer"],
+};
+
+function TeachCard({
   lang,
+  state,
   session,
-  onStart,
+  onStateChange,
   sound,
 }: {
   lang: HelpLang;
+  state: Top30MethodState;
   session: Top30MatchSession;
-  onStart: () => void;
+  onStateChange: (next: Top30MethodState) => void;
   sound: (kind: Top30SoundKind) => void;
 }) {
+  const step = top30CurrentTeachStep(state);
+  if (!step) return null;
+  const verb = verbById[step.verbId];
+  if (!verb) return null;
   const node = top30LevelNode(session.nodeId);
-  const verbs = session.verbIds.map((id) => verbById[id]).filter(Boolean);
-  const mainVerb = verbs[0];
-  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
   const cropName = TOP30_CROP_NAMES[session.targetKind];
+  const revealed = session.teachRevealed;
+  const noGrade = step.stage === "anchor" || step.stage === "pattern" || step.stage === "ready";
+  const pattern = top30PatternNote(verb);
+  const chunk = step.tense ? top30TenseChunk(verb, step.tense) : null;
+  const buildIndex = step.pronoun
+    ? TOP30_PRONOUNS.findIndex((pronoun) => pronoun.id === step.pronoun) : -1;
+  const instruction = step.stage === "anchor"
+    ? copy(lang, "قول الجملة بصوت عالي، وربطها بالمعنى", "Say the sentence aloud and link it to the meaning", "Dis la phrase à voix haute et relie-la au sens")
+    : step.stage === "pattern"
+      ? copy(lang, "شوف مجموعات الصوت، وقولهم بصوت عالي", "See the sound groups and chant them aloud", "Regarde les groupes de son et dis-les à voix haute")
+      : step.stage === "build"
+        ? copy(lang, "قول الصيغة كاملة بصوت عالي قبل ما تبان", "Say the full form aloud before it appears", "Dis la forme entière avant qu'elle apparaisse")
+        : step.stage === "hide"
+          ? copy(lang, "قول السلم كامل من ذاكرتك", "Say the whole ladder from memory", "Dis toute l'échelle de mémoire")
+          : step.stage === "personal"
+            ? copy(lang, "صاوب جملة على حياتك بهاد الفعل، وقولها بصوت عالي", "Make a sentence about your life with this verb, aloud", "Fais une phrase sur ta vie avec ce verbe, à voix haute")
+            : step.stage === "ready"
+              ? copy(lang, "دابا اللعبة: جمع الخضرة، والمهمات غادي يراجعو معاك", "Now the game: match crops, missions will review with you", "Maintenant le jeu : aligne les légumes, les missions réviseront avec toi")
+              : copy(lang, "قول الجواب كامل بصوت عالي قبل ما يبان", "Say the whole answer aloud before it appears", "Dis toute la réponse avant qu'elle apparaisse");
+
   return (
-    <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "بداية المستوى", "Level start", "Début du niveau")}>
-      <div className="m3-card">
-        {session.kind === "verb" && mainVerb ? (
-          <>
-            <p className="text-center font-black text-[#92400E]">
-              {copy(lang, "المستوى", "Level", "Niveau")} {node?.levelNumber ?? ""} / 30
+    <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "تعلم الفعل", "Learn the verb", "Apprendre le verbe")}>
+      <div className="m3-card m3-teach-card">
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-[#65A30D] px-3 py-1 text-sm font-black text-white">
+            {copy(lang, ...TEACH_STAGE_LABELS[step.stage])}
+          </span>
+          <span className="text-sm font-black opacity-60">
+            {session.teachIndex + 1}/{session.teachQueue.length}
+          </span>
+          <button type="button" className="ms-auto rounded-full" aria-label={copy(lang, "سلم على الصديق", "Say hi to your farm friend", "Dire bonjour à ton ami")}
+            onClick={() => sound("character")}>
+            <Top30FarmAvatar verbId={verb.id} size={46} />
+          </button>
+        </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7C48A]/60" role="progressbar"
+          aria-valuemin={0} aria-valuemax={session.teachQueue.length} aria-valuenow={session.teachIndex + 1}>
+          <div className="h-full rounded-full bg-[#65A30D] transition-all"
+            style={{ width: `${((session.teachIndex + 1) / session.teachQueue.length) * 100}%` }} />
+        </div>
+        {session.kind === "boss" && (
+          <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#92400E]">
+            🎬 {copy(lang,
+              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleDarija,
+              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleEnglish,
+              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleFrancais)}
+          </p>
+        )}
+        <p {...dirProps(lang)} className="mt-2.5 text-center font-black text-[#4D7C0F]">🎤 {instruction}</p>
+
+        {step.stage === "anchor" && (
+          <div className="mt-2 text-center">
+            <p className="text-sm font-black text-[#92400E]">
+              {session.kind === "verb"
+                ? `${copy(lang, "المستوى", "Level", "Niveau")} ${node?.levelNumber ?? ""} / 30`
+                : copy(lang, "مراجعة بصوتك", "Recall aloud", "Rappel à voix haute")}
             </p>
-            <div className="mt-1 flex items-center justify-center gap-3">
-              <Top30FarmAvatar verbId={mainVerb.id} size={92} />
-              <div className="min-w-0 text-center">
-                <p lang="fr" className="text-6xl font-black leading-none break-words">{mainVerb.infinitive}</p>
-                <Top30MeaningBlock verb={mainVerb} />
+            <div className="m3-intro-head mt-1 flex items-center justify-center gap-2">
+              <Top30FarmAvatar verbId={verb.id} size={76} />
+              <div className="min-w-0">
+                <p lang="fr" className="m3-intro-verb font-black leading-none break-words">{verb.infinitive}</p>
+                <Top30MeaningBlock verb={verb} />
               </div>
             </div>
-            <p lang="fr" className="mt-3 text-center text-xl font-bold leading-snug break-words">
-              {top30ExampleSentence(mainVerb)}
-            </p>
-            <div className="mt-4">
-              <Top30PresentLadder verb={mainVerb} lang={lang} selected={pronoun} onSelect={setPronoun} />
-            </div>
-            <div className="mt-3">
-              <Top30PronounTimeline verb={mainVerb} lang={lang} pronoun={pronoun} />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="text-center">
-              <span className="m3-chest"><ChestIcon size={64} /></span>
-              <h4 {...dirProps(lang)} className="mt-1 text-3xl font-black">
-                {session.kind === "review"
-                  ? copy(lang, "سقي المراجعة", "Watering review", "Arrosage de révision")
-                  : copy(lang, "مهرجان الحصاد", "Harvest festival", "Fête de la récolte")}
-              </h4>
-              <p {...dirProps(lang)} className="mt-1 font-bold opacity-70">
-                {copy(
-                  lang,
-                  "خمسة أفعال مخلطة. قول كل صيغة بصوت عالي.",
-                  "Five mixed verbs. Say every form aloud.",
-                  "Cinq verbes mélangés. Dis chaque forme à voix haute.",
-                )}
-              </p>
-            </div>
-            <ul className="mt-4 grid gap-2">
-              {verbs.map((verb) => (
-                <li key={verb.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
-                  <Top30FarmAvatar verbId={verb.id} size={52} />
-                  <span lang="fr" className="text-2xl font-black">{verb.infinitive}</span>
-                  <span dir="rtl" lang="ar" className="ms-auto text-xl font-bold">{top30DarijaMeaning(verb)}</span>
-                </li>
-              ))}
-            </ul>
-          </>
+            <p lang="fr" className="m3-intro-example mt-3 font-bold leading-snug break-words">{step.answerFr}</p>
+          </div>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-black">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1.5">
-            <span className="inline-block h-7 w-7"><Top30CropArt kind={session.targetKind} /></span>
-            × {session.targetCount} {copy(lang, cropName.darija, cropName.english, cropName.francais)}
-          </span>
-          <span className="rounded-full bg-[#FEF3C7] px-3 py-1.5">★ {session.targetScore}</span>
-          <span className="rounded-full bg-[#E0F2FE] px-3 py-1.5">
-            {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
-          </span>
-          <span className="rounded-full bg-[#FCE7F3] px-3 py-1.5">
-            🎤 {session.missions.length} {copy(lang, "مهمة", "missions", "missions")}
-          </span>
-        </div>
-        <p {...dirProps(lang)} className="mt-3 text-center font-bold opacity-70">
-          {copy(
-            lang,
-            "بدل جوج خضرات حدا بعضياتهم باش تجمع ثلاثة ولا كثر. كل جوج حركات، مهمة فعل بصوتك.",
-            "Swap two neighbours to match 3 or more. Every two moves, a spoken verb mission.",
-            "Échange deux voisins pour aligner 3 ou plus. Tous les deux coups, une mission verbe à voix haute.",
+        {step.stage === "pattern" && (
+          <div className="mt-2">
+            <p lang="fr" className="text-center text-4xl font-black break-words">
+              {pattern.stem}
+              {pattern.endings.length > 0 && (
+                <span className="text-[#65A30D]"> + {pattern.endings.join(" / ")}</span>
+              )}
+            </p>
+            <ol className="mt-3 grid gap-1.5">
+              {pattern.groups.map((group) => (
+                <li key={group.label} className="flex flex-wrap items-baseline gap-x-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+                  <span lang="fr" className="text-xs font-black uppercase tracking-wide text-[#92400E]">{group.label}</span>
+                  <span lang="fr" className="text-lg font-black break-words">{group.forms.join(" · ")}</span>
+                </li>
+              ))}
+            </ol>
+            <p {...dirProps(lang)} className="mt-2.5 text-center font-bold text-[#4D7C0F]">
+              {copy(lang, pattern.noteDarija, pattern.noteEnglish, pattern.noteFrancais)}
+            </p>
+          </div>
+        )}
+
+        {step.stage === "build" && (
+          <ol className="mt-3 grid gap-1.5" aria-label={copy(lang, "سلم الضمائر", "Pronoun ladder", "Échelle des pronoms")}>
+            {TOP30_PRONOUNS.slice(0, buildIndex + 1).map((pronoun, i) => {
+              const current = i === buildIndex;
+              const form = top30PresentLadder(verb)[i].form;
+              return (
+                <li key={pronoun.id}
+                  className={`flex items-baseline gap-3 rounded-2xl border-2 px-3 py-2 ${current ? "border-[#65A30D] bg-[#ECFCCB]" : "border-[#E7C48A] bg-[#FFF7E0] opacity-75"}`}>
+                  <span lang="fr" className="min-w-24 text-sm font-black text-[#92400E]">{pronoun.label}</span>
+                  {current && !revealed ? (
+                    <span lang="fr" className="text-2xl font-black">{top30HiddenCue(verb, pronoun.id)} ?</span>
+                  ) : (
+                    <span lang="fr" className="text-2xl font-black break-words">{form}</span>
+                  )}
+                  <span dir="rtl" lang="ar" className="ms-auto text-xs font-bold opacity-60">{pronoun.darija}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {step.stage === "hide" && (
+          <ol className="mt-3 grid grid-cols-2 gap-1.5" aria-label={copy(lang, "السلم مخبي", "Hidden ladder", "Échelle cachée")}>
+            {TOP30_PRONOUNS.map((pronoun, i) => (
+              <li key={pronoun.id} className="rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+                <span lang="fr" className="block text-xs font-black text-[#92400E]">{pronoun.label}</span>
+                <span lang="fr" className="block text-xl font-black break-words">
+                  {revealed ? top30PresentLadder(verb)[i].form : `${top30HiddenCue(verb, pronoun.id)} ?`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {(step.stage === "flip" || step.stage === "time" || step.stage === "useIt" || step.stage === "personal") && (
+          <div className="mt-3 text-center">
+            {step.stage === "personal" ? (
+              <>
+                <p lang="fr" className="m3-intro-verb font-black leading-none break-words">{verb.infinitive}</p>
+                <Top30MeaningBlock verb={verb} />
+              </>
+            ) : (
+              <p lang="fr" className="text-3xl font-black leading-snug break-words">{step.promptFr}</p>
+            )}
+            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+              {step.pronoun && (
+                <span lang="fr" className="rounded-full bg-[#92400E] px-3 py-1 font-black text-[#FFFBEB]">
+                  {top30Pronoun(step.pronoun).label}
+                </span>
+              )}
+              {step.tense && (
+                <span lang="fr" className="rounded-full bg-[#65A30D] px-3 py-1 font-black text-white">
+                  {TOP30_TENSE_MARKERS[step.tense]}
+                </span>
+              )}
+              {chunk && step.stage === "time" && (
+                <span lang="fr" className="rounded-full bg-[#FEF3C7] px-3 py-1 font-black text-[#92400E]">{chunk.chunkFr}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step.stage === "ready" && (
+          <div className="mt-2 text-center">
+            <p lang="fr" className="m3-intro-verb font-black leading-none break-words">{verb.infinitive}</p>
+            <Top30MeaningBlock verb={verb} />
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 font-black">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1.5">
+                <span className="inline-block h-7 w-7"><Top30CropArt kind={session.targetKind} /></span>
+                × {session.targetCount} {copy(lang, cropName.darija, cropName.english, cropName.francais)}
+              </span>
+              <span className="rounded-full bg-[#FEF3C7] px-3 py-1.5">★ {session.targetScore}</span>
+              <span className="rounded-full bg-[#E0F2FE] px-3 py-1.5">
+                {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
+              </span>
+              <span className="rounded-full bg-[#FCE7F3] px-3 py-1.5">
+                🎤 {session.missions.length} {copy(lang, "مهمة مراجعة", "recall missions", "missions de rappel")}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {revealed && !noGrade && step.stage !== "build" && step.stage !== "hide" && (
+          <div className="mt-3 rounded-2xl border-2 border-[#65A30D] bg-[#ECFCCB] px-4 py-3 text-center">
+            <p lang="fr" className="text-2xl font-black leading-snug break-words">{step.answerFr}</p>
+            {chunk && step.stage === "time" && (
+              <p {...dirProps(lang)} className="mt-1.5 font-bold text-[#4D7C0F]">
+                {copy(lang, chunk.noteDarija, chunk.noteEnglish, chunk.noteFrancais)}
+              </p>
+            )}
+            {step.stage === "useIt" && (
+              <p dir="rtl" lang="ar" className="mt-1 font-bold opacity-70">{top30DarijaMeaning(verb)}</p>
+            )}
+          </div>
+        )}
+        {revealed && (step.stage === "build" || step.stage === "hide") && (
+          <p lang="fr" className="mt-2.5 text-center text-lg font-bold leading-snug break-words">{step.answerFr}</p>
+        )}
+
+        <div className="m3-teach-actions">
+          {noGrade ? (
+            <button
+              type="button"
+              className="m3-green-btn min-h-[60px] w-full text-xl"
+              onClick={() => { sound(step.stage === "ready" ? "unlock" : "tap"); onStateChange(top30AdvanceTeach(state, null)); }}
+            >
+              {step.stage === "ready"
+                ? `▶ ${copy(lang, "العب دابا", "Play now", "Jouer maintenant")}`
+                : `${copy(lang, "قلتها بصوت عالي، كمل", "I said it aloud, continue", "Je l'ai dit, continuer")} ▶`}
+            </button>
+          ) : !revealed ? (
+            <button
+              type="button"
+              className="m3-green-btn min-h-[60px] w-full text-lg"
+              onClick={() => { sound("blip"); onStateChange(top30RevealTeach(state)); }}
+            >
+              {copy(lang, "قلت الجواب بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
+            </button>
+          ) : (
+            <>
+              <div className="mb-2"><VoiceRecorder lang={lang} resetKey={step.id} bare /></div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  className="m3-wood-btn min-h-[56px] text-lg"
+                  onClick={() => { sound("nudge"); onStateChange(top30AdvanceTeach(state, false)); }}
+                >
+                  {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
+                </button>
+                <button
+                  type="button"
+                  className="m3-green-btn min-h-[56px] text-lg"
+                  onClick={() => { sound("character"); onStateChange(top30AdvanceTeach(state, true)); }}
+                >
+                  {copy(lang, "عرفتها ✓", "I knew it ✓", "Je savais ✓")}
+                </button>
+              </div>
+            </>
           )}
-        </p>
-        <div className="sticky bottom-0 -mx-1 mt-4 bg-gradient-to-t from-[#FDEBC8] via-[#FDEBC8] to-transparent px-1 pb-1 pt-4">
-          <button
-            type="button"
-            className="m3-green-btn min-h-[68px] w-full text-2xl"
-            onClick={() => { sound("unlock"); onStart(); }}
-          >
-            ▶ {copy(lang, "العب", "Play", "Jouer")}
-          </button>
         </div>
       </div>
     </div>
@@ -975,6 +1200,9 @@ export function Top30MatchGame({
   const [chestInfo, setChestInfo] = useState(false);
   const [blastArmed, setBlastArmed] = useState(false);
   const [comboText, setComboText] = useState<{ id: number; text: string } | null>(null);
+  const [floatReward, setFloatReward] = useState<{ id: number; text: string } | null>(null);
+  const [avatarMood, setAvatarMood] = useState<"idle" | "happy" | "nudge">("idle");
+  const [charge, setCharge] = useState(false);
   const [shake, setShake] = useState(false);
   const [muted, setMuted] = useState(false);
   const dragRef = useRef<{ pos: Top30Pos; x: number; y: number } | null>(null);
@@ -983,6 +1211,20 @@ export function Top30MatchGame({
 
   useEffect(() => { setMuted(loadTop30SoundMuted()); }, []);
   const sound = (kind: Top30SoundKind) => playTop30Sound(kind, muted);
+  useFarmAmbience(muted);
+
+  // The board owns one phone viewport: lock page scroll behind the fixed
+  // game screen so swipes/HUD touches never drag the app page underneath.
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+    };
+  }, []);
 
   // Keep the visible board in sync when not animating (resume, undo, shuffle).
   useEffect(() => {
@@ -1005,7 +1247,8 @@ export function Top30MatchGame({
 
   if (!session) {
     return (
-      <div className="m3-shell">
+      <div className="m3-game-screen">
+      <div className="m3-shell m3-shell--game">
         <div className="relative z-10 px-6 py-16 text-center">
           <p {...dirProps(lang)} className="text-2xl font-black">
             {copy(lang, "ما كاين حتى لعبة دابا", "No game in progress", "Aucune partie en cours")}
@@ -1014,6 +1257,7 @@ export function Top30MatchGame({
             {copy(lang, "رجع للمستويات", "Back to levels", "Retour aux niveaux")}
           </button>
         </div>
+      </div>
       </div>
     );
   }
@@ -1035,11 +1279,14 @@ export function Top30MatchGame({
     for (const step of steps) {
       setClearing(new Set(step.cleared.map((item) => top30PosKey(item.pos))));
       if (step.combo >= 2) {
-        setComboText({ id: Date.now() + step.combo, text: `Combo ×${step.combo}!` });
-        sound("combo");
+        setComboText({ id: Date.now() + step.combo, text: `🔥 Combo ×${step.combo}!` });
+        sound("cascade");
+        top30Haptic([18, 30, 18], muted);
       } else {
-        sound(step.cleared.length >= 4 ? "match" : "pop");
+        sound(step.cleared.length >= 4 ? "special" : "pop");
+        top30Haptic(12, muted);
       }
+      setFloatReward({ id: Date.now() + step.combo, text: `+${step.cleared.length * 10} ★` });
       await sleep(fast ? 30 : 300);
       const fresh = new Set(
         step.boardAfter.flat().map((tile) => tile.id).filter((id) => !previousIds.has(id)),
@@ -1079,7 +1326,12 @@ export function Top30MatchGame({
     }
     busyRef.current = true;
     setBusy(true);
-    sound("swap");
+    sound(outcome.bonusEarned ? "bonus" : "swap");
+    if (outcome.bonusEarned) {
+      setFloatReward({ id: Date.now(), text: "🎁 +10 🪙 +1" });
+      setAvatarMood("happy");
+      top30Haptic([16, 40, 16], muted);
+    }
     if (outcome.swappedBoard) setDisplayBoard(outcome.swappedBoard);
     onStateChange(outcome.state);
     await sleep(reducedMotion() ? 30 : 180);
@@ -1102,7 +1354,8 @@ export function Top30MatchGame({
     if (!outcome.steps.length) return;
     busyRef.current = true;
     setBusy(true);
-    sound("power");
+    sound(outcome.bonusEarned ? "bonus" : "power");
+    if (outcome.bonusEarned) setFloatReward({ id: Date.now(), text: "🎁 +10 🪙 +1" });
     onStateChange(outcome.state);
     await animateSteps(outcome.steps, session.board);
     if (outcome.state.matchSession) setDisplayBoard(outcome.state.matchSession.board);
@@ -1162,7 +1415,7 @@ export function Top30MatchGame({
     const next = !muted;
     setMuted(next);
     saveTop30SoundMuted(next);
-    if (!next) playTop30Sound("tap", false);
+    if (!next) { playTop30Sound("tap", false); startTop30Ambience(false); }
   };
 
   const exitToLevels = () => {
@@ -1172,10 +1425,12 @@ export function Top30MatchGame({
   };
 
   const hintKeys = new Set((session.hintMove ?? []).map((pos) => top30PosKey(pos)));
+  const bonusKey = top30PosKey(session.bonusPos);
   const cropName = TOP30_CROP_NAMES[session.targetKind];
 
   return (
-    <div className="m3-shell" aria-label={copy(lang, "لوحة اللعب", "Game board", "Plateau de jeu")}>
+    <div className="m3-game-screen">
+    <div className="m3-shell m3-shell--game" aria-label={copy(lang, "لوحة اللعب", "Game board", "Plateau de jeu")}>
       {/* grass HUD */}
       <div className="m3-grass-hud relative z-10">
         <div className="flex items-center gap-2">
@@ -1212,7 +1467,7 @@ export function Top30MatchGame({
             <ChestIcon size={38} />
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+        <div className="m3-hud-chips mt-1.5 flex items-center justify-center gap-1 text-sm">
           <span className="m3-chip">
             {session.kind === "verb" && mainVerb
               ? <span lang="fr">{node?.levelNumber}. {mainVerb.infinitive}</span>
@@ -1240,6 +1495,14 @@ export function Top30MatchGame({
         {comboText && (
           <div key={comboText.id} className="m3-combo-text" role="status">{comboText.text}</div>
         )}
+        {floatReward && (
+          <div key={floatReward.id} className="m3-float-reward" role="status">{floatReward.text}</div>
+        )}
+        {session.combo >= 2 && (
+          <div className="m3-combo-meter" aria-label={`Combo ${session.combo}`}>
+            🔥 {"▰".repeat(Math.min(5, session.combo))}{"▱".repeat(Math.max(0, 5 - session.combo))}
+          </div>
+        )}
         <div className={`m3-board ${shake ? "m3-shake" : ""}`} role="grid" aria-label={copy(lang, "لوحة الخضرة", "Vegetable board", "Plateau de légumes")}>
           {board.map((line, row) =>
             line.map((tile, col) => {
@@ -1253,12 +1516,13 @@ export function Top30MatchGame({
                   type="button"
                   aria-label={`${copy(lang, crop.darija, crop.english, crop.francais)} ${row + 1}-${col + 1}${tile.special ? ` · ${tile.special}` : ""}`}
                   aria-pressed={isSelected}
-                  className={`m3-tile ${isSelected ? "is-selected" : ""} ${hintKeys.has(key) ? "is-hint" : ""} ${clearing.has(key) ? "is-clearing" : ""} ${newIds.has(tile.id) ? "is-new" : ""} ${tile.special ? "is-special" : ""}`}
+                  className={`m3-tile ${isSelected ? "is-selected" : ""} ${hintKeys.has(key) ? "is-hint" : ""} ${clearing.has(key) ? "is-clearing" : ""} ${newIds.has(tile.id) ? "is-new" : ""} ${tile.special ? "is-special" : ""} ${key === bonusKey ? "is-bonus" : ""}`}
                   onPointerDown={onTilePointerDown(pos)}
                   onPointerUp={onTilePointerUp(pos)}
                   onClick={(event) => { if (event.detail === 0) tapTile(pos); }}
                 >
                   <Top30CropArt kind={tile.kind} />
+                  {key === bonusKey && <span className="m3-bonus-badge" aria-hidden>🎁</span>}
                   {tile.special && (
                     <span className="m3-special-badge" aria-hidden>
                       {tile.special === "rainbow" ? "🌈" : tile.special === "bomb" ? "💣" : tile.special === "row" ? "↔" : "↕"}
@@ -1281,22 +1545,29 @@ export function Top30MatchGame({
             }),
           )}
         </div>
-        <p {...dirProps(lang)} className="mt-2 text-center text-sm font-bold text-[#FDE68A]" aria-live="polite">
+        <p {...dirProps(lang)} className="m3-board-hint mt-1.5 text-center text-sm font-bold text-[#FDE68A]" aria-live="polite">
           {blastArmed
             ? copy(lang, "اختار بلاصة الانفجار ⭐", "Tap where the star should explode ⭐", "Choisis où l'étoile explose ⭐")
             : top30BoardGoalMet(session) && !top30MissionsMet(session)
               ? copy(lang, "الهدف وصل! كمل مهمات الفعل بصوتك", "Board goal done! Finish the verb missions aloud", "Objectif atteint ! Termine les missions à voix haute")
-              : copy(lang, "بدل جوج حدا بعضياتهم ولا جرّ بصبعك", "Tap two neighbours, or swipe", "Touche deux voisins, ou glisse")}
+              : session.movesLeft <= 5
+                ? copy(lang, "قربتي! حركة وحدة مزيانة وتكمل 🌟", "Nearly there! One good move finishes it 🌟", "Presque ! Un bon coup et c'est fini 🌟")
+                : copy(lang, "بدل جوج حدا بعضياتهم ولا جرّ بصبعك — مهمة مراجعة كل ثلاث حركات", "Tap two neighbours, or swipe — recall mission every 3 moves", "Touche deux voisins, ou glisse — rappel tous les 3 coups")}
         </p>
       </div>
 
       {/* wood power-up bar */}
       <div className="m3-wood-bar relative z-10">
         <div className="grid grid-cols-5 gap-2">
-          <div className="m3-power" aria-label={`${copy(lang, "عملات", "Coins", "Pièces")} ${state.coins}`}>
-            {mainVerb && <Top30FarmAvatar verbId={mainVerb.id} size={40} />}
+          <button
+            type="button"
+            className="m3-power"
+            aria-label={`${copy(lang, "عملات", "Coins", "Pièces")} ${state.coins}`}
+            onClick={() => { sound("character"); top30Haptic(10, muted); setAvatarMood("happy"); setFloatReward({ id: Date.now(), text: "💧🌱" }); }}
+          >
+            {mainVerb && <Top30FarmAvatar verbId={mainVerb.id} size={40} state={avatarMood} growth={Math.round(goalProgress * 100)} />}
             <span className="m3-power-count"><CoinIcon size={13} /> {state.coins}</span>
-          </div>
+          </button>
           <button
             type="button"
             className="m3-power"
@@ -1304,8 +1575,8 @@ export function Top30MatchGame({
             aria-label={`${copy(lang, POWERUP_META.undo.darija, POWERUP_META.undo.english, POWERUP_META.undo.francais)} (${state.powerups.undo})`}
             onClick={() => { sound("power"); onStateChange(top30UseUndo(state)); setSelected(null); }}
           >
-            <span className="text-3xl leading-none" aria-hidden>↩</span>
-            <span className="text-xs">{copy(lang, POWERUP_META.undo.darija, POWERUP_META.undo.english, POWERUP_META.undo.francais)}</span>
+            <span className="m3-power-icon text-3xl leading-none" aria-hidden>↩</span>
+            <span className="m3-power-label text-xs">{copy(lang, POWERUP_META.undo.darija, POWERUP_META.undo.english, POWERUP_META.undo.francais)}</span>
             <span className="m3-power-count">{state.powerups.undo}</span>
           </button>
           <button
@@ -1315,20 +1586,23 @@ export function Top30MatchGame({
             aria-label={`${copy(lang, POWERUP_META.hint.darija, POWERUP_META.hint.english, POWERUP_META.hint.francais)} (${state.powerups.hint})`}
             onClick={() => { sound("reveal"); onStateChange(top30UseHint(state)); }}
           >
-            <span className="text-3xl leading-none" aria-hidden>💡</span>
-            <span className="text-xs">{copy(lang, POWERUP_META.hint.darija, POWERUP_META.hint.english, POWERUP_META.hint.francais)}</span>
+            <span className="m3-power-icon text-3xl leading-none" aria-hidden>💡</span>
+            <span className="m3-power-label text-xs">{copy(lang, POWERUP_META.hint.darija, POWERUP_META.hint.english, POWERUP_META.hint.francais)}</span>
             <span className="m3-power-count">{state.powerups.hint}</span>
           </button>
           <button
             type="button"
-            className={`m3-power ${blastArmed ? "is-armed" : ""}`}
+            className={`m3-power ${blastArmed ? "is-armed" : ""} ${charge ? "is-charging" : ""}`}
             disabled={busy || session.phase !== "board" || state.powerups.blast <= 0}
             aria-pressed={blastArmed}
             aria-label={`${copy(lang, POWERUP_META.blast.darija, POWERUP_META.blast.english, POWERUP_META.blast.francais)} (${state.powerups.blast})`}
-            onClick={() => { sound("power"); setBlastArmed((armed) => !armed); setSelected(null); }}
+            onPointerDown={() => setCharge(true)}
+            onPointerUp={() => setCharge(false)}
+            onPointerLeave={() => setCharge(false)}
+            onClick={() => { sound("power"); top30Haptic(20, muted); setBlastArmed((armed) => !armed); setSelected(null); }}
           >
-            <span className="text-3xl leading-none" aria-hidden>⭐</span>
-            <span className="text-xs">{copy(lang, POWERUP_META.blast.darija, POWERUP_META.blast.english, POWERUP_META.blast.francais)}</span>
+            <span className="m3-power-icon text-3xl leading-none" aria-hidden>⭐</span>
+            <span className="m3-power-label text-xs">{copy(lang, POWERUP_META.blast.darija, POWERUP_META.blast.english, POWERUP_META.blast.francais)}</span>
             <span className="m3-power-count">{state.powerups.blast}</span>
           </button>
           <button
@@ -1338,8 +1612,8 @@ export function Top30MatchGame({
             aria-label={`${copy(lang, POWERUP_META.shuffle.darija, POWERUP_META.shuffle.english, POWERUP_META.shuffle.francais)} (${state.powerups.shuffle})`}
             onClick={() => { sound("power"); onStateChange(top30UseShuffle(state)); setSelected(null); }}
           >
-            <span className="text-3xl leading-none" aria-hidden>🔀</span>
-            <span className="text-xs">{copy(lang, POWERUP_META.shuffle.darija, POWERUP_META.shuffle.english, POWERUP_META.shuffle.francais)}</span>
+            <span className="m3-power-icon text-3xl leading-none" aria-hidden>🔀</span>
+            <span className="m3-power-label text-xs">{copy(lang, POWERUP_META.shuffle.darija, POWERUP_META.shuffle.english, POWERUP_META.shuffle.francais)}</span>
             <span className="m3-power-count">{state.powerups.shuffle}</span>
           </button>
         </div>
@@ -1347,11 +1621,12 @@ export function Top30MatchGame({
 
       {/* overlays */}
       {session.phase === "intro" && !busy && (
-        <IntroCard
+        <TeachCard
           lang={lang}
+          state={state}
           session={session}
           sound={sound}
-          onStart={() => onStateChange(top30BeginMatch(state))}
+          onStateChange={onStateChange}
         />
       )}
 
@@ -1424,7 +1699,7 @@ export function Top30MatchGame({
               <button
                 type="button"
                 className="m3-green-btn mt-4 w-full text-lg"
-                onClick={() => { sound("coin"); onStateChange(top30ClaimChest(state)); setChestInfo(false); }}
+                onClick={() => { sound("chest"); top30Haptic([20, 40, 20], muted); onStateChange(top30ClaimChest(state)); setChestInfo(false); }}
               >
                 {copy(lang, "حل الصندوق", "Open the chest", "Ouvrir le coffre")}
               </button>
@@ -1439,7 +1714,12 @@ export function Top30MatchGame({
 
       {session.phase === "won" && !busy && (
         <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "ربحتي", "You win", "Gagné")}>
-          <div className="m3-card text-center">
+          <div className="m3-card m3-win-card text-center">
+            <div className="m3-confetti" aria-hidden>
+              {["#FACC15", "#4ADE80", "#F97316", "#38BDF8", "#F472B6", "#A3E635"].map((color, i) => (
+                <span key={color} style={{ background: color, left: `${8 + i * 16}%`, animationDelay: `${i * 0.12}s` }} />
+              ))}
+            </div>
             <div className="flex items-end justify-center gap-1" aria-label={`${session.starsEarned} / 3`}>
               {[0, 1, 2].map((i) => (
                 <span key={i} className="top30-star-pop" style={{ animationDelay: `${i * 0.16}s` }}>
@@ -1464,7 +1744,7 @@ export function Top30MatchGame({
               <button
                 type="button"
                 className="m3-wood-btn mt-4 min-h-[64px] w-full text-lg"
-                onClick={() => { sound("coin"); onStateChange(top30ClaimChest(state)); }}
+                onClick={() => { sound("chest"); top30Haptic([20, 40, 20], muted); onStateChange(top30ClaimChest(state)); }}
               >
                 <span className="m3-chest"><ChestIcon size={36} /></span>
                 {copy(lang, "حل صندوق الحصاد", "Open the harvest chest", "Ouvrir le coffre")}
@@ -1542,6 +1822,7 @@ export function Top30MatchGame({
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }
