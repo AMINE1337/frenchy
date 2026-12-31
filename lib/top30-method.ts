@@ -1,4 +1,9 @@
 import {
+  TOP30_PHRASE_CONTEXT_LABELS,
+  top30PhrasesForVerb,
+  type Top30Phrase,
+} from "../data/top30-phrases";
+import {
   conjugate,
   sentenceFor,
   top30Verbs,
@@ -8,11 +13,11 @@ import {
 } from "../data/verb-master";
 
 /**
- * Top 30 match-3 farm game. Thirty verb levels plus a mixed harvest boss
- * after every five verbs. Board play is paired with hidden spoken missions:
- * meaning both ways, every pronoun family over time, all four tenses and a
- * real use-it sentence. Darija meanings are authored Arabic script; French
- * stays untouched. No typing, TTS or speech recognition anywhere here.
+ * Top 30 objective phrase game. Thirty verb levels plus a real-life
+ * scenario after every five verbs. Every answer is tapped or built and
+ * checked by the app: no speaking, recording, self-grading, typing, TTS or
+ * speech recognition in this game. The match-3 board is a short reward and
+ * review arena after phrase learning.
  */
 
 export const TOP30_METHOD_STORAGE_KEY = "frenchy-top30-method-v1";
@@ -682,7 +687,7 @@ export interface Top30Session {
 }
 
 export interface Top30MethodState {
-  version: 5;
+  version: 6;
   evidence: Record<string, Top30VerbEvidence>;
   completedGroups: number[];
   day2ReviewDone: boolean;
@@ -728,7 +733,7 @@ export function emptyEvidence(): Top30VerbEvidence {
 
 export function emptyTop30MethodState(): Top30MethodState {
   return {
-    version: 5,
+    version: 6,
     evidence: {},
     completedGroups: [],
     day2ReviewDone: false,
@@ -1247,7 +1252,7 @@ export function beginTop30Farm(state: Top30MethodState, now = Date.now()): Top30
   };
 }
 
-/** Build-ladder interaction: tap pronoun rows in ladder order, saying each aloud. */
+/** Build-ladder interaction: tap pronoun rows in ladder order. */
 export function tapBuildRow(state: Top30MethodState, pronounId: Top30PronounId): Top30MethodState {
   const session = state.session;
   const step = currentTop30Step(state);
@@ -1732,6 +1737,30 @@ function parseBoard(raw: unknown): Top30Tile[][] | null {
   return board;
 }
 
+
+function parseObjectiveFields(raw: Record<string, unknown>): Top30ObjectiveFields {
+  const drills = ["formChoice", "buildPhrase", "meaningMatch", "dialogueReply", "pronounFlip", "tenseTransform", "errorHunt", "scenarioReply"];
+  const contexts = ["home", "work", "transport", "shopping", "restaurant", "hotel", "delivery", "bank", "friends", "phone"];
+  const strings = (value: unknown) => Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item.length > 0).slice(0, 12)
+    : undefined;
+  const text = (value: unknown) => typeof value === "string" && value ? value : undefined;
+  return {
+    drill: drills.includes(String(raw.drill)) ? raw.drill as Top30DrillKind : undefined,
+    phraseId: text(raw.phraseId),
+    context: contexts.includes(String(raw.context)) ? raw.context as Top30Phrase["context"] : undefined,
+    choices: strings(raw.choices),
+    correctChoice: text(raw.correctChoice),
+    tiles: strings(raw.tiles),
+    highlightForm: text(raw.highlightForm),
+    translationDarija: text(raw.translationDarija),
+    translationEnglish: text(raw.translationEnglish),
+    explanationDarija: text(raw.explanationDarija),
+    explanationEnglish: text(raw.explanationEnglish),
+    explanationFrancais: text(raw.explanationFrancais),
+  };
+}
+
 function parseMission(raw: unknown): Top30Mission | null {
   if (!isRecord(raw)) return null;
   if (!["meaning", "form", "flip", "error", "useIt"].includes(String(raw.kind))) return null;
@@ -1753,6 +1782,7 @@ function parseMission(raw: unknown): Top30Mission | null {
     promptFr: typeof raw.promptFr === "string" ? raw.promptFr : "",
     answerFr: typeof raw.answerFr === "string" ? raw.answerFr : "",
     attempts: safeCount(raw.attempts, 99),
+    ...parseObjectiveFields(raw),
   };
 }
 
@@ -1784,6 +1814,7 @@ function parseTeachStep(raw: unknown): Top30TeachStep | null {
     promptFr: typeof raw.promptFr === "string" ? raw.promptFr : "",
     answerFr: typeof raw.answerFr === "string" ? raw.answerFr : "",
     attempts: safeCount(raw.attempts, 99),
+    ...parseObjectiveFields(raw),
   };
 }
 
@@ -1829,6 +1860,8 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
       xpEarned: safeCount(raw.missionFeedback.xpEarned),
       bonusMove: raw.missionFeedback.bonusMove === true,
       returnsLater: raw.missionFeedback.returnsLater === true,
+      selected: typeof raw.missionFeedback.selected === "string" ? raw.missionFeedback.selected : undefined,
+      correctChoice: typeof raw.missionFeedback.correctChoice === "string" ? raw.missionFeedback.correctChoice : undefined,
     };
   }
   const hintMoveRaw = raw.hintMove;
@@ -1865,7 +1898,6 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
     missionsDone: safeCount(raw.missionsDone, 999),
     missionWrong: safeCount(raw.missionWrong, 999),
     movesSinceMission: safeCount(raw.movesSinceMission, 99),
-    missionRevealed: raw.missionRevealed === true,
     missionFeedback,
     teachQueue: (() => {
       const parsed = Array.isArray(raw.teachQueue)
@@ -1879,7 +1911,15 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
       );
     })(),
     teachIndex: safeCount(raw.teachIndex, 999),
-    teachRevealed: raw.teachRevealed === true,
+    teachFeedback: isRecord(raw.teachFeedback) && typeof raw.teachFeedback.known === "boolean"
+      ? {
+        known: raw.teachFeedback.known === true,
+        selected: typeof raw.teachFeedback.selected === "string" ? raw.teachFeedback.selected : "",
+        correctChoice: typeof raw.teachFeedback.correctChoice === "string" ? raw.teachFeedback.correctChoice : "",
+        xpEarned: safeCount(raw.teachFeedback.xpEarned),
+        returnsLater: raw.teachFeedback.returnsLater === true,
+      }
+      : null,
     undoSnapshot,
     hintMove,
     bonusPos: isRecord(raw.bonusPos)
@@ -1904,7 +1944,7 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
   const empty = emptyTop30MethodState();
   if (!isRecord(raw)) return empty;
   const version = typeof raw.version === "number" ? raw.version : 0;
-  if (![1, 2, 3, 4, 5].includes(version)) return empty;
+  if (![1, 2, 3, 4, 5, 6].includes(version)) return empty;
   const completedGroups = Array.isArray(raw.completedGroups)
     ? [...new Set(raw.completedGroups.filter((item): item is number =>
       typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 5))].sort((a, b) => a - b)
@@ -1930,10 +1970,10 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
     : [];
   const hintTokens = safeCount(raw.hintTokens, 999);
 
-  // Match-3 progression: read v5 directly; derive honestly from v4 farm
-  // progress so completed groups and harvested verbs keep their stars.
+  // Progression: read v5/v6 directly; derive from older farm progress so
+  // completed groups keep stars/unlocks. Objective mastery is v6-only.
   const levelStars: Record<string, number> = {};
-  if (version === 5 && isRecord(raw.levelStars)) {
+  if (version >= 5 && isRecord(raw.levelStars)) {
     for (const node of TOP30_LEVEL_NODES) {
       const stars = safeCount(raw.levelStars[node.id], 3);
       if (stars) levelStars[node.id] = stars;
@@ -1951,7 +1991,7 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
     }
   }
   let unlockedNode = 0;
-  if (version === 5) {
+  if (version >= 5) {
     unlockedNode = Math.min(
       TOP30_LEVEL_NODES.length - 1,
       safeCount(raw.unlockedNode, TOP30_LEVEL_NODES.length - 1),
@@ -1973,19 +2013,20 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
       );
     }
   }
-  const reviewVerbIds = version === 5 && Array.isArray(raw.reviewVerbIds)
+  const reviewVerbIds = version === 6 && Array.isArray(raw.reviewVerbIds)
     ? [...new Set(raw.reviewVerbIds.filter((id): id is string =>
       typeof id === "string" && Boolean(verbById[id])))]
     : [];
 
   const parsed: Top30MethodState = {
-    version: 5,
-    evidence: parseEvidence(raw.evidence, version),
+    version: 6,
+    // Pre-v6 evidence came from speaking/self-grading. Preserve coins, XP,
+    // stars and unlocks, but never convert it into objective mastery.
+    evidence: version === 6 ? parseEvidence(raw.evidence, version) : {},
     completedGroups,
     day2ReviewDone: raw.day2ReviewDone === true,
     finalDone: raw.finalDone === true,
-    // Legacy lesson sessions are not resumed in the match-3 game; evidence,
-    // XP, coins, stars and completion migrate without false mastery.
+    // Legacy speaking sessions are not resumed in the objective game.
     session: null,
     totalXp: safeCount(raw.totalXp),
     coins: safeCount(raw.coins),
@@ -1995,19 +2036,17 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
     lastDailyBonusDay: safeDay(raw.lastDailyBonusDay),
     dailyBonusCoins: safeCount(raw.dailyBonusCoins, 1000),
     groupStars,
-    harvestedVerbIds,
+    harvestedVerbIds: version === 6 ? harvestedVerbIds : [],
     decorations,
     hintTokens,
     streakFreeze: safeCount(raw.streakFreeze, 999),
     levelStars,
     unlockedNode,
-    powerups: parsePowerups(version === 5 ? raw.powerups : null, hintTokens),
-    matchSession: version === 5 ? parseMatchSession(raw.matchSession) : null,
+    powerups: parsePowerups(version >= 5 ? raw.powerups : null, hintTokens),
+    matchSession: version === 6 ? parseMatchSession(raw.matchSession) : null,
     reviewVerbIds,
   };
-  if (version < 5) {
-    parsed.reviewVerbIds = top30WiltingVerbIds(parsed);
-  }
+  if (version < 6) parsed.reviewVerbIds = [];
   return parsed;
 }
 
@@ -2029,7 +2068,7 @@ export function saveTop30MethodState(state: Top30MethodState): void {
 }
 
 /* =====================================================================
- * Match-3 farm game engine + verb missions (state v5)
+ * Match-3 reward engine + objective missions (state v6)
  * ===================================================================== */
 
 export type Top30TileKind =
@@ -2523,11 +2562,29 @@ export const TOP30_POWERUP_PRICES: Record<Top30PowerupId, number> = {
   undo: 40, hint: 30, shuffle: 50, blast: 80,
 };
 
-/* ---------------- verb missions ---------------- */
+/* ---------------- objective phrase drills + missions ---------------- */
 
 export type Top30MissionKind = "meaning" | "form" | "flip" | "error" | "useIt";
+export type Top30DrillKind =
+  | "formChoice" | "buildPhrase" | "meaningMatch" | "dialogueReply"
+  | "pronounFlip" | "tenseTransform" | "errorHunt" | "scenarioReply";
 
-export interface Top30Mission {
+export interface Top30ObjectiveFields {
+  drill?: Top30DrillKind;
+  phraseId?: string;
+  context?: Top30Phrase["context"];
+  choices?: string[];
+  correctChoice?: string;
+  tiles?: string[];
+  highlightForm?: string;
+  translationDarija?: string;
+  translationEnglish?: string;
+  explanationDarija?: string;
+  explanationEnglish?: string;
+  explanationFrancais?: string;
+}
+
+export interface Top30Mission extends Top30ObjectiveFields {
   id: string;
   kind: Top30MissionKind;
   verbId: string;
@@ -2540,123 +2597,201 @@ export interface Top30Mission {
   attempts: number;
 }
 
-const MISSION_FORM_PLAN: { pronoun: Top30PronounId; tense: Tense }[] = [
-  { pronoun: "tu", tense: "present" },
-  { pronoun: "nous", tense: "passeCompose" },
-  { pronoun: "vous", tense: "futurSimple" },
-  { pronoun: "ilsElles", tense: "imparfait" },
-];
+const OBJECTIVE_EXPLANATIONS: Record<Top30DrillKind, [string, string, string]> = {
+  formChoice: ["شوف الضمير والوقت في الجملة، واختار الشكل اللي كيتناسب معاهم.", "Look at the pronoun and time in the sentence, then choose the matching form.", "Regarde le pronom et le temps, puis choisis la forme qui va avec."],
+  buildPhrase: ["رتب الكلمات باش تولي الجملة طبيعية في الحياة اليومية.", "Order the words so the sentence sounds natural in daily life.", "Mets les mots dans l'ordre pour faire une phrase naturelle."],
+  meaningMatch: ["المعنى خاصو يتناسب مع الجملة كاملة، ماشي غير كلمة وحدة.", "The meaning must match the whole sentence, not just one word.", "Le sens doit correspondre à toute la phrase."],
+  dialogueReply: ["الجواب خاصو يجاوب على السؤال ويستعمل الضمير والوقت الصحيحين.", "The reply must answer the question with the right pronoun and time.", "La réponse doit répondre à la question avec le bon pronom et le bon temps."],
+  pronounFlip: ["بدل الضمير، ومن بعد بدل شكل الفعل معاه.", "Change the pronoun, then change the verb form with it.", "Change le pronom, puis change la forme du verbe."],
+  tenseTransform: ["كلمة الوقت كتقول ليك واش الجملة عادة قديمة، حدث سالى، دابا، ولا غدا.", "The time word tells you if it is a past habit, a finished event, now, or tomorrow.", "Le mot de temps indique une habitude passée, un événement fini, maintenant ou demain."],
+  errorHunt: ["قارن شكل الفعل مع الضمير، واختار الجملة الصحيحة.", "Compare the verb form with the pronoun and choose the correct sentence.", "Compare la forme du verbe avec le pronom et choisis la phrase correcte."],
+  scenarioReply: ["اختار الجواب اللي كيكمل المحادثة وكيستعمل الفعل بالشكل الصحيح.", "Choose the reply that continues the conversation with the correct verb form.", "Choisis la réponse qui continue la conversation avec la bonne forme."],
+};
+
+function objectiveFields(
+  drill: Top30DrillKind,
+  phrase: Top30Phrase | undefined,
+  choices: string[],
+  correctChoice: string,
+  tiles?: string[],
+): Top30ObjectiveFields {
+  const explanation = OBJECTIVE_EXPLANATIONS[drill];
+  return {
+    drill,
+    phraseId: phrase?.id,
+    context: phrase?.context,
+    choices: [...new Set(choices)],
+    correctChoice,
+    tiles,
+    highlightForm: phrase?.form,
+    translationDarija: phrase?.darija,
+    translationEnglish: phrase?.english,
+    explanationDarija: explanation[0],
+    explanationEnglish: explanation[1],
+    explanationFrancais: explanation[2],
+  };
+}
+
+export function top30PhraseFor(
+  verbId: string,
+  pronoun: Top30PronounId,
+  tense: Tense = "present",
+): Top30Phrase {
+  const phrases = top30PhrasesForVerb(verbId);
+  return phrases.find((phrase) => phrase.pronoun === pronoun && phrase.tense === tense)
+    ?? phrases.find((phrase) => phrase.pronoun === pronoun)
+    ?? phrases[0];
+}
+
+function blankPhrase(phrase: Top30Phrase): string {
+  return phrase.fr.replace(phrase.form, "___");
+}
+
+function rotateChoices(correct: string, distractors: string[], seed: number): string[] {
+  const unique = [...new Set([correct, ...distractors])].filter(Boolean).slice(0, 4);
+  const offset = unique.length ? Math.abs(seed) % unique.length : 0;
+  return [...unique.slice(offset), ...unique.slice(0, offset)];
+}
+
+function formChoices(verb: MasterVerb, phrase: Top30Phrase, seed: number): string[] {
+  const forms = conjugate(verb, phrase.tense);
+  const person = top30Pronoun(phrase.pronoun).personIndex;
+  const distractors = [1, 2, 3].map((step) => {
+    const form = forms[(person + step) % forms.length];
+    if (phrase.tense === "passeCompose") return form;
+    return form;
+  });
+  // Phrase forms can include an auxiliary/participle or elision. Keep the
+  // authored exact chunk as the correct choice and use other real forms of
+  // the same verb/tense as distractors.
+  return rotateChoices(phrase.form, [...distractors, verb.infinitive], seed);
+}
+
+function phraseChoices(verb: MasterVerb, correct: Top30Phrase, seed: number): string[] {
+  // Wrong variants of the same daily phrase: the learner chooses the reply
+  // that fits, without other session sentences being repeated as distractors.
+  const forms = conjugate(verb, correct.tense);
+  const person = top30Pronoun(correct.pronoun).personIndex;
+  const variants = [1, 2, 3].map((step) =>
+    correct.fr.replace(correct.form, forms[(person + step) % forms.length]));
+  return rotateChoices(correct.fr, variants, seed);
+}
+
+function buildTiles(phrase: Top30Phrase, seed: number): string[] {
+  const words = phrase.fr.split(/\s+/).filter(Boolean);
+  if (words.length < 3) return [...words].reverse();
+  const offset = 1 + (Math.abs(seed) % (words.length - 1));
+  const rotated = [...words.slice(offset), ...words.slice(0, offset)];
+  return rotated.join(" ") === phrase.fr ? [...words].reverse() : rotated;
+}
+
+function wrongPhrase(verb: MasterVerb, phrase: Top30Phrase): string {
+  const forms = conjugate(verb, phrase.tense);
+  const person = top30Pronoun(phrase.pronoun).personIndex;
+  let wrong = forms[(person + 1) % forms.length];
+  if (wrong === phrase.form) wrong = forms[(person + 2) % forms.length];
+  return phrase.fr.replace(phrase.form, wrong);
+}
 
 /**
- * Eight missions for one verb level. Together they cover meaning both ways,
- * four non-je pronouns, all four tenses, a pronoun flip and a use-it line,
- * so finishing a level honestly earns the mastery gates.
+ * Six short objective review missions for one verb. They use fresh daily-life
+ * phrases from the bank and are checked by selected/built answer, never by
+ * speaking or self-grading.
  */
 export function top30VerbMissions(verb: MasterVerb, levelNumber: number): Top30Mission[] {
-  const rotate = (levelNumber - 1) % MISSION_FORM_PLAN.length;
-  const forms = MISSION_FORM_PLAN.map((_, i) => MISSION_FORM_PLAN[(i + rotate) % MISSION_FORM_PLAN.length]);
-  const missions: Top30Mission[] = [
+  const phrases = top30PhrasesForVerb(verb.id);
+  const byPronoun = (pronoun: Top30PronounId) => top30PhraseFor(verb.id, pronoun, "present");
+  const past = phrases[6];
+  const future = phrases[7];
+  const meaningPhrase = byPronoun("ilElleOn");
+  const formPhrase = byPronoun("tu");
+  const buildPhrase = byPronoun("nous");
+  const dialoguePhrase = byPronoun("vous");
+  const errorPhrase = byPronoun("ilsElles");
+  const tensePhrase = levelNumber % 2 ? past : future;
+  return [
     {
-      id: `meaning-out-${verb.id}`, kind: "meaning", verbId: verb.id,
-      meaningDirection: "verbToMeaning",
-      promptFr: verb.infinitive, answerFr: top30DarijaMeaning(verb), attempts: 0,
+      id: `mission-meaning-${verb.id}`, kind: "meaning", verbId: verb.id,
+      pronoun: meaningPhrase.pronoun, tense: meaningPhrase.tense,
+      meaningDirection: "meaningToVerb",
+      promptFr: meaningPhrase.darija, answerFr: meaningPhrase.fr, attempts: 0,
+      ...objectiveFields("meaningMatch", meaningPhrase,
+        phraseChoices(verb, meaningPhrase, levelNumber), meaningPhrase.fr),
     },
     {
-      id: `meaning-in-${verb.id}`, kind: "meaning", verbId: verb.id,
-      meaningDirection: "meaningToVerb",
-      promptFr: top30DarijaMeaning(verb), answerFr: verb.infinitive, attempts: 0,
+      id: `mission-form-${verb.id}`, kind: "form", verbId: verb.id,
+      pronoun: formPhrase.pronoun, tense: formPhrase.tense,
+      promptFr: blankPhrase(formPhrase), answerFr: formPhrase.fr, attempts: 0,
+      ...objectiveFields("formChoice", formPhrase,
+        formChoices(verb, formPhrase, levelNumber + 1), formPhrase.form),
+    },
+    {
+      id: `mission-build-${verb.id}`, kind: "useIt", verbId: verb.id,
+      pronoun: buildPhrase.pronoun, tense: buildPhrase.tense,
+      promptFr: TOP30_PHRASE_CONTEXT_LABELS[buildPhrase.context].francais,
+      answerFr: buildPhrase.fr, attempts: 0,
+      ...objectiveFields("buildPhrase", buildPhrase, [], buildPhrase.fr, buildTiles(buildPhrase, levelNumber + 2)),
+    },
+    {
+      id: `mission-dialogue-${verb.id}`, kind: "useIt", verbId: verb.id,
+      pronoun: dialoguePhrase.pronoun, tense: dialoguePhrase.tense,
+      promptFr: `${TOP30_PHRASE_CONTEXT_LABELS[dialoguePhrase.context].francais} — Choisis la bonne réponse.`,
+      answerFr: dialoguePhrase.fr, attempts: 0,
+      ...objectiveFields("dialogueReply", dialoguePhrase,
+        phraseChoices(verb, dialoguePhrase, levelNumber + 3), dialoguePhrase.fr),
+    },
+    {
+      id: `mission-error-${verb.id}`, kind: "error", verbId: verb.id,
+      pronoun: errorPhrase.pronoun, tense: errorPhrase.tense,
+      promptFr: wrongPhrase(verb, errorPhrase), answerFr: errorPhrase.fr, attempts: 0,
+      ...objectiveFields("errorHunt", errorPhrase,
+        phraseChoices(verb, errorPhrase, levelNumber + 4),
+        errorPhrase.fr),
+    },
+    {
+      id: `mission-tense-${verb.id}`, kind: "form", verbId: verb.id,
+      pronoun: tensePhrase.pronoun, tense: tensePhrase.tense,
+      promptFr: blankPhrase(tensePhrase), answerFr: tensePhrase.fr, attempts: 0,
+      ...objectiveFields("tenseTransform", tensePhrase,
+        formChoices(verb, tensePhrase, levelNumber + 5), tensePhrase.form),
     },
   ];
-  forms.forEach(({ pronoun, tense }, i) => {
-    missions.push({
-      id: `form-${i}-${verb.id}`, kind: "form", verbId: verb.id, pronoun, tense,
-      promptFr: `${verb.infinitive} · ${top30Pronoun(pronoun).label} · ${TOP30_TENSE_MARKERS[tense]}`,
-      answerFr: top30PronounSentence(verb, pronoun, tense, TOP30_TENSE_MARKERS[tense]),
-      attempts: 0,
-    });
-  });
-  const flip = flipStep(verb, levelNumber - 1, levelNumber);
-  missions.push({
-    id: `flip-${verb.id}`, kind: "flip", verbId: verb.id,
-    pronoun: flip.pronoun, sourcePronoun: flip.sourcePronoun, tense: "present",
-    promptFr: flip.promptFr, answerFr: flip.answerFr, attempts: 0,
-  });
-  const useIt = TOP30_USE_IT[verb.id];
-  missions.push({
-    id: `use-${verb.id}`, kind: "useIt", verbId: verb.id,
-    pronoun: useIt.pronoun, tense: useIt.tense,
-    promptFr: useIt.promptFr, answerFr: useIt.answerFr, attempts: 0,
-  });
-  return missions;
 }
 
-/** Ten mixed missions for a boss/review level: every verb twice. */
+/** Five objective review missions for a scenario/review board: one per verb. */
 export function top30BossMissions(verbIds: string[], seed: number): Top30Mission[] {
-  const rng = rngFromSeed(seed);
-  const missions: Top30Mission[] = [];
-  verbIds.forEach((verbId, verbIndex) => {
+  return verbIds.slice(0, 5).map((verbId, index) => {
     const verb = verbById[verbId];
-    if (!verb) return;
-    missions.push({
-      id: `boss-meaning-${verbId}`, kind: "meaning", verbId,
-      meaningDirection: verbIndex % 2 ? "verbToMeaning" : "meaningToVerb",
-      promptFr: verbIndex % 2 ? verb.infinitive : top30DarijaMeaning(verb),
-      answerFr: verbIndex % 2 ? top30DarijaMeaning(verb) : verb.infinitive,
-      attempts: 0,
-    });
-    const plan = MISSION_FORM_PLAN[(verbIndex + Math.floor(rng() * 4)) % MISSION_FORM_PLAN.length];
-    const pronoun = verbIndex === 4 ? "ilElleOn" : plan.pronoun;
-    missions.push({
-      id: `boss-form-${verbId}`, kind: "form", verbId, pronoun, tense: plan.tense,
-      promptFr: `${verb.infinitive} · ${top30Pronoun(pronoun).label} · ${TOP30_TENSE_MARKERS[plan.tense]}`,
-      answerFr: top30PronounSentence(verb, pronoun, plan.tense, TOP30_TENSE_MARKERS[plan.tense]),
-      attempts: 0,
-    });
+    const phrases = top30PhrasesForVerb(verbId);
+    const phrase = phrases[(Math.abs(seed) + index * 2) % phrases.length];
+    const drill: Top30DrillKind = index % 2 ? "dialogueReply" : "formChoice";
+    return {
+      id: `boss-objective-${verbId}-${index}`, kind: index % 2 ? "useIt" : "form", verbId,
+      pronoun: phrase.pronoun, tense: phrase.tense,
+      promptFr: drill === "formChoice"
+        ? blankPhrase(phrase)
+        : `${TOP30_PHRASE_CONTEXT_LABELS[phrase.context].francais} — Choisis la bonne réponse.`,
+      answerFr: phrase.fr, attempts: 0,
+      ...objectiveFields(
+        drill, phrase,
+        drill === "formChoice" ? formChoices(verb, phrase, seed + index) : phraseChoices(verb, phrase, seed + index),
+        drill === "formChoice" ? phrase.form : phrase.fr,
+      ),
+    } satisfies Top30Mission;
   });
-  return shuffled(missions, rng);
 }
-
-function applyMissionEvidence(
-  previous: Top30VerbEvidence,
-  mission: Top30Mission,
-  known: boolean,
-  now: number,
-): Top30VerbEvidence {
-  const evidence: Top30VerbEvidence = {
-    ...previous,
-    pronouns: { ...previous.pronouns },
-    tenses: { ...previous.tenses },
-    correct: previous.correct + (known ? 1 : 0),
-    wrong: previous.wrong + (known ? 0 : 1),
-    lastAt: now,
-    recallStage: known ? Math.min(4, previous.recallStage + 1) : 0,
-    nextRecallAt: now + (known ? [1, 3, 7, 14, 30][Math.min(4, previous.recallStage)] : 0) * 86400000,
-  };
-  if (mission.kind === "meaning") {
-    if (mission.meaningDirection === "meaningToVerb") evidence.meaningToVerb = known;
-    else evidence.verbToMeaning = known;
-  } else {
-    if (mission.pronoun) evidence.pronouns[mission.pronoun] = known;
-    if (mission.tense) evidence.tenses[mission.tense] = known;
-    evidence.production = known;
-    if (mission.kind === "useIt") evidence.useIt = known;
-  }
-  return evidence;
-}
-
 
 /* ---------------- learning-first teaching queue ----------------
- * One idea per screen, spoken production before reveal. The match-3 board
- * is the reward/review arena AFTER this queue, never the teacher itself:
- * anchor -> pattern -> build ladder -> hide-and-say -> flips -> time
- * journey -> use it -> personal sentence -> board recall missions.
+ * One useful phrase first, a brief pattern, then varied objective drills.
+ * No speaking or self-grading: the app checks every tapped/built answer.
+ * The match-3 board is only a short reward/review arena afterwards.
  */
 
 export type Top30TeachStage =
   | "anchor" | "pattern" | "build" | "hide" | "flip"
   | "time" | "useIt" | "personal" | "ready";
 
-export interface Top30TeachStep {
+export interface Top30TeachStep extends Top30ObjectiveFields {
   id: string;
   stage: Top30TeachStage;
   verbId: string;
@@ -2798,9 +2933,8 @@ export function top30TenseChunk(verb: MasterVerb, tense: Tense): {
 
 
 /* Real-life group scenarios: after five verbs, use all five together in one
- * connected scene. Adam speaks his lines attempt-first; every verb appears
- * at least twice in different forms, pronouns and tenses. Later groups
- * interleave two earlier verbs inside the new scene. */
+ * connected scene. Learner chooses/builds Adam's reply and the app checks it.
+ * Every verb appears at least twice; later groups interleave earlier verbs. */
 export interface Top30ScenarioLine {
   verbId: string;
   pronoun: Top30PronounId;
@@ -2948,82 +3082,107 @@ function teachStep(
   };
 }
 
-const TEACH_CONTEXTS = [
-  "Ce matin", "Au travail", "À la maison", "Avec l'équipe",
-  "À l'agence", "Dans le train", "Chez moi", "Avec mon ami",
-];
 
-function variedSentence(sentence: string, index: number): string {
-  const core = sentence.charAt(0).toLowerCase() + sentence.slice(1);
-  return `${TEACH_CONTEXTS[index % TEACH_CONTEXTS.length]}, ${core}`;
+function objectiveTeachStep(
+  stage: Top30TeachStage,
+  verb: MasterVerb,
+  drill: Top30DrillKind,
+  phrase: Top30Phrase,
+  promptFr: string,
+  choices: string[],
+  correctChoice: string,
+  seed: number,
+  tiles?: string[],
+): Top30TeachStep {
+  return teachStep(stage, verb, promptFr, phrase.fr, {
+    pronoun: phrase.pronoun,
+    tense: phrase.tense,
+    ...objectiveFields(drill, phrase, choices, correctChoice, tiles),
+    id: `${stage}-${drill}-${phrase.id}-${seed}`,
+  });
 }
 
-/** Full learning-first queue for one verb level. Short, varied sentences:
- * never the same sentence twice in one session. */
+/**
+ * Short objective queue for one verb: phrase anchor, brief pattern groups,
+ * then varied checked drills. All six pronouns and all four tenses appear;
+ * no sentence is repeated inside the queue.
+ */
 export function top30VerbTeachSteps(verb: MasterVerb, levelNumber: number): Top30TeachStep[] {
+  const phrases = top30PhrasesForVerb(verb.id);
+  const je = phrases[0];
+  const tu = phrases[1];
+  const il = phrases[2];
+  const nous = phrases[3];
+  const vous = phrases[4];
+  const ils = phrases[5];
+  const past = phrases[6];
+  const future = phrases[7];
+  const missingPast: Tense = past.tense === "imparfait" ? "passeCompose" : "imparfait";
+  const missingPronoun: Top30PronounId = missingPast === "imparfait" ? "nous" : "vous";
+  const missingSentence = top30PronounSentence(
+    verb, missingPronoun, missingPast, TOP30_TENSE_MARKERS[missingPast],
+  );
+  const missingForm = conjugate(verb, missingPast)[top30Pronoun(missingPronoun).personIndex];
+  const missingChoices = rotateChoices(
+    missingForm,
+    conjugate(verb, missingPast).filter((form) => form !== missingForm),
+    levelNumber + 8,
+  );
   const steps: Top30TeachStep[] = [
-    teachStep("anchor", verb, verb.infinitive, top30ExampleSentence(verb)),
-    teachStep("pattern", verb, verb.infinitive, top30PresentLadder(verb).map((row) => row.form).join(" · ")),
+    teachStep("anchor", verb, je.fr, je.fr, {
+      pronoun: je.pronoun, tense: je.tense,
+      ...objectiveFields("formChoice", je, [], je.form),
+      id: `anchor-${je.id}`,
+    }),
+    teachStep("pattern", verb, verb.infinitive, top30PresentLadder(verb).map((row) => row.form).join(" · "), {
+      id: `pattern-${verb.id}`,
+    }),
+    objectiveTeachStep("build", verb, "formChoice", tu, blankPhrase(tu),
+      formChoices(verb, tu, levelNumber), tu.form, levelNumber),
+    objectiveTeachStep("build", verb, "buildPhrase", nous,
+      TOP30_PHRASE_CONTEXT_LABELS[nous.context].francais, [], nous.fr, levelNumber + 1,
+      buildTiles(nous, levelNumber + 1)),
+    objectiveTeachStep("hide", verb, "meaningMatch", il, il.fr,
+      rotateChoices(il.darija, [je.darija, nous.darija, vous.darija], levelNumber + 2),
+      il.darija, levelNumber + 2),
+    objectiveTeachStep("useIt", verb, "dialogueReply", vous,
+      `${TOP30_PHRASE_CONTEXT_LABELS[vous.context].francais} — Choisis la bonne réponse.`,
+      phraseChoices(verb, vous, levelNumber + 3), vous.fr, levelNumber + 3),
+    objectiveTeachStep("flip", verb, "pronounFlip", ils,
+      `${je.fr} → ${top30Pronoun("ilsElles").label} ?`,
+      phraseChoices(verb, ils, levelNumber + 4), ils.fr, levelNumber + 4),
+    objectiveTeachStep("time", verb, "tenseTransform", past, blankPhrase(past),
+      formChoices(verb, past, levelNumber + 5), past.form, levelNumber + 5),
+    objectiveTeachStep("time", verb, "tenseTransform", future, blankPhrase(future),
+      formChoices(verb, future, levelNumber + 6), future.form, levelNumber + 6),
+    teachStep("time", verb,
+      missingSentence.replace(missingForm, "___"), missingSentence, {
+        pronoun: missingPronoun, tense: missingPast,
+        ...objectiveFields("tenseTransform", undefined, missingChoices, missingForm),
+        id: `time-${missingPast}-${verb.id}-${missingPronoun}`,
+      }),
+    { ...objectiveTeachStep("useIt", verb, "errorHunt", nous, wrongPhrase(verb, nous),
+      formChoices(verb, nous, levelNumber + 7), nous.form, levelNumber + 7), phraseId: undefined },
   ];
-  TOP30_PRONOUNS.forEach((pronoun, i) => {
-    steps.push(teachStep(
-      "build", verb,
-      `${verb.infinitive} · ${pronoun.label}`,
-      variedSentence(top30PronounSentence(verb, pronoun.id, "present"), i),
-      { pronoun: pronoun.id, tense: "present" },
-    ));
-  });
-  steps.push(teachStep(
-    "hide", verb, verb.infinitive,
-    top30PresentLadder(verb).map((row) => row.form).join(" · "),
-  ));
-  const flipPronouns: Top30PronounId[] = ["nous", "ilsElles"];
-  flipPronouns.forEach((pronoun, i) => {
-    const source = TOP30_PRONOUNS[(levelNumber + i) % 3];
-    steps.push(teachStep(
-      "flip", verb,
-      `${top30PronounSentence(verb, source.id, "present")} → ${top30Pronoun(pronoun).label} ?`,
-      variedSentence(top30PronounSentence(verb, pronoun, "present"), 6 + i),
-      { pronoun, tense: "present" },
-    ));
-  });
-  // Interleave the previous verb so old learning keeps returning.
   const verbIndex = top30Verbs.findIndex((item) => item.id === verb.id);
   if (verbIndex > 0) {
     const previous = top30Verbs[verbIndex - 1];
-    steps.push(teachStep(
-      "flip", previous,
-      `${top30DarijaMeaning(previous)} → ${previous.infinitive} · nous ?`,
-      variedSentence(top30PronounSentence(previous, "nous", "present"), 3),
-      { pronoun: "nous", tense: "present" },
+    const previousPhrase = top30PhraseFor(previous.id, "vous", "present");
+    steps.push(objectiveTeachStep(
+      "flip", previous, "formChoice", previousPhrase, blankPhrase(previousPhrase),
+      formChoices(previous, previousPhrase, levelNumber + 9), previousPhrase.form, levelNumber + 9,
     ));
   }
-  for (const tense of TOP30_TENSES) {
-    steps.push(teachStep(
-      "time", verb,
-      `${TOP30_TENSE_MARKERS[tense]}, je … (${verb.infinitive})`,
-      top30PronounSentence(verb, "je", tense, TOP30_TENSE_MARKERS[tense]),
-      { pronoun: "je", tense },
-    ));
-  }
-  const useIt = TOP30_USE_IT[verb.id];
-  steps.push(teachStep("useIt", verb, useIt.promptFr, variedSentence(useIt.answerFr, 4), {
-    pronoun: useIt.pronoun, tense: useIt.tense,
+  steps.push(teachStep("ready", verb, verb.infinitive, future.fr, {
+    pronoun: future.pronoun, tense: future.tense,
+    ...objectiveFields("tenseTransform", future, [], future.form),
+    phraseId: undefined,
+    id: `ready-${verb.id}`,
   }));
-  steps.push(teachStep(
-    "personal", verb, verb.infinitive,
-    variedSentence(top30PronounSentence(verb, "nous", "present"), 5),
-    { pronoun: "nous", tense: "present" },
-  ));
-  steps.push(teachStep(
-    "ready", verb, verb.infinitive,
-    variedSentence(top30PronounSentence(verb, "vous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 7),
-    { pronoun: "vous", tense: "futurSimple" },
-  ));
   return steps;
 }
 
-/** Boss = real-life scenario with all five verbs. Review = short recall. */
+/** Boss = objective real-life scenario. Review = short objective recall. */
 export function top30MixedTeachSteps(verbIds: string[]): Top30TeachStep[] {
   const firstIndex = top30Verbs.findIndex((verb) => verb.id === verbIds[0]);
   const groupIndex = firstIndex >= 0 ? Math.floor(firstIndex / 5) : 0;
@@ -3032,37 +3191,62 @@ export function top30MixedTeachSteps(verbIds: string[]): Top30TeachStep[] {
     && groupVerbIds.every((id) => verbIds.includes(id));
   if (isFullGroup) {
     const scenario = top30ScenarioForGroup(groupIndex);
-    const steps = scenario.lines.map((line) => teachStep(
-      "useIt", verbById[line.verbId], line.promptFr, line.answerFr,
-      { pronoun: line.pronoun, tense: line.tense },
-    ));
+    const steps = scenario.lines.map((line, index) => {
+      const verb = verbById[line.verbId];
+      const phrase = top30PhrasesForVerb(line.verbId)
+        .find((item) => item.pronoun === line.pronoun && item.tense === line.tense);
+      const forms = conjugate(verb, line.tense);
+      const person = top30Pronoun(line.pronoun).personIndex;
+      const correctForm = phrase?.form && line.answerFr.includes(phrase.form)
+        ? phrase.form : forms[person];
+      const distractors = [1, 2, 3].map((step) =>
+        line.answerFr.replace(correctForm, forms[(person + step) % forms.length]));
+      return teachStep("useIt", verb, line.promptFr, line.answerFr, {
+        pronoun: line.pronoun, tense: line.tense,
+        ...objectiveFields(
+          "scenarioReply", phrase,
+          rotateChoices(line.answerFr, distractors, index + groupIndex),
+          line.answerFr,
+        ),
+        id: `scenario-${groupIndex}-${index}-${line.verbId}`,
+      });
+    });
     const first = verbById[verbIds[0]];
-    steps.push(teachStep("ready", first, first.infinitive,
-      variedSentence(top30PronounSentence(first, "nous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 2),
-      { pronoun: "nous", tense: "futurSimple" }));
+    const future = top30PhrasesForVerb(first.id)[7];
+    steps.push(teachStep("ready", first, first.infinitive, future.fr, {
+      pronoun: future.pronoun, tense: future.tense,
+      ...objectiveFields("formChoice", future, [], future.form),
+      phraseId: undefined,
+      id: `ready-scenario-${groupIndex}`,
+    }));
     return steps;
   }
   const steps: Top30TeachStep[] = [];
-  verbIds.forEach((verbId, i) => {
+  verbIds.forEach((verbId, index) => {
     const verb = verbById[verbId];
     if (!verb) return;
-    steps.push(teachStep(
-      "flip", verb, `${top30DarijaMeaning(verb)} → ?`, verb.infinitive,
+    const phrase = top30PhrasesForVerb(verbId)[index % 8];
+    steps.push(objectiveTeachStep(
+      "flip", verb, "formChoice", phrase, blankPhrase(phrase),
+      formChoices(verb, phrase, index + 3), phrase.form, index + 3,
     ));
-    const plan = MISSION_FORM_PLAN[i % MISSION_FORM_PLAN.length];
-    steps.push(teachStep(
-      "time", verb,
-      `${TOP30_TENSE_MARKERS[plan.tense]}, ${top30Pronoun(plan.pronoun).label} … (${verb.infinitive})`,
-      variedSentence(
-        top30PronounSentence(verb, plan.pronoun, plan.tense, TOP30_TENSE_MARKERS[plan.tense]), i + 1,
-      ),
-      { pronoun: plan.pronoun, tense: plan.tense },
+    const second = top30PhrasesForVerb(verbId)[(index + 4) % 8];
+    steps.push(objectiveTeachStep(
+      "useIt", verb, "dialogueReply", second,
+      `${TOP30_PHRASE_CONTEXT_LABELS[second.context].francais} — Choisis la bonne réponse.`,
+      phraseChoices(verb, second, index + 5), second.fr, index + 5,
     ));
   });
   const first = verbById[verbIds[0]];
-  if (first) steps.push(teachStep("ready", first, first.infinitive,
-    variedSentence(top30PronounSentence(first, "nous", "futurSimple", TOP30_TENSE_MARKERS.futurSimple), 2),
-    { pronoun: "nous", tense: "futurSimple" }));
+  if (first) {
+    const future = top30PhrasesForVerb(first.id)[7];
+    steps.push(teachStep("ready", first, first.infinitive, future.fr, {
+      pronoun: future.pronoun, tense: future.tense,
+      ...objectiveFields("formChoice", future, [], future.form),
+      phraseId: undefined,
+      id: `ready-review-${first.id}`,
+    }));
+  }
   return steps;
 }
 
@@ -3095,6 +3279,16 @@ export interface Top30MissionFeedback {
   xpEarned: number;
   bonusMove: boolean;
   returnsLater: boolean;
+  selected?: string;
+  correctChoice?: string;
+}
+
+export interface Top30TeachFeedback {
+  known: boolean;
+  selected: string;
+  correctChoice: string;
+  xpEarned: number;
+  returnsLater: boolean;
 }
 
 export interface Top30MatchSession {
@@ -3119,11 +3313,10 @@ export interface Top30MatchSession {
   missionsDone: number;
   missionWrong: number;
   movesSinceMission: number;
-  missionRevealed: boolean;
   missionFeedback: Top30MissionFeedback | null;
   teachQueue: Top30TeachStep[];
   teachIndex: number;
-  teachRevealed: boolean;
+  teachFeedback: Top30TeachFeedback | null;
   undoSnapshot: Top30MatchSnapshot | null;
   hintMove: [Top30Pos, Top30Pos] | null;
   /** Surprise gift tile: clear it for coins and a bonus move. */
@@ -3164,7 +3357,10 @@ function makeMatchSession(
 ): Top30MatchSession {
   const kindCount = difficulty >= 3 ? 6 : 5;
   const generated = top30GenerateBoard(seed, kindCount);
-  const targetKind = TARGET_KINDS[Math.abs(seed) % TARGET_KINDS.length];
+  // Goal crop must exist on the board and in refills. With five kinds, corn
+  // is not generated, so never ask for corn in those levels.
+  const availableKinds = TARGET_KINDS.slice(0, kindCount);
+  const targetKind = availableKinds[Math.abs(seed) % availableKinds.length];
   const boss = kind !== "verb";
   const missions = boss
     ? top30BossMissions(verbIds, seed)
@@ -3177,12 +3373,12 @@ function makeMatchSession(
     board: generated.board,
     kindCount,
     targetKind,
-    targetCount: boss ? 22 : 12 + Math.min(6, difficulty),
-    targetScore: boss ? 1200 : 650 + difficulty * 25,
+    targetCount: boss ? 14 : 9 + Math.min(3, difficulty),
+    targetScore: boss ? 800 : 450 + difficulty * 20,
     collected: {},
     score: 0,
-    movesLeft: boss ? 36 : 30,
-    movesTotal: boss ? 36 : 30,
+    movesLeft: boss ? 24 : 18,
+    movesTotal: boss ? 24 : 18,
     movesPlayed: 0,
     combo: 0,
     bestCombo: 0,
@@ -3191,11 +3387,10 @@ function makeMatchSession(
     missionsDone: 0,
     missionWrong: 0,
     movesSinceMission: 0,
-    missionRevealed: false,
     missionFeedback: null,
     teachQueue: top30TeachStepsForSession(kind, verbIds, difficulty),
     teachIndex: 0,
-    teachRevealed: false,
+    teachFeedback: null,
     undoSnapshot: null,
     hintMove: null,
     bonusPos: top30BonusPosForSeed(seed),
@@ -3248,7 +3443,7 @@ export function top30BeginMatch(state: Top30MethodState): Top30MethodState {
   const session = state.matchSession;
   if (!session || session.phase !== "intro") return state;
   if (session.teachIndex < session.teachQueue.length) return state;
-  return { ...state, matchSession: { ...session, phase: "board", teachRevealed: false } };
+  return { ...state, matchSession: { ...session, phase: "board", teachFeedback: null } };
 }
 
 export function top30CurrentTeachStep(state: Top30MethodState): Top30TeachStep | null {
@@ -3257,66 +3452,177 @@ export function top30CurrentTeachStep(state: Top30MethodState): Top30TeachStep |
   return session.teachQueue[session.teachIndex] ?? null;
 }
 
-export function top30RevealTeach(state: Top30MethodState): Top30MethodState {
-  const session = state.matchSession;
-  if (!session || session.phase !== "intro" || !top30CurrentTeachStep(state)) return state;
-  return { ...state, matchSession: { ...session, teachRevealed: true } };
+function normalizeObjectiveAnswer(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
 }
 
-/**
- * Advance one teaching screen. known=null for anchor/pattern/ready screens
- * (say it aloud, then continue). Wrong hidden production returns after
- * 1, then 3, then 7 prompts and joins the review list.
- */
+export function top30IsObjectiveCorrect(
+  item: Top30ObjectiveFields,
+  selected: string,
+): boolean {
+  return Boolean(item.correctChoice)
+    && normalizeObjectiveAnswer(selected) === normalizeObjectiveAnswer(item.correctChoice ?? "");
+}
+
+function applyObjectiveEvidence(
+  previous: Top30VerbEvidence,
+  item: Top30ObjectiveFields & {
+    pronoun?: Top30PronounId;
+    tense?: Tense;
+    meaningDirection?: "verbToMeaning" | "meaningToVerb";
+  },
+  known: boolean,
+  now: number,
+): Top30VerbEvidence {
+  const evidence: Top30VerbEvidence = {
+    ...previous,
+    pronouns: { ...previous.pronouns },
+    tenses: { ...previous.tenses },
+    correct: previous.correct + (known ? 1 : 0),
+    wrong: previous.wrong + (known ? 0 : 1),
+    lastAt: now,
+    recallStage: known ? Math.min(4, previous.recallStage + 1) : 0,
+    nextRecallAt: now + (known ? [1, 3, 7, 14, 30][Math.min(4, previous.recallStage)] : 0) * 86400000,
+  };
+  if (item.drill === "meaningMatch") {
+    if (item.meaningDirection === "meaningToVerb") evidence.meaningToVerb = known;
+    else evidence.verbToMeaning = known;
+  }
+  if (item.pronoun) evidence.pronouns[item.pronoun] = known;
+  if (item.tense) evidence.tenses[item.tense] = known;
+  if (["buildPhrase", "dialogueReply", "pronounFlip", "scenarioReply"].includes(item.drill ?? "")) {
+    evidence.production = known;
+    evidence.useIt = known;
+  }
+  return evidence;
+}
+
+function freshRetryPhrase(
+  verbId: string,
+  usedPhraseIds: Set<string>,
+  attempts: number,
+): Top30Phrase | null {
+  const phrases = top30PhrasesForVerb(verbId);
+  for (let offset = 0; offset < phrases.length; offset += 1) {
+    const phrase = phrases[(attempts + offset) % phrases.length];
+    if (!usedPhraseIds.has(phrase.id)) return phrase;
+  }
+  return null;
+}
+
+
+function generatedRetryStep(
+  verb: MasterVerb,
+  pronoun: Top30PronounId,
+  tense: Tense,
+  attempts: number,
+  usedPrompts: Set<string>,
+): Top30TeachStep | null {
+  for (let offset = 0; offset < TOP30_PRONOUNS.length; offset += 1) {
+    const candidatePronoun = TOP30_PRONOUNS[
+      (top30Pronoun(pronoun).personIndex + offset) % TOP30_PRONOUNS.length
+    ].id;
+    const sentence = top30PronounSentence(
+      verb, candidatePronoun, tense, TOP30_TENSE_MARKERS[tense],
+    );
+    const form = conjugate(verb, tense)[top30Pronoun(candidatePronoun).personIndex];
+    const prompt = sentence.replace(form, "___");
+    if (usedPrompts.has(prompt) || usedPrompts.has(sentence)) continue;
+    return teachStep("flip", verb, prompt, sentence, {
+      pronoun: candidatePronoun,
+      tense,
+      ...objectiveFields(
+        "formChoice", undefined,
+        rotateChoices(form, conjugate(verb, tense).filter((item) => item !== form), attempts + 17),
+        form,
+      ),
+      id: `retry-generated-${verb.id}-${candidatePronoun}-${tense}-${attempts + 1}`,
+      attempts: attempts + 1,
+    });
+  }
+  return null;
+}
+
+/** Check a tapped/built teaching answer immediately. */
+export function top30AnswerTeach(
+  state: Top30MethodState,
+  selected: string,
+  now = Date.now(),
+): Top30MethodState {
+  const session = state.matchSession;
+  const step = top30CurrentTeachStep(state);
+  if (!session || !step || session.teachFeedback || !step.correctChoice) return state;
+  if (!step.choices?.length && !step.tiles?.length) return state;
+  const known = top30IsObjectiveCorrect(step, selected);
+  const xpEarned = known ? 5 : 0;
+  let teachQueue = session.teachQueue;
+  let returnsLater = false;
+  if (!known) {
+    const used = new Set(teachQueue.map((item) => item.phraseId).filter(Boolean) as string[]);
+    const phrase = freshRetryPhrase(step.verbId, used, step.attempts + 3);
+    const verb = verbById[step.verbId];
+    if (verb) {
+      let retry: Top30TeachStep | null = null;
+      if (phrase) {
+        retry = objectiveTeachStep(
+          "flip", verb, "formChoice", phrase, blankPhrase(phrase),
+          formChoices(verb, phrase, step.attempts + 11), phrase.form, step.attempts + 11,
+        );
+        retry.attempts = step.attempts + 1;
+      } else {
+        retry = generatedRetryStep(
+          verb, step.pronoun ?? "nous", step.tense ?? "present", step.attempts,
+          new Set(teachQueue.flatMap((item) => [item.promptFr, item.answerFr])),
+        );
+      }
+      if (retry) {
+        const insertAt = Math.min(teachQueue.length, session.teachIndex + 3);
+        teachQueue = [...teachQueue.slice(0, insertAt), retry, ...teachQueue.slice(insertAt)];
+        returnsLater = true;
+      }
+    }
+  }
+  const evidence = applyObjectiveEvidence(evidenceFor(state, step.verbId), step, known, now);
+  return touchStreak({
+    ...state,
+    evidence: { ...state.evidence, [step.verbId]: evidence },
+    totalXp: state.totalXp + xpEarned,
+    reviewVerbIds: known
+      ? state.reviewVerbIds
+      : [...new Set([...state.reviewVerbIds, step.verbId])],
+    matchSession: {
+      ...session,
+      teachQueue,
+      xpEarned: session.xpEarned + xpEarned,
+      teachFeedback: {
+        known,
+        selected,
+        correctChoice: step.correctChoice,
+        xpEarned,
+        returnsLater,
+      },
+    },
+  }, now);
+}
+
+/** Advance after feedback, or directly from anchor/pattern/ready screens. */
 export function top30AdvanceTeach(
   state: Top30MethodState,
-  known: boolean | null,
   now = Date.now(),
 ): Top30MethodState {
   const session = state.matchSession;
   const step = top30CurrentTeachStep(state);
   if (!session || !step) return state;
-  if (known !== null && !session.teachRevealed) return state;
-  let teachQueue = session.teachQueue;
-  if (known === false) {
-    const retryVerb = verbById[step.verbId];
-    const retry: Top30TeachStep = {
-      ...step,
-      id: `${step.id}-retry-${step.attempts + 1}`,
-      attempts: step.attempts + 1,
-      // A wrong line returns as a NEW real sentence, never the same line
-      // drilled again. Build/hide keep the ladder itself (that is the
-      // pattern being memorized) but in a fresh spoken context.
-      promptFr: step.stage === "flip" && retryVerb && step.pronoun
-        ? `${variedSentence(top30PronounSentence(retryVerb, "je", "present"), step.attempts + 2)} → ${top30Pronoun(step.pronoun).label} ?`
-        : session.kind === "boss" ? `Autrement : ${step.promptFr}` : step.promptFr,
-      answerFr: retryVerb && step.pronoun && step.stage !== "hide"
-        ? variedSentence(
-          top30PronounSentence(retryVerb, step.pronoun, step.tense ?? "present",
-            step.tense ? TOP30_TENSE_MARKERS[step.tense] : undefined),
-          step.attempts + 4,
-        )
-        : step.answerFr,
-    };
-    const offset = [1, 3, 7][Math.min(2, step.attempts)];
-    const insertAt = Math.min(teachQueue.length, session.teachIndex + 1 + offset);
-    teachQueue = [...teachQueue.slice(0, insertAt), retry, ...teachQueue.slice(insertAt)];
-  }
+  const needsAnswer = Boolean(step.choices?.length || step.tiles?.length);
+  if (needsAnswer && !session.teachFeedback) return state;
   const teachIndex = session.teachIndex + 1;
-  const finished = teachIndex >= teachQueue.length;
-  const xpEarned = known ? 3 : 0;
+  const finished = teachIndex >= session.teachQueue.length;
   return touchStreak({
     ...state,
-    totalXp: state.totalXp + xpEarned,
-    reviewVerbIds: known === false
-      ? [...new Set([...state.reviewVerbIds, step.verbId])]
-      : state.reviewVerbIds,
     matchSession: {
       ...session,
-      teachQueue,
       teachIndex,
-      teachRevealed: false,
-      xpEarned: session.xpEarned + xpEarned,
+      teachFeedback: null,
       phase: finished ? "board" : "intro",
     },
   }, now);
@@ -3449,7 +3755,7 @@ export function top30PlaySwap(
     shuffledForNoMoves = true;
   }
   const movesSinceMission = session.movesSinceMission + 1;
-  const missionTriggered = !top30MissionsMet(session) && movesSinceMission >= 3;
+  const missionTriggered = !top30MissionsMet(session) && movesSinceMission >= 2;
   const nextSession: Top30MatchSession = {
     ...session,
     board,
@@ -3461,7 +3767,6 @@ export function top30PlaySwap(
     bestCombo: Math.max(session.bestCombo, combo),
     movesSinceMission: missionTriggered ? 0 : movesSinceMission,
     phase: missionTriggered ? "mission" : "board",
-    missionRevealed: false,
     missionFeedback: null,
     hintMove: null,
     bonusPos: bonusEarned
@@ -3504,57 +3809,77 @@ export function top30CurrentMission(state: Top30MethodState): Top30Mission | nul
   return session.missions[session.missionIndex] ?? null;
 }
 
-export function top30RevealMission(state: Top30MethodState): Top30MethodState {
-  const session = state.matchSession;
-  if (!session || session.phase !== "mission" || session.missionFeedback) return state;
-  return { ...state, matchSession: { ...session, missionRevealed: true } };
-}
-
-/**
- * Grade the spoken mission after reveal. Correct earns coins/XP and a bonus
- * move; wrong is gentle, the mission returns later and the verb joins the
- * review list. Evidence gates update exactly like the old game.
- */
-export function top30GradeMission(
+/** Check a tapped/built board mission immediately. */
+export function top30AnswerMission(
   state: Top30MethodState,
-  known: boolean,
+  selected: string,
   now = Date.now(),
 ): Top30MethodState {
   const session = state.matchSession;
   const mission = top30CurrentMission(state);
-  if (!session || !mission || !session.missionRevealed || session.missionFeedback) return state;
+  if (!session || !mission || session.missionFeedback || !mission.correctChoice) return state;
+  const known = top30IsObjectiveCorrect(mission, selected);
   const coinsEarned = known ? 6 : 0;
   const xpEarned = known ? 15 : 0;
   let missions = session.missions;
+  let returnsLater = false;
   if (!known) {
-    const retryVerb = verbById[mission.verbId];
-    const retry: Top30Mission = {
-      ...mission,
-      id: `${mission.id}-retry-${mission.attempts + 1}`,
-      attempts: mission.attempts + 1,
-      // Recall returns in a fresh sentence, not the same line again.
-      promptFr: mission.kind === "flip" && retryVerb && mission.pronoun
-        ? `${variedSentence(top30PronounSentence(retryVerb, "je", "present"), mission.attempts + 3)} → ${top30Pronoun(mission.pronoun).label} ?`
-        : mission.promptFr,
-      answerFr: retryVerb && mission.pronoun && mission.kind !== "meaning"
-        ? variedSentence(
-          top30PronounSentence(retryVerb, mission.pronoun, mission.tense ?? "present",
-            mission.tense ? TOP30_TENSE_MARKERS[mission.tense] : undefined),
-          mission.attempts + 5,
-        )
-        : mission.answerFr,
-    };
-    const insertAt = Math.min(missions.length, session.missionIndex + 3);
-    missions = [...missions.slice(0, insertAt), retry, ...missions.slice(insertAt)];
+    const used = new Set(missions.map((item) => item.phraseId).filter(Boolean) as string[]);
+    const phrase = freshRetryPhrase(mission.verbId, used, mission.attempts + 4);
+    const verb = verbById[mission.verbId];
+    if (!phrase && verb) {
+      const generated = generatedRetryStep(
+        verb, mission.pronoun ?? "nous", mission.tense ?? "present", mission.attempts,
+        new Set(missions.flatMap((item) => [item.promptFr, item.answerFr])),
+      );
+      if (generated) {
+        const retry: Top30Mission = {
+          id: `mission-${generated.id}`,
+          kind: "form",
+          verbId: mission.verbId,
+          pronoun: generated.pronoun,
+          tense: generated.tense,
+          promptFr: generated.promptFr,
+          answerFr: generated.answerFr,
+          attempts: generated.attempts,
+          drill: generated.drill,
+          choices: generated.choices,
+          correctChoice: generated.correctChoice,
+          explanationDarija: generated.explanationDarija,
+          explanationEnglish: generated.explanationEnglish,
+          explanationFrancais: generated.explanationFrancais,
+        };
+        const insertAt = Math.min(missions.length, session.missionIndex + 3);
+        missions = [...missions.slice(0, insertAt), retry, ...missions.slice(insertAt)];
+        returnsLater = true;
+      }
+    } else if (phrase && verb) {
+      const retry: Top30Mission = {
+        id: `mission-retry-${phrase.id}-${mission.attempts + 1}`,
+        kind: "form",
+        verbId: mission.verbId,
+        pronoun: phrase.pronoun,
+        tense: phrase.tense,
+        promptFr: blankPhrase(phrase),
+        answerFr: phrase.fr,
+        attempts: mission.attempts + 1,
+        ...objectiveFields(
+          "formChoice", phrase,
+          formChoices(verb, phrase, mission.attempts + 13), phrase.form,
+        ),
+      };
+      const insertAt = Math.min(missions.length, session.missionIndex + 3);
+      missions = [...missions.slice(0, insertAt), retry, ...missions.slice(insertAt)];
+      returnsLater = true;
+    }
   }
-  const evidence = applyMissionEvidence(evidenceFor(state, mission.verbId), mission, known, now);
-  const reviewVerbIds = known
-    ? state.reviewVerbIds
-    : [...new Set([...state.reviewVerbIds, mission.verbId])];
+  const evidence = applyObjectiveEvidence(evidenceFor(state, mission.verbId), mission, known, now);
   return touchStreak({
     ...state,
     evidence: { ...state.evidence, [mission.verbId]: evidence },
-    reviewVerbIds,
+    reviewVerbIds: known
+      ? state.reviewVerbIds
+      : [...new Set([...state.reviewVerbIds, mission.verbId])],
     coins: state.coins + coinsEarned,
     totalXp: state.totalXp + xpEarned,
     matchSession: {
@@ -3573,7 +3898,9 @@ export function top30GradeMission(
         coinsEarned,
         xpEarned,
         bonusMove: known,
-        returnsLater: !known,
+        returnsLater,
+        selected,
+        correctChoice: mission.correctChoice,
       },
     },
   }, now);
@@ -3586,7 +3913,6 @@ export function top30ContinueAfterMission(state: Top30MethodState): Top30MethodS
   const nextSession: Top30MatchSession = {
     ...session,
     missionIndex: session.missionIndex + 1,
-    missionRevealed: false,
     missionFeedback: null,
     phase: "board",
   };

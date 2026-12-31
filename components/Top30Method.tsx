@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Top 30 match-3 farm game.
- * Level select: wooden tiles, stars, locks, pagination (reference image).
- * Board: grass HUD, star progress, chest, cream vegetable tiles, wood
- * power-up bar. Verb missions pause the board: say the hidden form aloud,
- * reveal, grade honestly. No typing, no TTS, no speech recognition.
+ * Top 30 objective phrase game.
+ * Level select: wooden tiles, stars, locks, pagination. Phrase drills and
+ * board missions are tapped/built and checked by the app. No speaking,
+ * recording, self-grading, typing, TTS or speech recognition in this game.
  */
 import { useEffect, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
@@ -18,13 +17,12 @@ import {
   TOP30_POWERUP_PRICES,
   TOP30_TENSE_MARKERS,
   top30AdvanceTeach,
+  top30AnswerMission,
+  top30AnswerTeach,
   top30CurrentTeachStep,
-  top30HiddenCue,
   top30PatternNote,
-  top30RevealTeach,
   top30ScenarioForGroup,
   top30TenseChunk,
-  TOP30_PRONOUNS,
   top30AreAdjacent,
   top30BoardGoalMet,
   top30BuyPowerup,
@@ -37,18 +35,15 @@ import {
   top30DarijaMeaning,
   top30ExitMatch,
   top30FarmFriend,
-  top30GradeMission,
   top30LevelNode,
   top30MethodCounts,
   top30MissionsMet,
   top30NextNodeId,
-  top30PatternParts,
   top30PlaySwap,
   top30PosKey,
   top30PresentLadder,
   top30Pronoun,
   top30RestartMatch,
-  top30RevealMission,
   top30Timeline,
   top30UseBlast,
   top30UseHint,
@@ -59,6 +54,7 @@ import {
   type Top30MatchSession,
   type Top30MethodState,
   type Top30Mission,
+  type Top30ObjectiveFields,
   type Top30Pos,
   type Top30PowerupId,
   type Top30PronounId,
@@ -74,7 +70,7 @@ import {
   top30Haptic,
   type Top30SoundKind,
 } from "../lib/top30-sound";
-import { VoiceRecorder } from "./VoiceRecorder";
+import { TOP30_PHRASE_CONTEXT_LABELS } from "../data/top30-phrases";
 
 function copy(lang: HelpLang, darija: string, english: string, francais: string): string {
   return lang === "darija" ? darija : lang === "francais" ? francais : english;
@@ -491,9 +487,9 @@ export function Top30LevelSelect({
             <p {...dirProps(lang)} className="mt-0.5 text-sm font-bold text-[#ECFCCB]">
               {copy(
                 lang,
-                "ثلاثين فعل، ستة مهرجانات حصاد",
-                "30 verbs · 6 harvest festivals",
-                "30 verbes · 6 fêtes de récolte",
+                "ثلاثين فعل، جمل من الحياة اليومية",
+                "30 verbs · daily-life phrases",
+                "30 verbes · phrases du quotidien",
               )}
             </p>
           </div>
@@ -529,17 +525,29 @@ export function Top30LevelSelect({
           </p>
         ) : null}
 
-        {resume && (
-          <button
-            type="button"
-            className="m3-green-btn mt-4 w-full text-lg"
-            onClick={() => { sound("tap"); onOpenLevel(resume.nodeId); }}
-          >
-            ▶ {copy(lang, "كمل اللعب منين وقفتي", "Continue where you stopped", "Continuer où tu t'es arrêté")}
-          </button>
-        )}
+        <p {...dirProps(lang)} className="mx-auto mt-3 max-w-md rounded-2xl bg-[#052E16]/70 px-3 py-2 text-center text-sm font-bold text-[#ECFCCB]">
+          {copy(
+            lang,
+            "كل خمسة أفعال كيجي من بعدهم مهرجان: محادثة من الحياة كتستعملهم كاملين وكتحل المجموعة اللي جاية. القفل يعني كمل اللي قبلو.",
+            "After every 5 verbs comes a festival: a real-life conversation using all five. It unlocks the next group. A lock means finish the level before it.",
+            "Après 5 verbes vient une fête : une conversation réelle avec les cinq. Elle débloque le groupe suivant. Un cadenas veut dire : termine le niveau d'avant.",
+          )}
+        </p>
 
-        <div className="m3-level-grid mt-6 grid grid-cols-4 gap-x-2.5 gap-y-6 sm:gap-x-3 sm:gap-y-7" role="list">
+        <button
+          type="button"
+          className="m3-green-btn mt-3 w-full text-lg"
+          onClick={() => {
+            sound("tap");
+            onOpenLevel(resume?.nodeId ?? TOP30_LEVEL_NODES[currentIndex].id);
+          }}
+        >
+          ▶ {resume
+            ? copy(lang, "كمل منين وقفتي", "Continue where you stopped", "Continuer où tu t'es arrêté")
+            : copy(lang, "كمل المستوى الحالي", "Continue current level", "Continuer le niveau actuel")}
+        </button>
+
+        <div className="m3-level-grid mt-5 grid grid-cols-4 gap-x-2.5 gap-y-5 sm:gap-x-3 sm:gap-y-6" role="list">
           {nodes.map((node) => {
             const locked = node.nodeIndex > state.unlockedNode;
             const stars = state.levelStars[node.id] ?? 0;
@@ -585,14 +593,14 @@ export function Top30LevelSelect({
                   className={`mt-1.5 truncate text-center text-[13px] font-black leading-tight ${locked ? "text-[#D6D3D1]/70" : "text-[#FEF9C3]"}`}
                   style={{ textShadow: "0 1px 2px rgb(0 0 0 / .6)" }}
                 >
-                  {verb ? verb.infinitive : copy(lang, "مهرجان", "Festival", "Fête")}
+                  {verb ? verb.infinitive : copy(lang, "مهرجان: محادثة", "Festival: scenario", "Fête : scénario")}
                 </p>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-7 flex items-center justify-between gap-3" dir="ltr">
+        <div className="mt-4 flex items-center justify-between gap-3" dir="ltr">
           <button
             type="button"
             className="m3-arrow"
@@ -625,7 +633,7 @@ export function Top30LevelSelect({
           </button>
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className="m3-level-actions mt-3 flex flex-wrap justify-center gap-2">
           {reviewCount > 0 && (
             <button type="button" className="m3-wood-btn" onClick={() => { sound("water"); onOpenReview(); }}>
               💧 {copy(lang, `سقي المراجعة (${reviewCount})`, `Watering review (${reviewCount})`, `Arrosage (${reviewCount})`)}
@@ -742,6 +750,199 @@ const PARTICLE_DIRS = [
   [-34, -30], [0, -42], [34, -30], [-40, 6], [40, 6], [-24, 30], [24, 30],
 ] as const;
 
+type ObjectiveItem = Top30ObjectiveFields & {
+  id: string;
+  promptFr: string;
+  answerFr: string;
+};
+
+function HighlightedPhrase({ text, form }: { text: string; form?: string }) {
+  if (!form || !text.includes(form)) return <>{text}</>;
+  const [before, ...rest] = text.split(form);
+  return (
+    <>
+      {before}
+      <mark className="rounded-md bg-[#FDE68A] px-1 text-[#451A03]">{form}</mark>
+      {rest.join(form)}
+    </>
+  );
+}
+
+function drillInstruction(lang: HelpLang, item: ObjectiveItem): string {
+  switch (item.drill) {
+    case "buildPhrase":
+      return copy(lang, "رتب الكلمات باش تصاوب الجملة", "Tap the words in order to build the phrase", "Touche les mots dans l'ordre pour construire la phrase");
+    case "meaningMatch":
+      return copy(lang, "اختار الجملة اللي عندها هاد المعنى", "Choose the phrase with this meaning", "Choisis la phrase avec ce sens");
+    case "dialogueReply":
+    case "scenarioReply":
+      return copy(lang, "اختار الجواب الصحيح للمحادثة", "Choose the correct reply", "Choisis la bonne réponse");
+    case "pronounFlip":
+      return copy(lang, "بدل الضمير واختار الجملة الصحيحة", "Change the pronoun and choose the correct phrase", "Change le pronom et choisis la bonne phrase");
+    case "tenseTransform":
+      return copy(lang, "شوف كلمة الوقت واختار الشكل الصحيح", "Use the time word and choose the correct form", "Utilise le mot de temps et choisis la bonne forme");
+    case "errorHunt":
+      return copy(lang, "لقى الغلط واختار الشكل الصحيح", "Find the mistake and choose the correct form", "Trouve l'erreur et choisis la bonne forme");
+    default:
+      return copy(lang, "اختار الشكل الصحيح في الجملة", "Choose the correct form in the phrase", "Choisis la bonne forme dans la phrase");
+  }
+}
+
+function ObjectiveFeedback({
+  lang,
+  item,
+  known,
+  returnsLater,
+}: {
+  lang: HelpLang;
+  item: ObjectiveItem;
+  known: boolean;
+  returnsLater?: boolean;
+}) {
+  const explanation = copy(
+    lang,
+    item.explanationDarija ?? "",
+    item.explanationEnglish ?? "",
+    item.explanationFrancais ?? "",
+  );
+  return (
+    <div
+      role="status"
+      className={`mt-3 rounded-2xl border-2 px-4 py-3 text-center ${known ? "border-[#3F6212] bg-[#ECFCCB] text-[#1A2E05]" : "border-[#9A3412] bg-[#FFEDD5] text-[#431407]"}`}
+    >
+      <p {...dirProps(lang)} className="text-xl font-black">
+        {known
+          ? copy(lang, "صحيح! برافو", "Correct! Well done", "Correct ! Bravo")
+          : copy(lang, "ماشي صحيح، شوف الجواب", "Not correct — see the answer", "Pas correct — regarde la réponse")}
+      </p>
+      <p lang="fr" className="mt-1.5 text-2xl font-black leading-snug break-words">
+        <HighlightedPhrase text={item.answerFr} form={item.highlightForm} />
+      </p>
+      {item.translationDarija && (
+        <p dir="rtl" lang="ar" className="mt-1 font-bold">{item.translationDarija}</p>
+      )}
+      {item.translationEnglish && (
+        <p lang="en" className="text-sm font-semibold opacity-70">{item.translationEnglish}</p>
+      )}
+      {explanation && <p {...dirProps(lang)} className="mt-1.5 font-bold">{explanation}</p>}
+      {returnsLater && (
+        <p {...dirProps(lang)} className="mt-1 text-sm font-black">
+          {copy(lang, "غادي ترجع بجملة جديدة من بعد", "It will return later in a new phrase", "Elle reviendra plus tard dans une nouvelle phrase")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ObjectiveAnswer({
+  lang,
+  item,
+  feedback,
+  onAnswer,
+  sound,
+}: {
+  lang: HelpLang;
+  item: ObjectiveItem;
+  feedback: { known: boolean; selected: string; returnsLater?: boolean } | null;
+  onAnswer: (selected: string) => void;
+  sound: (kind: Top30SoundKind) => void;
+}) {
+  const [built, setBuilt] = useState<number[]>([]);
+  if (item.tiles?.length) {
+    const builtText = built.map((index) => item.tiles?.[index]).join(" ");
+    return (
+      <div className="mt-3">
+        <div
+          lang="fr"
+          className="min-h-[64px] rounded-2xl border-2 border-dashed border-[#92400E] bg-[#FFFBEB] px-3 py-2.5 text-center text-2xl font-black leading-snug text-[#451A03]"
+          aria-live="polite"
+        >
+          {builtText || copy(lang, "اضغط على الكلمات", "Tap the words", "Touche les mots")}
+        </div>
+        <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+          {item.tiles.map((tile, index) => {
+            const used = built.includes(index);
+            return (
+              <button
+                key={`${tile}-${index}`}
+                type="button"
+                lang="fr"
+                disabled={Boolean(feedback)}
+                aria-pressed={used}
+                className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-lg font-black ${used ? "border-[#3F6212] bg-[#365314] text-white" : "border-[#92400E] bg-[#FFF7E0] text-[#451A03]"}`}
+                onClick={() => {
+                  sound("tap");
+                  setBuilt((current) => used
+                    ? current.filter((itemIndex) => itemIndex !== index)
+                    : [...current, index]);
+                }}
+              >
+                {tile}
+              </button>
+            );
+          })}
+        </div>
+        {!feedback && (
+          <div className="mt-3 grid grid-cols-[1fr_2fr] gap-2">
+            <button
+              type="button"
+              className="m3-wood-btn min-h-[52px]"
+              disabled={!built.length}
+              onClick={() => { sound("tap"); setBuilt([]); }}
+            >
+              {copy(lang, "مسح", "Clear", "Effacer")}
+            </button>
+            <button
+              type="button"
+              className="m3-green-btn min-h-[52px] text-lg"
+              disabled={built.length !== item.tiles.length}
+              onClick={() => onAnswer(builtText)}
+            >
+              {copy(lang, "تحقق", "Check", "Vérifier")} ✓
+            </button>
+          </div>
+        )}
+        {feedback && (
+          <ObjectiveFeedback lang={lang} item={item} known={feedback.known} returnsLater={feedback.returnsLater} />
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3">
+      <div className="grid gap-2" role="group" aria-label={drillInstruction(lang, item)}>
+        {(item.choices ?? []).map((choice) => {
+          const isCorrect = choice === item.correctChoice;
+          const isSelected = feedback?.selected === choice;
+          const className = feedback && isCorrect
+            ? "border-[#3F6212] bg-[#365314] text-white"
+            : feedback && isSelected
+              ? "border-[#9A3412] bg-[#7C2D12] text-white"
+              : "border-[#92400E] bg-[#FFF7E0] text-[#451A03]";
+          return (
+            <button
+              key={choice}
+              type="button"
+              lang={item.drill === "meaningMatch" && /[\u0600-\u06FF]/.test(choice) ? "ar" : "fr"}
+              dir={/[\u0600-\u06FF]/.test(choice) ? "rtl" : "ltr"}
+              disabled={Boolean(feedback)}
+              aria-pressed={isSelected}
+              className={`min-h-[54px] w-full rounded-2xl border-2 px-4 py-2.5 text-center text-xl font-black leading-snug break-words ${className}`}
+              onClick={() => onAnswer(choice)}
+            >
+              {choice}
+              {feedback && isCorrect ? " ✓" : feedback && isSelected ? " ✕" : ""}
+            </button>
+          );
+        })}
+      </div>
+      {feedback && (
+        <ObjectiveFeedback lang={lang} item={item} known={feedback.known} returnsLater={feedback.returnsLater} />
+      )}
+    </div>
+  );
+}
+
 function MissionCard({
   lang,
   state,
@@ -759,150 +960,78 @@ function MissionCard({
 }) {
   const verb = verbById[mission.verbId];
   const feedback = session.missionFeedback;
-  const pattern = mission.pronoun && verb
-    ? top30PatternParts(verb, mission.pronoun, mission.tense ?? "present")
-    : null;
-  const instruction = mission.kind === "meaning"
-    ? mission.meaningDirection === "meaningToVerb"
-      ? copy(lang, "قول الفعل بالفرنسية بصوت عالي", "Say the French verb aloud", "Dis le verbe en français à voix haute")
-      : copy(lang, "قول المعنى بالدارجة بصوت عالي", "Say the meaning in Darija aloud", "Dis le sens en darija à voix haute")
-    : mission.kind === "flip"
-      ? copy(
-        lang,
-        `بدل الضمير: قولها بـ ${top30Pronoun(mission.pronoun ?? "je").label}`,
-        `Change the pronoun: say it with ${top30Pronoun(mission.pronoun ?? "je").label}`,
-        `Change le pronom : dis-la avec ${top30Pronoun(mission.pronoun ?? "je").label}`,
-      )
-      : mission.kind === "useIt"
-        ? copy(lang, "جاوب بصوت عالي بحال في الحقيقة", "Answer aloud like real life", "Réponds à voix haute comme dans la vraie vie")
-        : copy(lang, "قول الجملة كاملة بصوت عالي", "Say the whole sentence aloud", "Dis la phrase entière à voix haute");
-
+  const context = mission.context ? TOP30_PHRASE_CONTEXT_LABELS[mission.context] : null;
   return (
     <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "مهمة الفعل", "Verb mission", "Mission verbe")}>
       <div className="m3-card m3-mission-card">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-[#65A30D] px-3 py-1 font-black text-white">
-            {copy(lang, "مهمة", "Mission", "Mission")} {Math.min(session.missionsDone + 1, session.missions.length)}/{session.missions.length}
+          <span className="rounded-full bg-[#365314] px-3 py-1 font-black text-white">
+            {copy(lang, "مهمة", "Mission", "Mission")} {Math.min(session.missionsDone + session.missionWrong + 1, session.missions.length)}/{session.missions.length}
           </span>
           {verb && (
-          <button type="button" className="rounded-full" aria-label={copy(lang, "سلم على الصديق", "Say hi to your farm friend", "Dire bonjour à ton ami")}
-            onClick={() => sound("character")}>
-            <Top30FarmAvatar verbId={verb.id} size={54} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />
-          </button>
-        )}
+            <button
+              type="button"
+              className="rounded-full"
+              aria-label={copy(lang, "الصديق ديال المزرعة", "Farm friend", "Ami de la ferme")}
+              onClick={() => sound("character")}
+            >
+              <Top30FarmAvatar verbId={verb.id} size={54} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />
+            </button>
+          )}
         </div>
-
-        <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#4D7C0F]">
-          🎤 {instruction}
+        <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#365314]">
+          {drillInstruction(lang, mission)}
         </p>
-
-        {mission.kind === "form" && verb && mission.pronoun && mission.tense ? (
-          <div className="mt-3 text-center">
-            <p lang="fr" className="text-5xl font-black leading-tight break-words">{verb.infinitive}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <span lang="fr" className="rounded-full bg-[#92400E] px-4 py-1.5 text-xl font-black text-[#FFFBEB]">
-                {top30Pronoun(mission.pronoun).label}
-              </span>
-              <span lang="fr" className="rounded-full bg-[#65A30D] px-4 py-1.5 text-xl font-black text-white">
-                {TOP30_TENSE_MARKERS[mission.tense]}
-              </span>
-            </div>
-            <p dir="rtl" lang="ar" className="mt-2 font-bold opacity-60">
-              {top30Pronoun(mission.pronoun).darija}
-            </p>
-          </div>
-        ) : mission.kind === "meaning" && mission.meaningDirection === "meaningToVerb" ? (
-          <div className="mt-3 text-center">
-            <p dir="rtl" lang="ar" className="text-5xl font-black leading-snug break-words">{mission.promptFr}</p>
-            {verb && <p lang="en" className="mt-1 font-semibold opacity-60">{verb.english}</p>}
-          </div>
-        ) : (
-          <p
-            lang={mission.kind === "meaning" ? "fr" : "fr"}
-            className="mt-3 text-center text-4xl font-black leading-snug break-words"
-          >
-            {mission.promptFr}
+        {context && (
+          <p {...dirProps(lang)} className="mt-1 text-center text-sm font-black text-[#92400E]">
+            {context.icon} {copy(lang, context.darija, context.english, context.francais)}
           </p>
         )}
-
-        {!session.missionRevealed && !feedback && (
-          <button
-            type="button"
-            className="m3-green-btn m3-card-action mt-4 w-full text-lg"
-            onClick={() => { sound("reveal"); onStateChange(top30RevealMission(state)); }}
-          >
-            {copy(lang, "قلت الجواب بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
-          </button>
-        )}
-
-        {session.missionRevealed && !feedback && (
-          <div className="mt-4">
-            <div className="rounded-2xl border-2 border-[#65A30D] bg-[#ECFCCB] px-4 py-3 text-center">
-              {mission.kind === "meaning" && mission.meaningDirection === "verbToMeaning" ? (
-                <>
-                  <p dir="rtl" lang="ar" className="text-4xl font-black leading-snug break-words">{mission.answerFr}</p>
-                  {verb && <p lang="en" className="mt-1 font-semibold opacity-60">{verb.english}</p>}
-                </>
-              ) : (
-                <p lang="fr" className="text-3xl font-black leading-snug break-words">{mission.answerFr}</p>
-              )}
-              {pattern && (
-                <p {...dirProps(lang)} className="mt-2 font-bold text-[#4D7C0F]">
-                  {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
-                </p>
-              )}
-            </div>
-            <p {...dirProps(lang)} className="mt-3 text-center font-bold opacity-70">
-              {copy(lang, "عاودها بصوت عالي، ومن بعد قيّم راسك بصراحة", "Say it again aloud, then grade yourself honestly", "Répète-la à voix haute, puis évalue-toi honnêtement")}
-            </p>
-            <div className="mt-2">
-              <VoiceRecorder lang={lang} resetKey={mission.id} bare />
-            </div>
-            <div className="m3-card-actions mt-3 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                className="m3-wood-btn min-h-[60px] text-lg"
-                onClick={() => { sound("nudge"); onStateChange(top30GradeMission(state, false)); }}
-              >
-                {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
-              </button>
-              <button
-                type="button"
-                className="m3-green-btn min-h-[60px] text-lg"
-                onClick={() => { sound("sunny"); onStateChange(top30GradeMission(state, true)); }}
-              >
-                {copy(lang, "عرفتها ✓", "I knew it ✓", "Je savais ✓")}
-              </button>
-            </div>
+        {verb && (
+          <div className="mt-2 text-center">
+            <p lang="fr" className="text-2xl font-black">{verb.infinitive}</p>
+            <p dir="rtl" lang="ar" className="font-black text-[#365314]">{top30DarijaMeaning(verb)}</p>
+            <p lang="en" className="text-sm font-semibold opacity-70">{verb.english}</p>
           </div>
         )}
-
+        <p
+          lang={/[\u0600-\u06FF]/.test(mission.promptFr) ? "ar" : "fr"}
+          dir={/[\u0600-\u06FF]/.test(mission.promptFr) ? "rtl" : "ltr"}
+          className="mt-3 text-center text-3xl font-black leading-snug break-words"
+        >
+          {mission.promptFr}
+        </p>
+        <ObjectiveAnswer
+          key={mission.id}
+          lang={lang}
+          item={mission}
+          feedback={feedback ? {
+            known: feedback.known,
+            selected: feedback.selected ?? "",
+            returnsLater: feedback.returnsLater,
+          } : null}
+          sound={sound}
+          onAnswer={(selected) => {
+            const next = top30AnswerMission(state, selected);
+            sound(next.matchSession?.missionFeedback?.known ? "sunny" : "nudge");
+            onStateChange(next);
+          }}
+        />
         {feedback && (
-          <div className="mt-4 text-center">
-            <p {...dirProps(lang)} className={`text-2xl font-black ${feedback.known ? "text-[#4D7C0F]" : "text-[#92400E]"}`} role="status">
-              {feedback.known
-                ? copy(lang, "برافو! حركة زايدة وعملات", "Bravo! Bonus move and coins", "Bravo ! Coup bonus et pièces")
-                : copy(lang, "ماشي مشكل، غادي ترجع ليك من بعد", "No problem, it will come back later", "Pas de souci, elle reviendra plus tard")}
-            </p>
+          <>
             {feedback.known && (
-              <p className="m3-float-score mt-1 text-xl font-black text-[#B45309]">
+              <p className="m3-float-score mt-2 text-center text-xl font-black text-[#92400E]">
                 +1 {copy(lang, "حركة", "move", "coup")} · <CoinIcon size={16} /> +{feedback.coinsEarned} · XP +{feedback.xpEarned}
               </p>
             )}
-            {!feedback.known && pattern && (
-              <p {...dirProps(lang)} className="mt-2 font-bold opacity-80">
-                {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
-              </p>
-            )}
-            <p lang="fr" className="mt-3 text-2xl font-black leading-snug break-words">{mission.answerFr}</p>
             <button
               type="button"
-              className="m3-green-btn mt-4 w-full text-lg"
+              className="m3-green-btn m3-card-action mt-3 w-full text-lg"
               onClick={() => { sound("tap"); onStateChange(top30ContinueAfterMission(state)); }}
             >
               {copy(lang, "كمل اللعب ▶", "Back to the board ▶", "Retour au plateau ▶")}
             </button>
-          </div>
+          </>
         )}
       </div>
     </div>
@@ -910,15 +1039,15 @@ function MissionCard({
 }
 
 const TEACH_STAGE_LABELS: Record<string, [string, string, string]> = {
-  anchor: ["المعنى", "Meaning anchor", "Le sens"],
-  pattern: ["اكتشف النمط", "Discover the pattern", "Découvre le modèle"],
-  build: ["بني السلم", "Build the ladder", "Construis l'échelle"],
-  hide: ["خبي وقول", "Hide and say", "Cache et dis"],
-  flip: ["بدل الضمير", "Flip the pronoun", "Change le pronom"],
-  time: ["رحلة الوقت", "Time journey", "Voyage dans le temps"],
+  anchor: ["جملة من الحياة", "Daily-life phrase", "Phrase du quotidien"],
+  pattern: ["مجموعات الشكل", "Form groups", "Groupes de formes"],
+  build: ["تمرين", "Drill", "Exercice"],
+  hide: ["المعنى", "Meaning", "Sens"],
+  flip: ["بدل الضمير", "Change pronoun", "Changer de pronom"],
+  time: ["الوقت", "Time", "Temps"],
   useIt: ["استعملها", "Use it", "Utilise-la"],
-  personal: ["جملتك نتا", "Your sentence", "Ta phrase"],
-  ready: ["جاهز للعب", "Ready to play", "Prêt à jouer"],
+  personal: ["استعملها", "Use it", "Utilise-la"],
+  ready: ["لعبة قصيرة", "Short game", "Petit jeu"],
 };
 
 function TeachCard({
@@ -940,62 +1069,73 @@ function TeachCard({
   if (!verb) return null;
   const node = top30LevelNode(session.nodeId);
   const cropName = TOP30_CROP_NAMES[session.targetKind];
-  const revealed = session.teachRevealed;
-  const noGrade = step.stage === "anchor" || step.stage === "pattern" || step.stage === "ready";
+  const feedback = session.teachFeedback;
+  const infoOnly = !step.choices?.length && !step.tiles?.length;
   const pattern = top30PatternNote(verb);
   const chunk = step.tense ? top30TenseChunk(verb, step.tense) : null;
-  const buildIndex = step.pronoun
-    ? TOP30_PRONOUNS.findIndex((pronoun) => pronoun.id === step.pronoun) : -1;
+  const context = step.context ? TOP30_PHRASE_CONTEXT_LABELS[step.context] : null;
   const instruction = step.stage === "anchor"
-    ? copy(lang, "قول الجملة بصوت عالي، وربطها بالمعنى", "Say the sentence aloud and link it to the meaning", "Dis la phrase à voix haute et relie-la au sens")
+    ? copy(lang, "شوف الجملة والمعنى ديال الفعل", "Look at the phrase and the verb meaning", "Regarde la phrase et le sens du verbe")
     : step.stage === "pattern"
-      ? copy(lang, "شوف مجموعات الصوت، وقولهم بصوت عالي", "See the sound groups and chant them aloud", "Regarde les groupes de son et dis-les à voix haute")
-      : step.stage === "build"
-        ? copy(lang, "قول الصيغة كاملة بصوت عالي قبل ما تبان", "Say the full form aloud before it appears", "Dis la forme entière avant qu'elle apparaisse")
-        : step.stage === "hide"
-          ? copy(lang, "قول السلم كامل من ذاكرتك", "Say the whole ladder from memory", "Dis toute l'échelle de mémoire")
-          : step.stage === "personal"
-            ? copy(lang, "صاوب جملة على حياتك بهاد الفعل، وقولها بصوت عالي", "Make a sentence about your life with this verb, aloud", "Fais une phrase sur ta vie avec ce verbe, à voix haute")
-            : step.stage === "ready"
-              ? copy(lang, "دابا اللعبة: جمع الخضرة، والمهمات غادي يراجعو معاك", "Now the game: match crops, missions will review with you", "Maintenant le jeu : aligne les légumes, les missions réviseront avec toi")
-              : copy(lang, "قول الجواب كامل بصوت عالي قبل ما يبان", "Say the whole answer aloud before it appears", "Dis toute la réponse avant qu'elle apparaisse");
+      ? copy(lang, "شوف مجموعات الشكل، بلا جدول طويل", "See the form groups — no long table", "Regarde les groupes de formes, sans long tableau")
+      : step.stage === "ready"
+        ? copy(lang, "دابا لعبة قصيرة للمراجعة والمكافأة", "Now a short review-and-reward game", "Maintenant un petit jeu de révision et de récompense")
+        : drillInstruction(lang, step);
 
   return (
     <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "تعلم الفعل", "Learn the verb", "Apprendre le verbe")}>
       <div className="m3-card m3-teach-card">
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-[#65A30D] px-3 py-1 text-sm font-black text-white">
+          <span className="rounded-full bg-[#365314] px-3 py-1 text-sm font-black text-white">
             {copy(lang, ...TEACH_STAGE_LABELS[step.stage])}
           </span>
-          <span className="text-sm font-black opacity-60">
+          <span className="text-sm font-black opacity-70">
             {session.teachIndex + 1}/{session.teachQueue.length}
           </span>
-          <button type="button" className="ms-auto rounded-full" aria-label={copy(lang, "سلم على الصديق", "Say hi to your farm friend", "Dire bonjour à ton ami")}
-            onClick={() => sound("character")}>
-            <Top30FarmAvatar verbId={verb.id} size={46} />
+          <button
+            type="button"
+            className="ms-auto rounded-full"
+            aria-label={copy(lang, "الصديق ديال المزرعة", "Farm friend", "Ami de la ferme")}
+            onClick={() => sound("character")}
+          >
+            <Top30FarmAvatar verbId={verb.id} size={46} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />
           </button>
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7C48A]/60" role="progressbar"
-          aria-valuemin={0} aria-valuemax={session.teachQueue.length} aria-valuenow={session.teachIndex + 1}>
-          <div className="h-full rounded-full bg-[#65A30D] transition-all"
-            style={{ width: `${((session.teachIndex + 1) / session.teachQueue.length) * 100}%` }} />
+        <div
+          className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7C48A]/70"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={session.teachQueue.length}
+          aria-valuenow={session.teachIndex + 1}
+        >
+          <div
+            className="h-full rounded-full bg-[#4D7C0F] transition-all"
+            style={{ width: `${((session.teachIndex + 1) / session.teachQueue.length) * 100}%` }}
+          />
         </div>
         {session.kind === "boss" && (
           <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#92400E]">
-            🎬 {copy(lang,
-              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleDarija,
-              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleEnglish,
-              top30ScenarioForGroup(Math.floor((node?.nodeIndex ?? 0) / 6)).titleFrancais)}
+            🎬 {copy(
+              lang,
+              top30ScenarioForGroup(node?.groupIndex ?? 0).titleDarija,
+              top30ScenarioForGroup(node?.groupIndex ?? 0).titleEnglish,
+              top30ScenarioForGroup(node?.groupIndex ?? 0).titleFrancais,
+            )}
           </p>
         )}
-        <p {...dirProps(lang)} className="mt-2.5 text-center font-black text-[#4D7C0F]">🎤 {instruction}</p>
+        <p {...dirProps(lang)} className="mt-2.5 text-center font-black text-[#365314]">{instruction}</p>
+        {context && step.stage !== "anchor" && (
+          <p {...dirProps(lang)} className="mt-1 text-center text-sm font-black text-[#92400E]">
+            {context.icon} {copy(lang, context.darija, context.english, context.francais)}
+          </p>
+        )}
 
         {step.stage === "anchor" && (
           <div className="mt-2 text-center">
             <p className="text-sm font-black text-[#92400E]">
               {session.kind === "verb"
                 ? `${copy(lang, "المستوى", "Level", "Niveau")} ${node?.levelNumber ?? ""} / 30`
-                : copy(lang, "مراجعة بصوتك", "Recall aloud", "Rappel à voix haute")}
+                : copy(lang, "مراجعة", "Review", "Révision")}
             </p>
             <div className="m3-intro-head mt-1 flex items-center justify-center gap-2">
               <Top30FarmAvatar verbId={verb.id} size={76} />
@@ -1004,7 +1144,15 @@ function TeachCard({
                 <Top30MeaningBlock verb={verb} />
               </div>
             </div>
-            <p lang="fr" className="m3-intro-example mt-3 font-bold leading-snug break-words">{step.answerFr}</p>
+            <p lang="fr" className="m3-intro-example mt-3 font-bold leading-snug break-words">
+              <HighlightedPhrase text={step.answerFr} form={step.highlightForm} />
+            </p>
+            {step.translationDarija && (
+              <p dir="rtl" lang="ar" className="mt-1.5 text-lg font-bold">{step.translationDarija}</p>
+            )}
+            {step.translationEnglish && (
+              <p lang="en" className="text-sm font-semibold opacity-70">{step.translationEnglish}</p>
+            )}
           </div>
         )}
 
@@ -1013,82 +1161,64 @@ function TeachCard({
             <p lang="fr" className="text-center text-4xl font-black break-words">
               {pattern.stem}
               {pattern.endings.length > 0 && (
-                <span className="text-[#65A30D]"> + {pattern.endings.join(" / ")}</span>
+                <span className="text-[#4D7C0F]"> + {pattern.endings.join(" / ")}</span>
               )}
             </p>
             <ol className="mt-3 grid gap-1.5">
               {pattern.groups.map((group) => (
-                <li key={group.label} className="flex flex-wrap items-baseline gap-x-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+                <li key={group.label} className="flex flex-wrap items-baseline gap-x-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2 text-[#451A03]">
                   <span lang="fr" className="text-xs font-black uppercase tracking-wide text-[#92400E]">{group.label}</span>
                   <span lang="fr" className="text-lg font-black break-words">{group.forms.join(" · ")}</span>
                 </li>
               ))}
             </ol>
-            <p {...dirProps(lang)} className="mt-2.5 text-center font-bold text-[#4D7C0F]">
+            <p {...dirProps(lang)} className="mt-2.5 text-center font-bold text-[#365314]">
               {copy(lang, pattern.noteDarija, pattern.noteEnglish, pattern.noteFrancais)}
             </p>
           </div>
         )}
 
-        {step.stage === "build" && (
-          <ol className="mt-3 grid gap-1.5" aria-label={copy(lang, "سلم الضمائر", "Pronoun ladder", "Échelle des pronoms")}>
-            {TOP30_PRONOUNS.slice(0, buildIndex + 1).map((pronoun, i) => {
-              const current = i === buildIndex;
-              const form = top30PresentLadder(verb)[i].form;
-              return (
-                <li key={pronoun.id}
-                  className={`flex items-baseline gap-3 rounded-2xl border-2 px-3 py-2 ${current ? "border-[#65A30D] bg-[#ECFCCB]" : "border-[#E7C48A] bg-[#FFF7E0] opacity-75"}`}>
-                  <span lang="fr" className="min-w-24 text-sm font-black text-[#92400E]">{pronoun.label}</span>
-                  {current && !revealed ? (
-                    <span lang="fr" className="text-2xl font-black">{top30HiddenCue(verb, pronoun.id)} ?</span>
-                  ) : (
-                    <span lang="fr" className="text-2xl font-black break-words">{form}</span>
-                  )}
-                  <span dir="rtl" lang="ar" className="ms-auto text-xs font-bold opacity-60">{pronoun.darija}</span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-
-        {step.stage === "hide" && (
-          <ol className="mt-3 grid grid-cols-2 gap-1.5" aria-label={copy(lang, "السلم مخبي", "Hidden ladder", "Échelle cachée")}>
-            {TOP30_PRONOUNS.map((pronoun, i) => (
-              <li key={pronoun.id} className="rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
-                <span lang="fr" className="block text-xs font-black text-[#92400E]">{pronoun.label}</span>
-                <span lang="fr" className="block text-xl font-black break-words">
-                  {revealed ? top30PresentLadder(verb)[i].form : `${top30HiddenCue(verb, pronoun.id)} ?`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {(step.stage === "flip" || step.stage === "time" || step.stage === "useIt" || step.stage === "personal") && (
+        {!infoOnly && (
           <div className="mt-3 text-center">
-            {step.stage === "personal" ? (
-              <>
-                <p lang="fr" className="m3-intro-verb font-black leading-none break-words">{verb.infinitive}</p>
-                <Top30MeaningBlock verb={verb} />
-              </>
-            ) : (
-              <p lang="fr" className="text-3xl font-black leading-snug break-words">{step.promptFr}</p>
-            )}
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+            <p
+              lang={/[\u0600-\u06FF]/.test(step.promptFr) ? "ar" : "fr"}
+              dir={/[\u0600-\u06FF]/.test(step.promptFr) ? "rtl" : "ltr"}
+              className="text-3xl font-black leading-snug break-words"
+            >
+              {step.promptFr}
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+              <span lang="fr" className="rounded-full bg-[#451A03] px-3 py-1 font-black text-white">
+                {verb.infinitive}
+              </span>
               {step.pronoun && (
-                <span lang="fr" className="rounded-full bg-[#92400E] px-3 py-1 font-black text-[#FFFBEB]">
+                <span lang="fr" className="rounded-full bg-[#92400E] px-3 py-1 font-black text-white">
                   {top30Pronoun(step.pronoun).label}
                 </span>
               )}
               {step.tense && (
-                <span lang="fr" className="rounded-full bg-[#65A30D] px-3 py-1 font-black text-white">
+                <span lang="fr" className="rounded-full bg-[#365314] px-3 py-1 font-black text-white">
                   {TOP30_TENSE_MARKERS[step.tense]}
                 </span>
               )}
               {chunk && step.stage === "time" && (
-                <span lang="fr" className="rounded-full bg-[#FEF3C7] px-3 py-1 font-black text-[#92400E]">{chunk.chunkFr}</span>
+                <span lang="fr" className="rounded-full bg-[#FEF3C7] px-3 py-1 font-black text-[#451A03]">
+                  {chunk.chunkFr}
+                </span>
               )}
             </div>
+            <ObjectiveAnswer
+              key={step.id}
+              lang={lang}
+              item={step}
+              feedback={feedback}
+              sound={sound}
+              onAnswer={(selected) => {
+                const next = top30AnswerTeach(state, selected);
+                sound(next.matchSession?.teachFeedback?.known ? "sunny" : "nudge");
+                onStateChange(next);
+              }}
+            />
           </div>
         )}
 
@@ -1096,7 +1226,15 @@ function TeachCard({
           <div className="mt-2 text-center">
             <p lang="fr" className="m3-intro-verb font-black leading-none break-words">{verb.infinitive}</p>
             <Top30MeaningBlock verb={verb} />
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 font-black">
+            <p {...dirProps(lang)} className="mx-auto mt-3 max-w-md font-bold text-[#365314]">
+              {copy(
+                lang,
+                `بدل جوج حدا بعضياتهم باش تجمع ثلاثة ولا أكثر. الهدف: ${session.targetCount} ${cropName.darija} و${session.targetScore} نقطة. هاد الخضرة كاينة في اللوحة وكترجع من الفوق.`,
+                `Swap neighbours to match 3 or more. Goal: ${session.targetCount} ${cropName.english} and ${session.targetScore} points. This crop is on the board and refills from above.`,
+                `Échange deux voisins pour aligner 3 ou plus. Objectif : ${session.targetCount} ${cropName.francais} et ${session.targetScore} points. Ce légume est sur le plateau et revient par le haut.`,
+              )}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 font-black text-[#451A03]">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1.5">
                 <span className="inline-block h-7 w-7"><Top30CropArt kind={session.targetKind} /></span>
                 × {session.targetCount} {copy(lang, cropName.darija, cropName.english, cropName.francais)}
@@ -1106,68 +1244,26 @@ function TeachCard({
                 {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
               </span>
               <span className="rounded-full bg-[#FCE7F3] px-3 py-1.5">
-                🎤 {session.missions.length} {copy(lang, "مهمة مراجعة", "recall missions", "missions de rappel")}
+                {session.missions.length} {copy(lang, "مهمة بجمل يومية", "daily-phrase missions", "missions de phrases")}
               </span>
             </div>
           </div>
         )}
 
-        {revealed && !noGrade && step.stage !== "build" && step.stage !== "hide" && (
-          <div className="mt-3 rounded-2xl border-2 border-[#65A30D] bg-[#ECFCCB] px-4 py-3 text-center">
-            <p lang="fr" className="text-2xl font-black leading-snug break-words">{step.answerFr}</p>
-            {chunk && step.stage === "time" && (
-              <p {...dirProps(lang)} className="mt-1.5 font-bold text-[#4D7C0F]">
-                {copy(lang, chunk.noteDarija, chunk.noteEnglish, chunk.noteFrancais)}
-              </p>
-            )}
-            {step.stage === "useIt" && (
-              <p dir="rtl" lang="ar" className="mt-1 font-bold opacity-70">{top30DarijaMeaning(verb)}</p>
-            )}
-          </div>
-        )}
-        {revealed && (step.stage === "build" || step.stage === "hide") && (
-          <p lang="fr" className="mt-2.5 text-center text-lg font-bold leading-snug break-words">{step.answerFr}</p>
-        )}
-
         <div className="m3-teach-actions">
-          {noGrade ? (
+          {(infoOnly || feedback) && (
             <button
               type="button"
               className="m3-green-btn min-h-[60px] w-full text-xl"
-              onClick={() => { sound(step.stage === "ready" ? "unlock" : "tap"); onStateChange(top30AdvanceTeach(state, null)); }}
+              onClick={() => {
+                sound(step.stage === "ready" ? "unlock" : "tap");
+                onStateChange(top30AdvanceTeach(state));
+              }}
             >
               {step.stage === "ready"
                 ? `▶ ${copy(lang, "العب دابا", "Play now", "Jouer maintenant")}`
-                : `${copy(lang, "قلتها بصوت عالي، كمل", "I said it aloud, continue", "Je l'ai dit, continuer")} ▶`}
+                : `${copy(lang, "كمل", "Continue", "Continuer")} ▶`}
             </button>
-          ) : !revealed ? (
-            <button
-              type="button"
-              className="m3-green-btn min-h-[60px] w-full text-lg"
-              onClick={() => { sound("blip"); onStateChange(top30RevealTeach(state)); }}
-            >
-              {copy(lang, "قلت الجواب بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
-            </button>
-          ) : (
-            <>
-              <div className="mb-2"><VoiceRecorder lang={lang} resetKey={step.id} bare /></div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  className="m3-wood-btn min-h-[56px] text-lg"
-                  onClick={() => { sound("nudge"); onStateChange(top30AdvanceTeach(state, false)); }}
-                >
-                  {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
-                </button>
-                <button
-                  type="button"
-                  className="m3-green-btn min-h-[56px] text-lg"
-                  onClick={() => { sound("character"); onStateChange(top30AdvanceTeach(state, true)); }}
-                >
-                  {copy(lang, "عرفتها ✓", "I knew it ✓", "Je savais ✓")}
-                </button>
-              </div>
-            </>
           )}
         </div>
       </div>
@@ -1485,7 +1581,7 @@ export function Top30MatchGame({
             {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
           </span>
           <span className="m3-chip">
-            🎤 {Math.min(session.missionsDone, session.missions.length)}/{session.missions.length}
+            ✓ {Math.min(session.missionsDone, session.missions.length)}/{session.missions.length}
           </span>
         </div>
       </div>
@@ -1549,10 +1645,10 @@ export function Top30MatchGame({
           {blastArmed
             ? copy(lang, "اختار بلاصة الانفجار ⭐", "Tap where the star should explode ⭐", "Choisis où l'étoile explose ⭐")
             : top30BoardGoalMet(session) && !top30MissionsMet(session)
-              ? copy(lang, "الهدف وصل! كمل مهمات الفعل بصوتك", "Board goal done! Finish the verb missions aloud", "Objectif atteint ! Termine les missions à voix haute")
+              ? copy(lang, "الهدف وصل! كمل مهمات الجمل اليومية", "Board goal done! Finish the daily-phrase missions", "Objectif atteint ! Termine les missions de phrases")
               : session.movesLeft <= 5
                 ? copy(lang, "قربتي! حركة وحدة مزيانة وتكمل 🌟", "Nearly there! One good move finishes it 🌟", "Presque ! Un bon coup et c'est fini 🌟")
-                : copy(lang, "بدل جوج حدا بعضياتهم ولا جرّ بصبعك — مهمة مراجعة كل ثلاث حركات", "Tap two neighbours, or swipe — recall mission every 3 moves", "Touche deux voisins, ou glisse — rappel tous les 3 coups")}
+                : copy(lang, `جمع ${session.targetCount} ${cropName.darija}: بدل جوج حدا بعضياتهم — مهمة جملة كل جوج حركات`, `Collect ${session.targetCount} ${cropName.english}: swap neighbours — phrase mission every 2 moves`, `Récolte ${session.targetCount} ${cropName.francais} : échange deux voisins — mission tous les 2 coups`)}
         </p>
       </div>
 
@@ -1738,7 +1834,7 @@ export function Top30MatchGame({
             )}
             <p className="mt-3 font-black text-[#92400E]">
               ★ {session.score} · <CoinIcon size={16} /> +{session.coinsEarned} · XP +{session.xpEarned}
-              {" · "}🎤 {session.missionsDone}/{session.missions.length}
+              {" · "}✓ {session.missionsDone}/{session.missions.length}
             </p>
             {!session.chestClaimed ? (
               <button

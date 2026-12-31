@@ -1299,7 +1299,7 @@ function ChantSession({
   return (
     <div className="anim-slide-up mx-auto w-full max-w-2xl pb-40 md:pb-32">
       <BackBar
-        title={copyTop30(lang, "قرا بصوت عالي", "Read aloud", "Lis à voix haute")}
+        title={copyTop30(lang, "مراجعة الضمائر والأوقات", "Pronouns and times review", "Révision pronoms et temps")}
         onBack={onBack}
         lang={lang}
       />
@@ -1312,7 +1312,7 @@ function ChantSession({
         <div lang="fr" className="font-black text-4xl sm:text-5xl break-words">{verb.infinitive}</div>
         <div className="mt-3"><Top30Meaning verb={verb} big /></div>
         <p dir={rtl ? "rtl" : undefined} lang={rtl ? "ar" : undefined} className="mt-5 text-lg font-semibold break-words">
-          {copyTop30(lang, "قرا سلم الضمائر والجمل الأربعة بصوت عالي، وبدل الضمير حتى تدوز عليهم كاملين. هادي غير مراجعة، ماشي دليل على الحفظ.", "Read the pronoun ladder and the four sentences aloud, changing pronoun until you cover them all. This is reference only, not proof of memorisation.", "Lis l'échelle des pronoms et les quatre phrases à voix haute, en changeant de pronom jusqu'à les couvrir tous. C'est une référence, pas une preuve de mémorisation.")}
+          {copyTop30(lang, "راجع سلم الضمائر والجمل الأربعة، وبدل الضمير حتى تدوز عليهم كاملين. هادي غير مراجعة، ماشي دليل على الحفظ.", "Review the pronoun ladder and four sentences, changing pronoun until you cover them all. Reference only, not proof of memorisation.", "Révise l'échelle des pronoms et les quatre phrases, en changeant de pronom. Référence seulement, pas une preuve de mémorisation.")}
         </p>
         <div className="mt-4">
           <Top30PresentLadder verb={verb} lang={lang} selected={pronoun} onSelect={setPronoun} />
@@ -1613,9 +1613,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           {copyTop30(lang, "هادي غير للمراجعة. اللعبة هي الطريق الأساسي للحفظ.", "Reference only. The game is the main road to memorising.", "Référence seulement. Le jeu est le chemin principal pour mémoriser.")}
         </p>
         <Panel bodyClassName="divide-y divide-line">
-          <Row onClick={() => startFlash(referenceQueue.slice(0, 12), "Flash Top 30", "fixed")} title="Flash Top 30" meta={copyTop30(lang, "اثنا عشر فعل", "12 verbs", "12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setScreen({ kind: "chant", queue: referenceQueue.slice(0, 5), sessionKey: Date.now() })} title={copyTop30(lang, "قرا بصوت عالي", "Read aloud", "Lire à voix haute")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
-          <Row onClick={() => setScreen({ kind: "speed", sessionKey: Date.now(), top30: true })} title={copyTop30(lang, "سرعة Top 30", "Top-30 speed", "Vitesse Top 30")} meta={copyTop30(lang, "ستين ثانية · كل الضمائر والأزمنة الأربعة", "60s · every pronoun, four tenses", "60 s · tous les pronoms, quatre temps")} trailing={<span aria-hidden className="text-muted">›</span>} />
+          <Row onClick={() => setScreen({ kind: "chant", queue: referenceQueue.slice(0, 5), sessionKey: Date.now() })} title={copyTop30(lang, "مراجعة الضمائر والأوقات", "Pronouns and times review", "Révision pronoms et temps")} meta="Avant · Hier · Aujourd'hui · Demain" trailing={<span aria-hidden className="text-muted">›</span>} />
           <Row onClick={() => window.print()} title={copyTop30(lang, "طبع Top 30", "Print Top-30 sheet", "Imprimer le Top 30")} meta={copyTop30(lang, "ورقة وحدة للحيط", "One page for your wall", "Une page pour ton mur")} trailing={<span aria-hidden className="text-muted">›</span>} />
         </Panel>
         <ol className="divide-y divide-line mt-5 print-area">

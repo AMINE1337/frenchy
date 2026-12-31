@@ -960,3 +960,25 @@ button.m3-wood-tile:active { transform: translateY(3px) scale(.97); box-shadow: 
   .m3-power-label { font-size: 10px; }
   .m3-teach-card .text-3xl { font-size: 26px; line-height: 1.25; }
 }
+
+
+/* Objective Top 30: level actions stay visible; choices keep high contrast. */
+.m3-level-actions {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-h, 56px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 20;
+  padding: 8px;
+  border-radius: 20px;
+  background: rgb(5 46 22 / .88);
+  box-shadow: 0 10px 24px rgb(0 0 0 / .35);
+  backdrop-filter: blur(4px);
+}
+@media (min-width: 768px) {
+  .m3-level-actions { bottom: 12px; }
+}
+.m3-mission-card .m3-card-action {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
+  box-shadow: 0 6px 0 #365314, 0 10px 18px rgb(0 0 0 / .3);
+}

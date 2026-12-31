@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { top30Verbs, verbById } from "../data/verb-master";
 import {
+  TOP30_PHRASES,
+  TOP30_PHRASE_CONTEXT_LABELS,
+  top30PhrasesForVerb,
+} from "../data/top30-phrases";
+import {
   TOP30_BOARD_COLS,
   TOP30_BOARD_ROWS,
   TOP30_CONTINUE_PRICE,
@@ -11,7 +16,6 @@ import {
   TOP30_LEVEL_NODES,
   TOP30_SCENARIOS,
   top30MixedTeachSteps,
-  TOP30_NON_JE_PRONOUNS,
   TOP30_POWERUP_PRICES,
   TOP30_PRONOUNS,
   TOP30_TENSES,
@@ -23,9 +27,10 @@ import {
   parseTop30MethodState,
   tenseEvidenceCount,
   top30AdvanceTeach,
+  top30AnswerMission,
+  top30AnswerTeach,
   top30CurrentTeachStep,
   top30PatternNote,
-  top30RevealTeach,
   top30TenseChunk,
   top30VerbTeachSteps,
   top30AttemptSwap,
@@ -41,7 +46,6 @@ import {
   top30FindMatches,
   top30FindValidMove,
   top30GenerateBoard,
-  top30GradeMission,
   top30LevelNode,
   top30MethodCounts,
   top30PlaySwap,
@@ -49,7 +53,6 @@ import {
   top30PronounForm,
   top30ResolveBoard,
   top30RestartMatch,
-  top30RevealMission,
   top30ShuffleBoard,
   top30StartLevel,
   top30StartReviewLevel,
@@ -99,9 +102,10 @@ function finishTeaching(state: Top30MethodState): Top30MethodState {
   while (next.matchSession?.phase === "intro" && guard < 80) {
     const step = top30CurrentTeachStep(next);
     if (!step) break;
-    const noGrade = ["anchor", "pattern", "ready"].includes(step.stage);
-    if (!noGrade) next = top30RevealTeach(next);
-    next = top30AdvanceTeach(next, noGrade ? null : true);
+    if (step.choices?.length || step.tiles?.length) {
+      next = top30AnswerTeach(next, step.correctChoice ?? "");
+    }
+    next = top30AdvanceTeach(next);
     guard += 1;
   }
   return next;
@@ -122,12 +126,18 @@ function playOneMove(state: Top30MethodState): Top30MethodState {
 }
 
 function answerMission(state: Top30MethodState, known = true): Top30MethodState {
-  let next = top30RevealMission(state);
-  next = top30GradeMission(next, known, 1_700_000_000_000);
+  const mission = top30CurrentMission(state);
+  if (!mission) return state;
+  const selected = known
+    ? mission.correctChoice ?? ""
+    : mission.tiles?.length
+      ? [...mission.tiles].reverse().join(" ")
+      : mission.choices?.find((choice) => choice !== mission.correctChoice) ?? "wrong";
+  const next = top30AnswerMission(state, selected, 1_700_000_000_000);
   return top30ContinueAfterMission(next);
 }
 
-/** Play a whole level with valid moves and honest mission grades. */
+/** Play a whole level with valid moves and objective mission answers. */
 function playLevel(state: Top30MethodState, known = true): Top30MethodState {
   let next = state.matchSession?.phase === "intro" ? finishTeaching(state) : state;
   let guard = 0;
@@ -331,55 +341,55 @@ describe("match-3 board engine", () => {
 });
 
 describe("verb missions inside the board", () => {
-  it("each verb level has 8 missions covering meaning, 4 non-je pronouns, 4 tenses, flip, use-it", () => {
+  it("each verb level has 6 short objective daily-phrase missions", () => {
     for (const verb of top30Verbs) {
       const levelNumber = top30Verbs.indexOf(verb) + 1;
       const missions = top30VerbMissions(verb, levelNumber);
-      expect(missions).toHaveLength(8);
-      expect(missions.filter((m) => m.kind === "meaning").map((m) => m.meaningDirection).sort())
-        .toEqual(["meaningToVerb", "verbToMeaning"]);
-      const formPronouns = missions.filter((m) => m.kind === "form").map((m) => m.pronoun);
-      expect(new Set(formPronouns).size).toBe(4);
-      for (const pronoun of formPronouns) expect(TOP30_NON_JE_PRONOUNS).toContain(pronoun);
-      expect(new Set(missions.filter((m) => m.kind === "form").map((m) => m.tense)))
-        .toEqual(new Set(TOP30_TENSES));
-      expect(missions.some((m) => m.kind === "flip")).toBe(true);
-      expect(missions.some((m) => m.kind === "useIt")).toBe(true);
+      expect(missions).toHaveLength(6);
+      expect(missions.map((mission) => mission.drill)).toEqual([
+        "meaningMatch", "formChoice", "buildPhrase",
+        "dialogueReply", "errorHunt", "tenseTransform",
+      ]);
+      expect(new Set(missions.map((mission) => mission.phraseId)).size).toBe(6);
+      expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(6);
       for (const mission of missions) {
-        expect(mission.answerFr.length).toBeGreaterThan(1);
-        expect(mission.promptFr.length).toBeGreaterThan(1);
+        expect(mission.correctChoice, mission.id).toBeTruthy();
+        expect(mission.explanationDarija).toMatch(/[\u0600-\u06FF]/);
+        expect(mission.translationDarija).toMatch(/[\u0600-\u06FF]/);
+        expect(mission.translationEnglish?.length).toBeGreaterThan(3);
+        if (mission.tiles?.length) {
+          expect(mission.tiles.join(" ")).not.toBe(mission.correctChoice);
+          expect([...mission.tiles].sort()).toEqual(mission.correctChoice?.split(" ").sort());
+        } else {
+          expect(mission.choices).toContain(mission.correctChoice);
+          expect(new Set(mission.choices).size).toBe(mission.choices?.length);
+        }
       }
     }
   });
 
-  it("boss missions mix all five verbs twice with varied pronouns", () => {
+  it("boss board missions are one objective review per verb, no repeats", () => {
     const missions = top30BossMissions(TOP30_GROUPS[0].verbs.map((v) => v.id), 42);
-    expect(missions).toHaveLength(10);
-    for (const verb of TOP30_GROUPS[0].verbs) {
-      expect(missions.filter((m) => m.verbId === verb.id)).toHaveLength(2);
-    }
-    const pronouns = new Set(missions.map((m) => m.pronoun).filter(Boolean));
-    expect(pronouns.size).toBeGreaterThanOrEqual(4);
+    expect(missions).toHaveLength(5);
+    expect(missions.map((mission) => mission.verbId))
+      .toEqual(TOP30_GROUPS[0].verbs.map((verb) => verb.id));
+    expect(new Set(missions.map((mission) => mission.id)).size).toBe(5);
+    expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(5);
+    for (const mission of missions) expect(mission.choices).toContain(mission.correctChoice);
   });
 
-  it("a mission pauses the board every three moves; grading needs reveal first", () => {
+  it("a mission pauses the board every two moves and is checked by the app", () => {
     let state = startLevel("verb-1");
     state = playOneMove(state);
     expect(state.matchSession?.phase).toBe("board");
     state = playOneMove(state);
-    expect(state.matchSession?.phase).toBe("board");
-    state = playOneMove(state);
     expect(state.matchSession?.phase).toBe("mission");
-    const mission = top30CurrentMission(state);
-    expect(mission).not.toBeNull();
-    // Cannot grade before saying it aloud and revealing.
-    const unrevealed = top30GradeMission(state, true);
-    expect(unrevealed.matchSession?.missionFeedback).toBeNull();
+    const mission = top30CurrentMission(state)!;
     const movesBefore = state.matchSession!.movesLeft;
     const coinsBefore = state.coins;
-    state = top30RevealMission(state);
-    state = top30GradeMission(state, true, 1_700_000_000_000);
+    state = top30AnswerMission(state, mission.correctChoice ?? "", 1_700_000_000_000);
     expect(state.matchSession?.missionFeedback?.known).toBe(true);
+    expect(state.matchSession?.missionFeedback?.selected).toBe(mission.correctChoice);
     expect(state.matchSession?.movesLeft).toBe(movesBefore + 1);
     expect(state.coins).toBeGreaterThan(coinsBefore);
     state = top30ContinueAfterMission(state);
@@ -387,17 +397,20 @@ describe("verb missions inside the board", () => {
     expect(state.matchSession?.missionsDone).toBe(1);
   });
 
-  it("wrong mission is gentle, returns later, and joins the review list", () => {
+  it("wrong mission returns later in a fresh phrase and joins review", () => {
     let state = startLevel("verb-1");
-    state = playOneMove(playOneMove(playOneMove(state)));
+    state = playOneMove(playOneMove(state));
     const mission = top30CurrentMission(state)!;
     const totalBefore = state.matchSession!.missions.length;
-    state = top30RevealMission(state);
-    state = top30GradeMission(state, false, 1_700_000_000_000);
+    const wrong = mission.choices?.find((choice) => choice !== mission.correctChoice) ?? "wrong";
+    state = top30AnswerMission(state, wrong, 1_700_000_000_000);
+    expect(state.matchSession?.missionFeedback?.known).toBe(false);
     expect(state.matchSession?.missionFeedback?.returnsLater).toBe(true);
     expect(state.matchSession?.missions.length).toBe(totalBefore + 1);
+    const retry = state.matchSession!.missions.find((item) => item.id.startsWith("mission-retry-"));
+    expect(retry?.phraseId).not.toBe(mission.phraseId);
+    expect(retry?.promptFr).not.toBe(mission.promptFr);
     expect(state.reviewVerbIds).toContain(mission.verbId);
-    expect(state.matchSession?.phase).toBe("mission");
     state = top30ContinueAfterMission(state);
     expect(state.matchSession?.phase).toBe("board");
   });
@@ -472,7 +485,7 @@ describe("win, lose, stars, chest, continue", () => {
     expect(state.unlockedNode).toBeGreaterThanOrEqual(5);
     const boss = startLevel("boss-1", state, 4242);
     expect(boss.matchSession?.kind).toBe("boss");
-    expect(boss.matchSession?.missions).toHaveLength(10);
+    expect(boss.matchSession?.missions).toHaveLength(5);
     const bossWon = playLevel(boss);
     expect(bossWon.matchSession?.phase).toBe("won");
     expect(bossWon.completedGroups).toContain(0);
@@ -548,9 +561,10 @@ describe("resume, review and migration", () => {
   it("exact resume preserves board, missions, score, moves and power-ups", () => {
     let state = startLevel("verb-1");
     state = playOneMove(playOneMove(state)); // mission phase
-    state = top30RevealMission(state);
+    const mission = top30CurrentMission(state)!;
+    state = top30AnswerMission(state, mission.correctChoice ?? "");
     const parsed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
-    expect(parsed.version).toBe(5);
+    expect(parsed.version).toBe(6);
     expect(parsed.matchSession).toEqual(state.matchSession);
     expect(parsed.powerups).toEqual(state.powerups);
     expect(parsed.levelStars).toEqual(state.levelStars);
@@ -573,7 +587,7 @@ describe("resume, review and migration", () => {
     expect(won.reviewVerbIds).toEqual([]);
   });
 
-  it("migrates v4 farm progress: XP, coins, stars, unlocks, evidence, no false mastery", () => {
+  it("migrates v4 progress but resets speaking evidence: no false objective mastery", () => {
     const v4 = {
       version: 4,
       evidence: {
@@ -608,7 +622,7 @@ describe("resume, review and migration", () => {
       streakFreeze: 1,
     };
     const parsed = parseTop30MethodState(v4);
-    expect(parsed.version).toBe(5);
+    expect(parsed.version).toBe(6);
     expect(parsed.totalXp).toBe(1234);
     expect(parsed.coins).toBe(321);
     expect(parsed.streakDays).toBe(4);
@@ -617,8 +631,10 @@ describe("resume, review and migration", () => {
     expect(parsed.levelStars["boss-1"]).toBe(2);
     expect(parsed.unlockedNode).toBeGreaterThanOrEqual(6);
     expect(parsed.powerups.hint).toBe(3 + 2);
-    expect(isTop30VerbMastered(parsed, "etre")).toBe(true);
+    expect(isTop30VerbMastered(parsed, "etre")).toBe(false);
     expect(isTop30VerbMastered(parsed, "avoir")).toBe(false);
+    expect(parsed.harvestedVerbIds).toEqual([]);
+    expect(parsed.evidence).toEqual({});
     expect(top30MethodCounts(parsed).stars).toBe(12);
     // Next playable level is verb-6.
     expect(TOP30_LEVEL_NODES[top30CurrentNodeIndex(parsed)].id).toBe("verb-6");
@@ -632,13 +648,13 @@ describe("resume, review and migration", () => {
       totalXp: 50,
       coins: 10,
     });
-    expect(v1.version).toBe(5);
-    expect(evidenceFor(v1, "etre").pronouns.je).toBe(true);
+    expect(v1.version).toBe(6);
+    expect(evidenceFor(v1, "etre").pronouns.je).toBeUndefined();
     expect(nonJePronounCount(evidenceFor(v1, "etre"))).toBe(0);
     expect(isTop30VerbMastered(v1, "etre")).toBe(false);
-    for (const junk of [null, undefined, 42, "x", [], { version: 99 }, { version: 5, matchSession: { board: "no" } }]) {
+    for (const junk of [null, undefined, 42, "x", [], { version: 99 }, { version: 6, matchSession: { board: "no" } }]) {
       const parsed = parseTop30MethodState(junk);
-      expect(parsed.version).toBe(5);
+      expect(parsed.version).toBe(6);
       expect(parsed.matchSession).toBeNull();
     }
   });
@@ -662,23 +678,31 @@ describe("resume, review and migration", () => {
 
 
 describe("learning-first verb pedagogy", () => {
-  it("every verb teaches anchor, pattern, build, hide, flip, time, use-it, personal, ready in order", () => {
+  it("every verb has a short objective queue: phrase, pattern, varied drills, ready", () => {
     for (const verb of top30Verbs) {
       const steps = top30VerbTeachSteps(verb, 1);
-      const stages = steps.map((step) => step.stage);
-      expect(stages[0], verb.id).toBe("anchor");
-      expect(stages[1], verb.id).toBe("pattern");
-      expect(stages.slice(2, 8), verb.id).toEqual(["build", "build", "build", "build", "build", "build"]);
-      expect(stages[8], verb.id).toBe("hide");
-      expect(stages.filter((stage) => stage === "flip").length, verb.id).toBeGreaterThanOrEqual(2);
-      expect(stages.filter((stage) => stage === "time").length, verb.id).toBe(4);
-      expect(stages.at(-3), verb.id).toBe("useIt");
-      expect(stages.at(-2), verb.id).toBe("personal");
-      expect(stages.at(-1), verb.id).toBe("ready");
-      const buildPronouns = steps.filter((step) => step.stage === "build").map((step) => step.pronoun);
-      expect(buildPronouns, verb.id).toEqual(["je", "tu", "ilElleOn", "nous", "vous", "ilsElles"]);
-      const timeTenses = new Set(steps.filter((step) => step.stage === "time").map((step) => step.tense));
-      expect(timeTenses.size, verb.id).toBe(4);
+      expect(steps.length, verb.id).toBeLessThanOrEqual(13);
+      expect(steps[0].stage, verb.id).toBe("anchor");
+      expect(steps[0].phraseId, verb.id).toBeTruthy();
+      expect(steps[0].translationDarija, verb.id).toMatch(/[\u0600-\u06FF]/);
+      expect(steps[1].stage, verb.id).toBe("pattern");
+      expect(steps.at(-1)?.stage, verb.id).toBe("ready");
+      const drills = steps.map((step) => step.drill).filter(Boolean);
+      for (const drill of [
+        "formChoice", "buildPhrase", "meaningMatch", "dialogueReply",
+        "pronounFlip", "tenseTransform", "errorHunt",
+      ]) {
+        expect(drills, `${verb.id}:${drill}`).toContain(drill);
+      }
+      const pronouns = new Set(steps.map((step) => step.pronoun).filter(Boolean));
+      expect(pronouns, verb.id).toEqual(new Set(TOP30_PRONOUNS.map((pronoun) => pronoun.id)));
+      const tenses = new Set(steps.map((step) => step.tense).filter(Boolean));
+      expect(tenses, verb.id).toEqual(new Set(TOP30_TENSES));
+      for (const step of steps.filter((item) => item.choices?.length || item.tiles?.length)) {
+        expect(step.correctChoice, step.id).toBeTruthy();
+        expect(step.explanationDarija, step.id).toMatch(/[\u0600-\u06FF]/);
+        if (step.choices?.length) expect(step.choices).toContain(step.correctChoice);
+      }
     }
   });
 
@@ -697,34 +721,40 @@ describe("learning-first verb pedagogy", () => {
     expect(top30TenseChunk(verbById.aller, "futurSimple").chunkFr).toContain("ir + ai");
   });
 
-  it("board stays locked until teaching finishes; wrong steps return after 1/3/7", () => {
+  it("board stays locked until teaching finishes; wrong answer returns in a fresh phrase", () => {
     let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
     expect(state.matchSession?.phase).toBe("intro");
     expect(top30BeginMatch(state).matchSession?.phase).toBe("intro");
     expect(top30PlaySwap(state, { row: 0, col: 0 }, { row: 0, col: 1 }).valid).toBe(false);
-    // anchor + pattern (no grade), then first build step graded wrong.
-    state = top30AdvanceTeach(state, null);
-    state = top30AdvanceTeach(state, null);
-    expect(top30CurrentTeachStep(state)?.stage).toBe("build");
-    const wrongId = top30CurrentTeachStep(state)?.id;
-    state = top30RevealTeach(state);
-    state = top30AdvanceTeach(state, false);
-    const queueIds = state.matchSession?.teachQueue.map((step) => step.id) ?? [];
-    const retryIndex = queueIds.findIndex((id) => id.startsWith(`${wrongId}-retry`));
-    expect(retryIndex).toBe(state.matchSession!.teachIndex + 1);
+    state = top30AdvanceTeach(state);
+    state = top30AdvanceTeach(state);
+    const step = top30CurrentTeachStep(state)!;
+    expect(step.choices?.length).toBeGreaterThan(1);
+    // Cannot advance before answering.
+    expect(top30AdvanceTeach(state).matchSession?.teachIndex).toBe(state.matchSession?.teachIndex);
+    const wrong = step.choices?.find((choice) => choice !== step.correctChoice) ?? "wrong";
+    state = top30AnswerTeach(state, wrong);
+    expect(state.matchSession?.teachFeedback?.known).toBe(false);
+    expect(state.matchSession?.teachFeedback?.correctChoice).toBe(step.correctChoice);
+    const retry = state.matchSession?.teachQueue.find((item) => item.id.includes("retry") || item.phraseId !== step.phraseId && item.attempts > 0);
+    expect(retry?.phraseId).not.toBe(step.phraseId);
     expect(state.reviewVerbIds).toContain("etre");
+    state = top30AdvanceTeach(state);
     const done = finishTeaching(state);
     expect(done.matchSession?.phase).toBe("board");
   });
 
-
-  it("no sentence is repeated inside one verb session", () => {
+  it("no phrase or prompt is repeated inside one verb session", () => {
     for (const verb of top30Verbs) {
       const steps = top30VerbTeachSteps(verb, 3);
-      const answers = steps
-        .filter((step) => !["pattern", "hide"].includes(step.stage))
-        .map((step) => step.answerFr);
-      expect(new Set(answers).size, verb.id).toBe(answers.length);
+      const phraseIds = steps.map((step) => step.phraseId).filter(Boolean);
+      // Ready reuses the future phrase only as a summary label, not a drill.
+      const drillPhraseIds = steps
+        .filter((step) => step.choices?.length || step.tiles?.length)
+        .map((step) => step.phraseId)
+        .filter(Boolean);
+      expect(new Set(drillPhraseIds).size, verb.id).toBe(drillPhraseIds.length);
+      expect(phraseIds.length, verb.id).toBeGreaterThanOrEqual(8);
       const prompts = steps.map((step) => `${step.stage}:${step.promptFr}`);
       expect(new Set(prompts).size, verb.id).toBe(prompts.length);
     }
@@ -755,7 +785,12 @@ describe("learning-first verb pedagogy", () => {
 
   it("boss teaching is the scenario, and next group stays locked until it is passed", () => {
     const steps = top30MixedTeachSteps(TOP30_GROUPS[0].verbs.map((verb) => verb.id));
-    expect(steps.filter((step) => step.stage === "useIt")).toHaveLength(12);
+    expect(steps.filter((step) => step.drill === "scenarioReply")).toHaveLength(12);
+    for (const step of steps.filter((item) => item.drill === "scenarioReply")) {
+      expect(step.choices).toContain(step.correctChoice);
+      expect(step.correctChoice).toBe(step.answerFr);
+    }
+    expect(new Set(steps.map((step) => step.answerFr)).size).toBe(steps.length);
     expect(steps.at(-1)?.stage).toBe("ready");
     let state = emptyTop30MethodState();
     for (const nodeId of ["verb-1", "verb-2", "verb-3", "verb-4", "verb-5"]) {
@@ -769,25 +804,26 @@ describe("learning-first verb pedagogy", () => {
     expect(boss.unlockedNode).toBeGreaterThanOrEqual(6);
   });
 
-  it("wrong flip returns in a fresh sentence, not the same line", () => {
+  it("wrong flip returns in a fresh phrase, not the same line", () => {
     let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
     let guard = 0;
-    while (top30CurrentTeachStep(state)?.stage !== "flip" && guard < 30) {
+    while (top30CurrentTeachStep(state)?.drill !== "pronounFlip" && guard < 30) {
       const step = top30CurrentTeachStep(state);
       if (!step) break;
-      const noGrade = ["anchor", "pattern", "ready"].includes(step.stage);
-      if (!noGrade) state = top30RevealTeach(state);
-      state = top30AdvanceTeach(state, noGrade ? null : true);
+      if (step.choices?.length || step.tiles?.length) {
+        state = top30AnswerTeach(state, step.correctChoice ?? "");
+      }
+      state = top30AdvanceTeach(state);
       guard += 1;
     }
-    const flip = top30CurrentTeachStep(state);
-    expect(flip?.stage).toBe("flip");
-    state = top30RevealTeach(state);
-    state = top30AdvanceTeach(state, false);
-    const retry = state.matchSession?.teachQueue.find((step) => step.id.startsWith(`${flip?.id}-retry`));
+    const flip = top30CurrentTeachStep(state)!;
+    expect(flip.drill).toBe("pronounFlip");
+    const wrong = flip.choices?.find((choice) => choice !== flip.correctChoice) ?? "wrong";
+    state = top30AnswerTeach(state, wrong);
+    const retry = state.matchSession?.teachQueue.find((step) => step.attempts > 0);
     expect(retry).toBeTruthy();
-    expect(retry?.answerFr).not.toBe(flip?.answerFr);
-    expect(retry?.promptFr).not.toBe(flip?.promptFr);
+    expect(retry?.phraseId).not.toBe(flip.phraseId);
+    expect(retry?.promptFr).not.toBe(flip.promptFr);
   });
 
   it("surprise gift tile pays coins and a bonus move when cleared", () => {
@@ -802,7 +838,7 @@ describe("learning-first verb pedagogy", () => {
 
   it("later levels interleave the previous verb", () => {
     const steps = top30VerbTeachSteps(verbById.avoir, 2);
-    expect(steps.some((step) => step.verbId === "etre" && step.stage === "flip")).toBe(true);
+    expect(steps.some((step) => step.verbId === "etre" && step.drill === "formChoice")).toBe(true);
   });
 });
 
@@ -843,14 +879,21 @@ describe("match-3 UI source guarantees", () => {
     for (const needle of [
       "top30RestartMatch", "top30ClaimChest", "top30ContinueWithCoins",
       "top30BuyPowerup", "top30UseUndo", "top30UseHint", "top30UseShuffle",
-      "top30UseBlast", "MissionCard", "TeachCard", "VoiceRecorder",
-      "قلت الجواب بصوت عالي", "عرفتها", "باقي صعيبة",
+      "top30UseBlast", "MissionCard", "TeachCard", "ObjectiveAnswer",
+      "top30AnswerTeach", "top30AnswerMission", "اختار الجواب الصحيح",
     ]) {
       expect(component, needle).toContain(needle);
     }
   });
 
-  it("no typing, no TTS, no speech recognition; generated game SFX only", () => {
+  it("no speaking, recording, self-grade, typing, TTS or speech recognition in Top 30 game", () => {
+    for (const banned of [
+      "VoiceRecorder", "🎤", "بصوت عالي", "عرفتها", "باقي صعيبة",
+      "Say the", "aloud", "grade yourself", "top30RevealTeach",
+      "top30RevealMission", "top30GradeMission",
+    ]) {
+      expect(component, banned).not.toContain(banned);
+    }
     expect(component).not.toContain("<input");
     expect(component).not.toContain("<textarea");
     expect(component).not.toContain("speechSynthesis");
@@ -911,7 +954,7 @@ describe("match-3 UI source guarantees", () => {
   it("teach, mission and shop cards scroll internally with sticky actions", () => {
     for (const needle of [
       "m3-teach-card", "m3-teach-actions", "m3-mission-card",
-      "m3-card-actions", "m3-overlay-fixed", "m3-level-select",
+      "m3-level-actions", "m3-overlay-fixed", "m3-level-select",
     ]) {
       expect(component, needle).toContain(needle);
     }
@@ -935,5 +978,49 @@ describe("match-3 UI source guarantees", () => {
     expect(top30LevelNode("verb-30")?.verbId).toBe("arriver");
     expect(top30LevelNode("boss-6")?.groupIndex).toBe(5);
     expect(top30LevelNode("nope")).toBeNull();
+  });
+
+  it("daily-life phrase bank covers all verbs, contexts, pronouns and tenses", () => {
+    expect(TOP30_PHRASES).toHaveLength(240);
+    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.fr)).size).toBe(240);
+    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.id)).size).toBe(240);
+    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.context)))
+      .toEqual(new Set(Object.keys(TOP30_PHRASE_CONTEXT_LABELS)));
+    for (const verb of top30Verbs) {
+      const phrases = top30PhrasesForVerb(verb.id);
+      expect(phrases, verb.id).toHaveLength(8);
+      expect(new Set(phrases.map((phrase) => phrase.pronoun)), verb.id)
+        .toEqual(new Set(TOP30_PRONOUNS.map((pronoun) => pronoun.id)));
+      expect(phrases.filter((phrase) => phrase.tense === "present"), verb.id).toHaveLength(6);
+      expect(phrases.some((phrase) => ["imparfait", "passeCompose"].includes(phrase.tense)), verb.id).toBe(true);
+      expect(phrases.some((phrase) => phrase.tense === "futurSimple"), verb.id).toBe(true);
+      for (const phrase of phrases) {
+        expect(phrase.fr, phrase.id).toContain(phrase.form);
+        expect(phrase.darija, phrase.id).toMatch(/[\u0600-\u06FF]/);
+        expect(phrase.darija, phrase.id).not.toMatch(/[A-Za-z]/);
+        expect(phrase.english.length, phrase.id).toBeGreaterThan(5);
+        expect(phrase.fr, phrase.id).not.toMatch(/Dans le train, nous sommes à la maison/);
+      }
+    }
+  });
+
+  it("board goal crop exists on the board and in refills; level actions stay visible", () => {
+    for (const seed of [1, 2, 3, 42, 99, 12345]) {
+      const state = top30StartLevel(emptyTop30MethodState(), "verb-1", seed);
+      const session = state.matchSession!;
+      expect(session.board.flat().some((tile) => tile.kind === session.targetKind)).toBe(true);
+      expect(session.targetKind).not.toBe("corn");
+      expect(session.movesTotal).toBeLessThanOrEqual(18);
+      expect(session.missions).toHaveLength(6);
+    }
+    expect(component).toContain("m3-level-actions");
+    expect(component).toContain("مهرجان: محادثة");
+    expect(component).toContain("كمل المستوى الحالي");
+    expect(css).toContain(".m3-level-actions");
+    expect(css).toContain("position: sticky");
+    // Objective choices: dark text on cream, white on dark green/brown.
+    expect(component).toContain("bg-[#FFF7E0] text-[#451A03]");
+    expect(component).toContain("bg-[#365314] text-white");
+    expect(component).toContain("bg-[#7C2D12] text-white");
   });
 });
