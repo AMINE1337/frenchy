@@ -95,6 +95,9 @@ const AnimeCityArcade = dynamic(() => import("../components/AnimeCity").then((m)
 const MarcheAnimeGame = dynamic(() => import("../components/AnimeCity").then((m) => m.MarcheAnimeGame), { loading });
 const CaisseExpressGame = dynamic(() => import("../components/AnimeCity").then((m) => m.CaisseExpressGame), { loading });
 const ChessPuzzleGame = dynamic(() => import("../components/ChessPuzzle").then((m) => m.ChessPuzzleGame), { loading });
+const GamePontGame = dynamic(() => import("../components/GamePont").then((m) => m.GamePontGame), { loading });
+const GameUsine = dynamic(() => import("../components/GameUsine").then((m) => m.GameUsine), { loading });
+const GameAtelier = dynamic(() => import("../components/GameAtelier").then((m) => m.GameAtelier), { loading });
 const DarijaSection = dynamic(() => import("../components/Darija").then((m) => m.DarijaSection), { loading });
 const SeasonsHub = dynamic(() => import("../components/Seasons").then((m) => m.SeasonsHub), { loading });
 const ChapterPlayer = dynamic(() => import("../components/Seasons").then((m) => m.ChapterPlayer), { loading });
@@ -139,7 +142,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "marche" | "caisse" | "echecs"; key: number }
+  | { name: "marche" | "caisse" | "echecs" | "pont" | "usine" | "atelier"; key: number }
   | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio" | "day-audio"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
@@ -342,7 +345,7 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "Top 30 verbes", adjectives: "Adjectifs", reading: "Lecture",
-      games: "Jeux", marche: "Marché Anime", caisse: "Caisse Express", echecs: "Club d'Échecs",
+      games: "Jeux", marche: "Marché Anime", caisse: "Caisse Express", echecs: "Club d'Échecs", pont: "Pont Néon", usine: "Usine des Temps", atelier: "Atelier Style",
       scroll: view.name === "scroll" && view.mode === "story" ? "Histoires" : "Scroll",
       oral: "Français oral", lab: "Labo", darija: "Français f Darija", ana: "Ana li kandwi", script: "Ana li kandwi",
     };
@@ -760,6 +763,12 @@ function MainView({
           onClaim={claimAnime}
         />
       );
+    case "pont":
+      return <GamePontGame key={view.key} lang={lang} today={today} onExit={() => setView({ name: "explore" })} onNext={() => setView({ name: "usine", key: Date.now() })} onClaim={claimAnime} />;
+    case "usine":
+      return <GameUsine key={view.key} lang={lang} today={today} onExit={() => setView({ name: "explore" })} onNext={() => setView({ name: "atelier", key: Date.now() })} onClaim={claimAnime} />;
+    case "atelier":
+      return <GameAtelier key={view.key} lang={lang} today={today} onExit={() => setView({ name: "explore" })} onNext={() => setView({ name: "pont", key: Date.now() })} onClaim={claimAnime} />;
     case "categories":
       return <CategoriesTab categories={categories} lang={lang} state={state} onCategory={openCategory} onExtra={goExtra} />;
     case "dialogues":

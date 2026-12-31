@@ -115,7 +115,6 @@ export function AnimeCityArcade({
   onGoal?: (xp: number | null) => void;
   showAdmin?: boolean;
 }) {
-  const [preview, setPreview] = useState<AnimeDistrict | null>(null);
   const city = state.animeCity;
   const due = dueCount(state);
   const episode = dailyEpisode(today, due)
@@ -123,13 +122,8 @@ export function AnimeCityArcade({
     .filter((d): d is AnimeDistrict => !!d);
   const doneToday = new Set(city.dailyDone[today] ?? []);
 
-  const open = (d: AnimeDistrict) => {
-    if (d.status === "locked" && city.keys < (d.keysRequired ?? 0)) {
-      setPreview(d);
-      return;
-    }
-    onExtra(d.view);
-  };
+  const open = (d: AnimeDistrict) => onExtra(d.view);
+  const fullGames = ANIME_DISTRICTS.filter((d) => d.status === "full");
 
   return (
     <div className="anime-city pb-8">
@@ -179,10 +173,10 @@ export function AnimeCityArcade({
       </section>
 
       <div className="anime-grid mt-4">
-        {ANIME_DISTRICTS.map((d) => {
-          const locked = d.status === "locked" && city.keys < (d.keysRequired ?? 0);
+        {fullGames.map((d) => {
+          const locked = false;
           const stars = city.stars[d.id] ?? 0;
-          const dueBadge = d.id === "secours" || d.id === "marche" ? due : 0;
+          const dueBadge = 0;
           return (
             <button key={d.id} type="button" onClick={() => open(d)} className="anime-tile" aria-label={`${districtTitle(d, lang)} — ${districtMission(d, lang)}`}>
               <span className="anime-tile-art"><SceneArt scene={d.scene} colors={d.colors} /></span>
@@ -212,28 +206,6 @@ export function AnimeCityArcade({
         )}
       </div>
 
-      {preview && (
-        <div className="anime-preview" role="dialog" aria-modal="true" aria-label={districtTitle(preview, lang)}>
-          <div className="anime-preview-card">
-            <div className="h-36 overflow-hidden rounded-2xl"><SceneArt scene={preview.scene} colors={preview.colors} /></div>
-            <h2 className="mt-3 text-xl font-bold">{preview.titleFr} 🔒</h2>
-            <p className="mt-1 text-sm opacity-80">{districtMission(preview, lang)}</p>
-            <p className="mt-2 font-semibold">
-              {city.keys}/{preview.keysRequired} {pick(lang, "مفاتيح — كمل لعبة بثلاثة نجوم باش تربح مفتاح",
-                "keys — finish a game with 3 stars to earn a key",
-                "clés — finis un jeu avec 3 étoiles pour gagner une clé")}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="anime-primary" onClick={() => { setPreview(null); onExtra("marche"); }}>
-                ▶ {pick(lang, "العب السوق", "Play Market", "Jouer au marché")}
-              </button>
-              <button type="button" className="anime-chip" onClick={() => setPreview(null)}>
-                {pick(lang, "رجع", "Back", "Retour")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { darijaAr } from "./darija-ar";
 /**
  * Anime City Adventure — shared arcade logic.
  *
- * Explore is a city of game districts. Marché Anime and Caisse Express are
+ * Explore is a city of game districts. Marché, Caisse, Chess, Pont, Usine, Atelier and Café are
  * full objective games here; other districts honestly preview/route to the
  * existing section until their own full game is built. No speaking, typing,
  * self-grading or synthetic voice is used by the new games.
@@ -37,13 +37,16 @@ export interface AnimeDistrict {
 
 export const ANIME_DISTRICTS: AnimeDistrict[] = [
   { id: "echecs", view: "echecs", titleFr: "Club d'Échecs", titleDarija: "نادي الشطرنج", titleEn: "Chess Club", missionDarija: "ألغاز شطرنج حقيقية بالفرنسية", missionEn: "Real chess puzzles in French", missionFr: "Échec et mat en 1 ou 2 coups", scene: "chess", colors: ["#f5d76e", "#8e44ad", "#12082e"], status: "full", count: "12" },
-  { id: "marche", view: "marche", titleFr: "Marché Anime", titleDarija: "السوق", titleEn: "Anime Market", missionDarija: "عطي لكل زبون الكلمة الصحيحة", missionEn: "Give each customer the right word", missionFr: "Donne le bon mot à chaque client", scene: "market", colors: ["#ff5d8f", "#ffb347", "#221133"], status: "full", count: "1445" },
-  { id: "caisse", view: "caisse", titleFr: "Caisse Express", titleDarija: "الكيس", titleEn: "Express Checkout", missionDarija: "خلّص، رجّع الصرف، وما تفوّتش التران", missionEn: "Pay, give change, catch the train", missionFr: "Paie, rends la monnaie, attrape le train", scene: "cash", colors: ["#00c2ff", "#7c4dff", "#101a3a"], status: "full" },
+  { id: "marche", view: "marche", titleFr: "Marché Anime", titleDarija: "السوق", titleEn: "Anime Market", missionDarija: "عطي لكل زبون الكلمة الصحيحة", missionEn: "Give each customer the right word", missionFr: "Donne le bon mot à chaque client", scene: "market", colors: ["#ff5d8f", "#ffb347", "#221133"], status: "preview", count: "1445" },
+  { id: "caisse", view: "caisse", titleFr: "Caisse Express", titleDarija: "الكيس", titleEn: "Express Checkout", missionDarija: "خلّص، رجّع الصرف، وما تفوّتش التران", missionEn: "Pay, give change, catch the train", missionFr: "Paie, rends la monnaie, attrape le train", scene: "cash", colors: ["#00c2ff", "#7c4dff", "#101a3a"], status: "preview" },
   { id: "ferme", view: "verbs", titleFr: "Ferme des Verbes", titleDarija: "مزرعة الأفعال", titleEn: "Verb Farm", missionDarija: "خمسة أفعال، سيناريو، ومن بعد الحفلة", missionEn: "Five verbs, a scenario, then the festival", missionFr: "Cinq verbes, un scénario, puis la fête", scene: "farm", colors: ["#38d977", "#ffd166", "#12351f"], status: "full", count: "30" },
-  { id: "pont", view: "grammar", titleFr: "Pont Néon", titleDarija: "قنطرة القواعد", titleEn: "Neon Bridge", missionDarija: "بني القنطرة بالقواعد الصحيحة", missionEn: "Build the bridge with correct grammar", missionFr: "Construis le pont avec la bonne grammaire", scene: "bridge", colors: ["#4cc9f0", "#4361ee", "#111133"], status: "preview", count: "62" },
-  { id: "usine", view: "verbs", titleFr: "Usine des Temps", titleDarija: "معمل الأزمنة", titleEn: "Tense Factory", missionDarija: "صاوب صيغة الفعل قبل ما توصل للماكينة", missionEn: "Build the verb form before the machine", missionFr: "Fabrique la forme avant la machine", scene: "factory", colors: ["#f72585", "#7209b7", "#1b1035"], status: "preview", count: "131" },
-  { id: "atelier", view: "adjectives", titleFr: "Atelier Style", titleDarija: "ورشة الوصف", titleEn: "Style Atelier", missionDarija: "وصف الشخصيات بالصفة الصحيحة", missionEn: "Describe characters with the right adjective", missionFr: "Décris les personnages avec le bon adjectif", scene: "atelier", colors: ["#ff8fab", "#c77dff", "#2b123d"], status: "preview", count: "162" },
+  { id: "pont", view: "pont", titleFr: "Pont Néon", titleDarija: "قنطرة القواعد", titleEn: "Neon Bridge", missionDarija: "بني القنطرة بالقواعد الصحيحة", missionEn: "Build the bridge with correct grammar", missionFr: "Construis le pont avec la bonne grammaire", scene: "bridge", colors: ["#4cc9f0", "#4361ee", "#111133"], status: "full", count: "62" },
+  { id: "usine", view: "usine", titleFr: "Usine des Temps", titleDarija: "معمل الأزمنة", titleEn: "Tense Factory", missionDarija: "صاوب صيغة الفعل قبل ما توصل للماكينة", missionEn: "Build the verb form before the machine", missionFr: "Fabrique la forme avant la machine", scene: "factory", colors: ["#f72585", "#7209b7", "#1b1035"], status: "full", count: "131" },
+  { id: "atelier", view: "atelier", titleFr: "Atelier Style", titleDarija: "ورشة الوصف", titleEn: "Style Atelier", missionDarija: "وصف الشخصيات بالصفة الصحيحة", missionEn: "Describe characters with the right adjective", missionFr: "Décris les personnages avec le bon adjectif", scene: "atelier", colors: ["#ff8fab", "#c77dff", "#2b123d"], status: "full", count: "162" },
   { id: "cafe", view: "oral", titleFr: "Café des Expressions", titleDarija: "قهوة العبارات", titleEn: "Expression Café", missionDarija: "اختار الجواب الطبيعي في القهوة", missionEn: "Choose the natural café reply", missionFr: "Choisis la réponse naturelle au café", scene: "cafe", colors: ["#ffb703", "#fb8500", "#2d1600"], status: "preview", count: "504" },
+  { id: "grammaire-biblio", view: "grammar", titleFr: "Bibliothèque Grammaire", titleDarija: "مكتبة القواعد", titleEn: "Grammar Library", missionDarija: "الدروس كاملة للمراجعة", missionEn: "Full lessons for review", missionFr: "Toutes les leçons à revoir", scene: "book", colors: ["#577590", "#43aa8b", "#10202d"], status: "preview", count: "62" },
+  { id: "adjectifs-biblio", view: "adjectives", titleFr: "Bibliothèque Adjectifs", titleDarija: "مكتبة الصفات", titleEn: "Adjective Library", missionDarija: "جميع الصفات والاتفاق", missionEn: "All adjectives and agreement", missionFr: "Tous les adjectifs et l'accord", scene: "book", colors: ["#577590", "#43aa8b", "#10202d"], status: "preview", count: "162" },
+  { id: "oral-biblio", view: "oral", titleFr: "Bibliothèque Orale", titleDarija: "مكتبة الهضرة", titleEn: "Oral Library", missionDarija: "العبارات والكلام الطبيعي", missionEn: "Chunks and natural speech", missionFr: "Expressions et français oral", scene: "book", colors: ["#577590", "#43aa8b", "#10202d"], status: "preview", count: "504" },
   { id: "nuit", view: "oral", titleFr: "Quartier de Nuit", titleDarija: "حي الليل", titleEn: "Night Quarter", missionDarija: "فرّق بين الآمن وكلام الشارع والفهم غير", missionEn: "Tell safe, street and understand-only apart", missionFr: "Distingue sûr, rue et à comprendre seulement", scene: "night", colors: ["#7209b7", "#3a0ca3", "#0b0620"], status: "preview", count: "997" },
   { id: "sons", view: "pronunciation", titleFr: "Serrure des Sons", titleDarija: "قفل الأصوات", titleEn: "Sound Lock", missionDarija: "حلّ الأبواب بنفس الصوت", missionEn: "Open doors with the same sound", missionFr: "Ouvre les portes avec le même son", scene: "sound", colors: ["#06d6a0", "#118ab2", "#062a33"], status: "preview" },
   { id: "metro", view: "reading", titleFr: "Métro des Lettres", titleDarija: "ميترو الحروف", titleEn: "Letter Metro", missionDarija: "سافر بالكلمة من محطة لمحطة", missionEn: "Route each word station by station", missionFr: "Fais voyager le mot de station en station", scene: "metro", colors: ["#00f5d4", "#00bbf9", "#06283d"], status: "preview", count: "12" },
@@ -246,12 +249,13 @@ export function animeTotalStars(state: AnimeCityState): number {
   return Object.values(state.stars).reduce((a, b) => a + b, 0);
 }
 
-/** Daily episode route: rescue (if due) → Marché → Caisse, seeded by day. */
+/** Daily episode route: only real full games, seeded by day. */
 export function dailyEpisode(day: string, due: number): string[] {
+  void due; // rescue/preview districts are hidden from Explore
   const seed = hashSeed(day);
-  const full = ["echecs", "marche", "caisse", "ferme"];
+  const full = ["echecs", "ferme", "pont", "usine", "atelier"];
   const rotated = full.map((_, i) => full[(i + seed) % full.length]);
-  return due > 0 ? ["secours", ...rotated.slice(0, 2)] : rotated.slice(0, 3);
+  return rotated.slice(0, 3);
 }
 
 /* ---------------- seeded randomness ---------------- */

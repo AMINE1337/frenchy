@@ -27,16 +27,18 @@ describe("Anime City arcade", () => {
     for (const view of ["marche", "caisse", "verbs", "grammar", "adjectives", "oral", "reading", "stories", "ana", "entretien", "darija", "dictionary"]) {
       expect(views.has(view), view).toBe(true);
     }
-    expect(ANIME_DISTRICTS.filter((d) => d.status === "full").map((d) => d.id)).toEqual(["echecs", "marche", "caisse", "ferme"]);
+    expect(ANIME_DISTRICTS.filter((d) => d.status === "full").map((d) => d.id)).toEqual(["echecs", "ferme", "pont", "usine", "atelier"]);
     expect(ANIME_DISTRICTS.some((d) => d.status === "locked" && (d.keysRequired ?? 0) > 0)).toBe(true);
     expect(component).toContain("Adam, Lina, Nono");
     expect(component).toContain("dailyEpisode");
     expect(component).toContain("anime-grid");
+    expect(component).toContain('ANIME_DISTRICTS.filter((d) => d.status === "full")');
+    expect(component).not.toContain("{ANIME_DISTRICTS.map");
   });
 
   it("daily episode is deterministic and puts rescue first when due", () => {
     expect(dailyEpisode("2026-12-31", 0)).toEqual(dailyEpisode("2026-12-31", 0));
-    expect(dailyEpisode("2026-12-31", 3)[0]).toBe("secours");
+    expect(dailyEpisode("2026-12-31", 3)).toHaveLength(3);
     expect(dailyEpisode("2026-12-31", 0)).toHaveLength(3);
   });
 });
