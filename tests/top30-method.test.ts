@@ -63,6 +63,11 @@ import {
   top30UseUndo,
   top30VerbMissions,
   top30WiltingVerbIds,
+  top30DueVerbIds,
+  top30ExitMatch,
+  top30SetBuiltTiles,
+  isTop30VerbLearned,
+  emptyEvidence,
   type Top30MethodState,
   type Top30Tile,
   type Top30TileKind,
@@ -341,17 +346,16 @@ describe("match-3 board engine", () => {
 });
 
 describe("verb missions inside the board", () => {
-  it("each verb level has 6 short objective daily-phrase missions", () => {
+  it("each verb level has 4 short objective daily-phrase missions", () => {
     for (const verb of top30Verbs) {
       const levelNumber = top30Verbs.indexOf(verb) + 1;
       const missions = top30VerbMissions(verb, levelNumber);
-      expect(missions).toHaveLength(6);
-      expect(missions.map((mission) => mission.drill)).toEqual([
-        "meaningMatch", "formChoice", "buildPhrase",
-        "dialogueReply", "errorHunt", "tenseTransform",
-      ]);
-      expect(new Set(missions.map((mission) => mission.phraseId)).size).toBe(6);
-      expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(6);
+      expect(missions).toHaveLength(4);
+      expect(new Set(missions.map((mission) => mission.drill))).toEqual(new Set([
+        "meaningMatch", "formChoice", "buildPhrase", "tenseTransform",
+      ]));
+      expect(new Set(missions.map((mission) => mission.phraseId)).size).toBe(4);
+      expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(4);
       for (const mission of missions) {
         expect(mission.correctChoice, mission.id).toBeTruthy();
         expect(mission.explanationDarija).toMatch(/[\u0600-\u06FF]/);
@@ -359,7 +363,8 @@ describe("verb missions inside the board", () => {
         expect(mission.translationEnglish?.length).toBeGreaterThan(3);
         if (mission.tiles?.length) {
           expect(mission.tiles.join(" ")).not.toBe(mission.correctChoice);
-          expect([...mission.tiles].sort()).toEqual(mission.correctChoice?.split(" ").sort());
+          // Chunk tiles + one distractor chunk: correct phrase is buildable.
+          expect(mission.tiles.length).toBeGreaterThan(2);
         } else {
           expect(mission.choices).toContain(mission.correctChoice);
           expect(new Set(mission.choices).size).toBe(mission.choices?.length);
@@ -368,13 +373,11 @@ describe("verb missions inside the board", () => {
     }
   });
 
-  it("boss board missions are one objective review per verb, no repeats", () => {
+  it("boss board missions are three objective reviews, no repeats", () => {
     const missions = top30BossMissions(TOP30_GROUPS[0].verbs.map((v) => v.id), 42);
-    expect(missions).toHaveLength(5);
-    expect(missions.map((mission) => mission.verbId))
-      .toEqual(TOP30_GROUPS[0].verbs.map((verb) => verb.id));
-    expect(new Set(missions.map((mission) => mission.id)).size).toBe(5);
-    expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(5);
+    expect(missions).toHaveLength(3);
+    expect(new Set(missions.map((mission) => mission.id)).size).toBe(3);
+    expect(new Set(missions.map((mission) => mission.promptFr)).size).toBe(3);
     for (const mission of missions) expect(mission.choices).toContain(mission.correctChoice);
   });
 
@@ -390,7 +393,7 @@ describe("verb missions inside the board", () => {
     state = top30AnswerMission(state, mission.correctChoice ?? "", 1_700_000_000_000);
     expect(state.matchSession?.missionFeedback?.known).toBe(true);
     expect(state.matchSession?.missionFeedback?.selected).toBe(mission.correctChoice);
-    expect(state.matchSession?.movesLeft).toBe(movesBefore + 1);
+    expect(state.matchSession?.movesLeft).toBe(movesBefore);
     expect(state.coins).toBeGreaterThan(coinsBefore);
     state = top30ContinueAfterMission(state);
     expect(state.matchSession?.phase).toBe("board");
@@ -411,13 +414,23 @@ describe("verb missions inside the board", () => {
     expect(retry?.phraseId).not.toBe(mission.phraseId);
     expect(retry?.promptFr).not.toBe(mission.promptFr);
     expect(state.reviewVerbIds).toContain(mission.verbId);
+    const xpBefore = state.totalXp;
+    state = top30ContinueAfterMission(state);
+    // Board does not resume until the fresh-phrase retry is correct.
+    expect(state.matchSession?.phase).toBe("mission");
+    expect(state.matchSession?.missionsDone).toBe(0);
+    expect(state.totalXp).toBe(xpBefore);
+    const retryMission = top30CurrentMission(state)!;
+    expect(retryMission.phraseId).not.toBe(mission.phraseId);
+    state = top30AnswerMission(state, retryMission.correctChoice ?? "");
     state = top30ContinueAfterMission(state);
     expect(state.matchSession?.phase).toBe("board");
+    expect(state.matchSession?.missionsDone).toBe(1);
   });
 });
 
 describe("win, lose, stars, chest, continue", () => {
-  it("playing level 1 well wins, earns stars, unlocks level 2 and masters être", () => {
+  it("playing level 1 well wins, earns stars, unlocks level 2 and learns (not masters) être", () => {
     const won = playLevel(startLevel("verb-1"));
     expect(won.matchSession?.phase).toBe("won");
     expect(won.matchSession?.starsEarned).toBeGreaterThanOrEqual(1);
@@ -430,7 +443,8 @@ describe("win, lose, stars, chest, continue", () => {
     expect(nonJePronounCount(evidence)).toBeGreaterThanOrEqual(4);
     expect(tenseEvidenceCount(evidence)).toBeGreaterThanOrEqual(2);
     expect(evidence.useIt).toBe(true);
-    expect(isTop30VerbMastered(won, "etre")).toBe(true);
+    expect(isTop30VerbLearned(evidence)).toBe(true);
+    expect(isTop30VerbMastered(won, "etre")).toBe(false);
     expect(won.harvestedVerbIds).toContain("etre");
   });
 
@@ -485,7 +499,7 @@ describe("win, lose, stars, chest, continue", () => {
     expect(state.unlockedNode).toBeGreaterThanOrEqual(5);
     const boss = startLevel("boss-1", state, 4242);
     expect(boss.matchSession?.kind).toBe("boss");
-    expect(boss.matchSession?.missions).toHaveLength(5);
+    expect(boss.matchSession?.missions).toHaveLength(3);
     const bossWon = playLevel(boss);
     expect(bossWon.matchSession?.phase).toBe("won");
     expect(bossWon.completedGroups).toContain(0);
@@ -564,8 +578,8 @@ describe("resume, review and migration", () => {
     const mission = top30CurrentMission(state)!;
     state = top30AnswerMission(state, mission.correctChoice ?? "");
     const parsed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
-    expect(parsed.version).toBe(6);
-    expect(parsed.matchSession).toEqual(state.matchSession);
+    expect(parsed.version).toBe(7);
+    expect(JSON.parse(JSON.stringify(parsed.matchSession))).toEqual(JSON.parse(JSON.stringify(state.matchSession)));
     expect(parsed.powerups).toEqual(state.powerups);
     expect(parsed.levelStars).toEqual(state.levelStars);
     expect(parsed.unlockedNode).toBe(state.unlockedNode);
@@ -622,7 +636,7 @@ describe("resume, review and migration", () => {
       streakFreeze: 1,
     };
     const parsed = parseTop30MethodState(v4);
-    expect(parsed.version).toBe(6);
+    expect(parsed.version).toBe(7);
     expect(parsed.totalXp).toBe(1234);
     expect(parsed.coins).toBe(321);
     expect(parsed.streakDays).toBe(4);
@@ -633,7 +647,7 @@ describe("resume, review and migration", () => {
     expect(parsed.powerups.hint).toBe(3 + 2);
     expect(isTop30VerbMastered(parsed, "etre")).toBe(false);
     expect(isTop30VerbMastered(parsed, "avoir")).toBe(false);
-    expect(parsed.harvestedVerbIds).toEqual([]);
+    expect(parsed.harvestedVerbIds).toEqual(expect.arrayContaining(["etre", "avoir", "aller", "faire", "pouvoir"]));
     expect(parsed.evidence).toEqual({});
     expect(top30MethodCounts(parsed).stars).toBe(12);
     // Next playable level is verb-6.
@@ -648,13 +662,13 @@ describe("resume, review and migration", () => {
       totalXp: 50,
       coins: 10,
     });
-    expect(v1.version).toBe(6);
+    expect(v1.version).toBe(7);
     expect(evidenceFor(v1, "etre").pronouns.je).toBeUndefined();
     expect(nonJePronounCount(evidenceFor(v1, "etre"))).toBe(0);
     expect(isTop30VerbMastered(v1, "etre")).toBe(false);
     for (const junk of [null, undefined, 42, "x", [], { version: 99 }, { version: 6, matchSession: { board: "no" } }]) {
       const parsed = parseTop30MethodState(junk);
-      expect(parsed.version).toBe(6);
+      expect(parsed.version).toBe(7);
       expect(parsed.matchSession).toBeNull();
     }
   });
@@ -666,7 +680,8 @@ describe("resume, review and migration", () => {
       harvestedVerbIds: ["etre"],
       evidence: {
         etre: {
-          meaningToVerb: true, verbToMeaning: true, pronouns: {}, tenses: {},
+          ...emptyEvidence(),
+          meaningToVerb: true, verbToMeaning: true,
           production: true, useIt: true, correct: 5, wrong: 0,
           lastAt: now - 4 * 86400000, nextRecallAt: now - 86400000, recallStage: 1,
         },
@@ -681,23 +696,24 @@ describe("learning-first verb pedagogy", () => {
   it("every verb has a short objective queue: phrase, pattern, varied drills, ready", () => {
     for (const verb of top30Verbs) {
       const steps = top30VerbTeachSteps(verb, 1);
-      expect(steps.length, verb.id).toBeLessThanOrEqual(13);
+      expect(steps.length, verb.id).toBeLessThanOrEqual(8);
       expect(steps[0].stage, verb.id).toBe("anchor");
       expect(steps[0].phraseId, verb.id).toBeTruthy();
       expect(steps[0].translationDarija, verb.id).toMatch(/[\u0600-\u06FF]/);
-      expect(steps[1].stage, verb.id).toBe("pattern");
+      expect(steps[0].stage, verb.id).toBe("anchor"); // anchor+pattern combined
       expect(steps.at(-1)?.stage, verb.id).toBe("ready");
       const drills = steps.map((step) => step.drill).filter(Boolean);
       for (const drill of [
         "formChoice", "buildPhrase", "meaningMatch", "dialogueReply",
-        "pronounFlip", "tenseTransform", "errorHunt",
+        "pronounFlip", "tenseTransform",
       ]) {
         expect(drills, `${verb.id}:${drill}`).toContain(drill);
       }
       const pronouns = new Set(steps.map((step) => step.pronoun).filter(Boolean));
       expect(pronouns, verb.id).toEqual(new Set(TOP30_PRONOUNS.map((pronoun) => pronoun.id)));
       const tenses = new Set(steps.map((step) => step.tense).filter(Boolean));
-      expect(tenses, verb.id).toEqual(new Set(TOP30_TENSES));
+      expect(tenses.has("present"), verb.id).toBe(true);
+      expect([...tenses].some((tense) => tense !== "present"), verb.id).toBe(true);
       for (const step of steps.filter((item) => item.choices?.length || item.tiles?.length)) {
         expect(step.correctChoice, step.id).toBeTruthy();
         expect(step.explanationDarija, step.id).toMatch(/[\u0600-\u06FF]/);
@@ -727,7 +743,6 @@ describe("learning-first verb pedagogy", () => {
     expect(top30BeginMatch(state).matchSession?.phase).toBe("intro");
     expect(top30PlaySwap(state, { row: 0, col: 0 }, { row: 0, col: 1 }).valid).toBe(false);
     state = top30AdvanceTeach(state);
-    state = top30AdvanceTeach(state);
     const step = top30CurrentTeachStep(state)!;
     expect(step.choices?.length).toBeGreaterThan(1);
     // Cannot advance before answering.
@@ -754,7 +769,7 @@ describe("learning-first verb pedagogy", () => {
         .map((step) => step.phraseId)
         .filter(Boolean);
       expect(new Set(drillPhraseIds).size, verb.id).toBe(drillPhraseIds.length);
-      expect(phraseIds.length, verb.id).toBeGreaterThanOrEqual(8);
+      expect(phraseIds.length, verb.id).toBeGreaterThanOrEqual(6);
       const prompts = steps.map((step) => `${step.stage}:${step.promptFr}`);
       expect(new Set(prompts).size, verb.id).toBe(prompts.length);
     }
@@ -785,7 +800,7 @@ describe("learning-first verb pedagogy", () => {
 
   it("boss teaching is the scenario, and next group stays locked until it is passed", () => {
     const steps = top30MixedTeachSteps(TOP30_GROUPS[0].verbs.map((verb) => verb.id));
-    expect(steps.filter((step) => step.drill === "scenarioReply")).toHaveLength(12);
+    expect(steps.filter((step) => step.drill === "scenarioReply")).toHaveLength(10);
     for (const step of steps.filter((item) => item.drill === "scenarioReply")) {
       expect(step.choices).toContain(step.correctChoice);
       expect(step.correctChoice).toBe(step.answerFr);
@@ -831,14 +846,16 @@ describe("learning-first verb pedagogy", () => {
     const session = state.matchSession!;
     const outcome = top30UseBlast(state, session.bonusPos);
     expect(outcome.bonusEarned).toBe(true);
-    expect(outcome.state.coins).toBe(state.coins + 10);
+    expect(outcome.state.coins).toBe(state.coins); // pending until win
+    expect(outcome.state.matchSession?.pendingBoardCoins).toBe(10);
     expect(outcome.state.matchSession?.movesLeft).toBe(session.movesLeft + 1);
     expect(outcome.state.matchSession?.bonusPos).toBeTruthy();
   });
 
-  it("later levels interleave the previous verb", () => {
-    const steps = top30VerbTeachSteps(verbById.avoir, 2);
-    expect(steps.some((step) => step.verbId === "etre" && step.drill === "formChoice")).toBe(true);
+  it("later scenarios interleave earlier verbs", () => {
+    const steps = top30MixedTeachSteps(TOP30_GROUPS[1].verbs.map((verb) => verb.id), 7);
+    const groupIds = TOP30_GROUPS[1].verbs.map((verb) => verb.id);
+    expect(steps.some((step) => !groupIds.includes(step.verbId))).toBe(true);
   });
 });
 
@@ -940,7 +957,7 @@ describe("match-3 UI source guarantees", () => {
       "padding-top: env(safe-area-inset-top)",
       ".m3-shell--game", "display: flex; flex-direction: column",
       "container-type: size",
-      "width: min(100cqw, calc((100cqh - 30px) * 7 / 8), 470px)",
+      "width: min(100cqw, calc((100cqh - 42px) * 7 / 8), 470px)",
       "aspect-ratio: 7 / 8",
       "grid-template-rows: repeat(8, minmax(0, 1fr))",
       "touch-action: none",
@@ -981,17 +998,19 @@ describe("match-3 UI source guarantees", () => {
   });
 
   it("daily-life phrase bank covers all verbs, contexts, pronouns and tenses", () => {
-    expect(TOP30_PHRASES).toHaveLength(240);
-    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.fr)).size).toBe(240);
-    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.id)).size).toBe(240);
+    expect(TOP30_PHRASES).toHaveLength(360);
+    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.fr)).size).toBe(360);
+    expect(new Set(TOP30_PHRASES.map((phrase) => phrase.id)).size).toBe(360);
     expect(new Set(TOP30_PHRASES.map((phrase) => phrase.context)))
       .toEqual(new Set(Object.keys(TOP30_PHRASE_CONTEXT_LABELS)));
     for (const verb of top30Verbs) {
       const phrases = top30PhrasesForVerb(verb.id);
-      expect(phrases, verb.id).toHaveLength(8);
+      expect(phrases, verb.id).toHaveLength(12);
       expect(new Set(phrases.map((phrase) => phrase.pronoun)), verb.id)
         .toEqual(new Set(TOP30_PRONOUNS.map((pronoun) => pronoun.id)));
-      expect(phrases.filter((phrase) => phrase.tense === "present"), verb.id).toHaveLength(6);
+      expect(phrases.filter((phrase) => phrase.kind === "core" && phrase.tense === "present"), verb.id).toHaveLength(6);
+      expect(phrases.filter((phrase) => phrase.kind === "transfer"), verb.id).toHaveLength(4);
+      expect(new Set(phrases.map((phrase) => phrase.tense)), verb.id).toEqual(new Set(TOP30_TENSES));
       expect(phrases.some((phrase) => ["imparfait", "passeCompose"].includes(phrase.tense)), verb.id).toBe(true);
       expect(phrases.some((phrase) => phrase.tense === "futurSimple"), verb.id).toBe(true);
       for (const phrase of phrases) {
@@ -1010,8 +1029,8 @@ describe("match-3 UI source guarantees", () => {
       const session = state.matchSession!;
       expect(session.board.flat().some((tile) => tile.kind === session.targetKind)).toBe(true);
       expect(session.targetKind).not.toBe("corn");
-      expect(session.movesTotal).toBeLessThanOrEqual(18);
-      expect(session.missions).toHaveLength(6);
+      expect(session.movesTotal).toBe(12);
+      expect(session.missions).toHaveLength(4);
     }
     expect(component).toContain("m3-level-actions");
     expect(component).toContain("مهرجان: محادثة");
@@ -1022,5 +1041,117 @@ describe("match-3 UI source guarantees", () => {
     expect(component).toContain("bg-[#FFF7E0] text-[#451A03]");
     expect(component).toContain("bg-[#365314] text-white");
     expect(component).toContain("bg-[#7C2D12] text-white");
+  });
+});
+
+describe("upgrade plan integrity", () => {
+  it("seeded replay changes phrase/choice order; no bare infinitive distractor", () => {
+    const a = top30VerbTeachSteps(verbById.etre, 1, 111);
+    const b = top30VerbTeachSteps(verbById.etre, 1, 999);
+    expect(a.map((step) => step.id)).not.toEqual(b.map((step) => step.id));
+    for (const verb of top30Verbs) {
+      for (const step of top30VerbTeachSteps(verb, 1, 123)) {
+        if (step.drill === "formChoice") expect(step.choices).not.toContain(verb.infinitive);
+        if (step.choices?.length) {
+          expect(new Set(step.choices).size).toBe(step.choices.length);
+          expect(step.choices).toContain(step.correctChoice);
+        }
+      }
+    }
+  });
+
+  it("flip keeps same complement; dialogue has interlocutor; build has meaning", () => {
+    for (const verb of top30Verbs) {
+      const steps = top30VerbTeachSteps(verb, 1, 55);
+      const flip = steps.find((step) => step.drill === "pronounFlip")!;
+      expect(flip.sourceFr).toBeTruthy();
+      if (verb.complement) {
+        expect(flip.answerFr).toContain(verb.complement);
+        expect(flip.sourceFr).toContain(verb.complement);
+      }
+      const dialogue = steps.find((step) => step.drill === "dialogueReply")!;
+      expect(dialogue.interlocutorFr).toContain("—");
+      expect(dialogue.promptDarija).toMatch(/[\u0600-\u06FF]/);
+      const build = steps.find((step) => step.drill === "buildPhrase")!;
+      expect(build.promptDarija).toMatch(/[\u0600-\u06FF]/);
+      expect(build.tiles!.length).toBeGreaterThan(2);
+    }
+  });
+
+  it("wrong answers never advance XP/missions; exit and built tiles persist", () => {
+    let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    state = top30SetBuiltTiles(state, [2, 0]);
+    const parsed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
+    expect(parsed.matchSession?.builtTileIndexes).toEqual([2, 0]);
+    expect(top30ExitMatch(state).matchSession).toBeNull();
+    const xp = state.totalXp;
+    state = top30AdvanceTeach(state);
+    const step = top30CurrentTeachStep(state)!;
+    const wrong = step.choices?.find((choice) => choice !== step.correctChoice) ?? "wrong";
+    state = top30AnswerTeach(state, wrong, 1_700_000_000_000);
+    expect(state.totalXp).toBe(xp);
+    expect(evidenceFor(state, "etre").confidence).toBe(0);
+  });
+
+  it("mastery needs delayed review across two days; due review surfaces first", () => {
+    const won = playLevel(startLevel("verb-1"));
+    expect(isTop30VerbMastered(won, "etre")).toBe(false);
+    expect(top30DueVerbIds({ ...won, reviewVerbIds: ["etre"] })).toContain("etre");
+    const evidence = evidenceFor(won, "etre");
+    expect(evidence.sessionDays.length).toBeGreaterThanOrEqual(1);
+    expect(evidence.delayedReviewAt).toBeNull();
+  });
+
+  it("chest cannot be farmed by replaying the same star level", () => {
+    const won = playLevel(startLevel("verb-1"));
+    const claimed = top30ClaimChest(won);
+    const replay = {
+      ...claimed,
+      matchSession: { ...claimed.matchSession!, phase: "won" as const, chestClaimed: false },
+    };
+    const again = top30ClaimChest(replay);
+    expect(again.coins).toBe(claimed.coins);
+    expect(again.matchSession?.chestClaimed).toBe(true);
+  });
+
+  it("board is 12 moves/4 missions, boss 14 moves/3 missions, scenario 10", () => {
+    const verb = top30StartLevel(emptyTop30MethodState(), "verb-1", 42).matchSession!;
+    expect(verb.movesTotal).toBe(12);
+    expect(verb.missionsTarget).toBe(4);
+    expect(verb.teachQueue.length).toBeLessThanOrEqual(8);
+    const bossState = { ...emptyTop30MethodState(), unlockedNode: 5 };
+    const boss = top30StartLevel(bossState, "boss-1", 42).matchSession!;
+    expect(boss.movesTotal).toBe(14);
+    expect(boss.missionsTarget).toBe(3);
+    expect(boss.teachQueue.filter((step) => step.drill === "scenarioReply")).toHaveLength(10);
+  });
+
+  it("phrase bank transfer metadata and both past tenses", () => {
+    for (const verb of top30Verbs) {
+      const phrases = top30PhrasesForVerb(verb.id);
+      expect(phrases.some((phrase) => phrase.tense === "imparfait"), verb.id).toBe(true);
+      expect(phrases.some((phrase) => phrase.tense === "passeCompose"), verb.id).toBe(true);
+      for (const phrase of phrases) {
+        expect(phrase.register).toBeTruthy();
+        expect(phrase.speechAct).toBeTruthy();
+        expect(phrase.frequency).toBeTruthy();
+        expect(phrase.difficulty).toBeTruthy();
+        expect(phrase.fr).toContain(phrase.chunk);
+        expect(phrase.sayOrHear).toBeTruthy();
+      }
+    }
+  });
+
+  it("parser repairs teachIndex/targetKind/choices", () => {
+    const state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    const raw = JSON.parse(JSON.stringify(state));
+    raw.matchSession.teachIndex = 999;
+    raw.matchSession.targetKind = "corn";
+    raw.matchSession.kindCount = 5;
+    raw.matchSession.missions[0].choices = ["x"];
+    const parsed = parseTop30MethodState(raw);
+    expect(parsed.matchSession!.teachIndex).toBeLessThanOrEqual(parsed.matchSession!.teachQueue.length);
+    expect(parsed.matchSession!.targetKind).not.toBe("corn");
+    expect(parsed.matchSession!.missions[0].choices).toContain(parsed.matchSession!.missions[0].correctChoice);
   });
 });

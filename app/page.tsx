@@ -57,7 +57,7 @@ import { Btn, Empty, Heading, Row, Segmented, Sheet, SkeletonCards } from "../co
 import { GuidedHome, GuidedReview, SpeakingPractice, TodaySession } from "../components/Guided";
 import { enroll } from "../lib/guided";
 import { allGrammarLessons } from "../lib/lessons";
-import { withCategoryLesson } from "../lib/storage";
+import { currentStreak, withCategoryLesson } from "../lib/storage";
 import { LevelBadge } from "../components/LevelPicker";
 import { Modal } from "../components/Modal";
 import { currentLevel, difficultyFor, levelSummary, placementLevel, withLevel, wordLevel, sortByLevel, type LearnerLevel } from "../lib/level";
@@ -1144,6 +1144,9 @@ function MainView({
           todayKey={today}
           onTop30PlanStart={(day) => update((st) => withTop30PlanStart(st, day))}
           onTop30DayDone={(planDay, day) => update((st) => withTop30DayDone(st, planDay, day))}
+          appXp={state.xp}
+          appStreakDays={currentStreak(state, today)}
+          onTop30Xp={(xp) => update((st) => withStreakTouch(withXp(st, xp, today), today))}
           dictionaryState={state}
           onDictionaryUpdate={update}
           onExit={() => setView({ name: "grammar" })}

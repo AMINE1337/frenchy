@@ -982,3 +982,21 @@ button.m3-wood-tile:active { transform: translateY(3px) scale(.97); box-shadow: 
   z-index: 2;
   box-shadow: 0 6px 0 #365314, 0 10px 18px rgb(0 0 0 / .3);
 }
+
+/* ---- Top 30 upgrade: contrast, hint wrap, dialog fit, level actions ---- */
+.m3-board-hint {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  min-height: 32px; display: flex; align-items: center; justify-content: center;
+}
+.m3-board { width: min(100cqw, calc((100cqh - 42px) * 7 / 8), 470px); max-height: calc(100% - 42px); }
+.m3-card { max-height: calc(100dvh - var(--bottom-nav-h, 56px) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); }
+.m3-mission-card .m3-card-action { color: #FFFFFF; background: linear-gradient(180deg, #65A30D, #3F6212); }
+.m3-level-actions { position: static; }
+@media (max-height: 740px) {
+  .m3-board-hint { min-height: 28px; font-size: 11.5px; }
+  .m3-hud-chips .m3-chip { font-size: 10.5px; }
+}
+@media (max-width: 380px) {
+  .m3-hud-chips { flex-wrap: wrap; justify-content: center; }
+  .m3-power-label { font-size: 10px; }
+}

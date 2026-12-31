@@ -82,6 +82,9 @@ export interface VerbMasterProps {
   todayKey?: string;
   onTop30PlanStart?: (day: string) => void;
   onTop30DayDone?: (planDay: number, day: string) => void;
+  appXp?: number;
+  appStreakDays?: number;
+  onTop30Xp?: (xp: number) => void;
   dictionaryState?: ProgressState;
   onDictionaryUpdate?: (fn: (s: ProgressState) => ProgressState) => void;
 }
@@ -1384,7 +1387,7 @@ type Screen =
   | { kind: "top30Cv"; sessionKey: number }
   | { kind: "speed"; sessionKey: number; top30?: boolean };
 
-export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, dictionaryState, onDictionaryUpdate }: VerbMasterProps) {
+export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResult, onFinish, onExit, onMistake, appXp, appStreakDays, onTop30Xp, dictionaryState, onDictionaryUpdate }: VerbMasterProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "hub" });
   const [tab, setTab] = useState<"top30" | "all">("top30");
   const [search, setSearch] = useState("");
@@ -1585,6 +1588,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           onVerbResult={onVerbResult}
           onBack={backToHub}
           onOpenLevel={openTop30Level}
+          onXpEarned={onTop30Xp}
         />
       </div>
     );
@@ -1762,6 +1766,8 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
             onOpenCv={() => openCv(null)}
             onOpenReference={() => setScreen({ kind: "top30Reference" })}
             dailyBonusCoins={dailyBonusJustClaimed ? methodState.dailyBonusCoins : undefined}
+            appXp={appXp}
+            appStreakDays={appStreakDays}
           />
         ) : (
           <Panel>{copyTop30(lang, "كنوجد اللعبة…", "Preparing the game…", "Préparation du jeu…")}</Panel>
