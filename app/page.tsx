@@ -94,6 +94,7 @@ const GamesHub = dynamic(() => import("../components/Games").then((m) => m.Games
 const AnimeCityArcade = dynamic(() => import("../components/AnimeCity").then((m) => m.AnimeCityArcade), { loading });
 const MarcheAnimeGame = dynamic(() => import("../components/AnimeCity").then((m) => m.MarcheAnimeGame), { loading });
 const CaisseExpressGame = dynamic(() => import("../components/AnimeCity").then((m) => m.CaisseExpressGame), { loading });
+const ChessPuzzleGame = dynamic(() => import("../components/ChessPuzzle").then((m) => m.ChessPuzzleGame), { loading });
 const DarijaSection = dynamic(() => import("../components/Darija").then((m) => m.DarijaSection), { loading });
 const SeasonsHub = dynamic(() => import("../components/Seasons").then((m) => m.SeasonsHub), { loading });
 const ChapterPlayer = dynamic(() => import("../components/Seasons").then((m) => m.ChapterPlayer), { loading });
@@ -138,7 +139,7 @@ type View =
   | { name: "story"; id: string; key: number }
   | { name: "chapter"; id: string; key: number }
   | { name: "explore" }
-  | { name: "marche" | "caisse"; key: number }
+  | { name: "marche" | "caisse" | "echecs"; key: number }
   | { name: "session" | "guided-review" | "speaking" | "curriculum" | "ana" | "entretien" | "dictionary" | "admin" | "story-audio" | "day-audio"; key: number }
   | { name: "script"; id: string; key: number }
   | { name: "catlesson"; id: string; step: 1 | 2 | 3 | 4; key: number };
@@ -341,7 +342,7 @@ export default function Page() {
       lesson: "id" in view ? grammarLessons.find((x) => x.id === view.id)?.titleFr : undefined,
       category: "id" in view ? categoryById.get(view.id)?.titleFr : undefined,
       verbs: "Top 30 verbes", adjectives: "Adjectifs", reading: "Lecture",
-      games: "Jeux", marche: "Marché Anime", caisse: "Caisse Express",
+      games: "Jeux", marche: "Marché Anime", caisse: "Caisse Express", echecs: "Club d'Échecs",
       scroll: view.name === "scroll" && view.mode === "story" ? "Histoires" : "Scroll",
       oral: "Français oral", lab: "Labo", darija: "Français f Darija", ana: "Ana li kandwi", script: "Ana li kandwi",
     };
@@ -740,6 +741,17 @@ function MainView({
     case "caisse":
       return (
         <CaisseExpressGame
+          key={view.key}
+          lang={lang}
+          today={today}
+          onExit={() => setView({ name: "explore" })}
+          onNext={() => setView({ name: "marche", key: Date.now() })}
+          onClaim={claimAnime}
+        />
+      );
+    case "echecs":
+      return (
+        <ChessPuzzleGame
           key={view.key}
           lang={lang}
           today={today}

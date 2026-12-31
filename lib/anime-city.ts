@@ -15,7 +15,7 @@ export type AnimeDistrictStatus = "full" | "preview" | "locked";
 export type AnimeScene =
   | "market" | "cash" | "farm" | "bridge" | "factory" | "atelier" | "cafe"
   | "night" | "sound" | "metro" | "theatre" | "book" | "agency" | "boss"
-  | "radio" | "cards" | "lab" | "home" | "tournament" | "rescue";
+  | "radio" | "cards" | "lab" | "home" | "tournament" | "rescue" | "chess";
 
 export interface AnimeDistrict {
   id: string;
@@ -36,6 +36,7 @@ export interface AnimeDistrict {
 }
 
 export const ANIME_DISTRICTS: AnimeDistrict[] = [
+  { id: "echecs", view: "echecs", titleFr: "Club d'Échecs", titleDarija: "نادي الشطرنج", titleEn: "Chess Club", missionDarija: "ألغاز شطرنج حقيقية بالفرنسية", missionEn: "Real chess puzzles in French", missionFr: "Échec et mat en 1 ou 2 coups", scene: "chess", colors: ["#f5d76e", "#8e44ad", "#12082e"], status: "full", count: "12" },
   { id: "marche", view: "marche", titleFr: "Marché Anime", titleDarija: "السوق", titleEn: "Anime Market", missionDarija: "عطي لكل زبون الكلمة الصحيحة", missionEn: "Give each customer the right word", missionFr: "Donne le bon mot à chaque client", scene: "market", colors: ["#ff5d8f", "#ffb347", "#221133"], status: "full", count: "1445" },
   { id: "caisse", view: "caisse", titleFr: "Caisse Express", titleDarija: "الكيس", titleEn: "Express Checkout", missionDarija: "خلّص، رجّع الصرف، وما تفوّتش التران", missionEn: "Pay, give change, catch the train", missionFr: "Paie, rends la monnaie, attrape le train", scene: "cash", colors: ["#00c2ff", "#7c4dff", "#101a3a"], status: "full" },
   { id: "ferme", view: "verbs", titleFr: "Ferme des Verbes", titleDarija: "مزرعة الأفعال", titleEn: "Verb Farm", missionDarija: "خمسة أفعال، سيناريو، ومن بعد الحفلة", missionEn: "Five verbs, a scenario, then the festival", missionFr: "Cinq verbes, un scénario, puis la fête", scene: "farm", colors: ["#38d977", "#ffd166", "#12351f"], status: "full", count: "30" },
@@ -248,9 +249,9 @@ export function animeTotalStars(state: AnimeCityState): number {
 /** Daily episode route: rescue (if due) → Marché → Caisse, seeded by day. */
 export function dailyEpisode(day: string, due: number): string[] {
   const seed = hashSeed(day);
-  const full = ["marche", "caisse", "ferme"];
+  const full = ["echecs", "marche", "caisse", "ferme"];
   const rotated = full.map((_, i) => full[(i + seed) % full.length]);
-  return due > 0 ? ["secours", ...rotated.slice(0, 2)] : rotated;
+  return due > 0 ? ["secours", ...rotated.slice(0, 2)] : rotated.slice(0, 3);
 }
 
 /* ---------------- seeded randomness ---------------- */

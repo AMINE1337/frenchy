@@ -67,6 +67,7 @@ function SceneArt({ scene, colors }: { scene: AnimeScene; colors: [string, strin
         {[58, 248].map((x) => <rect key={x} x={x} y="66" width="8" height="10" rx="1" />)}
       </g>
       {/* scene prop */}
+      {scene === "chess" && <g>{[0,1,2,3].map((r) => [0,1,2,3].map((c) => <rect key={`${r}-${c}`} x={104 + c * 28} y={34 + r * 28} width="28" height="28" fill={(r + c) % 2 ? dark : "#f5e6c8"} />))}<text x="160" y="112" textAnchor="middle" fontSize="64" fontWeight="900" fill="#fff" stroke={dark} strokeWidth="2">♞</text></g>}
       {scene === "market" && <g><path d="M92 86 L228 86 L212 58 L108 58 Z" fill="#fff" /><path d="M108 58 L128 86 L148 58 L168 86 L188 58 L208 86 L212 58" fill={dark} opacity=".25" /><rect x="104" y="86" width="112" height="42" rx="6" fill={dark} /><circle cx="132" cy="108" r="13" fill="#ff5d8f" /><circle cx="162" cy="108" r="13" fill="#ffd166" /><circle cx="192" cy="108" r="13" fill="#06d6a0" /></g>}
       {scene === "cash" && <g><rect x="112" y="52" width="96" height="72" rx="12" fill={dark} /><rect x="126" y="64" width="68" height="28" rx="6" fill="#d8fff3" /><text x="160" y="84" textAnchor="middle" fontSize="19" fontWeight="800" fill="#123">€</text>{[132, 154, 176].map((x) => <circle key={x} cx={x} cy="110" r="8" fill="#ffd60a" />)}</g>}
       {scene === "farm" && <g><path d="M104 128 L104 82 L160 48 L216 82 L216 128 Z" fill="#8d2f39" /><path d="M94 84 L160 42 L226 84 L214 92 L160 58 L106 92 Z" fill={dark} /><rect x="144" y="94" width="32" height="34" fill="#fff3e0" /><path d="M144 94 L176 128 M176 94 L144 128" stroke="#8d2f39" strokeWidth="5" /></g>}
@@ -75,7 +76,7 @@ function SceneArt({ scene, colors }: { scene: AnimeScene; colors: [string, strin
       {scene === "boss" && <g><circle cx="160" cy="76" r="38" fill={dark} /><path d="M126 58 L142 30 L160 54 L178 30 L194 58 Z" fill="#ffd60a" /><circle cx="146" cy="76" r="5" fill="#fff" /><circle cx="174" cy="76" r="5" fill="#fff" /><path d="M142 96 Q160 84 178 96" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap="round" /></g>}
       {scene === "cards" && <g>{[-18, 0, 18].map((r, i) => <rect key={r} x={122 + i * 28} y="48" width="58" height="82" rx="10" fill={i === 1 ? "#fff" : dark} transform={`rotate(${r} 160 90)`} />)}<path d="M160 66 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 Z" fill="#ffb703" /></g>}
       {scene === "home" && <g><path d="M96 128 L96 82 L160 44 L224 82 L224 128 Z" fill="#fff" opacity=".92" /><path d="M86 84 L160 38 L234 84 L222 94 L160 56 L98 94 Z" fill={dark} /><rect x="146" y="96" width="28" height="32" fill={a} /></g>}
-      {!["market", "cash", "farm", "metro", "night", "boss", "cards", "home"].includes(scene) && (
+      {!["market", "cash", "farm", "metro", "night", "boss", "cards", "home", "chess"].includes(scene) && (
         <g><circle cx="160" cy="82" r="42" fill="#ffffff" opacity=".9" /><circle cx="160" cy="82" r="34" fill={dark} />
           <text x="160" y="96" textAnchor="middle" fontSize="34" fontWeight="900" fill="#fff">
             {scene === "bridge" ? "⌒" : scene === "factory" ? "⚙" : scene === "atelier" ? "✂" : scene === "cafe" ? "☕" : scene === "sound" ? "♪" : scene === "theatre" ? "★" : scene === "book" ? "Aa" : scene === "agency" ? "✉" : scene === "radio" ? "◉" : scene === "lab" ? "⚗" : scene === "rescue" ? "+" : "♛"}

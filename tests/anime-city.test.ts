@@ -27,7 +27,7 @@ describe("Anime City arcade", () => {
     for (const view of ["marche", "caisse", "verbs", "grammar", "adjectives", "oral", "reading", "stories", "ana", "entretien", "darija", "dictionary"]) {
       expect(views.has(view), view).toBe(true);
     }
-    expect(ANIME_DISTRICTS.filter((d) => d.status === "full").map((d) => d.id)).toEqual(["marche", "caisse", "ferme"]);
+    expect(ANIME_DISTRICTS.filter((d) => d.status === "full").map((d) => d.id)).toEqual(["echecs", "marche", "caisse", "ferme"]);
     expect(ANIME_DISTRICTS.some((d) => d.status === "locked" && (d.keysRequired ?? 0) > 0)).toBe(true);
     expect(component).toContain("Adam, Lina, Nono");
     expect(component).toContain("dailyEpisode");
