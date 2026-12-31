@@ -1,6 +1,6 @@
 /**
- * Generated Happy Farm sound effects only (WebAudio oscillators/noise):
- * water, feeding, coins, birds, harvest and gentle nudges. This module never
+ * Generated match-3 farm sound effects only (WebAudio oscillators/noise):
+ * swap, pop, match, combo, power-ups, win/lose and coins. This module never
  * speaks French: no speech synthesis, no robot voice, no model pronunciation.
  * The learner says every French form himself.
  */
@@ -18,7 +18,14 @@ export type Top30SoundKind =
   | "festival"
   | "unlock"
   | "bird"
-  | "shop";
+  | "shop"
+  | "swap"
+  | "pop"
+  | "match"
+  | "combo"
+  | "power"
+  | "win"
+  | "lose";
 
 export const TOP30_SOUND_MUTE_KEY = "frenchy-top30-sound-muted-v1";
 
@@ -158,6 +165,34 @@ export function playTop30Sound(kind: Top30SoundKind, muted: boolean): void {
     case "bird":
       birdChirp(ctx, now);
       birdChirp(ctx, now + 0.24);
+      break;
+    case "swap":
+      noise(ctx, now, 0.09, 0.03, 1200, 700);
+      tone(ctx, 440, now, 0.08, "triangle", 0.04, 660);
+      break;
+    case "pop":
+      tone(ctx, 700, now, 0.07, "sine", 0.06, 1200);
+      noise(ctx, now, 0.05, 0.025, 2000, 900);
+      break;
+    case "match":
+      [659, 784, 988].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.05, 0.11, "triangle", 0.055));
+      noise(ctx, now + 0.04, 0.12, 0.03, 1600, 800);
+      break;
+    case "combo":
+      [784, 988, 1175, 1568].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.045, 0.12, "square", 0.032));
+      birdChirp(ctx, now + 0.14);
+      break;
+    case "power":
+      tone(ctx, 392, now, 0.22, "sawtooth", 0.028, 1175);
+      noise(ctx, now, 0.2, 0.045, 600, 2400);
+      break;
+    case "win":
+      [523, 659, 784, 1046, 1318].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.1, 0.22, "triangle", 0.065));
+      birdChirp(ctx, now + 0.35);
+      birdChirp(ctx, now + 0.6);
+      break;
+    case "lose":
+      [392, 330, 262].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.16, 0.2, "sine", 0.05));
       break;
     case "shop":
       tone(ctx, 988, now, 0.09, "square", 0.032);

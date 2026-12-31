@@ -1,56 +1,60 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { conjugate, top30Verbs, verbById } from "../data/verb-master";
+import { top30Verbs, verbById } from "../data/verb-master";
 import {
-  TOP30_ANCHORS,
+  TOP30_BOARD_COLS,
+  TOP30_BOARD_ROWS,
+  TOP30_CONTINUE_PRICE,
   TOP30_DAILY_BONUS_COINS,
-  TOP30_DARIJA_MEANINGS,
-  TOP30_FARM_FRIENDS,
-  TOP30_FESTIVAL_TARGET_SECONDS,
   TOP30_GROUPS,
+  TOP30_LEVELS_PER_PAGE,
+  TOP30_LEVEL_NODES,
+  TOP30_NON_JE_PRONOUNS,
+  TOP30_POWERUP_PRICES,
   TOP30_PRONOUNS,
-  TOP30_SHOP_ITEMS,
-  TOP30_STEP_KINDS,
-  TOP30_STORIES,
   TOP30_TENSES,
-  TOP30_USE_IT,
-  advanceCurrent,
-  beginTop30Farm,
-  buyTop30ShopItem,
   claimTop30DailyBonus,
-  currentTop30Step,
-  emptyEvidence,
   emptyTop30MethodState,
-  evidenceCount,
   evidenceFor,
-  gradeCurrent,
-  isTop30Day2ReviewUnlocked,
-  isTop30FinalUnlocked,
-  isTop30GroupUnlocked,
   isTop30VerbMastered,
   nonJePronounCount,
   parseTop30MethodState,
-  recommendedTop30Action,
-  revealCurrent,
-  revealSeason,
-  startGroupSession,
-  startReviewSession,
-  startWiltingSession,
-  tapBuildRow,
-  top30AllPronounForms,
+  tenseEvidenceCount,
+  top30AttemptSwap,
+  top30BeginMatch,
+  top30BossMissions,
+  top30BuyPowerup,
+  top30ClaimChest,
+  top30ContinueAfterMission,
+  top30ContinueWithCoins,
+  top30CurrentMission,
+  top30CurrentNodeIndex,
   top30DarijaMeaning,
-  top30FarmFriend,
-  top30LocalDayKey,
+  top30FindMatches,
+  top30FindValidMove,
+  top30GenerateBoard,
+  top30GradeMission,
+  top30LevelNode,
   top30MethodCounts,
-  top30PatternParts,
+  top30PlaySwap,
   top30PresentLadder,
-  top30Pronoun,
   top30PronounForm,
-  top30StorySentence,
+  top30ResolveBoard,
+  top30RestartMatch,
+  top30RevealMission,
+  top30ShuffleBoard,
+  top30StartLevel,
+  top30StartReviewLevel,
   top30Timeline,
+  top30UseBlast,
+  top30UseHint,
+  top30UseShuffle,
+  top30UseUndo,
+  top30VerbMissions,
   top30WiltingVerbIds,
-  spendTop30Hint,
   type Top30MethodState,
+  type Top30Tile,
+  type Top30TileKind,
 } from "../lib/top30-method";
 
 const EXPECTED_MEANINGS = [
@@ -62,762 +66,653 @@ const EXPECTED_MEANINGS = [
   "يسوّل / يطلب", "يعطي", "يغادر", "يخرج", "يوصل",
 ];
 
-function beginGroup(groupIndex = 0, state = emptyTop30MethodState()): Top30MethodState {
-  return beginTop30Farm(startGroupSession(state, groupIndex, 42), 42);
+function tile(id: number, kind: Top30TileKind, special?: Top30Tile["special"]): Top30Tile {
+  return { id, kind, special };
 }
 
-function completeCurrent(state: Top30MethodState, known = true, now = 1_700_000_000_000): Top30MethodState {
-  let next = state;
-  const step = currentTop30Step(next);
-  if (!step) return next;
-  if (step.kind === "anchor") return advanceCurrent(next, now);
-  if (step.kind === "buildLadder") {
-    for (const pronoun of TOP30_PRONOUNS) next = tapBuildRow(next, pronoun.id);
-    return advanceCurrent(next, now);
-  }
-  if (step.kind === "timeJourney") {
-    for (let i = 0; i < 6; i += 1) next = revealSeason(next);
-  } else {
-    next = revealCurrent(next);
-  }
-  next = gradeCurrent(next, known, now);
-  return advanceCurrent(next, now);
+/** Hand board with a known match setup and no accidental matches. */
+function craftedBoard(): Top30Tile[][] {
+  const kinds: Top30TileKind[] = ["tomato", "melon", "eggplant", "pumpkin", "carrot"];
+  let id = 1;
+  const board = Array.from({ length: TOP30_BOARD_ROWS }, (_, row) =>
+    Array.from({ length: TOP30_BOARD_COLS }, (_, col) =>
+      tile(id++, kinds[(row * 2 + col) % kinds.length])));
+  // Row 0: tomato tomato melon -> swap (1,2) melon/tomato pattern below.
+  board[0][0] = tile(id++, "tomato");
+  board[0][1] = tile(id++, "tomato");
+  board[0][2] = tile(id++, "melon");
+  board[1][2] = tile(id++, "tomato");
+  return board;
 }
 
-function completeSession(state: Top30MethodState): Top30MethodState {
-  let next = state.session?.phase === "intro" ? beginTop30Farm(state, 42) : state;
+function startLevel(nodeId = "verb-1", state = emptyTop30MethodState(), seed = 42): Top30MethodState {
+  return top30BeginMatch(top30StartLevel(state, nodeId, seed));
+}
+
+function playOneMove(state: Top30MethodState): Top30MethodState {
+  const session = state.matchSession;
+  if (!session) return state;
+  const move = top30FindValidMove(session.board);
+  if (!move) throw new Error("board has no valid move");
+  const outcome = top30PlaySwap(state, move[0], move[1]);
+  expect(outcome.valid).toBe(true);
+  return outcome.state;
+}
+
+function answerMission(state: Top30MethodState, known = true): Top30MethodState {
+  let next = top30RevealMission(state);
+  next = top30GradeMission(next, known, 1_700_000_000_000);
+  return top30ContinueAfterMission(next);
+}
+
+/** Play a whole level with valid moves and honest mission grades. */
+function playLevel(state: Top30MethodState, known = true): Top30MethodState {
+  let next = state.matchSession?.phase === "intro" ? top30BeginMatch(state) : state;
   let guard = 0;
-  while (next.session?.phase !== "done" && guard < 300) {
-    next = completeCurrent(next, true);
+  while (next.matchSession
+    && next.matchSession.phase !== "won"
+    && next.matchSession.phase !== "lost"
+    && guard < 200) {
+    if (next.matchSession.phase === "mission") next = answerMission(next, known);
+    else next = playOneMove(next);
     guard += 1;
   }
   return next;
 }
 
-function toFirstGradedStep(): Top30MethodState {
-  let state = beginGroup(0);
-  state = completeCurrent(state); // plant / anchor
-  state = completeCurrent(state); // build pronoun beds
-  return state; // hide-and-say
-}
-
-describe("Happy Farm data", () => {
-  it("has six farm zones of five in Top 30 order, split Day 1 and Day 2", () => {
-    expect(TOP30_GROUPS).toHaveLength(6);
-    expect(TOP30_GROUPS.map((group) => group.verbs.length)).toEqual([5, 5, 5, 5, 5, 5]);
-    expect(TOP30_GROUPS.map((group) => group.day)).toEqual([1, 1, 1, 2, 2, 2]);
-    expect(TOP30_GROUPS.flatMap((group) => group.verbs.map((verb) => verb.id)))
-      .toEqual(top30Verbs.map((verb) => verb.id));
-    expect(TOP30_GROUPS.map((group) => group.zoneDarija)).toEqual([
-      "حقل البداية",
-      "بستان الفواكه",
-      "الدفيئة الخضراء",
-      "حظيرة الحليب",
-      "سوق القرية",
-      "مزرعة المهرجان",
-    ]);
-    expect(TOP30_GROUPS[0].verbs.map((verb) => verb.infinitive))
+describe("level nodes and verb data", () => {
+  it("has 30 verb levels in Top 30 order plus a boss after every five", () => {
+    expect(TOP30_LEVEL_NODES).toHaveLength(36);
+    const verbNodes = TOP30_LEVEL_NODES.filter((node) => node.kind === "verb");
+    const bossNodes = TOP30_LEVEL_NODES.filter((node) => node.kind === "boss");
+    expect(verbNodes.map((node) => node.levelNumber)).toEqual(
+      Array.from({ length: 30 }, (_, i) => i + 1),
+    );
+    expect(verbNodes.map((node) => node.verbId)).toEqual(top30Verbs.map((verb) => verb.id));
+    expect(verbNodes.slice(0, 5).map((node) => verbById[node.verbId as string].infinitive))
       .toEqual(["être", "avoir", "aller", "faire", "pouvoir"]);
-    expect(TOP30_GROUPS[0].challengeKind).toBe("scarecrow");
-    for (const group of TOP30_GROUPS) {
-      expect(group.zoneDarija).toMatch(/[؀-ۿ]/);
-      expect(group.zoneDarija).not.toMatch(/[A-Za-z]/);
-      expect(group.challengeDarija).toMatch(/[؀-ۿ]/);
-      expect(group.challengeDarija).not.toMatch(/[A-Za-z]/);
-      expect(group.sky).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(group.ground).toMatch(/^#[0-9A-F]{6}$/i);
+    expect(bossNodes.map((node) => node.id)).toEqual(["boss-1", "boss-2", "boss-3", "boss-4", "boss-5", "boss-6"]);
+    for (const boss of bossNodes) {
+      expect(boss.verbIds).toEqual(TOP30_GROUPS[boss.groupIndex].verbs.map((verb) => verb.id));
+      expect(boss.nodeIndex % 6).toBe(5);
     }
+    expect(TOP30_LEVELS_PER_PAGE).toBe(12);
+    expect(Math.ceil(TOP30_LEVEL_NODES.length / TOP30_LEVELS_PER_PAGE)).toBe(3);
   });
 
-  it("uses exact Arabic-script Darija meanings and distinct farm friends/crops", () => {
+  it("keeps exact Arabic-script Darija meanings under every verb", () => {
     expect(top30Verbs.map((verb) => top30DarijaMeaning(verb))).toEqual(EXPECTED_MEANINGS);
-    expect(Object.keys(TOP30_DARIJA_MEANINGS)).toHaveLength(30);
-    expect(Object.keys(TOP30_FARM_FRIENDS)).toHaveLength(30);
-    expect(TOP30_GROUPS[0].verbs.map((verb) => top30FarmFriend(verb.id).feature))
-      .toEqual(["cow", "chicken", "sheep", "pig", "duck"]);
-    expect(new Set(Object.values(TOP30_FARM_FRIENDS).map((friend) => friend.feature)).size).toBe(30);
-    expect(new Set(Object.values(TOP30_FARM_FRIENDS).map((friend) => friend.nameEnglish)).size).toBe(30);
-    for (const verb of top30Verbs) {
-      const friend = top30FarmFriend(verb.id);
-      expect(["animal", "crop"]).toContain(friend.kind);
-      expect(friend.nameDarija).toMatch(/[؀-ۿ]/);
-      expect(friend.produceDarija).toMatch(/[؀-ۿ]/);
-      expect(friend.color).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(TOP30_ANCHORS[verb.id].length).toBeGreaterThan(12);
-      expect(TOP30_USE_IT[verb.id].answerFr.length).toBeGreaterThan(12);
+    for (const meaning of EXPECTED_MEANINGS) {
+      expect(meaning).toMatch(/[؀-ۿ]/);
+      expect(meaning).not.toMatch(/[A-Za-z]/);
     }
   });
 
-  it("covers every pronoun category and all four tenses for every verb", () => {
+  it("covers every pronoun and all four tenses for every verb", () => {
     expect(TOP30_PRONOUNS.map((pronoun) => pronoun.id))
       .toEqual(["je", "tu", "ilElleOn", "nous", "vous", "ilsElles"]);
     expect(TOP30_TENSES).toEqual(["imparfait", "passeCompose", "present", "futurSimple"]);
     for (const verb of top30Verbs) {
       expect(top30PresentLadder(verb)).toHaveLength(6);
-      const all = top30AllPronounForms(verb);
-      for (const tense of TOP30_TENSES) {
-        expect(all[tense]).toHaveLength(6);
-        expect(all[tense].map((row) => row.pronoun.id)).toEqual(TOP30_PRONOUNS.map((p) => p.id));
-      }
       for (const pronoun of TOP30_PRONOUNS) {
-        expect(top30Timeline(verb, pronoun.id).map((row) => row.marker))
-          .toEqual(["Avant, chaque jour", "Hier", "Aujourd'hui", "Demain"]);
+        const timeline = top30Timeline(verb, pronoun.id);
+        expect(timeline.map((row) => row.marker)).toEqual([
+          "Avant, chaque jour", "Hier", "Aujourd'hui", "Demain",
+        ]);
+        for (const tense of TOP30_TENSES) {
+          expect(top30PronounForm(verb, pronoun.id, tense).length).toBeGreaterThan(2);
+        }
       }
     }
-    expect(top30PronounForm(verbById.etre, "nous")).toBe("nous sommes");
-    expect(top30PronounForm(verbById.avoir, "je")).toBe("j'ai");
-    expect(top30PronounForm(verbById.aller, "ilsElles", "futurSimple")).toBe("ils / elles iront");
-  });
-
-  it("harvest-festival stories use all five verbs with varied non-je pronouns", () => {
-    expect(TOP30_STORIES).toHaveLength(6);
-    TOP30_STORIES.forEach((story, groupIndex) => {
-      expect(story.segments.map((segment) => segment.verbId))
-        .toEqual(TOP30_GROUPS[groupIndex].verbs.map((verb) => verb.id));
-      expect(new Set(story.segments.map((segment) => segment.pronoun)).size).toBe(5);
-      for (const segment of story.segments) {
-        expect(segment.pronoun).not.toBe("je");
-        const verb = verbById[segment.verbId];
-        expect(conjugate(verb, "present")[top30Pronoun(segment.pronoun).personIndex]).toBe(segment.answer);
-        expect(top30StorySentence(segment)).toContain(segment.answer);
-      }
-    });
-  });
-
-  it("pattern parts expose a stem/ending cue for gentle correction", () => {
-    const parler = top30PatternParts(verbById.parler, "nous", "present");
-    expect(parler.stem).toBe("parl");
-    expect(parler.ending).toBe("ons");
-    expect(parler.cueDarija).toMatch(/[؀-ۿ]/);
-    const future = top30PatternParts(verbById.etre, "vous", "futurSimple");
-    expect(future.stem + future.ending).toBe("serez");
-    const past = top30PatternParts(verbById.aller, "je", "passeCompose");
-    expect(past.ending).toBe("allé");
   });
 });
 
-describe("Happy Farm speaking flow", () => {
-  it("starts with a farm intro, then one verb micro-loop at a time", () => {
-    const intro = startGroupSession(emptyTop30MethodState(), 0, 42);
-    expect(intro.session?.phase).toBe("intro");
-    expect(currentTop30Step(intro)).toBeNull();
-    const state = beginTop30Farm(intro, 42);
-    const kinds = state.session!.steps.slice(0, 7).map((step) => step.kind);
-    expect(kinds).toEqual(["anchor", "buildLadder", "hideLadder", "meaning", "flip", "timeJourney", "useIt"]);
-    expect(state.session!.steps.slice(0, 7).every((step) => step.verbId === "etre")).toBe(true);
+describe("match-3 board engine", () => {
+  it("generates deterministic boards with no initial matches and a valid move", () => {
+    for (const seed of [1, 7, 42, 1234, 99999, 1_700_000_000_000]) {
+      for (const kindCount of [5, 6]) {
+        const a = top30GenerateBoard(seed, kindCount);
+        const b = top30GenerateBoard(seed, kindCount);
+        expect(a.board).toEqual(b.board);
+        expect(a.board).toHaveLength(TOP30_BOARD_ROWS);
+        expect(a.board[0]).toHaveLength(TOP30_BOARD_COLS);
+        expect(top30FindMatches(a.board)).toEqual([]);
+        expect(top30FindValidMove(a.board)).not.toBeNull();
+        const ids = a.board.flat().map((t) => t.id);
+        expect(new Set(ids).size).toBe(ids.length);
+      }
+    }
   });
 
-  it("interleaves previous-verb recall and ends with a harvest festival", () => {
-    const state = beginGroup(0);
-    const steps = state.session!.steps;
-    const secondVerbStart = steps.findIndex((step) => step.verbId === "avoir" && step.kind === "anchor");
-    expect(steps[secondVerbStart + 7]).toMatchObject({
-      kind: "meaning", verbId: "etre", meaningDirection: "meaningToVerb", interleave: true,
+  it("detects horizontal and vertical matches", () => {
+    const board = craftedBoard();
+    board[0][2] = tile(900, "tomato");
+    board[2][0] = tile(901, "melon");
+    board[3][0] = tile(902, "melon");
+    board[4][0] = tile(903, "melon");
+    const groups = top30FindMatches(board);
+    expect(groups.some((g) => g.horizontal && g.kind === "tomato" && g.positions.length === 3)).toBe(true);
+    expect(groups.some((g) => !g.horizontal && g.kind === "melon" && g.positions.length === 3)).toBe(true);
+  });
+
+  it("invalid swap is rejected so the UI can animate it back", () => {
+    const board = top30GenerateBoard(42, 5).board;
+    // Find a swap that creates no match and involves no special.
+    let invalid: [{ row: number; col: number }, { row: number; col: number }] | null = null;
+    outer: for (let row = 0; row < TOP30_BOARD_ROWS; row += 1) {
+      for (let col = 0; col < TOP30_BOARD_COLS - 1; col += 1) {
+        const outcome = top30AttemptSwap(board, { row, col }, { row, col: col + 1 }, { seed: 5, nextTileId: 500 });
+        if (!outcome.valid) {
+          invalid = [{ row, col }, { row, col: col + 1 }];
+          break outer;
+        }
+      }
+    }
+    expect(invalid).not.toBeNull();
+    const outcome = top30AttemptSwap(board, invalid![0], invalid![1], { seed: 5, nextTileId: 500 });
+    expect(outcome.valid).toBe(false);
+    expect(outcome.resolve).toBeNull();
+    expect(outcome.swappedBoard).not.toEqual(board);
+    // Non-adjacent swaps are invalid too.
+    expect(top30AttemptSwap(board, { row: 0, col: 0 }, { row: 3, col: 3 }, { seed: 5, nextTileId: 500 }).valid).toBe(false);
+  });
+
+  it("valid swap clears, cascades with gravity/refill and scores", () => {
+    const board = craftedBoard();
+    const outcome = top30AttemptSwap(board, { row: 0, col: 2 }, { row: 1, col: 2 }, {
+      seed: 99, kindCount: 5, nextTileId: 1000,
     });
-    const festivalSteps = steps.filter((step) => step.festival);
-    expect(festivalSteps.map((step) => step.kind)).toEqual([
-      "story", "story", "story", "story", "story", "festivalMeaning", "timeJourney",
-    ]);
-    expect(new Set(steps.map((step) => step.kind))).toEqual(new Set(TOP30_STEP_KINDS));
-    expect(new Set(steps.map((step) => step.pronoun).filter(Boolean)).size).toBeGreaterThanOrEqual(5);
+    expect(outcome.valid).toBe(true);
+    expect(outcome.resolve).not.toBeNull();
+    const resolve = outcome.resolve!;
+    expect(resolve.steps.length).toBeGreaterThanOrEqual(1);
+    expect(resolve.totalCleared).toBeGreaterThanOrEqual(3);
+    expect(resolve.clearedByKind.tomato ?? 0).toBeGreaterThanOrEqual(3);
+    expect(resolve.score).toBeGreaterThan(0);
+    expect(resolve.maxCombo).toBe(resolve.steps.length);
+    // Final board is full, stable and still playable.
+    expect(resolve.board).toHaveLength(TOP30_BOARD_ROWS);
+    expect(resolve.board.flat()).toHaveLength(TOP30_BOARD_ROWS * TOP30_BOARD_COLS);
+    expect(top30FindMatches(resolve.board)).toEqual([]);
+    const ids = resolve.board.flat().map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("build ladder only accepts pronouns in ladder order", () => {
-    let state = beginGroup(0);
-    state = completeCurrent(state);
-    expect(currentTop30Step(state)?.kind).toBe("buildLadder");
-    expect(tapBuildRow(state, "nous").session?.buildReveal).toBe(0);
-    state = tapBuildRow(state, "je");
-    expect(state.session?.buildReveal).toBe(1);
-    expect(advanceCurrent(state).session?.index).toBe(state.session?.index);
-    for (const pronoun of TOP30_PRONOUNS.slice(1)) state = tapBuildRow(state, pronoun.id);
-    expect(state.session?.buildReveal).toBe(6);
-    expect(currentTop30Step(advanceCurrent(state))?.kind).toBe("hideLadder");
+  it("match-4 leaves a striped special and match-5 leaves a rainbow", () => {
+    const board = craftedBoard();
+    board[0][0] = tile(910, "tomato");
+    board[0][1] = tile(911, "tomato");
+    board[0][2] = tile(912, "tomato");
+    board[0][3] = tile(913, "melon");
+    board[1][3] = tile(914, "tomato");
+    const four = top30AttemptSwap(board, { row: 0, col: 3 }, { row: 1, col: 3 }, {
+      seed: 7, kindCount: 5, nextTileId: 2000,
+    });
+    expect(four.valid).toBe(true);
+    expect(four.resolve!.steps[0].createdSpecial?.special).toBe("col");
+    expect(four.resolve!.board.flat().some((t) => t.special === "col" || t.special === "row")).toBe(true);
+
+    const board5 = craftedBoard();
+    board5[0][0] = tile(920, "tomato");
+    board5[0][1] = tile(921, "tomato");
+    board5[0][3] = tile(922, "tomato");
+    board5[0][4] = tile(923, "tomato");
+    board5[0][2] = tile(924, "melon");
+    board5[1][2] = tile(925, "tomato");
+    const five = top30AttemptSwap(board5, { row: 0, col: 2 }, { row: 1, col: 2 }, {
+      seed: 7, kindCount: 5, nextTileId: 3000,
+    });
+    expect(five.valid).toBe(true);
+    expect(five.resolve!.steps[0].createdSpecial?.special).toBe("rainbow");
   });
 
-  it("planting/building gives no XP, coins, growth, evidence, or mastery", () => {
-    let state = beginGroup(0);
-    state = completeCurrent(state);
-    state = completeCurrent(state);
-    expect(state.totalXp).toBe(0);
-    expect(state.coins).toBe(0);
-    expect(state.session?.growth.etre).toBe(0);
-    expect(evidenceFor(state, "etre")).toEqual(emptyEvidence());
-    expect(isTop30VerbMastered(state, "etre")).toBe(false);
+  it("swapping a special activates it; rainbow clears a whole kind", () => {
+    const board = top30GenerateBoard(42, 5).board;
+    board[3][3] = { ...board[3][3], special: "bomb" };
+    const bomb = top30AttemptSwap(board, { row: 3, col: 3 }, { row: 3, col: 4 }, {
+      seed: 3, kindCount: 5, nextTileId: 4000,
+    });
+    expect(bomb.valid).toBe(true);
+    expect(bomb.resolve!.totalCleared).toBeGreaterThanOrEqual(6);
+
+    const board2 = top30GenerateBoard(43, 5).board;
+    const targetKind = board2[2][3].kind;
+    const kindCountBefore = board2.flat().filter((t) => t.kind === targetKind).length;
+    board2[2][2] = { ...board2[2][2], special: "rainbow" };
+    const rainbow = top30AttemptSwap(board2, { row: 2, col: 2 }, { row: 2, col: 3 }, {
+      seed: 3, kindCount: 5, nextTileId: 5000,
+    });
+    expect(rainbow.valid).toBe(true);
+    expect(rainbow.resolve!.clearedByKind[targetKind] ?? 0).toBeGreaterThanOrEqual(kindCountBefore - 1);
   });
 
-  it("hide-before-reveal: grading is impossible before spoken reveal", () => {
-    const state = toFirstGradedStep();
-    expect(currentTop30Step(state)?.kind).toBe("hideLadder");
-    expect(gradeCurrent(state, true)).toBe(state);
-    const revealed = revealCurrent(state);
-    expect(revealed.session?.revealed).toBe(true);
-    const graded = gradeCurrent(revealed, true, 123);
-    expect(graded.session?.feedback).toMatchObject({ known: true, growth: 25, coinsEarned: 5 });
-    expect(graded.session?.growth.etre).toBe(25);
-    expect(graded.coins).toBe(5);
-    expect(graded.totalXp).toBeGreaterThan(0);
-    expect(nonJePronounCount(evidenceFor(graded, "etre"))).toBe(5);
+  it("shuffle produces a stable board with a valid move and keeps specials", () => {
+    const board = top30GenerateBoard(42, 5).board;
+    board[0][0] = { ...board[0][0], special: "row" };
+    const shuffled = top30ShuffleBoard(board, 123, 5);
+    expect(top30FindMatches(shuffled.board)).toEqual([]);
+    expect(top30FindValidMove(shuffled.board)).not.toBeNull();
+    expect(shuffled.board[0][0].special).toBe("row");
+    expect(shuffled.board.flat().map((t) => t.id).sort((a, b) => a - b))
+      .toEqual(board.flat().map((t) => t.id).sort((a, b) => a - b));
   });
 
-  it("season cards reveal one by one and only then can be graded", () => {
-    let state = beginGroup(0);
-    for (let i = 0; i < 5; i += 1) state = completeCurrent(state);
-    expect(currentTop30Step(state)?.kind).toBe("timeJourney");
-    expect(revealCurrent(state).session?.revealed).toBe(false);
-    state = revealSeason(state);
-    expect(state.session?.seasonReveal).toBe(1);
-    expect(gradeCurrent(state, true)).toBe(state);
-    state = revealSeason(revealSeason(revealSeason(state)));
-    expect(state.session?.revealed).toBe(true);
-    const graded = gradeCurrent(state, true, 123);
-    expect(Object.keys(evidenceFor(graded, "etre").tenses)).toHaveLength(4);
+  it("resolve with forced clears (blast) cascades to a stable board", () => {
+    const board = top30GenerateBoard(42, 5).board;
+    const resolve = top30ResolveBoard(board, {
+      seed: 8, kindCount: 5, nextTileId: 6000,
+      forcedClears: [{ row: 4, col: 3 }, { row: 4, col: 4 }, { row: 5, col: 3 }],
+    });
+    expect(resolve.totalCleared).toBeGreaterThanOrEqual(3);
+    expect(top30FindMatches(resolve.board)).toEqual([]);
+  });
+});
+
+describe("verb missions inside the board", () => {
+  it("each verb level has 8 missions covering meaning, 4 non-je pronouns, 4 tenses, flip, use-it", () => {
+    for (const verb of top30Verbs) {
+      const levelNumber = top30Verbs.indexOf(verb) + 1;
+      const missions = top30VerbMissions(verb, levelNumber);
+      expect(missions).toHaveLength(8);
+      expect(missions.filter((m) => m.kind === "meaning").map((m) => m.meaningDirection).sort())
+        .toEqual(["meaningToVerb", "verbToMeaning"]);
+      const formPronouns = missions.filter((m) => m.kind === "form").map((m) => m.pronoun);
+      expect(new Set(formPronouns).size).toBe(4);
+      for (const pronoun of formPronouns) expect(TOP30_NON_JE_PRONOUNS).toContain(pronoun);
+      expect(new Set(missions.filter((m) => m.kind === "form").map((m) => m.tense)))
+        .toEqual(new Set(TOP30_TENSES));
+      expect(missions.some((m) => m.kind === "flip")).toBe(true);
+      expect(missions.some((m) => m.kind === "useIt")).toBe(true);
+      for (const mission of missions) {
+        expect(mission.answerFr.length).toBeGreaterThan(1);
+        expect(mission.promptFr.length).toBeGreaterThan(1);
+      }
+    }
   });
 
-  it("wrong answers reset the sunny streak, use a forgiving water drop, and return after 1/3/7", () => {
-    let state = toFirstGradedStep();
-    state = gradeCurrent(revealCurrent(state), false, 100);
-    expect(state.session?.sunnyStreak).toBe(0);
-    expect(state.session?.waterDrops).toBe(2);
-    expect(state.session?.feedback?.returnIn).toBe(1);
-    const firstRetryIndex = state.session!.steps.findIndex((step) => step.returnVisit);
-    expect(firstRetryIndex).toBe(state.session!.index + 2);
-
-    state = advanceCurrent(state);
-    state = completeCurrent(state, true);
-    expect(currentTop30Step(state)).toMatchObject({ kind: "hideLadder", returnVisit: true, attempts: 1 });
-    state = gradeCurrent(revealCurrent(state), false, 101);
-    expect(state.session?.feedback?.returnIn).toBe(3);
-    expect(state.session!.steps.findIndex((step, index) => index > state.session!.index && step.returnVisit))
-      .toBe(state.session!.index + 4);
-
-    state = advanceCurrent(state);
-    for (let i = 0; i < 3; i += 1) state = completeCurrent(state, true);
-    expect(currentTop30Step(state)).toMatchObject({ kind: "hideLadder", returnVisit: true, attempts: 2 });
-    state = gradeCurrent(revealCurrent(state), false, 102);
-    expect(state.session?.feedback?.returnIn).toBe(7);
-    expect(state.session!.steps.findIndex((step, index) => index > state.session!.index && step.returnVisit))
-      .toBe(state.session!.index + 8);
-    expect(state.session?.waterDrops).toBeGreaterThanOrEqual(1);
-
-    // Retries never run out: a fourth miss returns again after seven missions.
-    state = advanceCurrent(state);
-    for (let i = 0; i < 7; i += 1) state = completeCurrent(state, true);
-    expect(currentTop30Step(state)).toMatchObject({ kind: "hideLadder", returnVisit: true, attempts: 3 });
-    state = gradeCurrent(revealCurrent(state), false, 103);
-    expect(state.session?.feedback?.returnIn).toBe(7);
-  });
-
-  it("known hidden recalls grow, harvest produce, earn coins and unlock the next farm", () => {
-    const state = completeSession(beginGroup(0));
-    expect(state.session?.phase).toBe("done");
-    expect(state.completedGroups).toEqual([0]);
-    expect(state.session?.starsEarned).toBe(3);
-    expect(state.groupStars["0"]).toBe(3);
-    expect(state.totalXp).toBeGreaterThan(300);
-    expect(state.coins).toBeGreaterThan(100);
-    expect(state.bestSunnyStreak).toBeGreaterThan(10);
-    expect(state.harvestedVerbIds).toEqual(expect.arrayContaining(["etre", "avoir", "aller", "faire", "pouvoir"]));
-    expect(isTop30GroupUnlocked(state, 1)).toBe(true);
+  it("boss missions mix all five verbs twice with varied pronouns", () => {
+    const missions = top30BossMissions(TOP30_GROUPS[0].verbs.map((v) => v.id), 42);
+    expect(missions).toHaveLength(10);
     for (const verb of TOP30_GROUPS[0].verbs) {
-      expect(state.session?.growth[verb.id]).toBe(100);
-      expect(isTop30VerbMastered(state, verb.id)).toBe(true);
-      expect(evidenceCount(evidenceFor(state, verb.id))).toBe(4);
+      expect(missions.filter((m) => m.verbId === verb.id)).toHaveLength(2);
     }
-    expect(top30MethodCounts(state)).toMatchObject({ mastered: 5, harvested: 5, stars: 3 });
+    const pronouns = new Set(missions.map((m) => m.pronoun).filter(Boolean));
+    expect(pronouns.size).toBeGreaterThanOrEqual(4);
   });
 
-  it("festival timer is gentle and awards a completion coin bonus inside the target", () => {
-    let state = beginGroup(0);
-    let guard = 0;
-    while (state.session?.phase !== "festival" && guard < 100) {
-      state = completeCurrent(state, true, 10_000);
-      guard += 1;
-    }
-    expect(state.session?.phase).toBe("festival");
-    expect(state.session?.festivalStartedAt).toBe(10_000);
-    const coinsBeforeFestival = state.coins;
-    guard = 0;
-    while (state.session?.phase !== "done" && guard < 100) {
-      state = completeCurrent(state, true, 10_000 + (TOP30_FESTIVAL_TARGET_SECONDS - 10) * 1000);
-      guard += 1;
-    }
-    expect(state.session?.festivalSeconds).toBe(TOP30_FESTIVAL_TARGET_SECONDS - 10);
-    expect(state.coins).toBeGreaterThan(coinsBeforeFestival);
-    expect(state.session?.coinsEarned).toBeGreaterThan(0);
+  it("a mission pauses the board every two moves; grading needs reveal first", () => {
+    let state = startLevel("verb-1");
+    state = playOneMove(state);
+    expect(state.matchSession?.phase).toBe("board");
+    state = playOneMove(state);
+    expect(state.matchSession?.phase).toBe("mission");
+    const mission = top30CurrentMission(state);
+    expect(mission).not.toBeNull();
+    // Cannot grade before saying it aloud and revealing.
+    const unrevealed = top30GradeMission(state, true);
+    expect(unrevealed.matchSession?.missionFeedback).toBeNull();
+    const movesBefore = state.matchSession!.movesLeft;
+    const coinsBefore = state.coins;
+    state = top30RevealMission(state);
+    state = top30GradeMission(state, true, 1_700_000_000_000);
+    expect(state.matchSession?.missionFeedback?.known).toBe(true);
+    expect(state.matchSession?.movesLeft).toBe(movesBefore + 1);
+    expect(state.coins).toBeGreaterThan(coinsBefore);
+    state = top30ContinueAfterMission(state);
+    expect(state.matchSession?.phase).toBe("board");
+    expect(state.matchSession?.missionsDone).toBe(1);
   });
 
-  it("mastery still requires meaning, non-je pronouns, tenses, and use-it", () => {
-    const base = emptyTop30MethodState();
-    const partial: Top30MethodState = {
-      ...base,
-      evidence: {
-        etre: {
-          ...emptyEvidence(),
-          meaningToVerb: true,
-          verbToMeaning: true,
-          pronouns: { je: true, tu: true },
-          tenses: { present: true },
-          production: true,
-          useIt: false,
-        },
-      },
-    };
-    expect(isTop30VerbMastered(partial, "etre")).toBe(false);
-    const full: Top30MethodState = {
-      ...partial,
-      evidence: {
-        etre: {
-          ...partial.evidence.etre,
-          pronouns: { tu: true, ilElleOn: true, nous: true, vous: true },
-          tenses: { present: true, futurSimple: true },
-          useIt: true,
-        },
-      },
-    };
-    expect(isTop30VerbMastered(full, "etre")).toBe(true);
+  it("wrong mission is gentle, returns later, and joins the review list", () => {
+    let state = startLevel("verb-1");
+    state = playOneMove(playOneMove(state));
+    const mission = top30CurrentMission(state)!;
+    const totalBefore = state.matchSession!.missions.length;
+    state = top30RevealMission(state);
+    state = top30GradeMission(state, false, 1_700_000_000_000);
+    expect(state.matchSession?.missionFeedback?.returnsLater).toBe(true);
+    expect(state.matchSession?.missions.length).toBe(totalBefore + 1);
+    expect(state.reviewVerbIds).toContain(mission.verbId);
+    expect(state.matchSession?.phase).toBe("mission");
+    state = top30ContinueAfterMission(state);
+    expect(state.matchSession?.phase).toBe("board");
   });
 });
 
-describe("farm retention: daily bonus, shop, hints, wilting", () => {
-  it("daily harvest bonus is paid once per local day and builds the streak", () => {
-    const day1 = new Date(2026, 0, 1, 12).getTime();
-    const day1Later = new Date(2026, 0, 1, 23).getTime();
-    const day2 = new Date(2026, 0, 2, 8).getTime();
-    let state = claimTop30DailyBonus(emptyTop30MethodState(), day1);
-    expect(state.coins).toBe(TOP30_DAILY_BONUS_COINS);
-    expect(state.streakDays).toBe(1);
-    expect(state.lastDailyBonusDay).toBe(top30LocalDayKey(day1));
-    state = claimTop30DailyBonus(state, day1Later);
-    expect(state.coins).toBe(TOP30_DAILY_BONUS_COINS);
-    state = claimTop30DailyBonus(state, day2);
-    expect(state.coins).toBe(TOP30_DAILY_BONUS_COINS * 2);
-    expect(state.streakDays).toBe(2);
+describe("win, lose, stars, chest, continue", () => {
+  it("playing level 1 well wins, earns stars, unlocks level 2 and masters être", () => {
+    const won = playLevel(startLevel("verb-1"));
+    expect(won.matchSession?.phase).toBe("won");
+    expect(won.matchSession?.starsEarned).toBeGreaterThanOrEqual(1);
+    expect(won.levelStars["verb-1"]).toBe(won.matchSession?.starsEarned);
+    expect(won.unlockedNode).toBeGreaterThanOrEqual(1);
+    expect(top30CurrentNodeIndex(won)).toBe(1);
+    const evidence = evidenceFor(won, "etre");
+    expect(evidence.meaningToVerb).toBe(true);
+    expect(evidence.verbToMeaning).toBe(true);
+    expect(nonJePronounCount(evidence)).toBeGreaterThanOrEqual(4);
+    expect(tenseEvidenceCount(evidence)).toBeGreaterThanOrEqual(2);
+    expect(evidence.useIt).toBe(true);
+    expect(isTop30VerbMastered(won, "etre")).toBe(true);
+    expect(won.harvestedVerbIds).toContain("etre");
   });
 
-  it("streak freeze protects exactly one missed day", () => {
-    const day1 = new Date(2026, 0, 1, 12).getTime();
-    const day3 = new Date(2026, 0, 3, 12).getTime();
-    const protectedState = claimTop30DailyBonus({
-      ...emptyTop30MethodState(),
-      streakDays: 5,
-      lastPlayedDay: top30LocalDayKey(day1),
-      lastDailyBonusDay: top30LocalDayKey(day1),
-      streakFreeze: 1,
-    }, day3);
-    expect(protectedState.streakDays).toBe(6);
-    expect(protectedState.streakFreeze).toBe(0);
-
-    const unprotected = claimTop30DailyBonus({
-      ...emptyTop30MethodState(),
-      streakDays: 5,
-      lastPlayedDay: top30LocalDayKey(day1),
-      lastDailyBonusDay: top30LocalDayKey(day1),
-    }, day3);
-    expect(unprotected.streakDays).toBe(1);
+  it("chest claims once with coins and a power-up", () => {
+    const won = playLevel(startLevel("verb-1"));
+    const coinsBefore = won.coins;
+    const powerBefore = { ...won.powerups };
+    const claimed = top30ClaimChest(won);
+    expect(claimed.matchSession?.chestClaimed).toBe(true);
+    expect(claimed.coins).toBeGreaterThan(coinsBefore);
+    const powerGain = (Object.keys(powerBefore) as (keyof typeof powerBefore)[])
+      .reduce((sum, key) => sum + claimed.powerups[key] - powerBefore[key], 0);
+    expect(powerGain).toBe(1);
+    const again = top30ClaimChest(claimed);
+    expect(again.coins).toBe(claimed.coins);
   });
 
-  it("shop spends coins on visible decorations and helpful items without false mastery", () => {
-    let state: Top30MethodState = { ...emptyTop30MethodState(), coins: 500 };
-    for (const id of ["flowers", "fence", "windmill", "barnUpgrade"] as const) {
-      const before = state.coins;
-      state = buyTop30ShopItem(state, id);
-      expect(state.decorations).toContain(id);
-      expect(state.coins).toBeLessThan(before);
+  it("running out of moves loses; retry and coin-continue work", () => {
+    let state = startLevel("verb-1");
+    // Drain moves without missions by forcing the session near the end.
+    state = {
+      ...state,
+      matchSession: { ...state.matchSession!, movesLeft: 1, targetCount: 999, targetScore: 999999 },
+    };
+    state = playOneMove(state);
+    if (state.matchSession?.phase === "mission") state = answerMission(state, false);
+    expect(state.matchSession?.phase).toBe("lost");
+    // Continue costs coins once.
+    const rich = { ...state, coins: TOP30_CONTINUE_PRICE + 10 };
+    const continued = top30ContinueWithCoins(rich);
+    expect(continued.matchSession?.phase).toBe("board");
+    expect(continued.matchSession?.movesLeft).toBe(5);
+    expect(continued.coins).toBe(10);
+    const broke = { ...state, coins: 0 };
+    expect(top30ContinueWithCoins(broke).matchSession?.phase).toBe("lost");
+    // Retry restarts fresh.
+    const retried = top30RestartMatch(state, 777);
+    expect(retried.matchSession?.phase).toBe("intro");
+    expect(retried.matchSession?.score).toBe(0);
+    expect(retried.matchSession?.missionsDone).toBe(0);
+  });
+
+  it("locked levels cannot start; boss unlocks after its five verbs", () => {
+    const fresh = emptyTop30MethodState();
+    expect(top30StartLevel(fresh, "verb-2", 1).matchSession).toBeNull();
+    expect(top30StartLevel(fresh, "boss-1", 1).matchSession).toBeNull();
+    let state = fresh;
+    for (const nodeId of ["verb-1", "verb-2", "verb-3", "verb-4", "verb-5"]) {
+      state = playLevel(startLevel(nodeId, state, 100 + state.unlockedNode));
+      expect(state.matchSession?.phase, nodeId).toBe("won");
     }
-    const ownedCoins = state.coins;
-    state = buyTop30ShopItem(state, "flowers");
-    expect(state.coins).toBe(ownedCoins);
-    state = buyTop30ShopItem(state, "hintToken");
-    state = buyTop30ShopItem(state, "streakFreeze");
-    expect(state.hintTokens).toBe(1);
-    expect(state.streakFreeze).toBe(1);
-    expect(top30MethodCounts(state).mastered).toBe(0);
-    expect(state.harvestedVerbIds).toEqual([]);
+    expect(state.unlockedNode).toBeGreaterThanOrEqual(5);
+    const boss = startLevel("boss-1", state, 4242);
+    expect(boss.matchSession?.kind).toBe("boss");
+    expect(boss.matchSession?.missions).toHaveLength(10);
+    const bossWon = playLevel(boss);
+    expect(bossWon.matchSession?.phase).toBe("won");
+    expect(bossWon.completedGroups).toContain(0);
+    expect(bossWon.unlockedNode).toBeGreaterThanOrEqual(6);
+  });
+});
 
-    const poor = buyTop30ShopItem({ ...emptyTop30MethodState(), coins: 1 }, "windmill");
-    expect(poor.coins).toBe(1);
-    expect(poor.decorations).toEqual([]);
-    expect(TOP30_SHOP_ITEMS.map((item) => item.id)).toEqual([
-      "flowers", "fence", "hintToken", "streakFreeze", "windmill", "barnUpgrade",
-    ]);
+describe("power-ups and shop", () => {
+  it("undo restores the exact pre-move board and spends one charge", () => {
+    let state = startLevel("verb-1");
+    const boardBefore = state.matchSession!.board;
+    const movesBefore = state.matchSession!.movesLeft;
+    state = playOneMove(state);
+    expect(state.matchSession?.board).not.toEqual(boardBefore);
+    const undone = top30UseUndo(state);
+    expect(undone.matchSession?.board).toEqual(boardBefore);
+    expect(undone.matchSession?.movesLeft).toBe(movesBefore);
+    expect(undone.powerups.undo).toBe(state.powerups.undo - 1);
+    // Second undo without a new move does nothing.
+    expect(top30UseUndo(undone).powerups.undo).toBe(undone.powerups.undo);
   });
 
-  it("hint tokens reveal one pattern cue before the answer and cannot be reused", () => {
-    const state = { ...toFirstGradedStep(), hintTokens: 1 };
-    const hinted = spendTop30Hint(state);
-    expect(hinted.hintTokens).toBe(0);
-    expect(hinted.session?.hintRevealed).toBe(true);
-    expect(hinted.session?.revealed).toBe(false);
-    expect(spendTop30Hint(hinted)).toBe(hinted);
-    const noTokens = toFirstGradedStep();
-    expect(spendTop30Hint(noTokens)).toBe(noTokens);
+  it("hint highlights a real valid move and spends one charge", () => {
+    const state = startLevel("verb-1");
+    const hinted = top30UseHint(state);
+    expect(hinted.powerups.hint).toBe(state.powerups.hint - 1);
+    expect(hinted.matchSession?.hintMove).not.toBeNull();
+    const [a, b] = hinted.matchSession!.hintMove!;
+    const outcome = top30AttemptSwap(hinted.matchSession!.board, a, b, { seed: 1, nextTileId: 9000 });
+    expect(outcome.valid).toBe(true);
   });
 
-  it("wilting crops are based on lastReviewed/next recall and get a short watering round", () => {
-    const now = new Date(2026, 0, 10, 12).getTime();
-    const state: Top30MethodState = {
-      ...emptyTop30MethodState(),
+  it("shuffle and blast work, spend charges, and keep the board playable", () => {
+    let state = startLevel("verb-1");
+    const shuffled = top30UseShuffle(state);
+    expect(shuffled.powerups.shuffle).toBe(state.powerups.shuffle - 1);
+    expect(top30FindMatches(shuffled.matchSession!.board)).toEqual([]);
+    expect(top30FindValidMove(shuffled.matchSession!.board)).not.toBeNull();
+
+    state = shuffled;
+    const blast = top30UseBlast(state, { row: 4, col: 3 });
+    expect(blast.steps.length).toBeGreaterThanOrEqual(1);
+    expect(blast.state.powerups.blast).toBe(state.powerups.blast - 1);
+    expect(blast.state.matchSession?.score).toBeGreaterThan(0);
+    expect(top30FindMatches(blast.state.matchSession!.board)).toEqual([]);
+    // No charge left -> no-op.
+    const empty = { ...blast.state, powerups: { ...blast.state.powerups, blast: 0 } };
+    expect(top30UseBlast(empty, { row: 0, col: 0 }).steps).toEqual([]);
+  });
+
+  it("shop buys power-ups with coins and refuses when broke", () => {
+    const rich = { ...emptyTop30MethodState(), coins: 500 };
+    const bought = top30BuyPowerup(rich, "blast");
+    expect(bought.powerups.blast).toBe(rich.powerups.blast + 1);
+    expect(bought.coins).toBe(500 - TOP30_POWERUP_PRICES.blast);
+    const broke = emptyTop30MethodState();
+    expect(top30BuyPowerup(broke, "blast")).toEqual(broke);
+  });
+
+  it("daily bonus pays once per local day", () => {
+    const now = new Date(2026, 11, 30, 10, 0, 0).getTime();
+    const once = claimTop30DailyBonus(emptyTop30MethodState(), now);
+    expect(once.coins).toBe(TOP30_DAILY_BONUS_COINS);
+    const twice = claimTop30DailyBonus(once, now + 3600000);
+    expect(twice.coins).toBe(TOP30_DAILY_BONUS_COINS);
+    const tomorrow = claimTop30DailyBonus(twice, now + 86400000);
+    expect(tomorrow.coins).toBe(TOP30_DAILY_BONUS_COINS * 2);
+    expect(tomorrow.streakDays).toBe(2);
+  });
+});
+
+describe("resume, review and migration", () => {
+  it("exact resume preserves board, missions, score, moves and power-ups", () => {
+    let state = startLevel("verb-1");
+    state = playOneMove(playOneMove(state)); // mission phase
+    state = top30RevealMission(state);
+    const parsed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
+    expect(parsed.version).toBe(5);
+    expect(parsed.matchSession).toEqual(state.matchSession);
+    expect(parsed.powerups).toEqual(state.powerups);
+    expect(parsed.levelStars).toEqual(state.levelStars);
+    expect(parsed.unlockedNode).toBe(state.unlockedNode);
+    expect(top30CurrentMission(parsed)?.id).toBe(top30CurrentMission(state)?.id);
+  });
+
+  it("wilting/review verbs get a review board that clears them on a win", () => {
+    const base = emptyTop30MethodState();
+    const withReview: Top30MethodState = {
+      ...base,
+      reviewVerbIds: ["etre", "avoir"],
       harvestedVerbIds: ["etre", "avoir"],
+    };
+    const review = top30StartReviewLevel(withReview, 42);
+    expect(review.matchSession?.kind).toBe("review");
+    expect(review.matchSession?.verbIds).toEqual(["etre", "avoir"]);
+    const won = playLevel(top30BeginMatch(review));
+    expect(won.matchSession?.phase).toBe("won");
+    expect(won.reviewVerbIds).toEqual([]);
+  });
+
+  it("migrates v4 farm progress: XP, coins, stars, unlocks, evidence, no false mastery", () => {
+    const v4 = {
+      version: 4,
       evidence: {
         etre: {
-          ...emptyEvidence(),
-          lastAt: now - 4 * 86400000,
-          nextRecallAt: now - 86400000,
+          meaningToVerb: true, verbToMeaning: true,
+          pronouns: { je: true, tu: true, nous: true, vous: true, ilsElles: true },
+          tenses: { present: true, passeCompose: true },
+          production: true, useIt: true, correct: 9, wrong: 1,
+          lastAt: 1_700_000_000_000, nextRecallAt: 1_700_100_000_000, recallStage: 2,
         },
         avoir: {
-          ...emptyEvidence(),
-          lastAt: now - 86400000,
-          nextRecallAt: now + 86400000,
+          meaningToVerb: true, verbToMeaning: false, pronouns: { je: true },
+          tenses: { present: true }, production: false, useIt: false,
+          correct: 1, wrong: 2, lastAt: null, nextRecallAt: null, recallStage: 0,
         },
       },
-    };
-    expect(top30WiltingVerbIds(state, now)).toEqual(["etre"]);
-    const session = startWiltingSession(state, now);
-    expect(session.session?.kind).toBe("wilting");
-    expect(session.session?.steps).toHaveLength(1);
-    expect(session.session?.steps[0].verbId).toBe("etre");
-    const done = completeSession(session);
-    expect(done.session?.phase).toBe("done");
-    expect(evidenceFor(done, "etre").lastAt).toBe(1_700_000_000_000);
-  });
-});
-
-describe("farm unlocks and reviews", () => {
-  it("locks future farms and gates Day 2 behind the watering review", () => {
-    const empty = emptyTop30MethodState();
-    expect(isTop30GroupUnlocked(empty, 0)).toBe(true);
-    expect(isTop30GroupUnlocked(empty, 1)).toBe(false);
-    expect(startGroupSession(empty, 1).session).toBeNull();
-    expect(isTop30Day2ReviewUnlocked(empty)).toBe(false);
-    expect(recommendedTop30Action(empty)).toEqual({ kind: "group", groupIndex: 0 });
-
-    let state = empty;
-    for (const groupIndex of [0, 1, 2]) {
-      state = completeSession(startGroupSession(state, groupIndex, 42));
-    }
-    expect(isTop30Day2ReviewUnlocked(state)).toBe(true);
-    expect(isTop30GroupUnlocked(state, 3)).toBe(false);
-    expect(recommendedTop30Action(state)).toEqual({ kind: "day2Review" });
-
-    state = completeSession(startReviewSession(state, "day2Review", 42));
-    expect(state.day2ReviewDone).toBe(true);
-    expect(isTop30GroupUnlocked(state, 3)).toBe(true);
-    expect(recommendedTop30Action(state)).toEqual({ kind: "group", groupIndex: 3 });
-
-    for (const groupIndex of [3, 4, 5]) {
-      state = completeSession(startGroupSession(state, groupIndex, 42));
-    }
-    expect(isTop30FinalUnlocked(state)).toBe(true);
-    expect(recommendedTop30Action(state)).toEqual({ kind: "final" });
-    state = completeSession(startReviewSession(state, "final", 42));
-    expect(state.finalDone).toBe(true);
-    expect(top30MethodCounts(state).mastered).toBe(30);
-    expect(top30MethodCounts(state).harvested).toBe(30);
-    expect(top30MethodCounts(state).stars).toBe(18);
-  });
-
-  it("review/final missions cover drill types, pronouns, tenses, and festival steps", () => {
-    const unlocked: Top30MethodState = {
-      ...emptyTop30MethodState(),
-      completedGroups: [0, 1, 2, 3, 4, 5],
-      day2ReviewDone: true,
-    };
-    const review = startReviewSession(unlocked, "day2Review", 7);
-    expect(review.session?.steps).toHaveLength(20);
-    expect(review.session?.steps.filter((step) => step.festival)).toHaveLength(5);
-    const final = startReviewSession(unlocked, "final", 7);
-    expect(final.session?.steps).toHaveLength(35);
-    const kinds = new Set(final.session!.steps.map((step) => step.kind));
-    for (const kind of ["meaning", "flip", "timeJourney", "useIt", "error", "hideLadder", "festivalMeaning"]) {
-      expect(kinds.has(kind as never)).toBe(true);
-    }
-    const pronouns = new Set(final.session!.steps.flatMap((step) => [step.pronoun, step.sourcePronoun]).filter(Boolean));
-    for (const pronoun of TOP30_PRONOUNS) expect(pronouns.has(pronoun.id)).toBe(true);
-  });
-});
-
-describe("resume and migration", () => {
-  it("exact resume preserves step, build/season progress, feedback, growth, coins and shop state", () => {
-    let state = beginGroup(0);
-    state = completeCurrent(state);
-    state = tapBuildRow(state, "je");
-    const resumedBuild = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
-    expect(resumedBuild.session?.index).toBe(state.session?.index);
-    expect(resumedBuild.session?.buildReveal).toBe(1);
-
-    state = {
-      ...toFirstGradedStep(),
-      coins: 77,
-      decorations: ["flowers", "windmill"],
-      hintTokens: 2,
-      streakFreeze: 1,
-      lastDailyBonusDay: "2026-01-01",
-      dailyBonusCoins: TOP30_DAILY_BONUS_COINS,
-    };
-    state = spendTop30Hint(state);
-    state = gradeCurrent(revealCurrent(state), false, 123);
-    const resumed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
-    expect(resumed.version).toBe(4);
-    expect(resumed.session?.feedback).toEqual(state.session?.feedback);
-    expect(resumed.session?.steps).toEqual(state.session?.steps);
-    expect(resumed.session?.waterDrops).toBe(2);
-    expect(resumed.session?.hintRevealed).toBe(true);
-    expect(resumed.coins).toBe(77);
-    expect(resumed.decorations).toEqual(["flowers", "windmill"]);
-    expect(resumed.hintTokens).toBe(1);
-    expect(resumed.streakFreeze).toBe(1);
-    expect(resumed.lastDailyBonusDay).toBe("2026-01-01");
-    expect(resumed.totalXp).toBe(state.totalXp);
-  });
-
-  it("migrates v3 progress/session to Happy Farm without losing XP, stars or completion", () => {
-    const migrated = parseTop30MethodState({
-      version: 3,
       completedGroups: [0],
       day2ReviewDone: false,
-      totalXp: 321,
-      bestCombo: 9,
+      finalDone: false,
+      session: null,
+      totalXp: 1234,
+      coins: 321,
+      bestSunnyStreak: 7,
       streakDays: 4,
-      lastPlayedDay: "2026-01-01",
-      groupStars: { "0": 3 },
-      capturedVerbIds: ["etre", "avoir"],
-      evidence: {
-        etre: {
-          meaningToVerb: true,
-          verbToMeaning: true,
-          pronouns: { je: true, tu: true },
-          tenses: { present: true },
-          production: true,
-          useIt: false,
-          correct: 4,
-          wrong: 1,
-          lastAt: 100,
-          nextRecallAt: 200,
-          recallStage: 1,
-        },
-      },
-      session: {
-        kind: "group",
-        groupIndex: 0,
-        phase: "boss",
-        index: 1,
-        revealed: true,
-        buildReveal: 0,
-        gateReveal: 2,
-        combo: 6,
-        bestCombo: 8,
-        xpEarned: 120,
-        hearts: 2,
-        monsterHealth: { etre: 25, avoir: 0 },
-        bossHealth: 60,
-        bossMaxHealth: 140,
-        verbResults: { etre: { known: 3, hard: 1 } },
-        starsEarned: 0,
-        srsReported: false,
-        seed: 42,
-        startedAt: 1000,
-        feedback: {
-          known: true,
-          xpEarned: 32,
-          damage: 20,
-          comboAfter: 6,
-          heartsAfter: 2,
-          heartsRefilled: false,
-          miniBossIn: null,
-          captured: false,
-          critical: true,
-        },
-        steps: [
-          {
-            id: "old-1", kind: "story", verbId: "etre", verbIndex: 0,
-            pronoun: "ilElleOn", tense: "present", promptFr: "Il …", answerFr: "Il est fatigué.",
-            attempts: 0, interleave: false, boss: true, miniBoss: false,
-          },
-          {
-            id: "old-2", kind: "bossMeaning", verbId: "pouvoir", verbIndex: 4,
-            meaningDirection: "meaningToVerb", promptFr: "يقدر", answerFr: "pouvoir",
-            attempts: 1, interleave: true, boss: true, miniBoss: true,
-          },
-        ],
-      },
-    });
-    expect(migrated.version).toBe(4);
-    expect(migrated.totalXp).toBe(321);
-    expect(migrated.bestSunnyStreak).toBe(9);
-    expect(migrated.streakDays).toBe(4);
-    expect(migrated.completedGroups).toEqual([0]);
-    expect(migrated.groupStars["0"]).toBe(3);
-    expect(migrated.harvestedVerbIds).toEqual(["etre", "avoir"]);
-    expect(migrated.coins).toBe(0);
-    expect(migrated.session?.phase).toBe("festival");
-    expect(migrated.session?.index).toBe(1);
-    expect(migrated.session?.revealed).toBe(true);
-    expect(migrated.session?.seasonReveal).toBe(2);
-    expect(migrated.session?.sunnyStreak).toBe(6);
-    expect(migrated.session?.waterDrops).toBe(2);
-    expect(migrated.session?.growth).toEqual({ etre: 75, avoir: 100 });
-    expect(migrated.session?.festivalGrowth).toBe(80);
-    expect(migrated.session?.festivalMaxGrowth).toBe(140);
-    expect(migrated.session?.steps[1]).toMatchObject({ kind: "festivalMeaning", festival: true, returnVisit: true });
-    expect(migrated.session?.feedback).toMatchObject({
-      known: true, growth: 20, sunnyAfter: 6, waterAfter: 2, sunnyBonus: true,
-    });
-    // Partial old evidence is not upgraded into false mastery.
-    expect(isTop30VerbMastered(migrated, "etre")).toBe(false);
+      lastPlayedDay: "2026-12-29",
+      lastDailyBonusDay: "2026-12-29",
+      dailyBonusCoins: 20,
+      groupStars: { "0": 2 },
+      harvestedVerbIds: ["etre", "avoir", "aller", "faire", "pouvoir"],
+      decorations: ["flowers"],
+      hintTokens: 2,
+      streakFreeze: 1,
+    };
+    const parsed = parseTop30MethodState(v4);
+    expect(parsed.version).toBe(5);
+    expect(parsed.totalXp).toBe(1234);
+    expect(parsed.coins).toBe(321);
+    expect(parsed.streakDays).toBe(4);
+    expect(parsed.decorations).toEqual(["flowers"]);
+    expect(parsed.levelStars["verb-1"]).toBe(2);
+    expect(parsed.levelStars["boss-1"]).toBe(2);
+    expect(parsed.unlockedNode).toBeGreaterThanOrEqual(6);
+    expect(parsed.powerups.hint).toBe(3 + 2);
+    expect(isTop30VerbMastered(parsed, "etre")).toBe(true);
+    expect(isTop30VerbMastered(parsed, "avoir")).toBe(false);
+    expect(top30MethodCounts(parsed).stars).toBe(12);
+    // Next playable level is verb-6.
+    expect(TOP30_LEVEL_NODES[top30CurrentNodeIndex(parsed)].id).toBe("verb-6");
   });
 
-  it("migrates v2 evidence/completion, resets rejected session, no false mastery", () => {
-    const migrated = parseTop30MethodState({
-      version: 2,
-      completedGroups: [0, 99, 0],
-      day2ReviewDone: false,
-      session: { phase: "drills", queue: [{ kind: "meaningToVerb" }] },
-      evidence: {
-        etre: {
-          meaningToVerb: true,
-          verbToMeaning: true,
-          pronouns: { je: true, tu: true, nous: true, vous: true, ilsElles: true },
-          tenses: { present: true, futurSimple: true },
-          production: true,
-          correct: 9,
-          wrong: 1,
-        },
-      },
-    });
-    expect(migrated.version).toBe(4);
-    expect(migrated.completedGroups).toEqual([0]);
-    expect(migrated.session).toBeNull();
-    expect(evidenceFor(migrated, "etre").meaningToVerb).toBe(true);
-    expect(nonJePronounCount(evidenceFor(migrated, "etre"))).toBe(4);
-    expect(evidenceFor(migrated, "etre").useIt).toBe(false);
-    expect(isTop30VerbMastered(migrated, "etre")).toBe(false);
-  });
-
-  it("migrates v1 je-only proof without inventing non-je evidence", () => {
-    const migrated = parseTop30MethodState({
+  it("migrates v1 je-only proof without inventing non-je evidence; junk is safe", () => {
+    const v1 = parseTop30MethodState({
       version: 1,
       evidence: { etre: { meaningToVerb: true, verbToMeaning: true, tenseProof: true } },
+      completedGroups: [],
+      totalXp: 50,
+      coins: 10,
     });
-    expect(migrated.version).toBe(4);
-    expect(evidenceFor(migrated, "etre").pronouns.je).toBe(true);
-    expect(nonJePronounCount(evidenceFor(migrated, "etre"))).toBe(0);
-    expect(isTop30VerbMastered(migrated, "etre")).toBe(false);
+    expect(v1.version).toBe(5);
+    expect(evidenceFor(v1, "etre").pronouns.je).toBe(true);
+    expect(nonJePronounCount(evidenceFor(v1, "etre"))).toBe(0);
+    expect(isTop30VerbMastered(v1, "etre")).toBe(false);
+    for (const junk of [null, undefined, 42, "x", [], { version: 99 }, { version: 5, matchSession: { board: "no" } }]) {
+      const parsed = parseTop30MethodState(junk);
+      expect(parsed.version).toBe(5);
+      expect(parsed.matchSession).toBeNull();
+    }
   });
 
-  it("junk state is safe", () => {
-    for (const raw of [null, undefined, 42, "nope", [], { version: 99 }, { version: 4, session: { steps: "x" } }]) {
-      const parsed = parseTop30MethodState(raw);
-      expect(parsed.version).toBe(4);
-      expect(parsed.session).toBeNull();
-      expect(parsed.coins).toBe(0);
-      expect(parsed.decorations).toEqual([]);
-    }
+  it("wilting verbs surface for watering review after three days", () => {
+    const now = 1_800_000_000_000;
+    const state: Top30MethodState = {
+      ...emptyTop30MethodState(),
+      harvestedVerbIds: ["etre"],
+      evidence: {
+        etre: {
+          meaningToVerb: true, verbToMeaning: true, pronouns: {}, tenses: {},
+          production: true, useIt: true, correct: 5, wrong: 0,
+          lastAt: now - 4 * 86400000, nextRecallAt: now - 86400000, recallStage: 1,
+        },
+      },
+    };
+    expect(top30WiltingVerbIds(state, now)).toContain("etre");
   });
 });
 
-describe("Happy Farm UI source guarantees", () => {
-  const method = readFileSync("components/Top30Method.tsx", "utf8");
-  const verbMaster = readFileSync("components/VerbMaster.tsx", "utf8");
-  const cv = readFileSync("components/Top30Cv.tsx", "utf8");
-  const sound = readFileSync("lib/top30-sound.ts", "utf8");
-  const css = readFileSync("app/globals.css", "utf8");
-  const farmUi = `${method}\n${verbMaster}\n${cv}`;
+describe("match-3 UI source guarantees", () => {
+  const component = readFileSync(new URL("../components/Top30Method.tsx", import.meta.url), "utf8");
+  const verbMaster = readFileSync(new URL("../components/VerbMaster.tsx", import.meta.url), "utf8");
+  const sound = readFileSync(new URL("../lib/top30-sound.ts", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
-  it("hub has exact title/subtitle, stats, CTA, preserved pills, shop and wilting entry", () => {
-    expect(verbMaster).toContain("لعبة مزرعة الأفعال السعيدة");
-    expect(verbMaster).toContain("ستة عوالم، خمسة محاصيل وحيوانات في كل مزرعة. قل الصيغة الصحيحة بصوت عالٍ لتسقي وتطعم وتحصد!");
-    expect(verbMaster).toContain("🧺 Récolte");
-    expect(verbMaster).toContain("/30");
-    expect(verbMaster).toContain("XP {methodCounts?.totalXp");
-    expect(verbMaster).toContain("★ {methodCounts?.stars ?? 0}/18");
-    expect(verbMaster).toContain("عملات");
-    expect(verbMaster).toContain("أيام");
-    expect(verbMaster).toContain("كمل المغامرة / Entrer dans la Ferme");
-    expect(verbMaster).toContain('label: "Top 30 — 4 temps"');
-    expect(verbMaster).toContain("كل الأفعال (${total})");
-    expect(verbMaster).toContain("Top30FarmMap");
-    expect(verbMaster).toContain("Top30FarmShop");
-    expect(verbMaster).toContain("محاصيل عطشانة");
-    expect(verbMaster).toContain("claimTop30DailyBonus");
-    const start = verbMaster.indexOf('tab === "top30"');
-    const end = verbMaster.indexOf('\n      ) : (\n        <>\n      <Panel>', start);
-    const hub = verbMaster.slice(start, end);
-    expect(hub.match(/variant="primary"/g)).toHaveLength(1);
-    expect(hub).toContain('variant="secondary"');
-    expect(hub).toContain("نهضر على السيرة الذاتية ديالي");
-    expect(hub).toContain("مرجع هادئ");
-    expect(hub).not.toContain("<table");
-  });
-
-  it("session is a bright farm game with growth, rewards, festival timer and Nounou", () => {
-    for (const marker of [
-      "Top30FarmMap", "Top30FarmAvatar", "Top30FarmScene", "Top30FarmShop",
-      "GrowthBar", "SoulFox", "top30-plot-current", "top30-flip-card",
-      "top30-season-card", "top30-reward-float", "top30-water-drop",
-      "data-decoration", "festivalClock", "TOP30_FESTIVAL_TARGET_SECONDS",
-      "عرفتها", "باقي صعيبة", "قلت الجواب بصوت عالي",
-      "onPointerDown", "onPointerUp", "VoiceRecorder",
-      "بين التلميحات", "استعمل بطاقة تلميح",
+  it("level select matches the reference: banner, wooden tiles, stars, locks, pagination", () => {
+    for (const needle of [
+      "اختار المستوى", "Select Level", "m3-banner", "m3-wood-tile",
+      "m3-level-stars", "LockIcon", "m3-arrow", "m3-dot",
+      "TOP30_LEVELS_PER_PAGE", "is-current", "is-locked", "is-boss",
     ]) {
-      expect(method, marker).toContain(marker);
+      expect(component, needle).toContain(needle);
     }
-    expect(method).not.toContain("correctChoice");
-    expect(method).not.toContain("storyChoices");
-    expect(method).not.toContain("<table");
-    expect(method).not.toContain("Top30TrioTable");
-    expect(method).not.toContain("<input");
-    expect(method).not.toContain("<textarea");
-    expect(method).toContain("bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))]");
+    expect(verbMaster).toContain("Top30LevelSelect");
+    expect(verbMaster).toContain("Top30MatchGame");
+    expect(verbMaster).toContain("Top 30 — 4 temps");
   });
 
-  it("no monster/battle copy remains in the Top 30 UI", () => {
-    expect(farmUi).not.toMatch(/\b(monster|battle|boss|combo|hearts|captured|damage|critical|portal|spell)\b/i);
-    expect(farmUi).not.toContain("وحش");
-    expect(farmUi).not.toContain("معركة");
-    expect(css).not.toContain("top30-monster");
-  });
-
-  it("CV verb tag is farm friend + meaning + ladder rows + timeline, no table wall", () => {
-    expect(cv).toContain("Top30FarmAvatar");
-    expect(cv).toContain("top30FarmFriend");
-    expect(cv).toContain("Top30PresentLadder");
-    expect(cv).toContain("Top30PronounTimeline");
-    expect(cv).not.toContain("Top30PronounSelector");
-    expect(cv).not.toContain("<table");
-    expect(cv).not.toContain("<input");
-  });
-
-  it("audio is generated farm SFX plus exact real recordings only; no TTS or speech recognition", () => {
-    expect(sound).toContain("AudioContext");
-    expect(sound).toContain("createOscillator");
-    for (const kind of ['"water"', '"feed"', '"coin"', '"sunny"', '"nudge"', '"harvest"', '"festival"', '"bird"', '"shop"']) {
-      expect(sound).toContain(kind);
-    }
-    expect(sound).toContain("TOP30_SOUND_MUTE_KEY");
-    expect(method).toContain("loadTop30SoundMuted");
-    expect(method).toContain("saveTop30SoundMuted");
-    expect(method).toContain("aria-pressed={muted}");
-    expect(method).toContain("recordingFor(text)");
-    expect(method).toContain("proxyUrlFor(recording)");
-    expect(method).toContain("ما كاينش تسجيل بصوت إنسان حقيقي لهاد الجملة بالضبط بعد");
-    for (const source of [method, verbMaster, cv, sound]) {
-      expect(source).not.toContain("speechSynthesis");
-      expect(source).not.toContain("SpeechSynthesisUtterance");
-      expect(source).not.toContain("SpeechRecognition");
-      expect(source).not.toContain("webkitSpeechRecognition");
-    }
-  });
-
-  it("farm animations respect reduced motion and use transform/opacity", () => {
-    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
-    for (const marker of [
-      ".top30-farm-scene", ".top30-wood", ".top30-plot-mastered",
-      ".top30-plot-wilting", ".top30-friend-happy", ".top30-friend-nudge",
-      ".top30-reward-float", ".top30-water-drop", ".top30-windmill-blades",
-      ".top30-flip-card", ".top30-plot-current",
+  it("board matches the reference: grass HUD, star progress, chest, cream tiles, wood power bar", () => {
+    for (const needle of [
+      "m3-grass-hud", "m3-star-track", "m3-star-fill", "ChestIcon",
+      "m3-board", "m3-tile", "Top30CropArt", "m3-wood-bar", "m3-power",
+      "m3-power-count", "m3-combo-text", "m3-particle", "is-clearing", "is-new",
+      "onPointerDown", "onPointerUp",
     ]) {
-      expect(css, marker).toContain(marker);
+      expect(component, needle).toContain(needle);
     }
+    for (const kind of ["tomato", "melon", "eggplant", "pumpkin", "carrot", "corn", "berry"]) {
+      expect(component, kind).toContain(`case "${kind}"`);
+    }
+  });
+
+  it("pause, chest, win, lose, shop and mission overlays are all wired", () => {
+    for (const needle of [
+      "top30RestartMatch", "top30ClaimChest", "top30ContinueWithCoins",
+      "top30BuyPowerup", "top30UseUndo", "top30UseHint", "top30UseShuffle",
+      "top30UseBlast", "MissionCard", "IntroCard", "VoiceRecorder",
+      "قلت الجواب بصوت عالي", "عرفتها", "باقي صعيبة",
+    ]) {
+      expect(component, needle).toContain(needle);
+    }
+  });
+
+  it("no typing, no TTS, no speech recognition; generated game SFX only", () => {
+    expect(component).not.toContain("<input");
+    expect(component).not.toContain("<textarea");
+    expect(component).not.toContain("speechSynthesis");
+    expect(component).not.toContain("SpeechRecognition");
+    expect(sound).not.toContain("speechSynthesis");
+    expect(sound).not.toContain("SpeechRecognition");
+    for (const kind of ["swap", "pop", "match", "combo", "power", "win", "lose", "coin"]) {
+      expect(sound, kind).toContain(`case "${kind}"`);
+    }
+    expect(component).toContain("loadTop30SoundMuted");
+  });
+
+  it("old rejected farm/monster surfaces are gone from the Top 30 UI", () => {
+    for (const banned of [
+      "Top30FarmMap", "Top30FarmShop", "Top30MethodSession",
+      "لعبة مزرعة الأفعال السعيدة", "كمل المغامرة", "monster", "Monster",
+      "battle", "Battle",
+    ]) {
+      expect(component, banned).not.toContain(banned);
+      expect(verbMaster, banned).not.toContain(banned);
+    }
+  });
+
+  it("animations respect reduced motion", () => {
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain(".m3-tile.is-clearing");
+    expect(component).toContain("reducedMotion()");
+  });
+
+  it("level node helper resolves ids", () => {
+    expect(top30LevelNode("verb-30")?.verbId).toBe("arriver");
+    expect(top30LevelNode("boss-6")?.groupIndex).toBe(5);
+    expect(top30LevelNode("nope")).toBeNull();
   });
 });

@@ -10,39 +10,30 @@ import { AddToDictionaryButton } from "./Dictionary";
 import { Btn, CountPill, Empty, Field, Heading, Panel, Pill, Progress, Row, Segmented, Stars } from "./ui";
 import { SessionResult } from "./PhraseBank";
 import {
-  Top30FarmMap,
-  Top30FarmScene,
-  Top30FarmShop,
-  Top30MethodSession,
+  Top30LevelSelect,
+  Top30MatchGame,
   Top30PresentLadder,
   Top30PronounTimeline,
 } from "./Top30Method";
 import { Top30Cv } from "./Top30Cv";
 import {
-  cvCounts,
   loadTop30CvState,
   saveTop30CvState,
   setCvGroupFilter,
   type Top30CvState,
 } from "../lib/top30-cv";
 import {
-  TOP30_GROUPS,
   TOP30_PRONOUNS,
   claimTop30DailyBonus,
   evidenceCount,
   evidenceFor,
-  isTop30GroupUnlocked,
   loadTop30MethodState,
-  recommendedTop30Action,
   saveTop30MethodState,
-  startGroupSession,
-  startReviewSession,
-  startWiltingSession,
   top30DarijaMeaning,
-  top30MethodCounts,
   top30Pronoun,
-  top30WiltingVerbIds,
   top30PronounForm,
+  top30StartLevel,
+  top30StartReviewLevel,
   type Top30MethodState,
   type Top30PronounId,
   type Top30VerbEvidence,
@@ -1434,6 +1425,19 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
     saveTop30MethodState(next);
   };
 
+  const openTop30Level = (nodeId: string) => {
+    if (!methodState) return;
+    updateMethodState(top30StartLevel(methodState, nodeId));
+    setScreen({ kind: "top30Method", sessionKey: Date.now() });
+  };
+  const openTop30Review = () => {
+    if (!methodState) return;
+    const next = top30StartReviewLevel(methodState);
+    if (!next.matchSession) return;
+    updateMethodState(next);
+    setScreen({ kind: "top30Method", sessionKey: Date.now() });
+  };
+
   const now = Date.now();
   const total = masterVerbs.length;
   const masteredCount = masterVerbs.filter((v) => isMastered(progress[v.id])).length;
@@ -1570,26 +1574,19 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       />
     );
   }
-  if (screen.kind === "top30Method" && methodState?.session) {
-    const openRecommended = () => {
-      const action = recommendedTop30Action(methodState);
-      if (action.kind === "group") updateMethodState(startGroupSession(methodState, action.groupIndex));
-      else if (action.kind === "day2Review") updateMethodState(startReviewSession(methodState, "day2Review"));
-      else if (action.kind === "wilting") updateMethodState(startWiltingSession(methodState));
-      else if (action.kind === "final") updateMethodState(startReviewSession(methodState, "final"));
-      setScreen({ kind: "top30Method", sessionKey: Date.now() });
-    };
+  if (screen.kind === "top30Method" && methodState?.matchSession) {
     return (
-      <Top30MethodSession
-        key={screen.sessionKey}
-        lang={lang}
-        state={methodState}
-        onStateChange={updateMethodState}
-        onVerbResult={onVerbResult}
-        onBack={backToHub}
-        onNextRecommended={openRecommended}
-        onOpenCv={(groupIndex) => openCv(groupIndex)}
-      />
+      <div className="anim-slide-up">
+        <Top30MatchGame
+          key={screen.sessionKey}
+          lang={lang}
+          state={methodState}
+          onStateChange={updateMethodState}
+          onVerbResult={onVerbResult}
+          onBack={backToHub}
+          onOpenLevel={openTop30Level}
+        />
+      </div>
     );
   }
   if (screen.kind === "top30Cv" && cvState) {
@@ -1613,7 +1610,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
           lang={lang}
         />
         <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mb-4 font-semibold text-muted break-words">
-          {copyTop30(lang, "هادي غير للمراجعة. المزرعة هي الطريق الأساسي للحفظ.", "Reference only. The farm is the main road to memorising.", "Référence seulement. La ferme est le chemin principal pour mémoriser.")}
+          {copyTop30(lang, "هادي غير للمراجعة. اللعبة هي الطريق الأساسي للحفظ.", "Reference only. The game is the main road to memorising.", "Référence seulement. Le jeu est le chemin principal pour mémoriser.")}
         </p>
         <Panel bodyClassName="divide-y divide-line">
           <Row onClick={() => startFlash(referenceQueue.slice(0, 12), "Flash Top 30", "fixed")} title="Flash Top 30" meta={copyTop30(lang, "اثنا عشر فعل", "12 verbs", "12 verbes")} trailing={<span aria-hidden className="text-muted">›</span>} />
@@ -1671,48 +1668,6 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
     }
     return true;
   });
-
-  const methodCounts = methodState ? top30MethodCounts(methodState) : null;
-  const wiltingVerbIds = methodState ? top30WiltingVerbIds(methodState) : [];
-  const recommended = methodState ? recommendedTop30Action(methodState) : null;
-  const currentGroupIndex = recommended?.kind === "group"
-    ? recommended.groupIndex
-    : methodState?.session?.groupIndex
-      ?? TOP30_GROUPS.find((group) => methodState && !methodState.completedGroups.includes(group.index))?.index
-      ?? 5;
-  const openMethod = (next: Top30MethodState) => {
-    updateMethodState(next);
-    setScreen({ kind: "top30Method", sessionKey: Date.now() });
-  };
-  const openRecommendedMethod = () => {
-    if (!methodState || !recommended) return;
-    if (recommended.kind === "continue") setScreen({ kind: "top30Method", sessionKey: Date.now() });
-    else if (recommended.kind === "group") openMethod(startGroupSession(methodState, recommended.groupIndex));
-    else if (recommended.kind === "day2Review") openMethod(startReviewSession(methodState, "day2Review"));
-    else if (recommended.kind === "wilting") openMethod(startWiltingSession(methodState));
-    else openMethod(startReviewSession(methodState, "final"));
-  };
-  const recommendedLabel = !recommended
-    ? copyTop30(lang, "كنوجد المزرعة…", "Preparing the farm…", "Préparation de la ferme…")
-    : recommended.kind === "group" && recommended.groupIndex === 0 && (methodCounts?.harvested ?? 0) === 0 && !methodState?.session
-      ? copyTop30(lang, "ابدأ المغامرة / Entrer dans la Ferme", "Start the adventure / Entrer dans la Ferme", "Commencer l'aventure / Entrer dans la Ferme")
-      : copyTop30(lang, "كمل المغامرة / Entrer dans la Ferme", "Continue the adventure / Entrer dans la Ferme", "Continuer l'aventure / Entrer dans la Ferme");
-  const recommendedDetail = !recommended
-    ? ""
-    : recommended.kind === "continue"
-      ? copyTop30(lang, "رجع لنفس المهمة اللي وقفتي فيها.", "Return to the exact mission where you stopped.", "Retourne à la mission exacte où tu t'es arrêté.")
-      : recommended.kind === "group"
-        ? copyTop30(
-            lang,
-            `المزرعة اللي جاية: ${TOP30_GROUPS[recommended.groupIndex].zoneDarija}`,
-            `Next farm: ${TOP30_GROUPS[recommended.groupIndex].zoneEnglish}`,
-            `Prochaine ferme : ${TOP30_GROUPS[recommended.groupIndex].zoneFrancais}`,
-          )
-        : recommended.kind === "day2Review"
-          ? copyTop30(lang, "سقي مراجعة النهار الثاني.", "Day 2 watering review.", "Arrosage de révision du jour 2.")
-          : recommended.kind === "wilting"
-            ? copyTop30(lang, "محاصيل عطشانة خاصها الماء.", "Wilting crops need water.", "Les cultures assoiffées ont besoin d'eau.")
-            : copyTop30(lang, "مهرجان الحصاد الأخير.", "Final Harvest Festival.", "Grande fête finale de la récolte.");
 
   const modes: { emoji: string; title: string; desc: string; action: () => void }[] = [
     {
@@ -1774,6 +1729,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
         </button>
         <div className="min-w-0">
           <Heading title="Les verbes en 4 temps" />
+          {tab === "all" && (
           <p className="font-semibold text-muted break-words">
             {copyTop30(
               lang,
@@ -1782,6 +1738,7 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
               "Avant / Hier / Aujourd'hui / Demain — apprends les verbes en quatre phrases.",
             )}
           </p>
+          )}
         </div>
       </div>
 
@@ -1797,112 +1754,20 @@ export function VerbMaster({ lang, level = "A1", progress, mistakes, onVerbResul
       />
 
       {tab === "top30" ? (
-        <div className="top30-farm">
-          <section className="top30-farm-scene relative rounded-[32px] border-2 p-4 pt-40 sm:p-5 sm:pt-44">
-            <Top30FarmScene decorations={methodState?.decorations ?? []} />
-            <div className="relative z-10">
-              <div className="top30-wood rounded-[28px] border-2 px-5 py-4 text-center">
-                <h3 dir="rtl" lang="ar" className="text-3xl font-black leading-snug break-words sm:text-4xl">
-                  لعبة مزرعة الأفعال السعيدة
-                </h3>
-                <p dir="rtl" lang="ar" className="mx-auto mt-2 max-w-2xl text-lg font-semibold leading-relaxed break-words">
-                  ستة عوالم، خمسة محاصيل وحيوانات في كل مزرعة. قل الصيغة الصحيحة بصوت عالٍ لتسقي وتطعم وتحصد!
-                </p>
-              </div>
-
-              <div className="mt-4 flex flex-wrap justify-center gap-2 font-black" aria-label="Récolte XP stars coins streak">
-                <span className="rounded-full bg-[#FFFBEB] px-3 py-2">🧺 Récolte {methodCounts?.harvested ?? 0}/30</span>
-                <span className="rounded-full bg-[#FFFBEB] px-3 py-2">XP {methodCounts?.totalXp ?? 0}</span>
-                <span className="rounded-full bg-[#FFFBEB] px-3 py-2">★ {methodCounts?.stars ?? 0}/18 · {copyTop30(lang, "بذور", "seeds", "graines")}</span>
-                <span className="rounded-full bg-[#FDE047] px-3 py-2 text-[#713F12]">● {methodCounts?.coins ?? 0} {copyTop30(lang, "عملات", "coins", "pièces")}</span>
-                <span className="rounded-full bg-[#FFFBEB] px-3 py-2">
-                  ☀ {methodCounts?.streakDays ?? 0} {copyTop30(lang, "أيام", "days", "jours")}
-                </span>
-              </div>
-
-              {dailyBonusJustClaimed && methodState && (
-                <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mx-auto mt-4 max-w-xl rounded-2xl bg-[#FEF3C7] px-4 py-3 text-center font-black" role="status">
-                  {copyTop30(
-                    lang,
-                    `حصاد اليوم: +${methodState.dailyBonusCoins} عملات. مرحبا بيك في المزرعة.`,
-                    `Daily harvest: +${methodState.dailyBonusCoins} coins. Welcome back to the farm.`,
-                    `Récolte du jour : +${methodState.dailyBonusCoins} pièces. Bienvenue à la ferme.`,
-                  )}
-                </p>
-              )}
-
-              <Btn
-                variant="primary"
-                className="mt-5 min-h-[72px] w-full text-xl"
-                disabled={!methodState}
-                onClick={openRecommendedMethod}
-              >
-                {recommendedLabel}
-              </Btn>
-              {recommendedDetail && (
-                <p dir={lang === "darija" ? "rtl" : undefined} lang={lang === "darija" ? "ar" : undefined} className="mt-2 text-center font-semibold text-muted break-words">
-                  {recommendedDetail}
-                </p>
-              )}
-
-              {methodState && wiltingVerbIds.length > 0 && recommended?.kind !== "wilting" && (!methodState.session || methodState.session.phase === "done") && (
-                <Btn
-                  variant="secondary"
-                  className="mt-4 min-h-[64px] w-full text-lg"
-                  onClick={() => openMethod(startWiltingSession(methodState))}
-                >
-                  {copyTop30(
-                    lang,
-                    `💧 ${wiltingVerbIds.length} محاصيل عطشانة · سقي سريع في ثلاثين ثانية`,
-                    `💧 ${wiltingVerbIds.length} wilting crops · 30-second watering review`,
-                    `💧 ${wiltingVerbIds.length} cultures assoiffées · arrosage de 30 secondes`,
-                  )}
-                </Btn>
-              )}
-            </div>
-          </section>
-
-          <div className="mt-5">
-            {methodState ? (
-              <Top30FarmMap
-                lang={lang}
-                state={methodState}
-                currentGroupIndex={currentGroupIndex}
-                onOpenGroup={(groupIndex) => {
-                  if (!isTop30GroupUnlocked(methodState, groupIndex)) return;
-                  if (methodState.session?.kind === "group" && methodState.session.groupIndex === groupIndex && methodState.session.phase !== "done") {
-                    setScreen({ kind: "top30Method", sessionKey: Date.now() });
-                  } else {
-                    openMethod(startGroupSession(methodState, groupIndex));
-                  }
-                }}
-                onOpenReview={() => openMethod(startReviewSession(methodState, "day2Review"))}
-                onOpenFinal={() => openMethod(startReviewSession(methodState, "final"))}
-              />
-            ) : (
-              <Panel>{copyTop30(lang, "كنوجد المزرعة…", "Preparing the farm…", "Préparation de la ferme…")}</Panel>
-            )}
-          </div>
-
-          {methodState && (
-            <Top30FarmShop lang={lang} state={methodState} onStateChange={updateMethodState} />
-          )}
-
-          <Btn
-            variant="secondary"
-            className="mt-5 min-h-[64px] w-full text-lg"
-            disabled={!cvState}
-            onClick={() => openCv(null)}
-          >
-            {copyTop30(lang, "نهضر على السيرة الذاتية ديالي", "Talk about my CV", "Parler de mon CV")}
-            {cvState ? ` · ${cvCounts(cvState).practised}/${cvCounts(cvState).total}` : ""}
-          </Btn>
-          <div className="mt-2 text-center">
-            <Btn variant="link" onClick={() => setScreen({ kind: "top30Reference" })}>
-              {copyTop30(lang, "مرجع هادئ", "Quiet reference", "Référence calme")}
-            </Btn>
-          </div>
-        </div>
+        methodState ? (
+          <Top30LevelSelect
+            lang={lang}
+            state={methodState}
+            onStateChange={updateMethodState}
+            onOpenLevel={openTop30Level}
+            onOpenReview={openTop30Review}
+            onOpenCv={() => openCv(null)}
+            onOpenReference={() => setScreen({ kind: "top30Reference" })}
+            dailyBonusCoins={dailyBonusJustClaimed ? methodState.dailyBonusCoins : undefined}
+          />
+        ) : (
+          <Panel>{copyTop30(lang, "كنوجد اللعبة…", "Preparing the game…", "Préparation du jeu…")}</Panel>
+        )
       ) : (
         <>
       <Panel>

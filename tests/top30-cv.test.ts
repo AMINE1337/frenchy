@@ -187,13 +187,13 @@ describe("Top 30 CV progress and resume", () => {
 });
 
 describe("Top 30 CV integration", () => {
-  it("is reachable from the Top 30 hub and the group done screen, speaking only", () => {
+  it("is reachable from the level-select hub as a small wooden button, speaking only", () => {
     const verbMaster = readFileSync("components/VerbMaster.tsx", "utf8");
-    expect(verbMaster).toContain("نهضر على السيرة الذاتية ديالي");
     expect(verbMaster).toContain('kind: "top30Cv"');
     expect(verbMaster).toContain("onOpenCv");
     const method = readFileSync("components/Top30Method.tsx", "utf8");
-    expect(method).toContain("نهضر على السيرة الذاتية بهاد الأفعال");
+    expect(method).toContain("نهضر على السيرة الذاتية");
+    expect(method).toContain("onOpenCv");
     const cv = readFileSync("components/Top30Cv.tsx", "utf8");
     expect(cv).toContain("VoiceRecorder");
     expect(cv).not.toMatch(/<input|<textarea/);

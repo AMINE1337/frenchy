@@ -1,40 +1,63 @@
 "use client";
 
+/**
+ * Top 30 match-3 farm game.
+ * Level select: wooden tiles, stars, locks, pagination (reference image).
+ * Board: grass HUD, star progress, chest, cream vegetable tiles, wood
+ * power-up bar. Verb missions pause the board: say the hidden form aloud,
+ * reveal, grade honestly. No typing, no TTS, no speech recognition.
+ */
 import { useEffect, useRef, useState } from "react";
 import type { HelpLang } from "../lib/types";
 import { verbById, type MasterVerb } from "../data/verb-master";
 import {
-  TOP30_FESTIVAL_TARGET_SECONDS,
-  TOP30_GROUPS,
-  TOP30_PRONOUNS,
-  TOP30_SHOP_ITEMS,
+  TOP30_CONTINUE_MOVES,
+  TOP30_CONTINUE_PRICE,
+  TOP30_LEVELS_PER_PAGE,
+  TOP30_LEVEL_NODES,
+  TOP30_POWERUP_PRICES,
   TOP30_TENSE_MARKERS,
-  advanceCurrent,
-  beginTop30Farm,
-  buyTop30ShopItem,
-  currentTop30Step,
-  evidenceFor,
-  gradeCurrent,
-  isTop30VerbMastered,
-  revealCurrent,
-  revealSeason,
-  tapBuildRow,
+  top30AreAdjacent,
+  top30BeginMatch,
+  top30BoardGoalMet,
+  top30BuyPowerup,
+  top30ClaimChest,
+  top30CollectedTarget,
+  top30ContinueAfterMission,
+  top30ContinueWithCoins,
+  top30CurrentMission,
+  top30CurrentNodeIndex,
   top30DarijaMeaning,
   top30ExampleSentence,
+  top30ExitMatch,
   top30FarmFriend,
-  top30GrowthForStep,
-  top30HiddenCue,
+  top30GradeMission,
+  top30LevelNode,
+  top30MethodCounts,
+  top30MissionsMet,
+  top30NextNodeId,
   top30PatternParts,
+  top30PlaySwap,
+  top30PosKey,
   top30PresentLadder,
   top30Pronoun,
-  top30PronounForm,
+  top30RestartMatch,
+  top30RevealMission,
   top30Timeline,
+  top30UseBlast,
+  top30UseHint,
+  top30UseShuffle,
+  top30UseUndo,
   top30WiltingVerbIds,
-  spendTop30Hint,
+  type Top30CascadeStep,
+  type Top30MatchSession,
   type Top30MethodState,
+  type Top30Mission,
+  type Top30Pos,
+  type Top30PowerupId,
   type Top30PronounId,
-  type Top30ShopItemId,
-  type Top30Step,
+  type Top30Tile,
+  type Top30TileKind,
 } from "../lib/top30-method";
 import {
   loadTop30SoundMuted,
@@ -42,10 +65,6 @@ import {
   saveTop30SoundMuted,
   type Top30SoundKind,
 } from "../lib/top30-sound";
-import { licenceUrl, recordingFor } from "../lib/real-audio";
-import { proxyUrlFor } from "../lib/audio-proxy";
-import { Btn } from "./ui";
-import { SoulFox } from "./SoulFox";
 import { VoiceRecorder } from "./VoiceRecorder";
 
 function copy(lang: HelpLang, darija: string, english: string, francais: string): string {
@@ -53,9 +72,7 @@ function copy(lang: HelpLang, darija: string, english: string, francais: string)
 }
 
 function dirProps(lang: HelpLang) {
-  return lang === "darija"
-    ? { dir: "rtl" as const, lang: "ar" }
-    : {};
+  return lang === "darija" ? { dir: "rtl" as const, lang: "ar" } : {};
 }
 
 export function Top30MeaningBlock({ verb, big = true }: { verb: MasterVerb; big?: boolean }) {
@@ -64,161 +81,151 @@ export function Top30MeaningBlock({ verb, big = true }: { verb: MasterVerb; big?
       <p dir="rtl" lang="ar" className={`${big ? "text-4xl" : "text-2xl"} font-bold leading-snug break-words`}>
         {top30DarijaMeaning(verb)}
       </p>
-      <p lang="en" className="mt-1 text-sm font-semibold text-muted break-words">{verb.english}</p>
+      <p lang="en" className="mt-1 text-sm font-semibold opacity-70 break-words">{verb.english}</p>
     </div>
   );
 }
 
-/* ---------------- farm friend art (pure SVG, no assets) ---------------- */
+/* ---------------- glossy crop art (pure SVG) ---------------- */
 
-function FarmFeatureDetails({ feature, color, accent }: { feature: string; color: string; accent: string }) {
-  switch (feature) {
-    case "cow":
-      return (<>
-        <path d="M34 34 Q20 18 34 14 Q42 24 44 34 Z" fill="#FDE68A" stroke={accent} strokeWidth="2" />
-        <path d="M86 34 Q100 18 86 14 Q78 24 76 34 Z" fill="#FDE68A" stroke={accent} strokeWidth="2" />
-        <ellipse cx="38" cy="70" rx="13" ry="10" fill={accent} opacity=".75" />
-        <ellipse cx="84" cy="58" rx="10" ry="13" fill={accent} opacity=".65" />
-        <ellipse cx="60" cy="86" rx="20" ry="13" fill="#FBCFE8" />
-        <circle cx="52" cy="86" r="3" fill={accent} /><circle cx="68" cy="86" r="3" fill={accent} />
-      </>);
-    case "chicken":
-    case "rooster":
-      return (<>
-        <circle cx="48" cy="25" r="9" fill="#DC2626" /><circle cx="61" cy="20" r="10" fill="#EF4444" /><circle cx="73" cy="26" r="8" fill="#DC2626" />
-        <path d="M52 66 L68 66 L60 78 Z" fill="#F97316" />
-        <path d="M54 82 Q60 96 66 82 Q60 88 54 82" fill="#DC2626" />
-        {feature === "rooster" && <path d="M88 62 Q112 42 104 18 Q92 34 82 48 Z" fill="#2563EB" />}
-      </>);
-    case "sheep":
-    case "alpaca":
-      return (<>
-        {[38, 52, 66, 80].map((x) => <circle key={x} cx={x} cy="34" r="13" fill={color} stroke={accent} strokeWidth="1.5" />)}
-        <ellipse cx="60" cy="88" rx="15" ry="9" fill="#FBCFE8" opacity=".8" />
-      </>);
-    case "pig":
-      return (<>
-        <path d="M34 38 L28 20 L48 28 Z" fill={accent} opacity=".65" />
-        <path d="M86 38 L92 20 L72 28 Z" fill={accent} opacity=".65" />
-        <ellipse cx="60" cy="82" rx="19" ry="14" fill="#F9A8D4" stroke={accent} strokeWidth="2" />
-        <circle cx="53" cy="82" r="3" fill={accent} /><circle cx="67" cy="82" r="3" fill={accent} />
-      </>);
-    case "duck":
-    case "swan":
-      return (<>
-        <path d="M42 70 Q60 62 78 70 Q72 86 60 86 Q48 86 42 70" fill="#F97316" />
-        {feature === "swan" && <path d="M84 66 Q102 48 88 28" fill="none" stroke={color} strokeWidth="13" strokeLinecap="round" />}
-      </>);
-    case "goat":
-    case "ox":
-      return (<>
-        <path d="M36 36 Q18 24 28 8 Q42 18 44 34 Z" fill="#D6D3D1" stroke={accent} strokeWidth="2" />
-        <path d="M84 36 Q102 24 92 8 Q78 18 76 34 Z" fill="#D6D3D1" stroke={accent} strokeWidth="2" />
-        {feature === "goat"
-          ? <path d="M52 94 L60 110 L68 94 Z" fill={accent} />
-          : <circle cx="60" cy="91" r="9" fill="none" stroke="#F59E0B" strokeWidth="4" />}
-      </>);
-    case "donkey":
-    case "rabbit":
-      return (<>
-        <ellipse cx="42" cy="24" rx="10" ry="24" fill={color} stroke={accent} strokeWidth="2" transform="rotate(-12 42 24)" />
-        <ellipse cx="78" cy="24" rx="10" ry="24" fill={color} stroke={accent} strokeWidth="2" transform="rotate(12 78 24)" />
-        <ellipse cx="42" cy="26" rx="4" ry="15" fill="#F9A8D4" transform="rotate(-12 42 26)" />
-        <ellipse cx="78" cy="26" rx="4" ry="15" fill="#F9A8D4" transform="rotate(12 78 26)" />
-      </>);
-    case "horse":
-      return (<>
-        <path d="M38 34 Q48 8 72 16 Q58 28 58 44 Q44 42 38 34" fill={accent} />
-        <ellipse cx="60" cy="88" rx="18" ry="12" fill="#F5D0A9" />
-        <circle cx="53" cy="88" r="2.5" fill={accent} /><circle cx="67" cy="88" r="2.5" fill={accent} />
-      </>);
-    case "bee":
-      return (<>
-        <ellipse cx="28" cy="52" rx="18" ry="10" fill="#E0F2FE" opacity=".9" transform="rotate(-28 28 52)" />
-        <ellipse cx="92" cy="52" rx="18" ry="10" fill="#E0F2FE" opacity=".9" transform="rotate(28 92 52)" />
-        <path d="M38 58 Q60 68 82 58 L82 70 Q60 80 38 70 Z" fill={accent} />
-        <path d="M40 84 Q60 94 80 84 L78 96 Q60 104 42 96 Z" fill={accent} />
-        <path d="M48 30 Q42 14 32 12 M72 30 Q78 14 88 12" stroke={accent} strokeWidth="4" fill="none" strokeLinecap="round" />
-      </>);
-    case "parrot":
-      return (<>
-        <path d="M48 64 Q68 58 72 74 Q58 88 48 78 Z" fill="#F97316" />
-        <path d="M88 58 Q110 72 100 98 Q86 82 82 66 Z" fill="#2563EB" />
-        <path d="M44 30 Q54 12 68 22 Q56 28 52 38 Z" fill="#EF4444" />
-      </>);
-    case "owl":
-      return (<>
-        <path d="M34 36 L28 16 L50 28 Z M86 36 L92 16 L70 28 Z" fill={accent} />
-        <circle cx="45" cy="56" r="15" fill="#FFFBEB" /><circle cx="75" cy="56" r="15" fill="#FFFBEB" />
-        <path d="M54 72 L66 72 L60 82 Z" fill="#F97316" />
-      </>);
-    case "cat":
-      return (<>
-        <path d="M34 40 L30 16 L52 30 Z M86 40 L90 16 L68 30 Z" fill={color} stroke={accent} strokeWidth="2" />
-        <path d="M28 76 L46 80 M30 88 L47 84 M92 76 L74 80 M90 88 L73 84" stroke={accent} strokeWidth="2.5" strokeLinecap="round" />
-      </>);
-    case "frog":
-      return (<>
-        <circle cx="40" cy="38" r="14" fill={color} stroke={accent} strokeWidth="2" />
-        <circle cx="80" cy="38" r="14" fill={color} stroke={accent} strokeWidth="2" />
-        <ellipse cx="60" cy="88" rx="24" ry="13" fill="#DCFCE7" />
-      </>);
-    case "bear":
-    case "mouse":
-      return (<>
-        <circle cx="34" cy="36" r="15" fill={color} stroke={accent} strokeWidth="2" />
-        <circle cx="86" cy="36" r="15" fill={color} stroke={accent} strokeWidth="2" />
-        <circle cx="34" cy="36" r="7" fill="#FBCFE8" /><circle cx="86" cy="36" r="7" fill="#FBCFE8" />
-        <ellipse cx="60" cy="84" rx="18" ry="13" fill="#FDE68A" />
-      </>);
-    case "peacock":
-      return (<>
-        {[36, 48, 60, 72, 84].map((x, i) => (
-          <g key={x}>
-            <path d={`M60 48 Q${x} ${18 + Math.abs(i - 2) * 5} ${x} 8`} stroke={accent} strokeWidth="3" fill="none" />
-            <circle cx={x} cy="10" r="6" fill="#22C55E" stroke="#2563EB" strokeWidth="2" />
-          </g>
-        ))}
-        <path d="M52 68 L68 68 L60 79 Z" fill="#F97316" />
-      </>);
-    case "turkey":
-      return (<>
-        {[30, 45, 60, 75, 90].map((x) => <path key={x} d={`M60 62 Q${x} 28 ${x} 12 Q${x + 8} 34 68 58 Z`} fill={x % 30 === 0 ? "#DC2626" : "#F59E0B"} opacity=".9" />)}
-        <path d="M52 68 L68 68 L60 79 Z" fill="#F97316" />
-        <path d="M64 76 Q76 88 66 98 Q58 86 64 76" fill="#DC2626" />
-      </>);
-    case "dog":
-      return (<>
-        <ellipse cx="30" cy="58" rx="13" ry="25" fill={accent} transform="rotate(14 30 58)" />
-        <ellipse cx="90" cy="58" rx="13" ry="25" fill={accent} transform="rotate(-14 90 58)" />
-        <ellipse cx="60" cy="84" rx="19" ry="13" fill="#FFFBEB" />
-      </>);
-    case "hedgehog":
-      return (<>
-        {[24, 36, 48, 60, 72, 84, 96].map((x, i) => (
-          <path key={x} d={`M${x} ${58 - Math.abs(i - 3) * 4} L${x - 5} 28 L${x + 8} 48 Z`} fill={accent} opacity=".85" />
-        ))}
-        <ellipse cx="60" cy="84" rx="17" ry="12" fill="#FDE68A" />
-      </>);
-    case "deer":
-      return (<>
-        <path d="M42 36 Q28 18 34 4 M42 36 Q24 32 16 18 M78 36 Q92 18 86 4 M78 36 Q96 32 104 18" stroke={accent} strokeWidth="5" fill="none" strokeLinecap="round" />
-        <ellipse cx="60" cy="86" rx="17" ry="12" fill="#FDE68A" />
-      </>);
-    case "mole":
-      return (<>
-        <ellipse cx="60" cy="82" rx="17" ry="12" fill="#F9A8D4" />
-        <path d="M28 92 L14 104 M34 98 L24 112 M92 92 L106 104 M86 98 L96 112" stroke="#FFFBEB" strokeWidth="5" strokeLinecap="round" />
-      </>);
-    case "stork":
-      return (<>
-        <path d="M58 68 L104 78 L58 84 Z" fill="#DC2626" />
-        <path d="M36 42 Q54 18 76 30 Q58 34 50 48 Z" fill="#1F2937" />
-      </>);
-    default:
-      return null;
+export const TOP30_CROP_NAMES: Record<Top30TileKind, { darija: string; english: string; francais: string }> = {
+  tomato: { darija: "ماطيشة", english: "tomatoes", francais: "tomates" },
+  melon: { darija: "دلاح", english: "melons", francais: "pastèques" },
+  eggplant: { darija: "دنجال", english: "eggplants", francais: "aubergines" },
+  pumpkin: { darija: "يقطين", english: "pumpkins", francais: "citrouilles" },
+  carrot: { darija: "خيزو", english: "carrots", francais: "carottes" },
+  corn: { darija: "ذرة", english: "corn", francais: "maïs" },
+  berry: { darija: "فراولة", english: "strawberries", francais: "fraises" },
+};
+
+export function Top30CropArt({ kind }: { kind: Top30TileKind }) {
+  const shine = <ellipse cx="38" cy="34" rx="13" ry="8" fill="#FFFFFF" opacity=".55" transform="rotate(-24 38 34)" />;
+  switch (kind) {
+    case "tomato":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="tomato">
+          <circle cx="50" cy="58" r="36" fill="#E63312" />
+          <ellipse cx="50" cy="68" rx="29" ry="24" fill="#C81E0A" opacity=".45" />
+          <path d="M50 26 Q40 12 26 16 Q38 24 44 30 Q46 16 50 10 Q54 16 56 30 Q62 24 74 16 Q60 12 50 26" fill="#2E9E3B" />
+          <path d="M50 24 Q52 14 60 10" stroke="#1E7A28" strokeWidth="5" fill="none" strokeLinecap="round" />
+          {shine}
+        </svg>
+      );
+    case "melon":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="melon">
+          <circle cx="50" cy="55" r="38" fill="#3FA33F" />
+          <path d="M34 22 Q24 55 34 88 M50 17 Q42 55 50 93 M66 22 Q76 55 66 88" stroke="#1E7A28" strokeWidth="7" fill="none" strokeLinecap="round" opacity=".8" />
+          <path d="M52 18 Q58 6 70 8 Q62 14 60 20" stroke="#2E9E3B" strokeWidth="4" fill="none" strokeLinecap="round" />
+          {shine}
+        </svg>
+      );
+    case "eggplant":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="eggplant">
+          <path d="M58 30 Q88 44 82 72 Q76 96 48 94 Q22 92 24 66 Q26 40 58 30" fill="#6D28C9" />
+          <path d="M58 30 Q88 44 82 72 Q78 88 62 93 Q80 60 58 30" fill="#4C1D95" opacity=".55" />
+          <path d="M44 34 Q48 14 66 12 Q58 22 62 32 Q74 24 82 30 Q68 42 54 40 Q42 42 44 34" fill="#2E9E3B" />
+          <ellipse cx="40" cy="56" rx="9" ry="16" fill="#FFFFFF" opacity=".4" transform="rotate(18 40 56)" />
+        </svg>
+      );
+    case "pumpkin":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="pumpkin">
+          <ellipse cx="50" cy="60" rx="40" ry="33" fill="#F58A07" />
+          <path d="M34 32 Q24 60 34 88 M50 27 Q44 60 50 93 M66 32 Q76 60 66 88" stroke="#D96C02" strokeWidth="5" fill="none" opacity=".8" />
+          <path d="M48 28 Q46 12 60 8 Q58 20 56 28 Z" fill="#2E7A28" />
+          {shine}
+        </svg>
+      );
+    case "carrot":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="carrot">
+          <path d="M50 34 Q62 36 60 50 Q56 74 50 94 Q44 74 40 50 Q38 36 50 34" fill="#F97316" />
+          <path d="M43 52 Q50 55 57 52 M45 66 Q50 68 55 66" stroke="#C2410C" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M50 34 Q40 16 26 14 Q38 28 44 34 Q46 14 54 6 Q56 22 54 34 Q64 18 76 16 Q64 30 56 36 Z" fill="#2E9E3B" />
+          <ellipse cx="45" cy="48" rx="5" ry="10" fill="#FFFFFF" opacity=".45" transform="rotate(10 45 48)" />
+        </svg>
+      );
+    case "corn":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="corn">
+          <ellipse cx="50" cy="50" rx="24" ry="40" fill="#FACC15" />
+          {[34, 46, 58, 70].map((y) => (
+            <path key={y} d={`M28 ${y} Q50 ${y + 7} 72 ${y}`} stroke="#EAB308" strokeWidth="4" fill="none" />
+          ))}
+          {[40, 50, 60].map((x) => (
+            <path key={x} d={`M${x} 14 Q${x - 3} 50 ${x} 86`} stroke="#EAB308" strokeWidth="4" fill="none" />
+          ))}
+          <path d="M30 88 Q16 60 24 34 Q34 58 38 84 Z M70 88 Q84 60 76 34 Q66 58 62 84 Z" fill="#2E9E3B" />
+          {shine}
+        </svg>
+      );
+    case "berry":
+      return (
+        <svg viewBox="0 0 100 100" role="img" aria-label="strawberry">
+          <path d="M50 94 Q18 66 22 42 Q26 22 50 22 Q74 22 78 42 Q82 66 50 94" fill="#E6334D" />
+          <path d="M50 94 Q18 66 22 42 Q24 30 34 25 Q30 58 50 94" fill="#BE123C" opacity=".5" />
+          {[[38, 44], [52, 40], [64, 48], [44, 60], [58, 64], [50, 78]].map(([x, y]) => (
+            <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="3" ry="4.5" fill="#FDE68A" />
+          ))}
+          <path d="M50 26 Q38 10 24 14 Q36 24 44 28 Q46 12 54 8 Q56 20 58 28 Q68 16 80 16 Q66 28 56 30 Z" fill="#2E9E3B" />
+          {shine}
+        </svg>
+      );
   }
 }
+
+function StarIcon({ filled, size = 22 }: { filled: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M12 2.5 L14.9 8.6 L21.5 9.5 L16.7 14.1 L17.9 20.7 L12 17.5 L6.1 20.7 L7.3 14.1 L2.5 9.5 L9.1 8.6 Z"
+        fill={filled ? "#FACC15" : "#9CA3AF"}
+        stroke={filled ? "#B45309" : "#6B7280"}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      {filled && <path d="M12 4.5 L13.8 8.4 L12 10 L10.2 8.4 Z" fill="#FEF08A" />}
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
+      <rect x="5" y="10" width="14" height="10" rx="2.5" fill="#78350F" stroke="#451A03" strokeWidth="1.6" />
+      <path d="M8 10 V7.5 a4 4 0 0 1 8 0 V10" fill="none" stroke="#451A03" strokeWidth="2.4" />
+      <circle cx="12" cy="14.6" r="1.9" fill="#FDE68A" />
+      <rect x="11.2" y="14.6" width="1.6" height="3" rx=".8" fill="#FDE68A" />
+    </svg>
+  );
+}
+
+function ChestIcon({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <rect x="6" y="26" width="52" height="30" rx="5" fill="#92400E" stroke="#451A03" strokeWidth="3" />
+      <path d="M6 30 Q6 12 32 12 Q58 12 58 30 Z" fill="#B45309" stroke="#451A03" strokeWidth="3" />
+      <rect x="6" y="28" width="52" height="6" fill="#FACC15" stroke="#B45309" strokeWidth="2" />
+      <rect x="27" y="24" width="10" height="16" rx="3" fill="#FDE047" stroke="#B45309" strokeWidth="2.4" />
+      <circle cx="32" cy="31" r="2.6" fill="#92400E" />
+      <path d="M14 18 Q32 12 50 18" stroke="#FDE68A" strokeWidth="3" fill="none" opacity=".7" />
+    </svg>
+  );
+}
+
+function CoinIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="inline-block align-[-3px]">
+      <circle cx="12" cy="12" r="10" fill="#FACC15" stroke="#B45309" strokeWidth="2" />
+      <circle cx="12" cy="12" r="6.5" fill="none" stroke="#F59E0B" strokeWidth="2" />
+      <ellipse cx="9" cy="8" rx="3" ry="2" fill="#FEF9C3" opacity=".9" transform="rotate(-24 9 8)" />
+    </svg>
+  );
+}
+
+/* ---------------- farm friend avatar (CV + HUD) ---------------- */
 
 export function Top30FarmAvatar({
   verbId,
@@ -238,14 +245,12 @@ export function Top30FarmAvatar({
   const friend = top30FarmFriend(verbId);
   const color = locked ? "#A8A29E" : friend.color;
   const accent = locked ? "#78716C" : friend.accent;
-  const stateClass = state === "happy"
-    ? "top30-friend-happy"
-    : state === "nudge"
-      ? "top30-friend-nudge"
-      : state === "harvested"
-        ? "top30-friend-harvested"
-        : "top30-friend";
-  const showSprout = growth !== undefined && growth > 0 && growth < 100;
+  const stateClass = state === "happy" ? "top30-friend-happy"
+    : state === "nudge" ? "top30-friend-nudge"
+      : state === "harvested" ? "top30-friend-harvested" : "top30-friend";
+  const horned = ["cow", "goat", "deer", "donkey", "rabbit", "horse"].includes(friend.feature);
+  const eared = ["cat", "dog", "bear", "pig", "hedgehog", "mole", "owl"].includes(friend.feature);
+  const beaked = ["duck", "swan", "chicken", "rooster", "turkey", "owl", "parrot", "stork"].includes(friend.feature);
   return (
     <svg
       width={size}
@@ -256,276 +261,87 @@ export function Top30FarmAvatar({
       className={`${stateClass} shrink-0 ${locked ? "opacity-50 grayscale" : ""} ${wilting ? "saturate-[.65]" : ""}`}
     >
       <ellipse cx="60" cy="108" rx="42" ry="8" fill="#65A30D" opacity=".35" />
-      <path d="M22 108 Q60 98 98 108 L94 116 L26 116 Z" fill="#92400E" opacity=".55" />
       {friend.kind === "crop" ? (
         <>
           <path d="M60 112 Q58 82 60 58" stroke="#15803D" strokeWidth="7" fill="none" strokeLinecap="round" />
           <path d="M60 92 Q34 84 28 62 Q54 64 60 84 Z" fill="#22C55E" />
           <path d="M60 84 Q86 76 92 54 Q66 56 60 76 Z" fill="#16A34A" />
-          {friend.feature === "sunflower" && (
-            <>
-              {Array.from({ length: 12 }, (_, i) => {
-                const angle = (i * Math.PI) / 6;
-                const x = 60 + Math.cos(angle) * 27;
-                const y = 42 + Math.sin(angle) * 27;
-                return <ellipse key={i} cx={x} cy={y} rx="10" ry="16" fill={color} transform={`rotate(${i * 30} ${x} ${y})`} />;
-              })}
-              <circle cx="60" cy="42" r="24" fill={accent} />
-              <circle cx="50" cy="38" r="3" fill="#451A03" /><circle cx="70" cy="38" r="3" fill="#451A03" />
-              <path d="M50 50 Q60 58 70 50" stroke="#FFFBEB" strokeWidth="3" fill="none" strokeLinecap="round" />
-            </>
-          )}
-          {friend.feature === "wheat" && (
-            <>
-              {[42, 60, 78].map((x) => (
-                <g key={x}>
-                  <path d={`M${x} 104 Q${x - 3} 66 ${x} 34`} stroke={accent} strokeWidth="4" fill="none" />
-                  {[38, 50, 62].map((y) => (
-                    <g key={y}>
-                      <ellipse cx={x - 9} cy={y} rx="8" ry="13" fill={color} stroke={accent} transform={`rotate(-28 ${x - 9} ${y})`} />
-                      <ellipse cx={x + 9} cy={y} rx="8" ry="13" fill={color} stroke={accent} transform={`rotate(28 ${x + 9} ${y})`} />
-                    </g>
-                  ))}
-                </g>
-              ))}
-            </>
-          )}
-          {friend.feature === "pumpkin" && (
-            <>
-              <ellipse cx="60" cy="68" rx="38" ry="32" fill={color} />
-              <path d="M42 40 Q34 68 42 96 M60 36 Q54 68 60 100 M78 40 Q86 68 78 96" stroke={accent} strokeWidth="3" fill="none" opacity=".55" />
-              <path d="M58 38 Q62 22 76 20" stroke="#15803D" strokeWidth="7" fill="none" strokeLinecap="round" />
-              <circle cx="48" cy="64" r="4" fill="#451A03" /><circle cx="72" cy="64" r="4" fill="#451A03" />
-              <path d="M48 78 Q60 88 72 78" stroke="#451A03" strokeWidth="3" fill="none" strokeLinecap="round" />
-            </>
-          )}
-          {friend.feature === "strawberry" && (
-            <>
-              <path d="M60 104 Q28 76 34 48 Q60 34 86 48 Q92 76 60 104" fill={color} />
-              <path d="M38 46 Q52 28 60 42 Q68 28 82 46 Q68 52 60 46 Q52 52 38 46" fill={accent} />
-              {[48, 62, 74, 54, 68].map((x, i) => <circle key={x} cx={x} cy={58 + i * 8} r="2.5" fill="#FFFBEB" />)}
-              <circle cx="50" cy="62" r="3.5" fill="#451A03" /><circle cx="70" cy="62" r="3.5" fill="#451A03" />
-            </>
-          )}
-          {friend.feature === "corn" && (
-            <>
-              <ellipse cx="60" cy="58" rx="24" ry="38" fill={color} stroke={accent} strokeWidth="2" />
-              {[38, 52, 66, 80].map((y) => <path key={y} d={`M40 ${y} Q60 ${y + 7} 80 ${y}`} stroke={accent} strokeWidth="2.5" fill="none" opacity=".65" />)}
-              <path d="M42 82 Q24 96 28 112 Q48 104 54 88 Z M78 82 Q96 96 92 112 Q72 104 66 88 Z" fill={accent} />
-              <circle cx="52" cy="54" r="3.5" fill="#451A03" /><circle cx="68" cy="54" r="3.5" fill="#451A03" />
-            </>
-          )}
+          <circle cx="60" cy="42" r="27" fill={color} stroke={accent} strokeWidth="3" />
+          <circle cx="60" cy="42" r="15" fill={accent} opacity=".85" />
+          <circle cx="52" cy="38" r="3.4" fill="#1F2937" />
+          <circle cx="68" cy="38" r="3.4" fill="#1F2937" />
+          <path d="M52 48 Q60 55 68 48" stroke="#1F2937" strokeWidth="3" fill="none" strokeLinecap="round" />
         </>
       ) : (
         <>
-          {friend.variant === 0 && <ellipse cx="60" cy="68" rx="39" ry="37" fill={color} />}
-          {friend.variant === 1 && <rect x="23" y="34" width="74" height="70" rx="27" fill={color} />}
-          {friend.variant === 2 && <path d="M60 27 L96 60 L84 103 L36 103 L24 60 Z" fill={color} />}
-          {friend.variant === 3 && <path d="M28 98 Q20 42 60 29 Q100 42 92 98 Q60 110 28 98 Z" fill={color} />}
-          {friend.variant === 4 && <ellipse cx="60" cy="67" rx="43" ry="34" fill={color} />}
-          {friend.variant === 5 && <path d="M34 35 Q60 19 86 35 L94 84 Q60 109 26 84 Z" fill={color} />}
-          <ellipse cx="60" cy="84" rx="25" ry="17" fill="#FFFBEB" opacity=".82" />
-          <FarmFeatureDetails feature={friend.feature} color={color} accent={accent} />
-          <circle cx="34" cy="72" r="6" fill="#FDA4AF" opacity=".75" />
-          <circle cx="86" cy="72" r="6" fill="#FDA4AF" opacity=".75" />
-          <circle cx="46" cy="57" r="7.5" fill="#FFFBEB" />
-          <circle cx="74" cy="57" r="7.5" fill="#FFFBEB" />
-          <circle cx="46" cy="58" r="3.4" fill="#292524" />
-          <circle cx="74" cy="58" r="3.4" fill="#292524" />
-          <circle cx="47.3" cy="56.4" r="1.1" fill="#FFFBEB" />
-          <circle cx="75.3" cy="56.4" r="1.1" fill="#FFFBEB" />
-          {!["cow", "pig", "chicken", "rooster", "duck", "swan", "parrot", "owl", "peacock", "turkey", "stork"].includes(friend.feature) && (
-            <path d="M50 76 Q60 84 70 76" stroke="#451A03" strokeWidth="3" fill="none" strokeLinecap="round" />
+          {horned && (
+            <>
+              <path d="M36 36 Q18 24 28 8 Q42 18 44 34 Z" fill="#FDE68A" stroke={accent} strokeWidth="2" />
+              <path d="M84 36 Q102 24 92 8 Q78 18 76 34 Z" fill="#FDE68A" stroke={accent} strokeWidth="2" />
+            </>
           )}
-          <path d="M31 98 Q19 104 25 112 M89 98 Q101 104 95 112" stroke={accent} strokeWidth="7" strokeLinecap="round" fill="none" opacity=".75" />
+          {eared && (
+            <>
+              <circle cx="34" cy="36" r="15" fill={color} stroke={accent} strokeWidth="2.5" />
+              <circle cx="86" cy="36" r="15" fill={color} stroke={accent} strokeWidth="2.5" />
+              <circle cx="34" cy="36" r="7" fill="#FBCFE8" />
+              <circle cx="86" cy="36" r="7" fill="#FBCFE8" />
+            </>
+          )}
+          {(friend.feature === "chicken" || friend.feature === "rooster" || friend.feature === "turkey") && (
+            <>
+              <circle cx="48" cy="25" r="9" fill="#DC2626" />
+              <circle cx="61" cy="20" r="10" fill="#EF4444" />
+              <circle cx="73" cy="26" r="8" fill="#DC2626" />
+            </>
+          )}
+          {friend.feature === "bee" && (
+            <>
+              <ellipse cx="26" cy="52" rx="18" ry="10" fill="#E0F2FE" opacity=".9" transform="rotate(-28 26 52)" />
+              <ellipse cx="94" cy="52" rx="18" ry="10" fill="#E0F2FE" opacity=".9" transform="rotate(28 94 52)" />
+            </>
+          )}
+          <ellipse cx="60" cy="66" rx="38" ry="36" fill={color} stroke={accent} strokeWidth="3" />
+          {friend.feature === "cow" && (
+            <>
+              <ellipse cx="38" cy="58" rx="12" ry="9" fill={accent} opacity=".7" />
+              <ellipse cx="84" cy="50" rx="9" ry="12" fill={accent} opacity=".6" />
+            </>
+          )}
+          {friend.feature === "bee" && (
+            <path d="M30 66 Q60 78 90 66 L90 80 Q60 92 30 80 Z" fill={accent} opacity=".85" />
+          )}
+          <circle cx="46" cy="60" r="4.6" fill="#1F2937" />
+          <circle cx="74" cy="60" r="4.6" fill="#1F2937" />
+          <circle cx="47.6" cy="58.4" r="1.6" fill="#FFFFFF" />
+          <circle cx="75.6" cy="58.4" r="1.6" fill="#FFFFFF" />
+          <ellipse cx="36" cy="74" rx="7" ry="4.5" fill="#F9A8D4" opacity=".8" />
+          <ellipse cx="84" cy="74" rx="7" ry="4.5" fill="#F9A8D4" opacity=".8" />
+          {beaked ? (
+            <path d="M48 72 L72 72 L60 86 Z" fill="#F97316" stroke="#C2410C" strokeWidth="2" strokeLinejoin="round" />
+          ) : (
+            <>
+              <ellipse cx="60" cy="82" rx="16" ry="11" fill="#FFF7ED" opacity=".9" />
+              <circle cx="54" cy="80" r="2.6" fill={accent} />
+              <circle cx="66" cy="80" r="2.6" fill={accent} />
+              <path d="M52 88 Q60 94 68 88" stroke="#1F2937" strokeWidth="3" fill="none" strokeLinecap="round" />
+            </>
+          )}
         </>
       )}
-      {showSprout && (
-        <g aria-hidden>
-          <path d="M60 112 Q60 98 60 90" stroke="#15803D" strokeWidth="4" strokeLinecap="round" />
-          <path d="M60 96 Q46 94 42 82 Q56 82 60 92 Z" fill="#22C55E" />
-          <path d="M60 92 Q74 90 78 78 Q64 78 60 88 Z" fill="#16A34A" />
+      {growth !== undefined && growth > 0 && growth < 100 && (
+        <g>
+          <path d="M96 104 Q96 92 100 86" stroke="#15803D" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M100 88 Q88 86 86 76 Q96 78 100 84 Z" fill="#22C55E" />
+          <path d="M100 86 Q110 80 112 70 Q102 74 100 82 Z" fill="#16A34A" />
         </g>
       )}
-      {wilting && (
-        <g aria-hidden>
-          <path d="M96 18 Q108 36 96 46 Q84 36 96 18" fill="#38BDF8" stroke="#0284C7" strokeWidth="2" />
-          <circle cx="92" cy="38" r="2.5" fill="#E0F2FE" />
-        </g>
-      )}
-      {state === "harvested" && (
-        <g aria-hidden>
-          <circle cx="94" cy="27" r="15" fill="#FACC15" stroke="#FFFBEB" strokeWidth="3" />
-          <path d="M94 17 L97 24 L104 24 L99 29 L101 36 L94 32 L87 36 L89 29 L84 24 L91 24 Z" fill="#92400E" />
-        </g>
-      )}
-      {locked && (
-        <g aria-hidden>
-          <rect x="82" y="78" width="30" height="26" rx="6" fill="#57534E" stroke="#FFFBEB" strokeWidth="3" />
-          <path d="M88 78 V68 Q97 58 106 68 V78" fill="none" stroke="#57534E" strokeWidth="6" />
-          <circle cx="97" cy="90" r="4" fill="#FFFBEB" />
-        </g>
-      )}
+      {wilting && <path d="M102 30 Q112 44 102 52 Q92 44 102 30" fill="#38BDF8" stroke="#0369A1" strokeWidth="2" />}
     </svg>
   );
 }
 
-function ChallengeArt({ kind, locked = false, done = false }: { kind: string; locked?: boolean; done?: boolean }) {
-  const main = locked ? "#A8A29E" : done ? "#F59E0B" : "#DC2626";
-  return (
-    <svg width="64" height="64" viewBox="0 0 120 120" role="img" aria-label={kind} className={locked ? "opacity-50 grayscale" : ""}>
-      <ellipse cx="60" cy="108" rx="42" ry="8" fill="#65A30D" opacity=".35" />
-      {kind === "scarecrow" ? (
-        <>
-          <path d="M60 34 V108 M28 58 H92" stroke="#92400E" strokeWidth="8" strokeLinecap="round" />
-          <circle cx="60" cy="34" r="19" fill="#FDE68A" stroke="#92400E" strokeWidth="3" />
-          <path d="M34 28 Q60 8 86 28 L78 34 H42 Z" fill="#F59E0B" />
-          <path d="M42 54 L60 48 L78 54 L84 92 H36 Z" fill="#38BDF8" />
-          <circle cx="53" cy="34" r="3" fill="#451A03" /><circle cx="67" cy="34" r="3" fill="#451A03" />
-          <path d="M50 43 Q60 49 70 43" stroke="#451A03" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <path d="M24 58 L60 24 L96 58 V104 H24 Z" fill={main} />
-          <path d="M16 60 L60 18 L104 60 L94 68 L60 36 L26 68 Z" fill={done ? "#FACC15" : "#92400E"} />
-          <rect x="44" y="68" width="32" height="36" rx="3" fill="#FFFBEB" stroke="#92400E" strokeWidth="4" />
-          <path d="M44 68 L76 104 M76 68 L44 104" stroke="#92400E" strokeWidth="4" />
-          <circle cx="60" cy="52" r="10" fill="#FFFBEB" stroke="#92400E" strokeWidth="3" />
-          {kind === "greenhouse" && <path d="M30 58 V100 M60 38 V104 M90 58 V100" stroke="#A7F3D0" strokeWidth="5" />}
-          {kind === "market" && <path d="M20 62 Q35 48 50 62 Q65 48 80 62 Q92 50 102 62 L96 76 H26 Z" fill="#FACC15" />}
-          {kind === "festival" && <path d="M18 34 Q60 52 102 34" stroke="#7C3AED" strokeWidth="4" fill="none" />}
-          {kind === "dairy" && <path d="M50 82 h20 l-3 18 H53 Z" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3" />}
-        </>
-      )}
-      {done && <path d="M88 18 L92 28 L102 28 L94 34 L97 44 L88 38 L79 44 L82 34 L74 28 L84 28 Z" fill="#FACC15" stroke="#92400E" strokeWidth="2" />}
-      {locked && (
-        <g aria-hidden>
-          <rect x="82" y="78" width="30" height="26" rx="6" fill="#57534E" stroke="#FFFBEB" strokeWidth="3" />
-          <path d="M88 78 V68 Q97 58 106 68 V78" fill="none" stroke="#57534E" strokeWidth="6" />
-          <circle cx="97" cy="90" r="4" fill="#FFFBEB" />
-        </g>
-      )}
-    </svg>
-  );
-}
-
-/* ---------------- illustrated farm scene + purchased decorations ---------------- */
-
-export function Top30FarmScene({
-  decorations,
-  compact = false,
-}: {
-  decorations: Top30ShopItemId[];
-  compact?: boolean;
-}) {
-  const has = (id: Top30ShopItemId) => decorations.includes(id);
-  return (
-    <svg
-      viewBox="0 0 640 190"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden
-      className={`pointer-events-none absolute inset-x-0 top-0 w-full ${compact ? "h-36" : "h-48"}`}
-    >
-      <rect width="640" height="190" fill="#7DD3FC" />
-      <g className="top30-sun-rays" opacity=".9">
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} d="M574 18 L580 2 L586 18 Z" fill="#FDE047" transform={`rotate(${i * 30} 580 42)`} />
-        ))}
-      </g>
-      <circle cx="580" cy="42" r="27" fill="#FDE047" stroke="#F59E0B" strokeWidth="4" />
-      <g className="top30-cloud" fill="#FFFFFF" opacity=".95">
-        <ellipse cx="92" cy="42" rx="48" ry="20" /><ellipse cx="126" cy="34" rx="36" ry="18" />
-        <ellipse cx="330" cy="30" rx="42" ry="17" /><ellipse cx="360" cy="24" rx="30" ry="15" />
-      </g>
-      <path d="M0 126 Q110 72 230 116 T470 108 T640 122 V190 H0 Z" fill="#86EFAC" />
-      <path d="M0 150 Q150 112 320 146 T640 142 V190 H0 Z" fill="#4ADE80" />
-      {has("windmill") && (
-        <g data-decoration="windmill">
-          <path d="M492 154 L510 74 H532 L550 154 Z" fill="#FFFBEB" stroke="#92400E" strokeWidth="4" />
-          <g className="top30-windmill-blades">
-            {[0, 90, 180, 270].map((angle) => (
-              <path key={angle} d="M521 70 L510 22 H532 Z" fill="#FDE68A" stroke="#92400E" strokeWidth="3" transform={`rotate(${angle} 521 70)`} />
-            ))}
-          </g>
-          <circle cx="521" cy="70" r="8" fill="#92400E" />
-        </g>
-      )}
-      <g data-decoration={has("barnUpgrade") ? "barnUpgrade" : "barn"}>
-        <path d="M58 92 L116 48 L174 92 V156 H58 Z" fill="#DC2626" />
-        <path d="M46 96 L116 38 L186 96 L172 106 L116 58 L60 106 Z" fill={has("barnUpgrade") ? "#FACC15" : "#92400E"} />
-        <rect x="94" y="106" width="44" height="50" fill="#FFFBEB" stroke="#92400E" strokeWidth="5" />
-        <path d="M94 106 L138 156 M138 106 L94 156" stroke="#92400E" strokeWidth="5" />
-        <circle cx="116" cy="84" r="13" fill="#FFFBEB" stroke="#92400E" strokeWidth="4" />
-        {has("barnUpgrade") && (
-          <>
-            <path d="M116 38 V12" stroke="#92400E" strokeWidth="5" strokeLinecap="round" />
-            <path d="M116 12 L146 20 L116 30 Z" fill="#65A30D" />
-          </>
-        )}
-      </g>
-      <g stroke="#92400E" strokeWidth="6" strokeLinecap="round" opacity={has("fence") ? 1 : .72} data-decoration={has("fence") ? "fence" : "base-fence"}>
-        <path d="M196 150 H452" />
-        <path d="M196 166 H452" />
-        {[206, 246, 286, 326, 366, 406, 442].map((x) => <path key={x} d={`M${x} 136 V176`} />)}
-      </g>
-      <g stroke="#15803D" strokeWidth="5" strokeLinecap="round">
-        {[230, 270, 310, 350, 390, 430].map((x) => (
-          <path key={x} d={`M${x} 184 Q${x - 8} 166 ${x - 14} 160 M${x} 184 Q${x} 164 ${x + 3} 156 M${x} 184 Q${x + 9} 168 ${x + 15} 162`} fill="none" />
-        ))}
-      </g>
-      {has("flowers") && (
-        <g data-decoration="flowers">
-          {[210, 252, 294, 336, 378, 420, 462, 590].map((x, i) => (
-            <g key={x}>
-              <path d={`M${x} 186 V164`} stroke="#15803D" strokeWidth="4" strokeLinecap="round" />
-              {[0, 72, 144, 216, 288].map((angle) => (
-                <circle key={angle} cx={x + Math.cos(angle * Math.PI / 180) * 8} cy={158 + Math.sin(angle * Math.PI / 180) * 8} r="6" fill={i % 2 ? "#F472B6" : "#FACC15"} />
-              ))}
-              <circle cx={x} cy="158" r="5" fill="#FFFBEB" />
-            </g>
-          ))}
-        </g>
-      )}
-    </svg>
-  );
-}
-
-function GrowthBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
-  return (
-    <div className="w-full" role="img" aria-label={`${label} ${value}/${max}`}>
-      <div className="h-4 overflow-hidden rounded-full border border-[#92400E]/50 bg-[#FFFBEB]">
-        <div
-          className="top30-growth-fill h-full rounded-full"
-          style={{
-            width: `${pct}%`,
-            background: pct >= 100 ? "#FACC15" : pct >= 55 ? "#65A30D" : "#38BDF8",
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function PatternForm({ verb, pronoun, tense = "present", className = "" }: {
-  verb: MasterVerb;
-  pronoun: Top30PronounId;
-  tense?: "present" | "passeCompose" | "imparfait" | "futurSimple";
-  className?: string;
-}) {
-  const parts = top30PatternParts(verb, pronoun, tense);
-  const full = top30PronounForm(verb, pronoun, tense);
-  const subject = full.slice(0, Math.max(0, full.length - parts.form.length));
-  return (
-    <span lang="fr" className={className}>
-      <span className="text-muted">{subject}</span>
-      {parts.stem && <span className="rounded-md bg-sky-200/80 px-0.5">{parts.stem}</span>}
-      <span className="rounded-md bg-yellow-300/90 px-0.5 font-black text-[#451A03]">{parts.ending}</span>
-    </span>
-  );
-}
-
-/* ---------------- quiet reference pieces ---------------- */
+/* ---------------- compact ladder + timeline (intro card, CV) ---------------- */
 
 export function Top30PresentLadder({
   verb,
@@ -539,60 +355,31 @@ export function Top30PresentLadder({
   onSelect?: (pronoun: Top30PronounId) => void;
 }) {
   return (
-    <ol className="grid gap-1.5" aria-label={copy(lang, "سلم الضمائر", "Pronoun ladder", "Échelle des pronoms")}>
-      {top30PresentLadder(verb).map(({ pronoun }) => {
+    <ol className="grid grid-cols-2 gap-1.5" aria-label={copy(lang, "سلم الضمائر", "Pronoun ladder", "Échelle des pronoms")}>
+      {top30PresentLadder(verb).map(({ pronoun, form }) => {
         const active = selected === pronoun.id;
-        const row = (
+        const inner = (
           <>
-            <span lang="fr" className="min-w-[104px] font-bold text-muted">{pronoun.label}</span>
-            <PatternForm verb={verb} pronoun={pronoun.id} className="text-xl font-bold break-words" />
-            <span dir="rtl" lang="ar" className="ms-auto text-sm font-semibold text-muted">{pronoun.darija}</span>
+            <span lang="fr" className="block text-base font-black leading-tight break-words">{form}</span>
+            <span dir="rtl" lang="ar" className="block text-xs font-semibold opacity-60">{pronoun.darija}</span>
           </>
         );
+        const className = `min-h-[52px] w-full rounded-2xl border-2 px-3 py-2 text-start ${
+          active ? "border-[#65A30D] bg-[#ECFCCB]" : "border-[#E7C48A] bg-[#FFF7E0]"
+        }`;
         return (
           <li key={pronoun.id}>
             {onSelect ? (
-              <button
-                type="button"
-                onClick={() => onSelect(pronoun.id)}
-                aria-pressed={active}
-                className={`flex min-h-[52px] w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-3 py-2 text-start ${active ? "border-accent bg-accent/10" : "border-line bg-surface2"}`}
-              >
-                {row}
+              <button type="button" onClick={() => onSelect(pronoun.id)} aria-pressed={active} className={className}>
+                {inner}
               </button>
             ) : (
-              <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface2 px-3 py-2">{row}</div>
+              <div className={className}>{inner}</div>
             )}
           </li>
         );
       })}
     </ol>
-  );
-}
-
-export function Top30PronounSelector({
-  lang,
-  value,
-  onChange,
-}: {
-  lang: HelpLang;
-  value: Top30PronounId;
-  onChange: (pronoun: Top30PronounId) => void;
-}) {
-  return (
-    <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label={copy(lang, "اختار الضمير", "Choose a pronoun", "Choisis un pronom")}>
-      {TOP30_PRONOUNS.map((pronoun) => (
-        <button
-          key={pronoun.id}
-          type="button"
-          onClick={() => onChange(pronoun.id)}
-          aria-pressed={value === pronoun.id}
-          className={`min-h-[48px] shrink-0 rounded-full border px-4 font-bold ${value === pronoun.id ? "border-primary bg-primary text-onPrimary" : "border-line bg-surface2 text-ink"}`}
-        >
-          <span lang="fr">{pronoun.label}</span>
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -607,1165 +394,1153 @@ export function Top30PronounTimeline({
 }) {
   void lang;
   return (
-    <ol className="grid gap-2">
+    <ol className="grid gap-1.5">
       {top30Timeline(verb, pronoun).map((row) => (
-        <li key={row.tense} className="rounded-2xl bg-surface2 px-4 py-3">
-          <p lang="fr" className="text-sm font-black uppercase tracking-wide text-muted">{row.marker}</p>
-          <p lang="fr" className="mt-1 text-xl font-bold leading-snug break-words">{row.sentence}</p>
+        <li key={row.tense} className="flex flex-wrap items-baseline gap-x-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+          <span lang="fr" className="text-xs font-black uppercase tracking-wide text-[#92400E]">{row.marker}</span>
+          <span lang="fr" className="text-lg font-bold leading-snug break-words">{row.sentence}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/* ---------------- farm map + shop for the hub ---------------- */
+/* ---------------- level select ---------------- */
 
-export function Top30FarmMap({
-  lang,
-  state,
-  currentGroupIndex,
-  onOpenGroup,
-  onOpenReview,
-  onOpenFinal,
-}: {
-  lang: HelpLang;
-  state: Top30MethodState;
-  currentGroupIndex: number;
-  onOpenGroup: (groupIndex: number) => void;
-  onOpenReview: () => void;
-  onOpenFinal: () => void;
-}) {
-  const reviewUnlocked = [0, 1, 2].every((index) => state.completedGroups.includes(index)) || state.day2ReviewDone;
-  const finalUnlocked = (state.day2ReviewDone && state.completedGroups.length >= 6) || state.finalDone;
-  const wilting = new Set(top30WiltingVerbIds(state));
-  return (
-    <div className="grid gap-4" aria-label={copy(lang, "خريطة المزرعة", "Farm map", "Carte de la ferme")}>
-      {TOP30_GROUPS.map((group) => {
-        const done = state.completedGroups.includes(group.index);
-        const unlocked = group.index === 0
-          || done
-          || (state.completedGroups.includes(group.index - 1) && (group.index !== 3 || state.day2ReviewDone));
-        const current = unlocked && !done && group.index === currentGroupIndex;
-        const stars = state.groupStars[String(group.index)] ?? 0;
-        const firstUnharvested = group.verbs.findIndex((verb) => !state.harvestedVerbIds.includes(verb.id) && !isTop30VerbMastered(state, verb.id));
-        return (
-          <section
-            key={group.index}
-            className={`top30-farm-scene rounded-[28px] border-2 p-4 pt-24 ${current ? "border-[#65A30D]" : ""} ${unlocked ? "" : "opacity-70"}`}
-            style={{ background: `linear-gradient(180deg, ${group.sky} 0%, #ECFDF5 52%, ${group.ground} 100%)` }}
-          >
-            <Top30FarmScene decorations={state.decorations} compact />
-            <div className="top30-wood relative z-10 flex flex-wrap items-start justify-between gap-2 rounded-3xl border-2 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-black uppercase tracking-wide text-[#FDE68A]">
-                  {copy(lang, `المزرعة ${group.index + 1} · النهار ${group.day}`, `Farm ${group.index + 1} · Day ${group.day}`, `Ferme ${group.index + 1} · Jour ${group.day}`)}
-                </p>
-                <h3 {...dirProps(lang)} className="text-2xl font-black break-words">
-                  {copy(lang, group.zoneDarija, group.zoneEnglish, group.zoneFrancais)}
-                </h3>
-              </div>
-              <span className="rounded-full bg-[#FFFBEB] px-3 py-1 font-black text-[#92400E]" aria-label={`${stars}/3`}>
-                {"★".repeat(stars)}{"☆".repeat(3 - stars)}
-              </span>
-            </div>
+const POWERUP_META: Record<Top30PowerupId, { icon: string; darija: string; english: string; francais: string }> = {
+  undo: { icon: "↩", darija: "رجع حركة", english: "Undo", francais: "Annuler" },
+  hint: { icon: "💡", darija: "تلميح", english: "Hint", francais: "Indice" },
+  shuffle: { icon: "🔀", darija: "خلط", english: "Shuffle", francais: "Mélanger" },
+  blast: { icon: "⭐", darija: "انفجار نجمة", english: "Star blast", francais: "Explosion étoile" },
+};
 
-            <div className="relative z-10 mt-4">
-              <svg className="pointer-events-none absolute inset-x-0 top-10 hidden h-8 w-full sm:block" viewBox="0 0 320 32" preserveAspectRatio="none" aria-hidden>
-                <path d="M16 22 C70 2 105 30 160 14 S255 2 304 20" fill="none" stroke={group.color} strokeWidth="4" strokeLinecap="round" className="top30-path-line" opacity=".65" />
-              </svg>
-              <ol className="relative grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {group.verbs.map((verb, verbIndex) => {
-                  const harvested = state.harvestedVerbIds.includes(verb.id) || isTop30VerbMastered(state, verb.id);
-                  const evidence = evidenceFor(state, verb.id);
-                  const inProgress = !harvested && (evidence.correct > 0 || evidence.wrong > 0 || (state.session?.growth[verb.id] ?? 0) > 0);
-                  const ready = unlocked && !harvested && verbIndex === firstUnharvested;
-                  const needsWater = wilting.has(verb.id);
-                  const status = !unlocked
-                    ? copy(lang, "مسدود", "locked", "verrouillé")
-                    : needsWater
-                      ? copy(lang, "عطشان، خاصو الماء", "wilting, needs water", "a soif, à arroser")
-                      : harvested
-                        ? copy(lang, "محصود", "harvested", "récolté")
-                        : inProgress
-                          ? copy(lang, "كيكبر", "growing", "en train de pousser")
-                          : ready
-                            ? copy(lang, "واجد للزرع", "ready to plant", "prêt à planter")
-                            : copy(lang, "في الحقل", "in the field", "dans le champ");
-                  return (
-                    <li key={verb.id} className="min-w-0 text-center">
-                      <button
-                        type="button"
-                        disabled={!unlocked}
-                        onClick={() => onOpenGroup(group.index)}
-                        aria-label={`${verb.infinitive} · ${status}`}
-                        className={`top30-plot relative mx-auto grid min-h-[112px] w-full place-items-center rounded-3xl border-2 px-1 py-2 ${ready ? "top30-plot-current top30-plot-ready" : "border-[#B45309]/60"} ${harvested ? "top30-plot-mastered" : ""} ${needsWater ? "top30-plot-wilting" : ""}`}
-                      >
-                        <Top30FarmAvatar
-                          verbId={verb.id}
-                          size={62}
-                          locked={!unlocked}
-                          wilting={needsWater}
-                          growth={harvested ? 100 : inProgress ? 45 : 0}
-                          state={harvested ? "harvested" : "idle"}
-                        />
-                        <span lang="fr" className="mt-1 block max-w-full truncate text-sm font-black">{verb.infinitive}</span>
-                        <span {...dirProps(lang)} className="block max-w-full truncate text-[11px] font-bold text-muted">
-                          {!unlocked ? "🔒 " : needsWater ? "💧 " : harvested ? "★ " : inProgress ? "🌱 " : ready ? "☀ " : ""}{status}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-                <li className="min-w-0 text-center">
-                  <button
-                    type="button"
-                    disabled={!unlocked}
-                    onClick={() => onOpenGroup(group.index)}
-                    aria-label={copy(lang, group.challengeDarija, group.challengeEnglish, group.challengeFrancais)}
-                    className={`top30-plot relative mx-auto grid min-h-[112px] w-full place-items-center rounded-3xl border-2 px-1 py-2 ${done ? "top30-plot-mastered" : "border-[#B45309]/60"}`}
-                  >
-                    <ChallengeArt kind={group.challengeKind} locked={!unlocked} done={done} />
-                    <span {...dirProps(lang)} className="mt-1 block max-w-full text-xs font-black leading-tight">
-                      {done ? "✓ " : ""}{copy(lang, "مهرجان الحصاد", "Harvest Festival", "Fête de la récolte")}
-                    </span>
-                    <span className="block text-[11px] font-bold text-muted" aria-label={`${stars}/3`}>
-                      {"★".repeat(stars)}{"☆".repeat(3 - stars)}
-                    </span>
-                  </button>
-                </li>
-              </ol>
-            </div>
-            {!unlocked && (
-              <p {...dirProps(lang)} className="relative z-10 mt-3 rounded-2xl bg-[#FFFBEB]/90 px-3 py-2 font-semibold text-muted">
-                {copy(lang, "هاد المزرعة مسدودة حتى تسالي مهرجان الحصاد اللي قبلها.", "This farm is locked until you finish the previous harvest festival.", "Cette ferme est verrouillée jusqu'à la fête de la récolte précédente.")}
-              </p>
-            )}
-          </section>
-        );
-      })}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          disabled={!reviewUnlocked}
-          onClick={onOpenReview}
-          className={`min-h-[84px] rounded-[24px] border-2 p-4 text-start ${reviewUnlocked ? "top30-plot border-[#65A30D]" : "border-line bg-surface2 opacity-60"}`}
-        >
-          <span {...dirProps(lang)} className="block text-xl font-black">
-            {copy(lang, "سقي مراجعة النهار الثاني", "Day 2 watering review", "Arrosage de révision du jour 2")}
-          </span>
-          <span className="mt-1 block font-semibold text-muted">{state.day2ReviewDone ? "✓ 15" : "15"}</span>
-        </button>
-        <button
-          type="button"
-          disabled={!finalUnlocked}
-          onClick={onOpenFinal}
-          className={`min-h-[84px] rounded-[24px] border-2 p-4 text-start ${finalUnlocked ? "top30-plot border-[#D97706]" : "border-line bg-surface2 opacity-60"}`}
-        >
-          <span {...dirProps(lang)} className="block text-xl font-black">
-            {copy(lang, "مهرجان الحصاد الأخير", "Final Harvest Festival", "Grande fête finale de la récolte")}
-          </span>
-          <span className="mt-1 block font-semibold text-muted">{state.finalDone ? "✓ 30" : "30"}</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function Top30FarmShop({
+export function Top30LevelSelect({
   lang,
   state,
   onStateChange,
+  onOpenLevel,
+  onOpenReview,
+  onOpenCv,
+  onOpenReference,
+  dailyBonusCoins,
 }: {
   lang: HelpLang;
   state: Top30MethodState;
   onStateChange: (next: Top30MethodState) => void;
+  onOpenLevel: (nodeId: string) => void;
+  onOpenReview: () => void;
+  onOpenCv: () => void;
+  onOpenReference: () => void;
+  dailyBonusCoins?: number;
 }) {
+  const counts = top30MethodCounts(state);
+  const currentIndex = top30CurrentNodeIndex(state);
+  const pageCount = Math.ceil(TOP30_LEVEL_NODES.length / TOP30_LEVELS_PER_PAGE);
+  const [page, setPage] = useState(() => Math.floor(currentIndex / TOP30_LEVELS_PER_PAGE));
+  const [shopOpen, setShopOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   useEffect(() => { setMuted(loadTop30SoundMuted()); }, []);
+  const sound = (kind: Top30SoundKind) => playTop30Sound(kind, muted);
+  const wilting = new Set(top30WiltingVerbIds(state));
+  const reviewCount = new Set([...state.reviewVerbIds, ...wilting]).size;
+  const nodes = TOP30_LEVEL_NODES.slice(page * TOP30_LEVELS_PER_PAGE, (page + 1) * TOP30_LEVELS_PER_PAGE);
+  const resume = state.matchSession
+    && state.matchSession.phase !== "won" && state.matchSession.phase !== "lost"
+    ? state.matchSession : null;
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    saveTop30SoundMuted(next);
+    if (!next) playTop30Sound("tap", false);
+  };
+
   return (
-    <section className="top30-farm-scene relative mt-5 rounded-[28px] border-2 p-4 pt-24" aria-label={copy(lang, "متجر المزرعة", "Farm shop", "Boutique de la ferme")}>
-      <Top30FarmScene decorations={state.decorations} compact />
-      <div className="relative z-10">
-        <div className="top30-wood flex flex-wrap items-center justify-between gap-2 rounded-3xl border-2 px-4 py-3">
-          <h3 {...dirProps(lang)} className="text-2xl font-black">
-            {copy(lang, "متجر المزرعة", "Farm shop", "Boutique de la ferme")}
-          </h3>
-          <span className="rounded-full bg-[#FDE047] px-3 py-1 font-black text-[#713F12]">
-            ● {state.coins} {copy(lang, "عملات", "coins", "pièces")}
-          </span>
+    <div className="m3-shell" aria-label={copy(lang, "اختار المستوى", "Select level", "Choisir le niveau")}>
+      <div className="relative z-10 px-4 pb-5 pt-7 sm:px-6">
+        <div className="m3-banner-wrap">
+          <span className="m3-banner-post" aria-hidden />
+          <div className="m3-banner">
+            <h3 {...dirProps(lang)} className="text-3xl font-black leading-tight">
+              {copy(lang, "اختار المستوى", "Select Level", "Choisir le niveau")}
+            </h3>
+            <p {...dirProps(lang)} className="mt-0.5 text-sm font-bold text-[#ECFCCB]">
+              {copy(
+                lang,
+                "ثلاثين فعل، ستة مهرجانات حصاد",
+                "30 verbs · 6 harvest festivals",
+                "30 verbes · 6 fêtes de récolte",
+              )}
+            </p>
+          </div>
+          <span className="m3-banner-post" aria-hidden />
         </div>
-        <p {...dirProps(lang)} className="mt-3 rounded-2xl bg-[#FFFBEB]/95 px-4 py-3 font-semibold leading-relaxed">
-          {copy(
-            lang,
-            "الزينة اللي شريتي كتبان في المزرعة. بطاقات التلميح وتجميد السلسلة كيعاونوك، ولكن ما كيبدلوش الحفظ.",
-            "Decorations you buy appear on the farm. Hint tokens and streak freeze help you, but they never replace memorising.",
-            "Les décorations achetées apparaissent dans la ferme. Les indices et le gel de série aident, sans remplacer la mémorisation.",
-          )}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2 font-black">
-          <span className="rounded-full bg-[#FFFBEB] px-3 py-2">
-            {copy(lang, `بطاقات التلميح ${state.hintTokens}`, `Hint tokens ${state.hintTokens}`, `Jetons d'indice ${state.hintTokens}`)}
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="m3-chip"><CoinIcon /> {state.coins}</span>
+          <span className="m3-chip">★ {counts.stars}/{TOP30_LEVEL_NODES.length * 3}</span>
+          <span className="m3-chip">XP {state.totalXp}</span>
+          <span className="m3-chip">
+            ☀ {state.streakDays} {copy(lang, "أيام", "days", "jours")}
           </span>
-          <span className="rounded-full bg-[#FFFBEB] px-3 py-2">
-            {copy(lang, `تجميد السلسلة ${state.streakFreeze}`, `Streak freeze ${state.streakFreeze}`, `Gel de série ${state.streakFreeze}`)}
-          </span>
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={copy(lang, muted ? "شعل الصوت" : "سكت الصوت", muted ? "Unmute" : "Mute", muted ? "Activer le son" : "Couper le son")}
+            aria-pressed={muted}
+            className="m3-chip min-h-[44px]"
+          >
+            {muted ? "🔇" : "🔊"}
+          </button>
         </div>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {TOP30_SHOP_ITEMS.map((item) => {
-            const owned = item.kind === "decoration" && state.decorations.includes(item.id);
-            const affordable = state.coins >= item.price;
+
+        {dailyBonusCoins ? (
+          <p {...dirProps(lang)} role="status" className="mx-auto mt-3 w-fit rounded-full bg-[#FEF3C7] px-4 py-1.5 font-black text-[#92400E]">
+            {copy(
+              lang,
+              `حصاد اليوم: +${dailyBonusCoins} عملات`,
+              `Daily harvest: +${dailyBonusCoins} coins`,
+              `Récolte du jour : +${dailyBonusCoins} pièces`,
+            )}
+          </p>
+        ) : null}
+
+        {resume && (
+          <button
+            type="button"
+            className="m3-green-btn mt-4 w-full text-lg"
+            onClick={() => { sound("tap"); onOpenLevel(resume.nodeId); }}
+          >
+            ▶ {copy(lang, "كمل اللعب منين وقفتي", "Continue where you stopped", "Continuer où tu t'es arrêté")}
+          </button>
+        )}
+
+        <div className="mt-7 grid grid-cols-4 gap-x-3 gap-y-7" role="list">
+          {nodes.map((node) => {
+            const locked = node.nodeIndex > state.unlockedNode;
+            const stars = state.levelStars[node.id] ?? 0;
+            const isCurrent = node.nodeIndex === currentIndex && !locked;
+            const verb = node.verbId ? verbById[node.verbId] : null;
+            const needsWater = verb ? wilting.has(verb.id) || state.reviewVerbIds.includes(verb.id) : false;
+            const label = node.kind === "boss"
+              ? copy(lang, `مهرجان الحصاد ${node.groupIndex + 1}`, `Harvest festival ${node.groupIndex + 1}`, `Fête de récolte ${node.groupIndex + 1}`)
+              : `${copy(lang, "المستوى", "Level", "Niveau")} ${node.levelNumber} · ${verb?.infinitive ?? ""}`;
             return (
-              <li key={item.id} className="rounded-3xl border-2 border-[#B45309]/50 bg-[#FFFBEB]/95 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h4 {...dirProps(lang)} className="text-xl font-black break-words">
-                      {copy(lang, item.nameDarija, item.nameEnglish, item.nameFrancais)}
-                    </h4>
-                    <p {...dirProps(lang)} className="mt-1 font-semibold leading-relaxed text-muted break-words">
-                      {copy(lang, item.detailDarija, item.detailEnglish, item.detailFrancais)}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-[#FDE047] px-3 py-1 font-black text-[#713F12]">● {item.price}</span>
-                </div>
+              <div key={node.id} role="listitem" className="min-w-0">
                 <button
                   type="button"
-                  disabled={owned || !affordable}
-                  onClick={() => {
-                    playTop30Sound("shop", muted);
-                    onStateChange(buyTop30ShopItem(state, item.id));
-                  }}
-                  className={`mt-3 min-h-[52px] w-full rounded-full px-4 font-black ${owned ? "bg-[#DCFCE7] text-[#166534]" : affordable ? "bg-[#65A30D] text-white" : "bg-[#E7E5E4] text-[#78716C]"}`}
+                  disabled={locked}
+                  aria-label={locked ? `${label} · ${copy(lang, "مسدود", "locked", "verrouillé")}` : label}
+                  aria-current={isCurrent ? "true" : undefined}
+                  onClick={() => { sound("unlock"); onOpenLevel(node.id); }}
+                  className={`m3-wood-tile ${locked ? "is-locked" : ""} ${node.kind === "boss" ? "is-boss" : ""} ${isCurrent ? "is-current" : ""}`}
                 >
-                  {owned
-                    ? copy(lang, "عندك، باينة في المزرعة ✓", "Owned, visible on the farm ✓", "Achetée, visible dans la ferme ✓")
-                    : affordable
-                      ? copy(lang, "شري بالعملات", "Buy with coins", "Acheter avec des pièces")
-                      : copy(lang, "خاصك عملات أكثر", "Need more coins", "Il faut plus de pièces")}
+                  <span className="m3-level-stars" aria-hidden>
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} className={i === 1 ? "mid" : ""}>
+                        <StarIcon filled={stars > i} size={i === 1 ? 24 : 19} />
+                      </span>
+                    ))}
+                  </span>
+                  {locked ? (
+                    <LockIcon />
+                  ) : node.kind === "boss" ? (
+                    <span className="m3-chest"><ChestIcon size={42} /></span>
+                  ) : (
+                    <span className="text-4xl font-black leading-none" style={{ textShadow: "0 3px 0 rgb(69 26 3 / .8)" }}>
+                      {node.levelNumber}
+                    </span>
+                  )}
+                  {needsWater && !locked && (
+                    <span className="absolute -right-1 -top-2 text-lg" aria-hidden>💧</span>
+                  )}
                 </button>
-              </li>
+                <p
+                  lang={verb ? "fr" : undefined}
+                  dir={verb ? "ltr" : dirProps(lang).dir}
+                  className={`mt-1.5 truncate text-center text-[13px] font-black leading-tight ${locked ? "text-[#D6D3D1]/70" : "text-[#FEF9C3]"}`}
+                  style={{ textShadow: "0 1px 2px rgb(0 0 0 / .6)" }}
+                >
+                  {verb ? verb.infinitive : copy(lang, "مهرجان", "Festival", "Fête")}
+                </p>
+              </div>
             );
           })}
-        </ul>
-      </div>
-    </section>
-  );
-}
+        </div>
 
-/* ---------------- speaking session ---------------- */
+        <div className="mt-7 flex items-center justify-between gap-3" dir="ltr">
+          <button
+            type="button"
+            className="m3-arrow"
+            disabled={page === 0}
+            aria-label={copy(lang, "الصفحة اللي قبل", "Previous page", "Page précédente")}
+            onClick={() => { sound("tap"); setPage((p) => Math.max(0, p - 1)); }}
+          >
+            <span aria-hidden className="text-2xl font-black">‹</span>
+          </button>
+          <div className="flex items-center gap-2.5">
+            {Array.from({ length: pageCount }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`${copy(lang, "صفحة", "Page", "Page")} ${i + 1}`}
+                aria-current={page === i ? "true" : undefined}
+                className={`m3-dot ${page === i ? "is-on" : ""}`}
+                onClick={() => { sound("tap"); setPage(i); }}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="m3-arrow flip"
+            disabled={page >= pageCount - 1}
+            aria-label={copy(lang, "الصفحة اللي جاية", "Next page", "Page suivante")}
+            onClick={() => { sound("tap"); setPage((p) => Math.min(pageCount - 1, p + 1)); }}
+          >
+            <span aria-hidden className="text-2xl font-black">‹</span>
+          </button>
+        </div>
 
-function missionTitle(lang: HelpLang, step: Top30Step): string {
-  if (step.returnVisit) return copy(lang, "محصول عطشان رجع", "A thirsty crop returns", "Une culture assoiffée revient");
-  switch (step.kind) {
-    case "anchor": return copy(lang, "ازرع الفعل", "Plant the verb", "Plante le verbe");
-    case "buildLadder": return copy(lang, "رتب أحواض الضمائر", "Arrange the pronoun beds", "Range les plates-bandes des pronoms");
-    case "hideLadder": return copy(lang, "اسقِ من الذاكرة", "Water from memory", "Arrose de mémoire");
-    case "meaning": return copy(lang, "اطعم المعنى", "Feed the meaning", "Nourris le sens");
-    case "flip": return copy(lang, "بدّل الضمير واسقِ", "Change the pronoun and water", "Change de pronom et arrose");
-    case "timeJourney": return copy(lang, "رحلة الفصول الأربعة", "Journey through four seasons", "Voyage des quatre saisons");
-    case "useIt": return copy(lang, "حوار في المزرعة", "Farm dialogue", "Dialogue à la ferme");
-    case "error": return copy(lang, "صلح الغلطة بلطف", "Fix the mistake gently", "Corrige l'erreur en douceur");
-    case "story": return copy(lang, "قصة مهرجان الحصاد", "Harvest-festival story", "Histoire de la fête de la récolte");
-    case "festivalMeaning": return copy(lang, "معنى المهرجان", "Festival meaning", "Sens de la fête");
-  }
-}
-
-function missionInstruction(lang: HelpLang, step: Top30Step): string {
-  switch (step.kind) {
-    case "anchor":
-      return copy(lang, "شوف الفعل والمعنى والجمل الأربعة، وقولهم بصوت عالي.", "Look at the verb, meaning and four sentences, then say them aloud.", "Regarde le verbe, le sens et les quatre phrases, puis dis-les à voix haute.");
-    case "buildLadder":
-      return copy(lang, "ضغط على الضمائر بالترتيب، وقول كل صيغة بصوت عالي.", "Tap the pronouns in order and say each form aloud.", "Touche les pronoms dans l'ordre et dis chaque forme à voix haute.");
-    case "hideLadder":
-      return copy(lang, "قول السلم كامل بصوت عالي قبل ما تبين الجواب.", "Say the whole ladder aloud before revealing.", "Dis toute l'échelle à voix haute avant de révéler.");
-    case "meaning":
-      return step.meaningDirection === "meaningToVerb"
-        ? copy(lang, "قول الفعل بالفرنسية بصوت عالي.", "Say the French verb aloud.", "Dis le verbe en français à voix haute.")
-        : copy(lang, "قول المعنى بصوت عالي.", "Say the meaning aloud.", "Dis le sens à voix haute.");
-    case "flip":
-      return copy(lang, "قول الجملة بالضمير الجديد بصوت عالي قبل ما تبان.", "Say the sentence with the new pronoun aloud before it appears.", "Dis la phrase avec le nouveau pronom à voix haute avant qu'elle apparaisse.");
-    case "timeJourney":
-      return copy(lang, "قول الجملة، من بعد ضغط على بطاقة الفصل باش تبان.", "Say each sentence, then tap its season card to reveal it.", "Dis chaque phrase, puis touche sa carte de saison pour la révéler.");
-    case "useIt":
-      return copy(lang, "جاوب بجملة كاملة بصوت عالي قبل ما تبين الجواب.", "Answer with a full sentence aloud before revealing.", "Réponds par une phrase complète à voix haute avant de révéler.");
-    case "error":
-      return copy(lang, "هاد الجملة فيها غلطة. قول الجملة الصحيحة بصوت عالي.", "This sentence has a mistake. Say the correct sentence aloud.", "Cette phrase contient une erreur. Dis la phrase correcte à voix haute.");
-    case "story":
-      return copy(lang, "كمل سطر القصة بصوت عالي قبل ما يبان.", "Complete the story line aloud before it appears.", "Complète la ligne de l'histoire à voix haute avant qu'elle apparaisse.");
-    case "festivalMeaning":
-      return copy(lang, "قول الفعل بالفرنسية بصوت عالي باش يكمل مهرجان الحصاد.", "Say the French verb aloud to complete the harvest festival.", "Dis le verbe en français à voix haute pour terminer la fête de la récolte.");
-  }
-}
-
-function FlipCard({ revealed, front, back }: { revealed: boolean; front: React.ReactNode; back: React.ReactNode }) {
-  return (
-    <div className="top30-flip-scene">
-      <div className={`top30-flip-card grid ${revealed ? "is-revealed" : ""}`}>
-        <div className="top30-flip-face col-start-1 row-start-1">{front}</div>
-        <div className="top30-flip-face top30-flip-back col-start-1 row-start-1">{back}</div>
-      </div>
-    </div>
-  );
-}
-
-function LadderRows({ verb, hidden }: { verb: MasterVerb; hidden: boolean }) {
-  return (
-    <ol className="grid gap-1.5 text-start">
-      {TOP30_PRONOUNS.map((pronoun) => (
-        <li key={pronoun.id} className="flex min-h-[50px] flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-[#FFFBEB]/95 px-3 py-2">
-          <span lang="fr" className="min-w-[104px] font-black text-muted">{pronoun.label}</span>
-          {hidden ? (
-            <span lang="fr" className="text-2xl font-black tracking-wide">{top30HiddenCue(verb, pronoun.id)}</span>
-          ) : (
-            <PatternForm verb={verb} pronoun={pronoun.id} className="text-2xl font-black break-words" />
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {reviewCount > 0 && (
+            <button type="button" className="m3-wood-btn" onClick={() => { sound("water"); onOpenReview(); }}>
+              💧 {copy(lang, `سقي المراجعة (${reviewCount})`, `Watering review (${reviewCount})`, `Arrosage (${reviewCount})`)}
+            </button>
           )}
-        </li>
-      ))}
-    </ol>
-  );
-}
+          <button type="button" className="m3-wood-btn" onClick={() => { sound("shop"); setShopOpen(true); }}>
+            🛒 {copy(lang, "الحانوت", "Shop", "Boutique")}
+          </button>
+          <button type="button" className="m3-wood-btn" onClick={() => { sound("tap"); onOpenCv(); }}>
+            {copy(lang, "نهضر على السيرة الذاتية", "Talk about my CV", "Parler de mon CV")}
+          </button>
+          <button type="button" className="m3-wood-btn" onClick={() => { sound("tap"); onOpenReference(); }}>
+            {copy(lang, "مرجع", "Reference", "Référence")}
+          </button>
+        </div>
+      </div>
 
-/**
- * Exact verified human recording only. If the manifest has no exact match,
- * say so honestly; never replace it with a synthetic voice.
- */
-function ExactRealRecording({ text, lang }: { text: string; lang: HelpLang }) {
-  const recording = recordingFor(text);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState(false);
-  if (!recording) {
-    return (
-      <p {...dirProps(lang)} className="rounded-2xl bg-[#E0F2FE]/95 px-4 py-3 font-semibold leading-relaxed">
-        {copy(
-          lang,
-          "ما كاينش تسجيل بصوت إنسان حقيقي لهاد الجملة بالضبط بعد. قولها بصوتك وسجل راسك، وما غاديش نعوضوها بصوت آلي.",
-          "There is no exact real-human recording for this sentence yet. Say and record it in your own voice; we will not replace it with a robot voice.",
-          "Il n'y a pas encore d'enregistrement humain exact pour cette phrase. Dis-la et enregistre-la avec ta voix, sans voix robotique.",
-        )}
-      </p>
-    );
-  }
-  const src = proxyUrlFor(recording);
-  const licence = licenceUrl(recording);
-  return (
-    <div className="rounded-2xl bg-[#E0F2FE]/95 px-4 py-3">
-      <audio
-        ref={audioRef}
-        preload="none"
-        src={src ?? undefined}
-        onEnded={() => setPlaying(false)}
-        onError={() => { setPlaying(false); setError(true); }}
-      />
-      <button
-        type="button"
-        className="min-h-[52px] rounded-full bg-[#0284C7] px-5 font-black text-white"
-        onClick={async () => {
-          const element = audioRef.current;
-          if (!element || !src) { setError(true); return; }
-          if (playing) { element.pause(); setPlaying(false); return; }
-          try {
-            await element.play();
-            setPlaying(true);
-            setError(false);
-          } catch {
-            setError(true);
-          }
-        }}
-      >
-        {playing ? "⏸ " : "▶ "}
-        {copy(lang, "سمعها بصوت إنسان حقيقي", "Hear the exact real-human recording", "Écouter l'enregistrement humain exact")}
-      </button>
-      <p className="mt-2 text-sm font-semibold text-muted">
-        {copy(lang, "صوت إنسان حقيقي", "Real human voice", "Voix humaine réelle")}
-        {recording.speaker ? ` · ${recording.speaker}` : ""} ·{" "}
-        <a className="underline underline-offset-2" href={recording.pageUrl} target="_blank" rel="noreferrer">
-          {recording.source === "tatoeba" ? "Tatoeba" : "Lingua Libre"}
-        </a>
-        {" · "}
-        {licence
-          ? <a className="underline underline-offset-2" href={licence} target="_blank" rel="noreferrer">{recording.licence}</a>
-          : recording.licence}
-      </p>
-      {error && (
-        <p {...dirProps(lang)} className="mt-2 font-semibold text-bad">
-          {copy(lang, "الصوت ما خدمش هاد المرة. عاود الضغط.", "Audio did not load this time. Tap again.", "L'audio n'a pas chargé. Touche encore.")}
-        </p>
+      {shopOpen && (
+        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "الحانوت", "Shop", "Boutique")}>
+          <div className="m3-card">
+            <h4 {...dirProps(lang)} className="text-center text-2xl font-black">
+              🛒 {copy(lang, "حانوت المزرعة", "Farm shop", "Boutique de la ferme")}
+            </h4>
+            <p className="mt-1 text-center font-black text-[#92400E]">
+              <CoinIcon /> {state.coins} {copy(lang, "عملات", "coins", "pièces")}
+            </p>
+            <div className="mt-4 grid gap-2">
+              {(Object.keys(POWERUP_META) as Top30PowerupId[]).map((id) => {
+                const meta = POWERUP_META[id];
+                const price = TOP30_POWERUP_PRICES[id];
+                return (
+                  <div key={id} className="flex items-center gap-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+                    <span className="text-2xl" aria-hidden>{meta.icon}</span>
+                    <span {...dirProps(lang)} className="min-w-0 flex-1 font-black">
+                      {copy(lang, meta.darija, meta.english, meta.francais)}
+                      <span className="block text-sm font-bold opacity-60">
+                        {copy(lang, "عندك", "You have", "Tu as")} {state.powerups[id]}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={state.coins < price}
+                      className="m3-wood-btn min-h-[44px]"
+                      onClick={() => { sound("coin"); onStateChange(top30BuyPowerup(state, id)); }}
+                    >
+                      <CoinIcon size={16} /> {price}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" className="m3-green-btn mt-4 w-full" onClick={() => setShopOpen(false)}>
+              {copy(lang, "سد الحانوت", "Close shop", "Fermer")}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-function BasketArt() {
+/* ---------------- board game ---------------- */
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function reducedMotion(): boolean {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+const PARTICLE_COLORS = ["#FACC15", "#4ADE80", "#F97316", "#38BDF8", "#F472B6"];
+const PARTICLE_DIRS = [
+  [-34, -30], [0, -42], [34, -30], [-40, 6], [40, 6], [-24, 30], [24, 30],
+] as const;
+
+function MissionCard({
+  lang,
+  state,
+  session,
+  mission,
+  onStateChange,
+  sound,
+}: {
+  lang: HelpLang;
+  state: Top30MethodState;
+  session: Top30MatchSession;
+  mission: Top30Mission;
+  onStateChange: (next: Top30MethodState) => void;
+  sound: (kind: Top30SoundKind) => void;
+}) {
+  const verb = verbById[mission.verbId];
+  const feedback = session.missionFeedback;
+  const pattern = mission.pronoun && verb
+    ? top30PatternParts(verb, mission.pronoun, mission.tense ?? "present")
+    : null;
+  const instruction = mission.kind === "meaning"
+    ? mission.meaningDirection === "meaningToVerb"
+      ? copy(lang, "قول الفعل بالفرنسية بصوت عالي", "Say the French verb aloud", "Dis le verbe en français à voix haute")
+      : copy(lang, "قول المعنى بالدارجة بصوت عالي", "Say the meaning in Darija aloud", "Dis le sens en darija à voix haute")
+    : mission.kind === "flip"
+      ? copy(
+        lang,
+        `بدل الضمير: قولها بـ ${top30Pronoun(mission.pronoun ?? "je").label}`,
+        `Change the pronoun: say it with ${top30Pronoun(mission.pronoun ?? "je").label}`,
+        `Change le pronom : dis-la avec ${top30Pronoun(mission.pronoun ?? "je").label}`,
+      )
+      : mission.kind === "useIt"
+        ? copy(lang, "جاوب بصوت عالي بحال في الحقيقة", "Answer aloud like real life", "Réponds à voix haute comme dans la vraie vie")
+        : copy(lang, "قول الجملة كاملة بصوت عالي", "Say the whole sentence aloud", "Dis la phrase entière à voix haute");
+
   return (
-    <svg className="top30-basket" width="118" height="104" viewBox="0 0 140 120" role="img" aria-label="Récolte">
-      <circle cx="42" cy="38" r="18" fill="#EF4444" />
-      <circle cx="70" cy="30" r="20" fill="#F59E0B" />
-      <circle cx="98" cy="40" r="17" fill="#84CC16" />
-      <path d="M42 22 Q48 8 62 10 M70 12 Q76 0 90 4" stroke="#15803D" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M18 58 H122 L110 112 H30 Z" fill="#B45309" />
-      <path d="M18 58 H122 L118 74 H22 Z" fill="#92400E" />
-      <path d="M38 74 L44 112 M70 74 V112 M102 74 L96 112" stroke="#78350F" strokeWidth="5" />
-      <path d="M24 92 H116" stroke="#FDE68A" strokeWidth="5" />
-    </svg>
+    <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "مهمة الفعل", "Verb mission", "Mission verbe")}>
+      <div className="m3-card">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-full bg-[#65A30D] px-3 py-1 font-black text-white">
+            {copy(lang, "مهمة", "Mission", "Mission")} {Math.min(session.missionsDone + 1, session.missions.length)}/{session.missions.length}
+          </span>
+          {verb && <Top30FarmAvatar verbId={verb.id} size={54} state={feedback ? (feedback.known ? "happy" : "nudge") : "idle"} />}
+        </div>
+
+        <p {...dirProps(lang)} className="mt-2 text-center text-lg font-black text-[#4D7C0F]">
+          🎤 {instruction}
+        </p>
+
+        {mission.kind === "form" && verb && mission.pronoun && mission.tense ? (
+          <div className="mt-3 text-center">
+            <p lang="fr" className="text-5xl font-black leading-tight break-words">{verb.infinitive}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <span lang="fr" className="rounded-full bg-[#92400E] px-4 py-1.5 text-xl font-black text-[#FFFBEB]">
+                {top30Pronoun(mission.pronoun).label}
+              </span>
+              <span lang="fr" className="rounded-full bg-[#65A30D] px-4 py-1.5 text-xl font-black text-white">
+                {TOP30_TENSE_MARKERS[mission.tense]}
+              </span>
+            </div>
+            <p dir="rtl" lang="ar" className="mt-2 font-bold opacity-60">
+              {top30Pronoun(mission.pronoun).darija}
+            </p>
+          </div>
+        ) : mission.kind === "meaning" && mission.meaningDirection === "meaningToVerb" ? (
+          <div className="mt-3 text-center">
+            <p dir="rtl" lang="ar" className="text-5xl font-black leading-snug break-words">{mission.promptFr}</p>
+            {verb && <p lang="en" className="mt-1 font-semibold opacity-60">{verb.english}</p>}
+          </div>
+        ) : (
+          <p
+            lang={mission.kind === "meaning" ? "fr" : "fr"}
+            className="mt-3 text-center text-4xl font-black leading-snug break-words"
+          >
+            {mission.promptFr}
+          </p>
+        )}
+
+        {!session.missionRevealed && !feedback && (
+          <button
+            type="button"
+            className="m3-green-btn mt-5 w-full text-lg"
+            onClick={() => { sound("reveal"); onStateChange(top30RevealMission(state)); }}
+          >
+            {copy(lang, "قلت الجواب بصوت عالي", "I said it aloud", "Je l'ai dit à voix haute")}
+          </button>
+        )}
+
+        {session.missionRevealed && !feedback && (
+          <div className="mt-4">
+            <div className="rounded-2xl border-2 border-[#65A30D] bg-[#ECFCCB] px-4 py-3 text-center">
+              {mission.kind === "meaning" && mission.meaningDirection === "verbToMeaning" ? (
+                <>
+                  <p dir="rtl" lang="ar" className="text-4xl font-black leading-snug break-words">{mission.answerFr}</p>
+                  {verb && <p lang="en" className="mt-1 font-semibold opacity-60">{verb.english}</p>}
+                </>
+              ) : (
+                <p lang="fr" className="text-3xl font-black leading-snug break-words">{mission.answerFr}</p>
+              )}
+              {pattern && (
+                <p {...dirProps(lang)} className="mt-2 font-bold text-[#4D7C0F]">
+                  {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
+                </p>
+              )}
+            </div>
+            <p {...dirProps(lang)} className="mt-3 text-center font-bold opacity-70">
+              {copy(lang, "عاودها بصوت عالي، ومن بعد قيّم راسك بصراحة", "Say it again aloud, then grade yourself honestly", "Répète-la à voix haute, puis évalue-toi honnêtement")}
+            </p>
+            <div className="mt-2">
+              <VoiceRecorder lang={lang} resetKey={mission.id} bare />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                className="m3-wood-btn min-h-[60px] text-lg"
+                onClick={() => { sound("nudge"); onStateChange(top30GradeMission(state, false)); }}
+              >
+                {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
+              </button>
+              <button
+                type="button"
+                className="m3-green-btn min-h-[60px] text-lg"
+                onClick={() => { sound("sunny"); onStateChange(top30GradeMission(state, true)); }}
+              >
+                {copy(lang, "عرفتها ✓", "I knew it ✓", "Je savais ✓")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {feedback && (
+          <div className="mt-4 text-center">
+            <p {...dirProps(lang)} className={`text-2xl font-black ${feedback.known ? "text-[#4D7C0F]" : "text-[#92400E]"}`} role="status">
+              {feedback.known
+                ? copy(lang, "برافو! حركة زايدة وعملات", "Bravo! Bonus move and coins", "Bravo ! Coup bonus et pièces")
+                : copy(lang, "ماشي مشكل، غادي ترجع ليك من بعد", "No problem, it will come back later", "Pas de souci, elle reviendra plus tard")}
+            </p>
+            {feedback.known && (
+              <p className="m3-float-score mt-1 text-xl font-black text-[#B45309]">
+                +1 {copy(lang, "حركة", "move", "coup")} · <CoinIcon size={16} /> +{feedback.coinsEarned} · XP +{feedback.xpEarned}
+              </p>
+            )}
+            {!feedback.known && pattern && (
+              <p {...dirProps(lang)} className="mt-2 font-bold opacity-80">
+                {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
+              </p>
+            )}
+            <p lang="fr" className="mt-3 text-2xl font-black leading-snug break-words">{mission.answerFr}</p>
+            <button
+              type="button"
+              className="m3-green-btn mt-4 w-full text-lg"
+              onClick={() => { sound("tap"); onStateChange(top30ContinueAfterMission(state)); }}
+            >
+              {copy(lang, "كمل اللعب ▶", "Back to the board ▶", "Retour au plateau ▶")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
-export function Top30MethodSession({
+function IntroCard({
+  lang,
+  session,
+  onStart,
+  sound,
+}: {
+  lang: HelpLang;
+  session: Top30MatchSession;
+  onStart: () => void;
+  sound: (kind: Top30SoundKind) => void;
+}) {
+  const node = top30LevelNode(session.nodeId);
+  const verbs = session.verbIds.map((id) => verbById[id]).filter(Boolean);
+  const mainVerb = verbs[0];
+  const [pronoun, setPronoun] = useState<Top30PronounId>("je");
+  const cropName = TOP30_CROP_NAMES[session.targetKind];
+  return (
+    <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "بداية المستوى", "Level start", "Début du niveau")}>
+      <div className="m3-card">
+        {session.kind === "verb" && mainVerb ? (
+          <>
+            <p className="text-center font-black text-[#92400E]">
+              {copy(lang, "المستوى", "Level", "Niveau")} {node?.levelNumber ?? ""} / 30
+            </p>
+            <div className="mt-1 flex items-center justify-center gap-3">
+              <Top30FarmAvatar verbId={mainVerb.id} size={92} />
+              <div className="min-w-0 text-center">
+                <p lang="fr" className="text-6xl font-black leading-none break-words">{mainVerb.infinitive}</p>
+                <Top30MeaningBlock verb={mainVerb} />
+              </div>
+            </div>
+            <p lang="fr" className="mt-3 text-center text-xl font-bold leading-snug break-words">
+              {top30ExampleSentence(mainVerb)}
+            </p>
+            <div className="mt-4">
+              <Top30PresentLadder verb={mainVerb} lang={lang} selected={pronoun} onSelect={setPronoun} />
+            </div>
+            <div className="mt-3">
+              <Top30PronounTimeline verb={mainVerb} lang={lang} pronoun={pronoun} />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-center">
+              <span className="m3-chest"><ChestIcon size={64} /></span>
+              <h4 {...dirProps(lang)} className="mt-1 text-3xl font-black">
+                {session.kind === "review"
+                  ? copy(lang, "سقي المراجعة", "Watering review", "Arrosage de révision")
+                  : copy(lang, "مهرجان الحصاد", "Harvest festival", "Fête de la récolte")}
+              </h4>
+              <p {...dirProps(lang)} className="mt-1 font-bold opacity-70">
+                {copy(
+                  lang,
+                  "خمسة أفعال مخلطة. قول كل صيغة بصوت عالي.",
+                  "Five mixed verbs. Say every form aloud.",
+                  "Cinq verbes mélangés. Dis chaque forme à voix haute.",
+                )}
+              </p>
+            </div>
+            <ul className="mt-4 grid gap-2">
+              {verbs.map((verb) => (
+                <li key={verb.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#E7C48A] bg-[#FFF7E0] px-3 py-2">
+                  <Top30FarmAvatar verbId={verb.id} size={52} />
+                  <span lang="fr" className="text-2xl font-black">{verb.infinitive}</span>
+                  <span dir="rtl" lang="ar" className="ms-auto text-xl font-bold">{top30DarijaMeaning(verb)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-black">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFCCB] px-3 py-1.5">
+            <span className="inline-block h-7 w-7"><Top30CropArt kind={session.targetKind} /></span>
+            × {session.targetCount} {copy(lang, cropName.darija, cropName.english, cropName.francais)}
+          </span>
+          <span className="rounded-full bg-[#FEF3C7] px-3 py-1.5">★ {session.targetScore}</span>
+          <span className="rounded-full bg-[#E0F2FE] px-3 py-1.5">
+            {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
+          </span>
+          <span className="rounded-full bg-[#FCE7F3] px-3 py-1.5">
+            🎤 {session.missions.length} {copy(lang, "مهمة", "missions", "missions")}
+          </span>
+        </div>
+        <p {...dirProps(lang)} className="mt-3 text-center font-bold opacity-70">
+          {copy(
+            lang,
+            "بدل جوج خضرات حدا بعضياتهم باش تجمع ثلاثة ولا كثر. كل جوج حركات، مهمة فعل بصوتك.",
+            "Swap two neighbours to match 3 or more. Every two moves, a spoken verb mission.",
+            "Échange deux voisins pour aligner 3 ou plus. Tous les deux coups, une mission verbe à voix haute.",
+          )}
+        </p>
+        <div className="sticky bottom-0 -mx-1 mt-4 bg-gradient-to-t from-[#FDEBC8] via-[#FDEBC8] to-transparent px-1 pb-1 pt-4">
+          <button
+            type="button"
+            className="m3-green-btn min-h-[68px] w-full text-2xl"
+            onClick={() => { sound("unlock"); onStart(); }}
+          >
+            ▶ {copy(lang, "العب", "Play", "Jouer")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Top30MatchGame({
   lang,
   state,
   onStateChange,
   onVerbResult,
   onBack,
-  onNextRecommended,
-  onOpenCv,
+  onOpenLevel,
 }: {
   lang: HelpLang;
   state: Top30MethodState;
   onStateChange: (next: Top30MethodState) => void;
   onVerbResult: (verbId: string, correct: boolean) => void;
   onBack: () => void;
-  onNextRecommended: () => void;
-  onOpenCv: (groupIndex: number | null) => void;
+  onOpenLevel: (nodeId: string) => void;
 }) {
-  const session = state.session;
-  const step = currentTop30Step(state);
+  const session = state.matchSession;
+  const [displayBoard, setDisplayBoard] = useState<Top30Tile[][] | null>(session?.board ?? null);
+  const [selected, setSelected] = useState<Top30Pos | null>(null);
+  const [clearing, setClearing] = useState<Set<string>>(new Set());
+  const [newIds, setNewIds] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [chestInfo, setChestInfo] = useState(false);
+  const [blastArmed, setBlastArmed] = useState(false);
+  const [comboText, setComboText] = useState<{ id: number; text: string } | null>(null);
+  const [shake, setShake] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [wrongTap, setWrongTap] = useState<string | null>(null);
-  const [showHints, setShowHints] = useState(true);
-  const [nowMs, setNowMs] = useState(Date.now());
-  const swipeStartX = useRef<number | null>(null);
+  const dragRef = useRef<{ pos: Top30Pos; x: number; y: number } | null>(null);
+  const busyRef = useRef(false);
+  const reportedRef = useRef<string | null>(null);
 
   useEffect(() => { setMuted(loadTop30SoundMuted()); }, []);
-  useEffect(() => {
-    if (session?.phase !== "festival" || session.festivalStartedAt === null) return;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [session?.phase, session?.festivalStartedAt]);
-
-  if (!session) return null;
-
   const sound = (kind: Top30SoundKind) => playTop30Sound(kind, muted);
+
+  // Keep the visible board in sync when not animating (resume, undo, shuffle).
+  useEffect(() => {
+    if (!busyRef.current && session) setDisplayBoard(session.board);
+  }, [session?.board]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Report each verb once per finished attempt to the app SRS.
+  useEffect(() => {
+    if (!session || (session.phase !== "won" && session.phase !== "lost")) return;
+    const key = `${session.nodeId}-${session.startedAt}-${session.phase}`;
+    if (reportedRef.current === key) return;
+    reportedRef.current = key;
+    for (const verbId of session.verbIds) {
+      onVerbResult(verbId, session.phase === "won" && session.missionWrong <= 2);
+    }
+    if (session.phase === "won") sound("win");
+    else sound("lose");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.phase, session?.nodeId, session?.startedAt]);
+
+  if (!session) {
+    return (
+      <div className="m3-shell">
+        <div className="relative z-10 px-6 py-16 text-center">
+          <p {...dirProps(lang)} className="text-2xl font-black">
+            {copy(lang, "ما كاين حتى لعبة دابا", "No game in progress", "Aucune partie en cours")}
+          </p>
+          <button type="button" className="m3-green-btn mt-5" onClick={onBack}>
+            {copy(lang, "رجع للمستويات", "Back to levels", "Retour aux niveaux")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const board = displayBoard ?? session.board;
+  const node = top30LevelNode(session.nodeId);
+  const mainVerb = session.verbIds[0] ? verbById[session.verbIds[0]] : null;
+  const mission = top30CurrentMission(state);
+  const goalProgress = Math.min(
+    1,
+    (top30CollectedTarget(session) / session.targetCount + session.score / session.targetScore) / 2,
+  );
+  const starProgress = goalProgress;
+  const nextNodeId = top30NextNodeId(state);
+
+  const animateSteps = async (steps: Top30CascadeStep[], startBoard: Top30Tile[][]) => {
+    const fast = reducedMotion();
+    let previousIds = new Set(startBoard.flat().map((tile) => tile.id));
+    for (const step of steps) {
+      setClearing(new Set(step.cleared.map((item) => top30PosKey(item.pos))));
+      if (step.combo >= 2) {
+        setComboText({ id: Date.now() + step.combo, text: `Combo ×${step.combo}!` });
+        sound("combo");
+      } else {
+        sound(step.cleared.length >= 4 ? "match" : "pop");
+      }
+      await sleep(fast ? 30 : 300);
+      const fresh = new Set(
+        step.boardAfter.flat().map((tile) => tile.id).filter((id) => !previousIds.has(id)),
+      );
+      setNewIds(fresh);
+      setClearing(new Set());
+      setDisplayBoard(step.boardAfter);
+      previousIds = new Set(step.boardAfter.flat().map((tile) => tile.id));
+      await sleep(fast ? 30 : 330);
+      setNewIds(new Set());
+    }
+    setComboText(null);
+  };
+
+  const playSwap = async (a: Top30Pos, b: Top30Pos) => {
+    if (busyRef.current || session.phase !== "board") return;
+    const outcome = top30PlaySwap(state, a, b);
+    setSelected(null);
+    if (!outcome.valid) {
+      if (outcome.swappedBoard) {
+        busyRef.current = true;
+        setBusy(true);
+        setDisplayBoard(outcome.swappedBoard);
+        sound("swap");
+        await sleep(reducedMotion() ? 30 : 170);
+        setDisplayBoard(session.board);
+        setShake(true);
+        sound("nudge");
+        await sleep(reducedMotion() ? 30 : 220);
+        setShake(false);
+        busyRef.current = false;
+        setBusy(false);
+      } else {
+        sound("nudge");
+      }
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    sound("swap");
+    if (outcome.swappedBoard) setDisplayBoard(outcome.swappedBoard);
+    onStateChange(outcome.state);
+    await sleep(reducedMotion() ? 30 : 180);
+    await animateSteps(outcome.steps, outcome.swappedBoard ?? session.board);
+    if (outcome.shuffledForNoMoves) {
+      setComboText({ id: Date.now(), text: copy(lang, "خلطنا اللوحة!", "Board shuffled!", "Plateau mélangé !") });
+      sound("power");
+      await sleep(reducedMotion() ? 60 : 700);
+      setComboText(null);
+    }
+    if (outcome.state.matchSession) setDisplayBoard(outcome.state.matchSession.board);
+    busyRef.current = false;
+    setBusy(false);
+  };
+
+  const playBlast = async (pos: Top30Pos) => {
+    if (busyRef.current || session.phase !== "board") return;
+    const outcome = top30UseBlast(state, pos);
+    setBlastArmed(false);
+    if (!outcome.steps.length) return;
+    busyRef.current = true;
+    setBusy(true);
+    sound("power");
+    onStateChange(outcome.state);
+    await animateSteps(outcome.steps, session.board);
+    if (outcome.state.matchSession) setDisplayBoard(outcome.state.matchSession.board);
+    busyRef.current = false;
+    setBusy(false);
+  };
+
+  const tapTile = (pos: Top30Pos) => {
+    if (busy || paused || session.phase !== "board") return;
+    if (blastArmed) {
+      void playBlast(pos);
+      return;
+    }
+    if (!selected) {
+      setSelected(pos);
+      sound("tap");
+      return;
+    }
+    if (selected.row === pos.row && selected.col === pos.col) {
+      setSelected(null);
+      return;
+    }
+    if (top30AreAdjacent(selected, pos)) {
+      void playSwap(selected, pos);
+    } else {
+      setSelected(pos);
+      sound("tap");
+    }
+  };
+
+  const onTilePointerDown = (pos: Top30Pos) => (event: React.PointerEvent) => {
+    dragRef.current = { pos, x: event.clientX, y: event.clientY };
+  };
+  const onTilePointerUp = (pos: Top30Pos) => (event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || drag.pos.row !== pos.row || drag.pos.col !== pos.col) {
+      tapTile(pos);
+      return;
+    }
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) {
+      const target = Math.abs(dx) > Math.abs(dy)
+        ? { row: pos.row, col: pos.col + (dx > 0 ? 1 : -1) }
+        : { row: pos.row + (dy > 0 ? 1 : -1), col: pos.col };
+      if (target.row >= 0 && target.row < board.length && target.col >= 0 && target.col < board[0].length) {
+        if (blastArmed) void playBlast(pos);
+        else void playSwap(pos, target);
+        return;
+      }
+    }
+    tapTile(pos);
+  };
+
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
     saveTop30SoundMuted(next);
-    if (!next) playTop30Sound("bird", false);
+    if (!next) playTop30Sound("tap", false);
   };
 
-  const group = session.groupIndex !== null ? TOP30_GROUPS[session.groupIndex] : null;
-  const zoneTitle = session.kind === "group" && group
-    ? copy(lang, group.zoneDarija, group.zoneEnglish, group.zoneFrancais)
-    : session.kind === "day2Review"
-      ? copy(lang, "سقي مراجعة النهار الثاني", "Day 2 watering review", "Arrosage de révision du jour 2")
-      : session.kind === "wilting"
-        ? copy(lang, "سقي المحاصيل العطشانة", "Water the wilting crops", "Arroser les cultures assoiffées")
-        : copy(lang, "مهرجان الحصاد الأخير", "Final Harvest Festival", "Grande fête finale de la récolte");
-  const progress = session.steps.length ? Math.min(1, session.index / session.steps.length) : 0;
-  const festivalElapsed = session.festivalStartedAt === null
-    ? null
-    : Math.max(0, Math.floor((nowMs - session.festivalStartedAt) / 1000));
-  const festivalLeft = festivalElapsed === null
-    ? null
-    : Math.max(0, TOP30_FESTIVAL_TARGET_SECONDS - festivalElapsed);
-  const festivalClock = festivalLeft === null
-    ? ""
-    : `${Math.floor(festivalLeft / 60)}:${String(festivalLeft % 60).padStart(2, "0")}`;
-
-  const header = (
-    <div className="mb-4">
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} aria-label={copy(lang, "رجع", "Back", "Retour")} className="min-h-[48px] min-w-[48px] rounded-full bg-[#FFFBEB] text-2xl font-black shadow-sm">←</button>
-        <div className="min-w-0 flex-1">
-          <p {...dirProps(lang)} className="truncate text-xl font-black">{zoneTitle}</p>
-          <p {...dirProps(lang)} className="text-sm font-bold text-muted">
-            {copy(lang, `أيام متتابعة ${state.streakDays}`, `Streak ${state.streakDays} days`, `Série ${state.streakDays} jours`)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-pressed={muted}
-          aria-label={muted ? copy(lang, "شعل أصوات المزرعة", "Unmute farm sounds", "Activer les sons de la ferme") : copy(lang, "سكت أصوات المزرعة", "Mute farm sounds", "Couper les sons de la ferme")}
-          className="min-h-[48px] min-w-[48px] rounded-full bg-[#FFFBEB] px-3 font-black shadow-sm"
-        >
-          {muted ? "🔇" : "🔊"}
-        </button>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 font-black" aria-label="XP coins sunny streak water">
-        <span className="rounded-full bg-[#FFFBEB] px-3 py-2">XP {state.totalXp}</span>
-        <span className="rounded-full bg-[#FDE047] px-3 py-2 text-[#713F12]">● {state.coins} {copy(lang, "عملات", "coins", "pièces")}</span>
-        <span key={session.sunnyStreak} className={`rounded-full bg-[#FFFBEB] px-3 py-2 ${session.sunnyStreak >= 2 ? "top30-sunny-pop" : ""}`}>
-          ☀ {copy(lang, "سلسلة مشمسة", "Sunny streak", "Série ensoleillée")} ×{session.sunnyStreak}
-        </span>
-        <span className="rounded-full bg-[#E0F2FE] px-3 py-2" aria-label={`${session.waterDrops} water drops`}>
-          {"💧".repeat(session.waterDrops)}{"○".repeat(3 - session.waterDrops)}
-        </span>
-        {session.phase === "festival" && festivalLeft !== null && (
-          <span className="rounded-full bg-[#FEF3C7] px-3 py-2 tabular-nums" aria-label={copy(lang, "وقت المهرجان", "Festival timer", "Temps de la fête")}>
-            ⏱ {festivalClock}
-          </span>
-        )}
-        <span className="ms-auto rounded-full bg-[#FFFBEB] px-3 py-2 tabular-nums">
-          {Math.min(session.index + 1, session.steps.length)}/{session.steps.length}
-        </span>
-      </div>
-      <div className="mt-3 h-3 overflow-hidden rounded-full border border-[#92400E]/40 bg-[#FFFBEB]" role="img" aria-label={`${Math.round(progress * 100)}%`}>
-        <div className="top30-journey-fill h-full rounded-full bg-[#65A30D]" style={{ width: `${progress * 100}%` }} />
-      </div>
-      {group && (
-        <ol className="mt-3 grid grid-cols-6 gap-1" aria-label={copy(lang, "أحواض المزرعة", "Farm plots", "Plates-bandes de la ferme")}>
-          {group.verbs.map((verb, index) => {
-            const harvested = state.harvestedVerbIds.includes(verb.id) || (session.growth[verb.id] ?? 0) >= 100;
-            const current = step?.verbId === verb.id && !step.festival;
-            return (
-              <li key={verb.id} className={`top30-plot relative grid min-h-[58px] place-items-center rounded-2xl border-2 px-1 ${current ? "top30-plot-current border-[#65A30D]" : "border-[#B45309]/40"} ${harvested ? "top30-plot-mastered" : ""}`}>
-                <Top30FarmAvatar verbId={verb.id} size={38} growth={session.growth[verb.id] ?? 0} state={harvested ? "harvested" : "idle"} locked={!harvested && !current && index > (step?.verbIndex ?? 0) && session.phase !== "done"} />
-                <span lang="fr" className="max-w-full truncate text-[10px] font-black">{verb.infinitive}</span>
-              </li>
-            );
-          })}
-          <li className={`top30-plot relative grid min-h-[58px] place-items-center rounded-2xl border-2 px-1 ${session.phase === "festival" ? "top30-plot-current border-[#D97706]" : "border-[#B45309]/40"} ${session.phase === "done" ? "top30-plot-mastered" : ""}`}>
-            <ChallengeArt kind={group.challengeKind} done={session.phase === "done"} />
-            <span {...dirProps(lang)} className="max-w-full truncate text-[10px] font-black">{copy(lang, "المهرجان", "Festival", "Fête")}</span>
-          </li>
-        </ol>
-      )}
-    </div>
-  );
-
-  const sticky = (children: React.ReactNode) => (
-    <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 border-t border-[#B45309]/40 bg-[#FFFBEB]/95 px-3 py-3 backdrop-blur md:bottom-4 md:border-0 md:bg-transparent md:px-0">
-      <div className="mx-auto flex w-full max-w-2xl gap-3">{children}</div>
-    </div>
-  );
-
-  if (session.phase === "intro") {
-    const verbs = group?.verbs ?? [...new Set(session.steps.map((item) => item.verbId))].slice(0, 5).map((id) => verbById[id]);
-    return (
-      <div className="top30-farm anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
-        {header}
-        <section className="top30-farm-scene relative rounded-[32px] border-2 p-5 pt-40 text-center">
-          <Top30FarmScene decorations={state.decorations} />
-          <div className="relative z-10">
-            <div className="flex items-end justify-center gap-2">
-              <SoulFox mood="thinking" size={76} />
-              {verbs[0] && <Top30FarmAvatar verbId={verbs[0].id} size={118} />}
-            </div>
-            <h2 {...dirProps(lang)} className="top30-wood mx-auto mt-3 max-w-xl rounded-3xl border-2 px-4 py-3 text-3xl font-black break-words">
-              {zoneTitle}
-            </h2>
-            <p {...dirProps(lang)} className="mx-auto mt-4 max-w-xl rounded-3xl bg-[#FFFBEB]/95 px-4 py-4 text-lg font-semibold leading-relaxed break-words">
-              {copy(
-                lang,
-                "نونو معاك في المزرعة. كل فعل هو حيوان ولا محصول. القراية بوحدها ما كتكبرش المحصول: قول الصيغة المخبية بصوت عالي باش تسقي وتطعم وتحصد.",
-                "Nounou is with you on the farm. Every verb is an animal or crop. Reading alone does not grow it: say the hidden form aloud to water, feed and harvest.",
-                "Nounou est avec toi à la ferme. Chaque verbe est un animal ou une culture. Lire seul ne le fait pas pousser : dis la forme cachée à voix haute pour arroser, nourrir et récolter.",
-              )}
-            </p>
-            {verbs.length > 0 && (
-              <ol className="mt-5 grid grid-cols-5 gap-1">
-                {verbs.map((verb) => (
-                  <li key={verb.id} className="top30-plot min-w-0 rounded-2xl border border-[#B45309]/40 px-1 py-2">
-                    <Top30FarmAvatar verbId={verb.id} size={52} />
-                    <span lang="fr" className="block truncate text-xs font-black">{verb.infinitive}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {group && (
-              <p {...dirProps(lang)} className="mt-4 rounded-2xl bg-[#FEF3C7]/95 px-4 py-3 font-black">
-                {copy(lang, `في الأخير: ${group.challengeDarija}`, `At the end: ${group.challengeEnglish}`, `À la fin : ${group.challengeFrancais}`)}
-              </p>
-            )}
-          </div>
-        </section>
-        {sticky(
-          <Btn
-            variant="primary"
-            className="min-h-[68px] flex-1 text-xl"
-            onClick={() => { sound("bird"); onStateChange(beginTop30Farm(state)); }}
-          >
-            {copy(lang, "كمل المغامرة / Entrer dans la Ferme", "Continue the adventure / Entrer dans la Ferme", "Continuer l'aventure / Entrer dans la Ferme")}
-          </Btn>,
-        )}
-      </div>
-    );
-  }
-
-  if (session.phase === "done") {
-    const collected = group?.verbs ?? Object.keys(session.verbResults).map((id) => verbById[id]).filter(Boolean);
-    return (
-      <div className="top30-farm anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
-        {header}
-        <section className="top30-farm-scene relative overflow-hidden rounded-[32px] border-2 p-5 pt-40 text-center">
-          <Top30FarmScene decorations={state.decorations} />
-          <div className="pointer-events-none absolute inset-x-0 top-36 z-20 flex justify-center gap-2" aria-hidden>
-            {["#65A30D", "#F59E0B", "#38BDF8", "#F472B6", "#EF4444", "#FACC15"].map((color, i) => (
-              <span key={color} className="confetti-piece" style={{ background: color, animationDelay: `${i * 90}ms` }} />
-            ))}
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-end justify-center gap-3">
-              <SoulFox mood="celebrating" size={92} />
-              <BasketArt />
-            </div>
-            <h2 {...dirProps(lang)} className="top30-wood mx-auto mt-2 max-w-xl rounded-3xl border-2 px-4 py-3 text-3xl font-black">
-              {session.kind === "wilting"
-                ? copy(lang, "المحاصيل شربات الماء", "The crops have been watered", "Les cultures ont été arrosées")
-                : copy(lang, "سلة الحصاد عمرات", "The harvest basket is full", "Le panier de récolte est plein")}
-            </h2>
-            <p className="mt-3 text-4xl tracking-[0.18em]" aria-label={`${session.starsEarned}/3 stars`}>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={i < session.starsEarned ? "top30-star-pop inline-block text-[#D97706]" : "inline-block opacity-30"} style={{ animationDelay: `${i * 160}ms` }}>
-                  {i < session.starsEarned ? "★" : "☆"}
-                </span>
-              ))}
-            </p>
-            <p {...dirProps(lang)} className="mx-auto mt-3 max-w-xl rounded-2xl bg-[#FFFBEB]/95 px-4 py-3 text-lg font-bold">
-              {copy(
-                lang,
-                `ربحتي ${session.xpEarned} نقطة و${session.coinsEarned} عملات · أحسن سلسلة مشمسة ${session.bestSunnyStreak}`,
-                `Earned ${session.xpEarned} XP and ${session.coinsEarned} coins · best sunny streak ${session.bestSunnyStreak}`,
-                `${session.xpEarned} XP et ${session.coinsEarned} pièces gagnées · meilleure série ensoleillée ${session.bestSunnyStreak}`,
-              )}
-            </p>
-            {session.festivalSeconds !== null && (
-              <p {...dirProps(lang)} className="mt-2 font-semibold text-muted">
-                {copy(
-                  lang,
-                  `مهرجان الحصاد سالا في ${session.festivalSeconds} ثانية. الهدف اللطيف هو ${TOP30_FESTIVAL_TARGET_SECONDS} ثانية، بلا عقاب إلا فات الوقت.`,
-                  `The harvest festival took ${session.festivalSeconds} seconds. The gentle target is ${TOP30_FESTIVAL_TARGET_SECONDS} seconds, with no punishment for taking longer.`,
-                  `La fête de la récolte a duré ${session.festivalSeconds} secondes. L'objectif doux est ${TOP30_FESTIVAL_TARGET_SECONDS} secondes, sans punition si tu prends plus de temps.`,
-                )}
-              </p>
-            )}
-            <p {...dirProps(lang)} className="mt-2 font-semibold text-muted">
-              {session.kind === "group"
-                ? copy(lang, "المزرعة اللي جاية تحلات، والمحاصيل المحصودة ولات في سلة الحصاد.", "The next farm is unlocked, and harvested produce is in your basket.", "La ferme suivante est débloquée, et la récolte est dans ton panier.")
-                : copy(lang, "المحاصيل ولات خضراء من جديد.", "The crops are green again.", "Les cultures sont de nouveau vertes.")}
-            </p>
-            <ol className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {collected.slice(0, 6).map((verb) => {
-                const friend = top30FarmFriend(verb.id);
-                return (
-                  <li key={verb.id} className="top30-plot top30-plot-mastered rounded-3xl border-2 p-3">
-                    <Top30FarmAvatar verbId={verb.id} size={62} state="harvested" growth={100} />
-                    <p lang="fr" className="text-xl font-black break-words">{verb.infinitive}</p>
-                    <p dir="rtl" lang="ar" className="text-xl font-bold leading-snug break-words">{top30DarijaMeaning(verb)}</p>
-                    <p lang="en" className="text-xs font-semibold text-muted break-words">{verb.english}</p>
-                    <p {...dirProps(lang)} className="mt-2 rounded-full bg-[#FFFBEB] px-2 py-1 text-sm font-black">
-                      {copy(lang, friend.produceDarija, friend.produceEnglish, friend.produceFrancais)}
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-            <Btn variant="secondary" className="mt-5 min-h-[56px] w-full" onClick={() => { sound("tap"); onOpenCv(session.groupIndex); }}>
-              {copy(lang, "نهضر على السيرة الذاتية بهاد الأفعال", "Talk about my CV with these verbs", "Parler de mon CV avec ces verbes")}
-            </Btn>
-          </div>
-        </section>
-        {sticky(
-          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" onClick={() => { sound("festival"); onNextRecommended(); }}>
-            {copy(lang, "كمل المغامرة / Entrer dans la Ferme", "Continue the adventure / Entrer dans la Ferme", "Continuer l'aventure / Entrer dans la Ferme")}
-          </Btn>,
-        )}
-      </div>
-    );
-  }
-
-  if (!step) return null;
-  const verb = verbById[step.verbId];
-  if (!verb) return null;
-  const friend = top30FarmFriend(verb.id);
-  const feedback = session.feedback;
-  const friendState = feedback ? (feedback.known ? (feedback.harvested ? "harvested" : "happy") : "nudge") : "idle";
-  const growth = step.festival ? session.festivalGrowth : session.growth[verb.id] ?? 0;
-  const growthMax = step.festival ? session.festivalMaxGrowth : 100;
-  const patternPronoun = step.pronoun ?? "je";
-  const pattern = top30PatternParts(verb, patternPronoun, step.tense ?? "present");
-
-  const grade = (known: boolean) => {
-    if (!session.revealed || feedback) return;
-    const nextGrowth = (session.growth[verb.id] ?? 0) + (known ? top30GrowthForStep(step) : 0);
-    sound(known
-      ? step.festival
-        ? "festival"
-        : nextGrowth >= 100 && !state.harvestedVerbIds.includes(verb.id)
-          ? "harvest"
-          : session.sunnyStreak + 1 >= 3
-            ? "sunny"
-            : friend.kind === "crop" ? "water" : "feed"
-      : "nudge");
-    onVerbResult(verb.id, known);
-    onStateChange(gradeCurrent(state, known));
+  const exitToLevels = () => {
+    sound("tap");
+    onStateChange(top30ExitMatch(state));
+    onBack();
   };
 
-  const reveal = () => {
-    sound("reveal");
-    onStateChange(revealCurrent(state));
-  };
-
-  const advance = () => {
-    sound(session.index + 1 >= session.steps.length ? "harvest" : "tap");
-    onStateChange(advanceCurrent(state));
-  };
-
-  const answerBlock = (
-    <div className="rounded-[28px] border-2 border-[#65A30D] bg-[#DCFCE7]/95 p-5 text-center">
-      <p lang="fr" className="text-3xl font-black leading-tight break-words sm:text-4xl">{step.answerFr}</p>
-      <div className="mt-3"><Top30MeaningBlock verb={verb} big={false} /></div>
-    </div>
-  );
-
-  let mission: React.ReactNode = null;
-  if (step.kind === "anchor") {
-    mission = (
-      <div className="text-center">
-        <p lang="fr" className="text-6xl font-black leading-none break-words sm:text-7xl">{verb.infinitive}</p>
-        <div className="mt-3"><Top30MeaningBlock verb={verb} /></div>
-        <p {...dirProps(lang)} className="mt-3 font-black">
-          {copy(lang, friend.nameDarija, friend.nameEnglish, friend.nameFrancais)}
-          {" · "}
-          {copy(lang, `الحصاد: ${friend.produceDarija}`, `Harvest: ${friend.produceEnglish}`, `Récolte : ${friend.produceFrancais}`)}
-        </p>
-        <p lang="fr" className="mx-auto mt-5 max-w-xl rounded-[24px] bg-[#FFFBEB]/95 px-4 py-4 text-2xl font-bold leading-snug break-words">
-          {top30ExampleSentence(verb)}
-        </p>
-        <div className="mx-auto mt-4 max-w-xl text-start">
-          <ExactRealRecording text={top30ExampleSentence(verb)} lang={lang} />
-        </div>
-        <ol className="mx-auto mt-5 grid max-w-xl gap-2 text-start">
-          {top30Timeline(verb, "je").map((row) => (
-            <li key={row.tense} className="rounded-2xl bg-[#FFFBEB]/95 px-4 py-3">
-              <p lang="fr" className="text-sm font-black uppercase tracking-wide text-muted">{row.marker}</p>
-              <p lang="fr" className="mt-1 text-xl font-bold leading-snug break-words">{row.sentence}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mx-auto mt-4 max-w-xl">
-          <button
-            type="button"
-            aria-pressed={showHints}
-            onClick={() => { sound("tap"); setShowHints(!showHints); }}
-            className="min-h-[52px] rounded-full border-2 border-[#B45309]/60 bg-[#FFFBEB] px-5 font-black"
-          >
-            {showHints
-              ? copy(lang, "خبي التلميحات", "Hide hints", "Cacher les indices")
-              : copy(lang, "بين التلميحات", "Show hints", "Montrer les indices")}
-          </button>
-          {showHints && (
-            <div className="mt-3 rounded-2xl bg-[#FEF3C7]/95 px-4 py-3">
-              <p className="text-lg font-bold">
-                <PatternForm verb={verb} pronoun="je" className="text-3xl font-black" />
-              </p>
-              <p {...dirProps(lang)} className="mt-2 font-semibold text-muted break-words">
-                {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  } else if (step.kind === "buildLadder") {
-    const tokenOrder: Top30PronounId[] = ["nous", "je", "ilsElles", "tu", "vous", "ilElleOn"];
-    mission = (
-      <div>
-        <div className="text-center">
-          <p lang="fr" className="text-5xl font-black break-words">{verb.infinitive}</p>
-          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
-        </div>
-        <ol className="mt-5 grid gap-1.5">
-          {TOP30_PRONOUNS.map((pronoun, index) => (
-            <li key={pronoun.id} className={`flex min-h-[52px] flex-wrap items-center gap-x-3 rounded-2xl px-3 py-2 ${index < session.buildReveal ? "bg-[#DCFCE7]" : "bg-[#FFFBEB]/95"}`}>
-              <span lang="fr" className="min-w-[104px] font-black text-muted">{pronoun.label}</span>
-              {index < session.buildReveal ? (
-                <PatternForm verb={verb} pronoun={pronoun.id} className="anim-pop text-2xl font-black break-words" />
-              ) : (
-                <span className="text-2xl font-black text-muted">🌱 …</span>
-              )}
-              <span dir="rtl" lang="ar" className="ms-auto text-sm font-semibold text-muted">{pronoun.darija}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label={copy(lang, "بطاقات الضمائر", "Pronoun tokens", "Jetons des pronoms")}>
-          {tokenOrder.map((pronounId) => {
-            const pronoun = top30Pronoun(pronounId);
-            const used = TOP30_PRONOUNS.findIndex((item) => item.id === pronounId) < session.buildReveal;
-            return (
-              <button
-                key={pronounId}
-                type="button"
-                disabled={used}
-                onClick={() => {
-                  const expected = TOP30_PRONOUNS[session.buildReveal]?.id;
-                  if (pronounId === expected) {
-                    sound("plant");
-                    setWrongTap(null);
-                    onStateChange(tapBuildRow(state, pronounId));
-                  } else {
-                    sound("nudge");
-                    setWrongTap(pronounId);
-                  }
-                }}
-                className={`min-h-[56px] rounded-full border-2 px-4 text-lg font-black ${used ? "border-line bg-surface2 opacity-35" : "border-[#65A30D] bg-[#FFFBEB]"} ${wrongTap === pronounId ? "anim-shake" : ""}`}
-              >
-                <span lang="fr">{pronoun.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  } else if (step.kind === "hideLadder") {
-    mission = (
-      <div>
-        <div className="mb-4 text-center">
-          <p lang="fr" className="text-5xl font-black break-words">{verb.infinitive}</p>
-          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
-        </div>
-        <FlipCard
-          revealed={session.revealed}
-          front={<LadderRows verb={verb} hidden />}
-          back={<LadderRows verb={verb} hidden={false} />}
-        />
-      </div>
-    );
-  } else if (step.kind === "meaning" || step.kind === "festivalMeaning") {
-    const meaningFirst = step.meaningDirection === "meaningToVerb";
-    mission = (
-      <FlipCard
-        revealed={session.revealed}
-        front={(
-          <div className="top30-plot rounded-[28px] border-2 border-[#B45309]/50 p-6 text-center">
-            {meaningFirst ? (
-              <>
-                <p dir="rtl" lang="ar" className="text-5xl font-black leading-snug break-words">{top30DarijaMeaning(verb)}</p>
-                <p lang="en" className="mt-2 font-semibold text-muted">{verb.english}</p>
-              </>
-            ) : (
-              <p lang="fr" className="text-6xl font-black break-words">{verb.infinitive}</p>
-            )}
-            <p className="mt-5 text-4xl" aria-hidden>🌱 ?</p>
-          </div>
-        )}
-        back={(
-          <div className="rounded-[28px] border-2 border-[#65A30D] bg-[#DCFCE7]/95 p-6 text-center">
-            <p lang="fr" className="text-6xl font-black break-words">{verb.infinitive}</p>
-            <div className="mt-3"><Top30MeaningBlock verb={verb} /></div>
-          </div>
-        )}
-      />
-    );
-  } else if (step.kind === "flip") {
-    const source = step.sourcePronoun ?? "je";
-    const target = step.pronoun ?? "nous";
-    mission = (
-      <div className="text-center">
-        <div className="flex items-center justify-center gap-2 sm:gap-4">
-          <div className="top30-plot grid min-h-[118px] min-w-[112px] place-items-center rounded-[28px] border-2 border-[#B45309]/50 p-3">
-            <div>
-              <p lang="fr" className="text-sm font-black text-muted">{top30Pronoun(source).label}</p>
-              <p lang="fr" className="text-xl font-black break-words">{top30PronounForm(verb, source)}</p>
-            </div>
-          </div>
-          <span className="text-4xl font-black" aria-hidden>💧→</span>
-          <button
-            type="button"
-            onClick={session.revealed ? undefined : reveal}
-            aria-label={copy(lang, "بين الجواب من بعد ما تقولو", "Reveal after saying it", "Révéler après l'avoir dit")}
-            className="top30-plot grid min-h-[118px] min-w-[112px] place-items-center rounded-[28px] border-2 border-[#65A30D] p-3"
-          >
-            <div>
-              <p lang="fr" className="text-sm font-black text-muted">{top30Pronoun(target).label}</p>
-              <p lang="fr" className="text-2xl font-black">{session.revealed ? top30PronounForm(verb, target) : "🌱 ?"}</p>
-            </div>
-          </button>
-        </div>
-        {session.revealed && <div className="mt-5">{answerBlock}</div>}
-      </div>
-    );
-  } else if (step.kind === "timeJourney") {
-    const pronoun = step.pronoun ?? "je";
-    const rows = top30Timeline(verb, pronoun);
-    mission = (
-      <div>
-        <div className="mb-4 text-center">
-          <p lang="fr" className="text-4xl font-black break-words">
-            {step.timeMode === "timeAcrossPronouns" ? "Aujourd'hui" : `${top30Pronoun(pronoun).label} · ${verb.infinitive}`}
-          </p>
-          <div className="mt-2"><Top30MeaningBlock verb={verb} big={false} /></div>
-        </div>
-        {step.timeMode === "timeAcrossPronouns" ? (
-          <ol className="grid gap-2 sm:grid-cols-2">
-            {TOP30_PRONOUNS.map((item, index) => {
-              const open = index < session.seasonReveal;
-              const nextSeason = index === session.seasonReveal;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={open || Boolean(feedback)}
-                    onClick={() => {
-                      if (nextSeason) {
-                        sound(index === 5 ? "reveal" : "water");
-                        setWrongTap(null);
-                        onStateChange(revealSeason(state));
-                      } else {
-                        sound("nudge");
-                        setWrongTap(item.id);
-                      }
-                    }}
-                    className={`min-h-[104px] w-full rounded-[24px] border-2 p-4 text-start ${open ? "top30-season-open border-[#65A30D] bg-[#DCFCE7]" : "top30-season-card top30-plot border-[#38BDF8]"} ${wrongTap === item.id ? "anim-shake" : ""}`}
-                    style={{ animationDelay: `${index * 140}ms` }}
-                  >
-                    <span lang="fr" className="block text-sm font-black uppercase tracking-wide text-muted">Aujourd&apos;hui · {item.label}</span>
-                    <span lang="fr" className="mt-2 block text-xl font-black leading-snug break-words">
-                      {open ? top30PronounForm(verb, item.id) : `${item.label} 🌱 …`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <ol className="grid gap-2 sm:grid-cols-2">
-            {rows.map((row, index) => {
-              const open = index < session.seasonReveal;
-              const nextSeason = index === session.seasonReveal;
-              return (
-                <li key={row.tense}>
-                  <button
-                    type="button"
-                    disabled={open || Boolean(feedback)}
-                    onClick={() => {
-                      if (nextSeason) {
-                        sound(index === 3 ? "reveal" : "water");
-                        setWrongTap(null);
-                        onStateChange(revealSeason(state));
-                      } else {
-                        sound("nudge");
-                        setWrongTap(row.tense);
-                      }
-                    }}
-                    className={`min-h-[118px] w-full rounded-[24px] border-2 p-4 text-start ${open ? "top30-season-open border-[#65A30D] bg-[#DCFCE7]" : "top30-season-card top30-plot border-[#38BDF8]"} ${wrongTap === row.tense ? "anim-shake" : ""}`}
-                    style={{ animationDelay: `${index * 180}ms` }}
-                  >
-                    <span lang="fr" className="block text-sm font-black uppercase tracking-wide text-muted">{TOP30_TENSE_MARKERS[row.tense]}</span>
-                    <span lang="fr" className="mt-2 block text-xl font-black leading-snug break-words">
-                      {open ? row.sentence : `${top30Pronoun(pronoun).label} 🌱 …`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </div>
-    );
-  } else {
-    mission = (
-      <FlipCard
-        revealed={session.revealed}
-        front={(
-          <div className="top30-plot rounded-[28px] border-2 border-[#B45309]/50 p-6 text-center">
-            <p lang="fr" className="text-3xl font-black leading-tight break-words sm:text-4xl">{step.promptFr}</p>
-            <p className="mt-5 text-4xl" aria-hidden>🌱 ?</p>
-          </div>
-        )}
-        back={answerBlock}
-      />
-    );
-  }
-
-  const isReading = step.kind === "anchor" || step.kind === "buildLadder";
-  const canAdvanceReading = step.kind === "anchor" || session.buildReveal >= 6;
+  const hintKeys = new Set((session.hintMove ?? []).map((pos) => top30PosKey(pos)));
+  const cropName = TOP30_CROP_NAMES[session.targetKind];
 
   return (
-    <div className="top30-farm anim-slide-up mx-auto w-full max-w-2xl pb-44 md:pb-36">
-      {header}
-      <section
-        className="top30-farm-scene top30-swipe-card relative rounded-[32px] border-2 p-4 pt-40 sm:p-6 sm:pt-44"
-        onPointerDown={(event) => { swipeStartX.current = event.clientX; }}
-        onPointerUp={(event) => {
-          if (swipeStartX.current === null || !session.revealed || feedback || isReading) return;
-          const delta = event.clientX - swipeStartX.current;
-          swipeStartX.current = null;
-          if (delta > 72) grade(true);
-          else if (delta < -72) grade(false);
-        }}
-      >
-        <Top30FarmScene decorations={state.decorations} />
-        <div className="relative z-10 rounded-[28px] bg-[#FFFBEB]/80 p-3 backdrop-blur-[1px] sm:p-4">
-          <div className="flex items-start gap-3">
-            <div className="relative shrink-0 text-center">
-              <Top30FarmAvatar
-                verbId={verb.id}
-                size={step.festival ? 138 : 112}
-                state={friendState}
-                growth={session.growth[verb.id] ?? 0}
-              />
-              {feedback?.known && (
-                <>
-                  <span className="top30-reward-float absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#FDE047] px-3 py-1 font-black text-[#713F12]">
-                    +{feedback.xpEarned} XP · +{feedback.coinsEarned} ●
-                  </span>
-                  <span className="top30-water-drop absolute left-[22%] top-8 text-2xl" aria-hidden>💧</span>
-                  <span className="top30-water-drop absolute right-[18%] top-6 text-2xl" style={{ animationDelay: "120ms" }} aria-hidden>💧</span>
-                </>
-              )}
-              <p {...dirProps(lang)} className="font-black">
-                {step.festival && group
-                  ? copy(lang, group.challengeDarija, group.challengeEnglish, group.challengeFrancais)
-                  : copy(lang, friend.nameDarija, friend.nameEnglish, friend.nameFrancais)}
-              </p>
-              <p lang="fr" className="text-sm font-bold text-muted">{verb.infinitive}</p>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-2">
-                <SoulFox mood={feedback ? (feedback.known ? "happy" : "thinking") : "thinking"} size={54} />
-                <div className="min-w-0 rounded-2xl rounded-ss-sm border border-[#B45309]/40 bg-[#FFFBEB] px-3 py-2">
-                  <p {...dirProps(lang)} className="font-black break-words">
-                    {missionTitle(lang, step)}
-                  </p>
-                  <p {...dirProps(lang)} className="mt-1 font-semibold leading-relaxed break-words">
-                    {feedback
-                      ? feedback.known
-                        ? feedback.harvested
-                          ? copy(lang, `حصدتي ${friend.produceDarija}. تزادت في سلة الحصاد.`, `You harvested ${friend.produceEnglish}. It is in your basket.`, `Tu as récolté ${friend.produceFrancais}. C'est dans ton panier.`)
-                          : feedback.sunnyBonus
-                            ? copy(lang, "الشمس قوية والمحصول كيكبر. كمل هاكا.", "The sun is strong and the crop is growing. Keep going.", "Le soleil est fort et la culture pousse. Continue comme ça.")
-                            : copy(lang, "سقيتي وطعمتي مزيان. المحصول كبر شوية.", "Good watering and feeding. The crop grew a little.", "Bon arrosage. La culture a un peu poussé.")
-                        : copy(lang, "ما شي مشكل. شوف النمط، عاود قولها بصوت عالي، والمحصول غادي يرجع عطشان من بعد شوية مهام.", "No problem. Look at the pattern, say it aloud again, and this thirsty crop will return after a few missions.", "Pas de problème. Regarde le modèle, redis-la à voix haute, et cette culture assoiffée reviendra après quelques missions.")
-                      : missionInstruction(lang, step)}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <GrowthBar
-                  value={growth}
-                  max={growthMax}
-                  label={step.festival
-                    ? copy(lang, "نمو مهرجان الحصاد", "Harvest-festival growth", "Croissance de la fête de la récolte")
-                    : copy(lang, "نمو المحصول", "Crop growth", "Croissance de la culture")}
-                />
-                <p {...dirProps(lang)} className="mt-1 text-sm font-black text-muted tabular-nums">
-                  {step.festival
-                    ? copy(lang, `مهرجان الحصاد ${growth}/${growthMax}`, `Harvest festival ${growth}/${growthMax}`, `Fête de la récolte ${growth}/${growthMax}`)
-                    : copy(lang, `النمو ${growth}/100`, `Growth ${growth}/100`, `Croissance ${growth}/100`)}
-                </p>
-              </div>
-              {session.phase === "festival" && festivalLeft !== null && (
-                <p {...dirProps(lang)} className="mt-2 rounded-2xl bg-[#FEF3C7] px-3 py-2 font-semibold">
-                  {copy(
-                    lang,
-                    `هدف لطيف: سالي المهرجان في ${festivalClock}. إلا فات الوقت، كمل عادي بلا عقاب.`,
-                    `Gentle target: finish the festival in ${festivalClock}. If time runs out, keep going with no punishment.`,
-                    `Objectif doux : termine la fête en ${festivalClock}. Si le temps passe, continue sans punition.`,
-                  )}
-                </p>
-              )}
-            </div>
+    <div className="m3-shell" aria-label={copy(lang, "لوحة اللعب", "Game board", "Plateau de jeu")}>
+      {/* grass HUD */}
+      <div className="m3-grass-hud relative z-10">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="m3-round-wood"
+            aria-label={copy(lang, "وقف اللعب", "Pause", "Pause")}
+            onClick={() => { sound("tap"); setPaused(true); }}
+          >
+            <span aria-hidden className="flex gap-1">
+              <span className="block h-5 w-1.5 rounded bg-[#FFFBEB]" />
+              <span className="block h-5 w-1.5 rounded bg-[#FFFBEB]" />
+            </span>
+          </button>
+          <div className="m3-star-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(starProgress * 100)}>
+            <div className="m3-star-fill" style={{ width: `${Math.max(4, starProgress * 100)}%` }} />
+            {[0.33, 0.66, 0.97].map((at, i) => (
+              <span
+                key={at}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${at * 100}%` }}
+              >
+                <StarIcon filled={starProgress >= at} size={30} />
+                <span className="sr-only">{i + 1}</span>
+              </span>
+            ))}
           </div>
+          <button
+            type="button"
+            className="m3-round-wood"
+            aria-label={copy(lang, "صندوق الكنز", "Treasure chest", "Coffre au trésor")}
+            onClick={() => { sound("coin"); setChestInfo(true); }}
+          >
+            <ChestIcon size={38} />
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+          <span className="m3-chip">
+            {session.kind === "verb" && mainVerb
+              ? <span lang="fr">{node?.levelNumber}. {mainVerb.infinitive}</span>
+              : session.kind === "review"
+                ? copy(lang, "سقي المراجعة", "Watering review", "Arrosage")
+                : copy(lang, "مهرجان الحصاد", "Harvest festival", "Fête de récolte")}
+          </span>
+          <span className="m3-chip">
+            <span className="inline-block h-6 w-6"><Top30CropArt kind={session.targetKind} /></span>
+            {top30CollectedTarget(session)}/{session.targetCount}
+            <span className="sr-only">{copy(lang, cropName.darija, cropName.english, cropName.francais)}</span>
+          </span>
+          <span className="m3-chip">★ {session.score}/{session.targetScore}</span>
+          <span className={`m3-chip ${session.movesLeft <= 5 ? "!border-red-300 !bg-red-900/70" : ""}`}>
+            {session.movesLeft} {copy(lang, "حركة", "moves", "coups")}
+          </span>
+          <span className="m3-chip">
+            🎤 {Math.min(session.missionsDone, session.missions.length)}/{session.missions.length}
+          </span>
+        </div>
+      </div>
 
-          <div className="mt-5">{mission}</div>
-
-          {!isReading && !session.revealed && !feedback && (
-            <div className="mt-4 text-center">
-              {session.hintRevealed ? (
-                <div className="rounded-[24px] border-2 border-[#F59E0B] bg-[#FEF3C7] p-4">
-                  <p lang="fr" className="text-2xl font-black">{top30HiddenCue(verb, patternPronoun, step.tense ?? "present")}</p>
-                  <p {...dirProps(lang)} className="mt-2 font-semibold break-words">
-                    {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
-                  </p>
-                </div>
-              ) : state.hintTokens > 0 ? (
+      {/* board */}
+      <div className="m3-board-wrap relative z-10">
+        {comboText && (
+          <div key={comboText.id} className="m3-combo-text" role="status">{comboText.text}</div>
+        )}
+        <div className={`m3-board ${shake ? "m3-shake" : ""}`} role="grid" aria-label={copy(lang, "لوحة الخضرة", "Vegetable board", "Plateau de légumes")}>
+          {board.map((line, row) =>
+            line.map((tile, col) => {
+              const pos = { row, col };
+              const key = top30PosKey(pos);
+              const isSelected = selected?.row === row && selected?.col === col;
+              const crop = TOP30_CROP_NAMES[tile.kind];
+              return (
                 <button
+                  key={tile.id}
                   type="button"
-                  onClick={() => { sound("coin"); onStateChange(spendTop30Hint(state)); }}
-                  className="min-h-[52px] rounded-full border-2 border-[#F59E0B] bg-[#FFFBEB] px-5 font-black"
+                  aria-label={`${copy(lang, crop.darija, crop.english, crop.francais)} ${row + 1}-${col + 1}${tile.special ? ` · ${tile.special}` : ""}`}
+                  aria-pressed={isSelected}
+                  className={`m3-tile ${isSelected ? "is-selected" : ""} ${hintKeys.has(key) ? "is-hint" : ""} ${clearing.has(key) ? "is-clearing" : ""} ${newIds.has(tile.id) ? "is-new" : ""} ${tile.special ? "is-special" : ""}`}
+                  onPointerDown={onTilePointerDown(pos)}
+                  onPointerUp={onTilePointerUp(pos)}
+                  onClick={(event) => { if (event.detail === 0) tapTile(pos); }}
                 >
-                  {copy(lang, `استعمل بطاقة تلميح (${state.hintTokens})`, `Use a hint token (${state.hintTokens})`, `Utiliser un jeton d'indice (${state.hintTokens})`)}
+                  <Top30CropArt kind={tile.kind} />
+                  {tile.special && (
+                    <span className="m3-special-badge" aria-hidden>
+                      {tile.special === "rainbow" ? "🌈" : tile.special === "bomb" ? "💣" : tile.special === "row" ? "↔" : "↕"}
+                    </span>
+                  )}
+                  {clearing.has(key) && PARTICLE_DIRS.map(([dx, dy], i) => (
+                    <span
+                      key={i}
+                      className="m3-particle"
+                      aria-hidden
+                      style={{
+                        background: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
+                        ["--dx" as string]: `${dx}px`,
+                        ["--dy" as string]: `${dy}px`,
+                      }}
+                    />
+                  ))}
                 </button>
-              ) : null}
-            </div>
-          )}
-
-          {feedback && (
-            <div className={`mt-5 rounded-[24px] border-2 p-4 text-center anim-pop ${feedback.known ? "border-[#65A30D] bg-[#DCFCE7]" : "border-[#F59E0B] bg-[#FEF3C7]"}`} role="status">
-              <p {...dirProps(lang)} className="text-xl font-black break-words">
-                {feedback.known
-                  ? copy(lang, `صحيح · +${feedback.xpEarned} نقطة · +${feedback.coinsEarned} عملات · سلسلة مشمسة ${feedback.sunnyAfter}`, `Correct · +${feedback.xpEarned} XP · +${feedback.coinsEarned} coins · sunny streak ${feedback.sunnyAfter}`, `Correct · +${feedback.xpEarned} XP · +${feedback.coinsEarned} pièces · série ensoleillée ${feedback.sunnyAfter}`)
-                  : copy(lang, "باقي صعيبة. شوف الجزء المظلل وعاود قولها بصوت عالي. المحاولة ما كتساليش.", "Still hard. Look at the highlighted part and say it aloud again. Retries never run out.", "Encore difficile. Regarde la partie surlignée et redis-la à voix haute. Les essais ne s'arrêtent jamais.")}
-              </p>
-              {!feedback.known && (
-                <>
-                  <p className="mt-3">
-                    <PatternForm verb={verb} pronoun={patternPronoun} tense={step.tense ?? "present"} className="text-3xl font-black" />
-                  </p>
-                  <p {...dirProps(lang)} className="mt-2 font-semibold break-words">
-                    {copy(lang, pattern.cueDarija, pattern.cueEnglish, pattern.cueFrancais)}
-                  </p>
-                </>
-              )}
-              {feedback.harvested && (
-                <p {...dirProps(lang)} className="mt-2 text-lg font-black">
-                  {copy(lang, `الحصاد: ${friend.produceDarija} في السلة`, `Harvest: ${friend.produceEnglish} in the basket`, `Récolte : ${friend.produceFrancais} dans le panier`)}
-                </p>
-              )}
-              {feedback.waterRefilled && (
-                <p {...dirProps(lang)} className="mt-2 font-bold">
-                  {copy(lang, "قطرات الماء تعمرات. اللعبة ما كتوقفش.", "Water drops refilled. The game never blocks you.", "Les gouttes d'eau sont remplies. Le jeu ne te bloque jamais.")}
-                </p>
-              )}
-              {feedback.returnIn !== null && (
-                <p {...dirProps(lang)} className="mt-2 font-bold">
-                  {copy(lang, `هاد المحصول العطشان غادي يرجع من بعد ${feedback.returnIn} مهمة.`, `This thirsty crop returns in ${feedback.returnIn} mission(s).`, `Cette culture assoiffée revient dans ${feedback.returnIn} mission(s).`)}
-                </p>
-              )}
-            </div>
-          )}
-
-          {session.revealed && !feedback && !isReading && (
-            <div className="mt-4">
-              <VoiceRecorder key={step.id} lang={lang} resetKey={step.id} bare />
-            </div>
+              );
+            }),
           )}
         </div>
-      </section>
+        <p {...dirProps(lang)} className="mt-2 text-center text-sm font-bold text-[#FDE68A]" aria-live="polite">
+          {blastArmed
+            ? copy(lang, "اختار بلاصة الانفجار ⭐", "Tap where the star should explode ⭐", "Choisis où l'étoile explose ⭐")
+            : top30BoardGoalMet(session) && !top30MissionsMet(session)
+              ? copy(lang, "الهدف وصل! كمل مهمات الفعل بصوتك", "Board goal done! Finish the verb missions aloud", "Objectif atteint ! Termine les missions à voix haute")
+              : copy(lang, "بدل جوج حدا بعضياتهم ولا جرّ بصبعك", "Tap two neighbours, or swipe", "Touche deux voisins, ou glisse")}
+        </p>
+      </div>
 
-      {sticky(
-        feedback ? (
-          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" onClick={advance}>
-            {copy(lang, "كمل المغامرة", "Continue the adventure", "Continuer l'aventure")}
-          </Btn>
-        ) : isReading ? (
-          <Btn variant="primary" className="min-h-[68px] flex-1 text-xl" disabled={!canAdvanceReading} onClick={advance}>
-            {step.kind === "anchor"
-              ? copy(lang, "زرعتو وقريتو بصوت عالي", "Planted and said aloud", "Planté et dit à voix haute")
-              : copy(lang, "رتبت الأحواض، خبيهم عليا", "Beds arranged, hide them", "Plates-bandes rangées, cache-les")}
-          </Btn>
-        ) : !session.revealed ? (
-          <Btn
-            variant="primary"
-            className="min-h-[68px] flex-1 text-xl"
-            disabled={step.kind === "timeJourney" && session.seasonReveal < (step.timeMode === "timeAcrossPronouns" ? 6 : 4)}
-            onClick={reveal}
+      {/* wood power-up bar */}
+      <div className="m3-wood-bar relative z-10">
+        <div className="grid grid-cols-5 gap-2">
+          <div className="m3-power" aria-label={`${copy(lang, "عملات", "Coins", "Pièces")} ${state.coins}`}>
+            {mainVerb && <Top30FarmAvatar verbId={mainVerb.id} size={40} />}
+            <span className="m3-power-count"><CoinIcon size={13} /> {state.coins}</span>
+          </div>
+          <button
+            type="button"
+            className="m3-power"
+            disabled={busy || session.phase !== "board" || !session.undoSnapshot || state.powerups.undo <= 0}
+            aria-label={`${copy(lang, POWERUP_META.undo.darija, POWERUP_META.undo.english, POWERUP_META.undo.francais)} (${state.powerups.undo})`}
+            onClick={() => { sound("power"); onStateChange(top30UseUndo(state)); setSelected(null); }}
           >
-            {copy(lang, "قلت الجواب بصوت عالي", "I said the answer aloud", "J'ai dit la réponse à voix haute")}
-          </Btn>
-        ) : (
-          <>
-            <Btn variant="secondary" className="min-h-[68px] flex-1 text-lg" onClick={() => grade(false)}>
-              {copy(lang, "باقي صعيبة", "Still hard", "Encore difficile")}
-            </Btn>
-            <Btn variant="primary" className="min-h-[68px] flex-[1.35] text-xl" onClick={() => grade(true)}>
-              {copy(lang, "عرفتها", "I knew it", "Je savais")}
-            </Btn>
-          </>
-        ),
+            <span className="text-3xl leading-none" aria-hidden>↩</span>
+            <span className="text-xs">{copy(lang, POWERUP_META.undo.darija, POWERUP_META.undo.english, POWERUP_META.undo.francais)}</span>
+            <span className="m3-power-count">{state.powerups.undo}</span>
+          </button>
+          <button
+            type="button"
+            className="m3-power"
+            disabled={busy || session.phase !== "board" || state.powerups.hint <= 0}
+            aria-label={`${copy(lang, POWERUP_META.hint.darija, POWERUP_META.hint.english, POWERUP_META.hint.francais)} (${state.powerups.hint})`}
+            onClick={() => { sound("reveal"); onStateChange(top30UseHint(state)); }}
+          >
+            <span className="text-3xl leading-none" aria-hidden>💡</span>
+            <span className="text-xs">{copy(lang, POWERUP_META.hint.darija, POWERUP_META.hint.english, POWERUP_META.hint.francais)}</span>
+            <span className="m3-power-count">{state.powerups.hint}</span>
+          </button>
+          <button
+            type="button"
+            className={`m3-power ${blastArmed ? "is-armed" : ""}`}
+            disabled={busy || session.phase !== "board" || state.powerups.blast <= 0}
+            aria-pressed={blastArmed}
+            aria-label={`${copy(lang, POWERUP_META.blast.darija, POWERUP_META.blast.english, POWERUP_META.blast.francais)} (${state.powerups.blast})`}
+            onClick={() => { sound("power"); setBlastArmed((armed) => !armed); setSelected(null); }}
+          >
+            <span className="text-3xl leading-none" aria-hidden>⭐</span>
+            <span className="text-xs">{copy(lang, POWERUP_META.blast.darija, POWERUP_META.blast.english, POWERUP_META.blast.francais)}</span>
+            <span className="m3-power-count">{state.powerups.blast}</span>
+          </button>
+          <button
+            type="button"
+            className="m3-power"
+            disabled={busy || session.phase !== "board" || state.powerups.shuffle <= 0}
+            aria-label={`${copy(lang, POWERUP_META.shuffle.darija, POWERUP_META.shuffle.english, POWERUP_META.shuffle.francais)} (${state.powerups.shuffle})`}
+            onClick={() => { sound("power"); onStateChange(top30UseShuffle(state)); setSelected(null); }}
+          >
+            <span className="text-3xl leading-none" aria-hidden>🔀</span>
+            <span className="text-xs">{copy(lang, POWERUP_META.shuffle.darija, POWERUP_META.shuffle.english, POWERUP_META.shuffle.francais)}</span>
+            <span className="m3-power-count">{state.powerups.shuffle}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* overlays */}
+      {session.phase === "intro" && !busy && (
+        <IntroCard
+          lang={lang}
+          session={session}
+          sound={sound}
+          onStart={() => onStateChange(top30BeginMatch(state))}
+        />
+      )}
+
+      {session.phase === "mission" && mission && !busy && (
+        <MissionCard
+          lang={lang}
+          state={state}
+          session={session}
+          mission={mission}
+          onStateChange={onStateChange}
+          sound={sound}
+        />
+      )}
+
+      {paused && (
+        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "وقف اللعب", "Paused", "Pause")}>
+          <div className="m3-card text-center">
+            <h4 {...dirProps(lang)} className="text-3xl font-black">
+              {copy(lang, "وقفنا شوية", "Paused", "Pause")}
+            </h4>
+            <div className="mt-5 grid gap-3">
+              <button type="button" className="m3-green-btn w-full text-lg" onClick={() => { sound("tap"); setPaused(false); }}>
+                ▶ {copy(lang, "كمل اللعب", "Resume", "Reprendre")}
+              </button>
+              <button
+                type="button"
+                className="m3-wood-btn min-h-[56px] w-full text-lg"
+                onClick={() => {
+                  sound("tap");
+                  setPaused(false);
+                  setSelected(null);
+                  onStateChange(top30RestartMatch(state));
+                }}
+              >
+                ↻ {copy(lang, "عاود المستوى", "Restart level", "Recommencer")}
+              </button>
+              <button type="button" className="m3-wood-btn min-h-[56px] w-full text-lg" onClick={toggleMute} aria-pressed={muted}>
+                {muted
+                  ? copy(lang, "🔇 الصوت مسدود — شعّلو", "🔇 Sound off — turn on", "🔇 Son coupé — activer")
+                  : copy(lang, "🔊 الصوت خدام — سكّتو", "🔊 Sound on — mute", "🔊 Son actif — couper")}
+              </button>
+              <button type="button" className="m3-wood-btn min-h-[56px] w-full text-lg" onClick={exitToLevels}>
+                {copy(lang, "رجع للمستويات", "Back to levels", "Retour aux niveaux")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {chestInfo && (
+        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "صندوق الكنز", "Treasure chest", "Coffre au trésor")}>
+          <div className="m3-card text-center">
+            <span className="m3-chest"><ChestIcon size={76} /></span>
+            <h4 {...dirProps(lang)} className="mt-2 text-2xl font-black">
+              {copy(lang, "صندوق الحصاد", "Harvest chest", "Coffre de récolte")}
+            </h4>
+            <p {...dirProps(lang)} className="mt-2 font-bold opacity-80">
+              {session.phase === "won" && !session.chestClaimed
+                ? copy(lang, "ربحتي! حل الصندوق وخود العملات وقوة زايدة.", "You won! Open the chest for coins and a power-up.", "Gagné ! Ouvre le coffre pour des pièces et un bonus.")
+                : session.chestClaimed
+                  ? copy(lang, "الصندوق تحل صافي. برافو!", "Chest already opened. Bravo!", "Coffre déjà ouvert. Bravo !")
+                  : copy(
+                    lang,
+                    `كمل الهدف والمهمات باش تربح الصندوق: عملات + قوة زايدة.`,
+                    "Finish the goal and missions to win the chest: coins + a power-up.",
+                    "Termine l'objectif et les missions pour gagner le coffre : pièces + bonus.",
+                  )}
+            </p>
+            {session.phase === "won" && !session.chestClaimed ? (
+              <button
+                type="button"
+                className="m3-green-btn mt-4 w-full text-lg"
+                onClick={() => { sound("coin"); onStateChange(top30ClaimChest(state)); setChestInfo(false); }}
+              >
+                {copy(lang, "حل الصندوق", "Open the chest", "Ouvrir le coffre")}
+              </button>
+            ) : (
+              <button type="button" className="m3-green-btn mt-4 w-full text-lg" onClick={() => setChestInfo(false)}>
+                {copy(lang, "كمل اللعب", "Keep playing", "Continuer")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {session.phase === "won" && !busy && (
+        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "ربحتي", "You win", "Gagné")}>
+          <div className="m3-card text-center">
+            <div className="flex items-end justify-center gap-1" aria-label={`${session.starsEarned} / 3`}>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="top30-star-pop" style={{ animationDelay: `${i * 0.16}s` }}>
+                  <StarIcon filled={session.starsEarned > i} size={i === 1 ? 64 : 48} />
+                </span>
+              ))}
+            </div>
+            <h4 {...dirProps(lang)} className="mt-2 text-4xl font-black text-[#4D7C0F]">
+              {copy(lang, "حصاد كامل! 🌾", "Full harvest! 🌾", "Récolte complète ! 🌾")}
+            </h4>
+            {mainVerb && session.kind === "verb" && (
+              <p className="mt-2">
+                <span lang="fr" className="text-3xl font-black">{mainVerb.infinitive}</span>{" "}
+                <span dir="rtl" lang="ar" className="text-2xl font-bold">{top30DarijaMeaning(mainVerb)}</span>
+              </p>
+            )}
+            <p className="mt-3 font-black text-[#92400E]">
+              ★ {session.score} · <CoinIcon size={16} /> +{session.coinsEarned} · XP +{session.xpEarned}
+              {" · "}🎤 {session.missionsDone}/{session.missions.length}
+            </p>
+            {!session.chestClaimed ? (
+              <button
+                type="button"
+                className="m3-wood-btn mt-4 min-h-[64px] w-full text-lg"
+                onClick={() => { sound("coin"); onStateChange(top30ClaimChest(state)); }}
+              >
+                <span className="m3-chest"><ChestIcon size={36} /></span>
+                {copy(lang, "حل صندوق الحصاد", "Open the harvest chest", "Ouvrir le coffre")}
+              </button>
+            ) : (
+              <p {...dirProps(lang)} className="mt-3 font-black text-[#4D7C0F]" role="status">
+                {copy(lang, "الصندوق تحل ✓", "Chest opened ✓", "Coffre ouvert ✓")}
+              </p>
+            )}
+            <div className="mt-4 grid gap-3">
+              {nextNodeId && (
+                <button
+                  type="button"
+                  className="m3-green-btn min-h-[64px] w-full text-xl"
+                  onClick={() => { sound("unlock"); onOpenLevel(nextNodeId); }}
+                >
+                  ▶ {copy(lang, "المستوى اللي جاي", "Next level", "Niveau suivant")}
+                </button>
+              )}
+              <button
+                type="button"
+                className="m3-wood-btn min-h-[56px] w-full text-lg"
+                onClick={() => { sound("tap"); onStateChange(top30RestartMatch(state)); }}
+              >
+                ↻ {copy(lang, "عاود باش تجيب نجوم كثر", "Replay for more stars", "Rejouer pour plus d'étoiles")}
+              </button>
+              <button type="button" className="m3-wood-btn min-h-[56px] w-full text-lg" onClick={exitToLevels}>
+                {copy(lang, "رجع للمستويات", "Back to levels", "Retour aux niveaux")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {session.phase === "lost" && !busy && (
+        <div className="m3-overlay" role="dialog" aria-modal="true" aria-label={copy(lang, "سالات الحركات", "Out of moves", "Plus de coups")}>
+          <div className="m3-card text-center">
+            <div className="text-6xl" aria-hidden>🌧</div>
+            <h4 {...dirProps(lang)} className="mt-2 text-3xl font-black">
+              {copy(lang, "سالات الحركات", "Out of moves", "Plus de coups")}
+            </h4>
+            <p {...dirProps(lang)} className="mt-2 font-bold opacity-80">
+              {copy(
+                lang,
+                `جمعتي ${top30CollectedTarget(session)}/${session.targetCount} ${cropName.darija} و ${session.missionsDone}/${session.missions.length} مهمة. قريب!`,
+                `You collected ${top30CollectedTarget(session)}/${session.targetCount} ${cropName.english} and ${session.missionsDone}/${session.missions.length} missions. Close!`,
+                `Tu as récolté ${top30CollectedTarget(session)}/${session.targetCount} ${cropName.francais} et ${session.missionsDone}/${session.missions.length} missions. Presque !`,
+              )}
+            </p>
+            <div className="mt-5 grid gap-3">
+              {!session.continuedWithCoins && (
+                <button
+                  type="button"
+                  disabled={state.coins < TOP30_CONTINUE_PRICE}
+                  className="m3-green-btn min-h-[64px] w-full text-lg"
+                  onClick={() => { sound("coin"); onStateChange(top30ContinueWithCoins(state)); }}
+                >
+                  +{TOP30_CONTINUE_MOVES} {copy(lang, "حركات", "moves", "coups")} · <CoinIcon size={16} /> {TOP30_CONTINUE_PRICE}
+                  {state.coins < TOP30_CONTINUE_PRICE
+                    ? ` (${copy(lang, "ما عندكش عملات كافية", "not enough coins", "pas assez de pièces")})`
+                    : ""}
+                </button>
+              )}
+              <button
+                type="button"
+                className="m3-wood-btn min-h-[60px] w-full text-lg"
+                onClick={() => { sound("tap"); onStateChange(top30RestartMatch(state)); }}
+              >
+                ↻ {copy(lang, "عاود المستوى", "Retry level", "Réessayer")}
+              </button>
+              <button type="button" className="m3-wood-btn min-h-[56px] w-full text-lg" onClick={exitToLevels}>
+                {copy(lang, "رجع للمستويات", "Back to levels", "Retour aux niveaux")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
