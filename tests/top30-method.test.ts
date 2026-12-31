@@ -39,6 +39,17 @@ import {
   top30BuyPowerup,
   top30ClaimChest,
   top30ContinueAfterMission,
+  top30ChooseMissionReward,
+  top30ClaimChestChoice,
+  top30StarThresholds,
+  top30GrowthStage,
+  top30LevelStakes,
+  top30DailyQuest,
+  top30PlantMysterySeed,
+  top30RevealMysterySeed,
+  buyTop30ShopItem,
+  top30NextShopUnlock,
+  TOP30_FARM_FRIENDS,
   top30ContinueWithCoins,
   top30CurrentMission,
   top30CurrentNodeIndex,
@@ -139,6 +150,7 @@ function answerMission(state: Top30MethodState, known = true): Top30MethodState 
       ? [...mission.tiles].reverse().join(" ")
       : mission.choices?.find((choice) => choice !== mission.correctChoice) ?? "wrong";
   const next = top30AnswerMission(state, selected, 1_700_000_000_000);
+  if (next.matchSession?.missionRewardPending) return top30ChooseMissionReward(next, "move");
   return top30ContinueAfterMission(next);
 }
 
@@ -395,9 +407,13 @@ describe("verb missions inside the board", () => {
     expect(state.matchSession?.missionFeedback?.selected).toBe(mission.correctChoice);
     expect(state.matchSession?.movesLeft).toBe(movesBefore);
     expect(state.coins).toBeGreaterThan(coinsBefore);
+    expect(state.matchSession?.missionRewardPending).toBe(true);
     state = top30ContinueAfterMission(state);
+    expect(state.matchSession?.phase).toBe("mission"); // reward choice first
+    state = top30ChooseMissionReward(state, "move");
     expect(state.matchSession?.phase).toBe("board");
     expect(state.matchSession?.missionsDone).toBe(1);
+    expect(state.matchSession?.movesLeft).toBe(movesBefore + 1);
   });
 
   it("wrong mission returns later in a fresh phrase and joins review", () => {
@@ -423,7 +439,7 @@ describe("verb missions inside the board", () => {
     const retryMission = top30CurrentMission(state)!;
     expect(retryMission.phraseId).not.toBe(mission.phraseId);
     state = top30AnswerMission(state, retryMission.correctChoice ?? "");
-    state = top30ContinueAfterMission(state);
+    state = top30ChooseMissionReward(state, "special");
     expect(state.matchSession?.phase).toBe("board");
     expect(state.matchSession?.missionsDone).toBe(1);
   });
@@ -448,18 +464,19 @@ describe("win, lose, stars, chest, continue", () => {
     expect(won.harvestedVerbIds).toContain("etre");
   });
 
-  it("chest claims once with coins and a power-up", () => {
+  it("chest choice reveals one of three slots and pays only the chosen slot once", () => {
     const won = playLevel(startLevel("verb-1"));
+    expect(won.matchSession?.chestChoices).toHaveLength(3);
+    const choice = won.matchSession!.chestChoices[1];
     const coinsBefore = won.coins;
-    const powerBefore = { ...won.powerups };
-    const claimed = top30ClaimChest(won);
+    const claimed = top30ClaimChestChoice(won, 1);
     expect(claimed.matchSession?.chestClaimed).toBe(true);
-    expect(claimed.coins).toBeGreaterThan(coinsBefore);
-    const powerGain = (Object.keys(powerBefore) as (keyof typeof powerBefore)[])
-      .reduce((sum, key) => sum + claimed.powerups[key] - powerBefore[key], 0);
-    expect(powerGain).toBe(1);
-    const again = top30ClaimChest(claimed);
+    expect(claimed.matchSession?.chestRevealed).toContain(1);
+    expect(claimed.coins).toBe(coinsBefore + choice.coins);
+    if (choice.powerup) expect(claimed.powerups[choice.powerup]).toBe(won.powerups[choice.powerup] + 1);
+    const again = top30ClaimChestChoice(claimed, 2);
     expect(again.coins).toBe(claimed.coins);
+    expect(top30StarThresholds(won.matchSession!).three).toBeGreaterThan(top30StarThresholds(won.matchSession!).one);
   });
 
   it("running out of moves loses; retry and coin-continue work", () => {
@@ -578,7 +595,7 @@ describe("resume, review and migration", () => {
     const mission = top30CurrentMission(state)!;
     state = top30AnswerMission(state, mission.correctChoice ?? "");
     const parsed = parseTop30MethodState(JSON.parse(JSON.stringify(state)));
-    expect(parsed.version).toBe(7);
+    expect(parsed.version).toBe(8);
     expect(JSON.parse(JSON.stringify(parsed.matchSession))).toEqual(JSON.parse(JSON.stringify(state.matchSession)));
     expect(parsed.powerups).toEqual(state.powerups);
     expect(parsed.levelStars).toEqual(state.levelStars);
@@ -636,7 +653,7 @@ describe("resume, review and migration", () => {
       streakFreeze: 1,
     };
     const parsed = parseTop30MethodState(v4);
-    expect(parsed.version).toBe(7);
+    expect(parsed.version).toBe(8);
     expect(parsed.totalXp).toBe(1234);
     expect(parsed.coins).toBe(321);
     expect(parsed.streakDays).toBe(4);
@@ -662,13 +679,13 @@ describe("resume, review and migration", () => {
       totalXp: 50,
       coins: 10,
     });
-    expect(v1.version).toBe(7);
+    expect(v1.version).toBe(8);
     expect(evidenceFor(v1, "etre").pronouns.je).toBeUndefined();
     expect(nonJePronounCount(evidenceFor(v1, "etre"))).toBe(0);
     expect(isTop30VerbMastered(v1, "etre")).toBe(false);
     for (const junk of [null, undefined, 42, "x", [], { version: 99 }, { version: 6, matchSession: { board: "no" } }]) {
       const parsed = parseTop30MethodState(junk);
-      expect(parsed.version).toBe(7);
+      expect(parsed.version).toBe(8);
       expect(parsed.matchSession).toBeNull();
     }
   });
@@ -693,23 +710,27 @@ describe("resume, review and migration", () => {
 
 
 describe("learning-first verb pedagogy", () => {
-  it("every verb has a short objective queue: phrase, pattern, varied drills, ready", () => {
+  it("every verb has a short objective queue: phrase, pattern, teaser, varied drills, no ready card", () => {
     for (const verb of top30Verbs) {
       const steps = top30VerbTeachSteps(verb, 1);
       expect(steps.length, verb.id).toBeLessThanOrEqual(8);
       expect(steps[0].stage, verb.id).toBe("anchor");
       expect(steps[0].phraseId, verb.id).toBeTruthy();
       expect(steps[0].translationDarija, verb.id).toMatch(/[\u0600-\u06FF]/);
-      expect(steps[0].stage, verb.id).toBe("anchor"); // anchor+pattern combined
-      expect(steps.at(-1)?.stage, verb.id).toBe("ready");
+      expect(steps[1].stage, verb.id).toBe("pattern");
+      expect(steps.some((step) => step.stage === "boardTeaser"), verb.id).toBe(true);
+      expect(steps.some((step) => step.stage === "ready"), verb.id).toBe(false);
       const drills = steps.map((step) => step.drill).filter(Boolean);
       for (const drill of [
-        "formChoice", "buildPhrase", "meaningMatch", "dialogueReply",
+        "buildPhrase", "meaningMatch", "dialogueReply",
         "pronounFlip", "tenseTransform",
       ]) {
         expect(drills, `${verb.id}:${drill}`).toContain(drill);
       }
       const pronouns = new Set(steps.map((step) => step.pronoun).filter(Boolean));
+      for (const mission of top30VerbMissions(verb, 1, 42)) {
+        if (mission.pronoun) pronouns.add(mission.pronoun);
+      }
       expect(pronouns, verb.id).toEqual(new Set(TOP30_PRONOUNS.map((pronoun) => pronoun.id)));
       const tenses = new Set(steps.map((step) => step.tense).filter(Boolean));
       expect(tenses.has("present"), verb.id).toBe(true);
@@ -743,8 +764,10 @@ describe("learning-first verb pedagogy", () => {
     expect(top30BeginMatch(state).matchSession?.phase).toBe("intro");
     expect(top30PlaySwap(state, { row: 0, col: 0 }, { row: 0, col: 1 }).valid).toBe(false);
     state = top30AdvanceTeach(state);
+    expect(top30CurrentTeachStep(state)?.stage).toBe("pattern");
+    state = top30AdvanceTeach(state);
     const step = top30CurrentTeachStep(state)!;
-    expect(step.choices?.length).toBeGreaterThan(1);
+    expect(step.choices?.length || step.tiles?.length).toBeGreaterThan(1);
     // Cannot advance before answering.
     expect(top30AdvanceTeach(state).matchSession?.teachIndex).toBe(state.matchSession?.teachIndex);
     const wrong = step.choices?.find((choice) => choice !== step.correctChoice) ?? "wrong";
@@ -806,7 +829,7 @@ describe("learning-first verb pedagogy", () => {
       expect(step.correctChoice).toBe(step.answerFr);
     }
     expect(new Set(steps.map((step) => step.answerFr)).size).toBe(steps.length);
-    expect(steps.at(-1)?.stage).toBe("ready");
+    expect(steps.some((step) => step.stage === "ready")).toBe(false);
     let state = emptyTop30MethodState();
     for (const nodeId of ["verb-1", "verb-2", "verb-3", "verb-4", "verb-5"]) {
       state = playLevel(startLevel(nodeId, state, 200 + state.unlockedNode));
@@ -841,15 +864,22 @@ describe("learning-first verb pedagogy", () => {
     expect(retry?.promptFr).not.toBe(flip.promptFr);
   });
 
-  it("surprise gift tile pays coins and a bonus move when cleared", () => {
-    const state = startLevel("verb-1", emptyTop30MethodState(), 42);
-    const session = state.matchSession!;
+  it("event tile pays its bonus when cleared and replants", () => {
+    const base = startLevel("verb-1", emptyTop30MethodState(), 42);
+    const session = base.matchSession!;
+    const board = session.board.map((row) => row.map((tile) => ({ ...tile })));
+    board[session.bonusPos.row][session.bonusPos.col] = {
+      ...board[session.bonusPos.row][session.bonusPos.col], event: "gift" as const,
+    };
+    const state = { ...base, matchSession: { ...session, board, eventKind: "gift" as const } };
     const outcome = top30UseBlast(state, session.bonusPos);
     expect(outcome.bonusEarned).toBe(true);
     expect(outcome.state.coins).toBe(state.coins); // pending until win
-    expect(outcome.state.matchSession?.pendingBoardCoins).toBe(10);
+    expect(outcome.state.matchSession?.pendingBoardCoins).toBeGreaterThanOrEqual(15);
     expect(outcome.state.matchSession?.movesLeft).toBe(session.movesLeft + 1);
     expect(outcome.state.matchSession?.bonusPos).toBeTruthy();
+    expect(outcome.state.matchSession?.board.flat().some((tile) => tile.event)).toBe(true);
+    expect(outcome.state.matchSession?.board.flat().some((tile) => tile.phraseForm)).toBe(true);
   });
 
   it("later scenarios interleave earlier verbs", () => {
@@ -865,11 +895,13 @@ describe("match-3 UI source guarantees", () => {
   const sound = readFileSync(new URL("../lib/top30-sound.ts", import.meta.url), "utf8");
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
-  it("level select matches the reference: banner, wooden tiles, stars, locks, pagination", () => {
+  it("level select is a winding farm world: path, plots, barn, locks, daily hooks", () => {
     for (const needle of [
-      "اختار المستوى", "Select Level", "m3-banner", "m3-wood-tile",
-      "m3-level-stars", "LockIcon", "m3-arrow", "m3-dot",
-      "TOP30_LEVELS_PER_PAGE", "is-current", "is-locked", "is-boss",
+      "m3-banner", "m3-wood-tile",
+      "m3-level-stars", "LockIcon",
+      "is-current", "is-locked", "is-boss",
+      "top30DailyQuest", "top30PlantMysterySeed", "top30NextShopUnlock",
+      "personalName", "top30LevelStakes",
     ]) {
       expect(component, needle).toContain(needle);
     }
@@ -1153,5 +1185,81 @@ describe("upgrade plan integrity", () => {
     expect(parsed.matchSession!.teachIndex).toBeLessThanOrEqual(parsed.matchSession!.teachQueue.length);
     expect(parsed.matchSession!.targetKind).not.toBe("corn");
     expect(parsed.matchSession!.missions[0].choices).toContain(parsed.matchSession!.missions[0].correctChoice);
+  });
+});
+
+describe("fun upgrade", () => {
+  it("named friends, stakes and growth stages", () => {
+    const names = Object.values(TOP30_FARM_FRIENDS).map((friend) => friend.personalName);
+    expect(new Set(names).size).toBe(30);
+    expect(top30LevelStakes("etre").francais.length).toBeGreaterThan(10);
+    expect(top30LevelStakes("etre").darija).toMatch(/[\u0600-\u06FF]/);
+    expect([0,1,2,3,4].map(top30GrowthStage)).toEqual([0,1,2,2,3]);
+  });
+
+  it("combo 3 plants a striped special; wrong resets and thirsts", () => {
+    let state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    let guard = 0;
+    while ((state.matchSession?.answerCombo ?? 0) < 3 && guard < 30) {
+      const step = top30CurrentTeachStep(state);
+      if (!step) break;
+      if (step.choices?.length || step.tiles?.length) {
+        state = top30AnswerTeach(state, step.correctChoice ?? "");
+      }
+      state = top30AdvanceTeach(state);
+      guard += 1;
+    }
+    expect(state.matchSession?.answerCombo).toBeGreaterThanOrEqual(3);
+    expect(state.matchSession?.board.flat().some((tile) => tile.special === "row" || tile.special === "col")).toBe(true);
+    expect(state.matchSession?.comboChargeNotice).toContain("combo-3");
+    expect(state.matchSession?.growthCorrect).toBeGreaterThanOrEqual(3);
+  });
+
+  it("L/T match creates a bomb and special+special clears big", () => {
+    const kinds: Top30TileKind[] = ["tomato", "melon", "eggplant", "pumpkin", "carrot"];
+    let id = 1;
+    const board = Array.from({ length: TOP30_BOARD_ROWS }, (_, row) =>
+      Array.from({ length: TOP30_BOARD_COLS }, (_, col) => tile(id++, kinds[(row * 2 + col) % kinds.length])));
+    // L shape of tomatoes meeting at (2,2) after swap from (2,3)? Craft directly:
+    board[2][0] = tile(id++, "tomato"); board[2][1] = tile(id++, "tomato"); board[2][2] = tile(id++, "tomato");
+    board[0][2] = tile(id++, "tomato"); board[1][2] = tile(id++, "tomato");
+    const resolved = top30ResolveBoard(board, { seed: 7, kindCount: 5, nextTileId: id });
+    expect(resolved.steps[0].createdSpecials.some((item) => item.special === "bomb")).toBe(true);
+    const comboBoard = craftedBoard();
+    comboBoard[3][3] = tile(900, "tomato", "bomb");
+    comboBoard[3][4] = tile(901, "melon", "row");
+    const outcome = top30AttemptSwap(comboBoard, { row: 3, col: 3 }, { row: 3, col: 4 }, { seed: 7, kindCount: 5, nextTileId: 1000 });
+    expect(outcome.valid).toBe(true);
+    expect(outcome.resolve!.totalCleared).toBeGreaterThanOrEqual(12);
+  });
+
+  it("shop accessories/skins, next unlock, daily quest and mystery seed gate", () => {
+    const now = new Date(2026, 11, 31, 10).getTime();
+    let state = { ...emptyTop30MethodState(), coins: 500 };
+    expect(top30NextShopUnlock(state)).toBeTruthy();
+    state = buyTop30ShopItem(state, "hat");
+    expect(state.accessories).toContain("hat");
+    state = buyTop30ShopItem(state, "marketSkin");
+    expect(state.boardSkins).toContain("marketSkin");
+    expect(state.activeBoardSkin).toBe("marketSkin");
+    const quest = top30DailyQuest(state, now);
+    expect(quest.target).toBeGreaterThan(0);
+    state = top30PlantMysterySeed(state, now);
+    const refused = top30RevealMysterySeed(state, now);
+    expect(refused.mysterySeedRevealedDay).toBeNull();
+    const progressed = { ...state, dailyQuestDay: quest.day, dailyQuestProgress: 1 };
+    const revealed = top30RevealMysterySeed(progressed, now);
+    expect(revealed.mysterySeedRevealedDay).toBe(quest.day);
+    expect(revealed.coins).toBeGreaterThan(progressed.coins);
+  });
+
+  it("missions never repeat teach phrase ids in a level", () => {
+    const state = top30StartLevel(emptyTop30MethodState(), "verb-1", 42);
+    const teachIds = new Set(state.matchSession!.teachQueue.map((step) => step.phraseId).filter(Boolean));
+    for (const mission of state.matchSession!.missions) {
+      expect(teachIds.has(mission.phraseId), mission.id).toBe(false);
+    }
+    const missionIds = state.matchSession!.missions.map((mission) => mission.phraseId);
+    expect(new Set(missionIds).size).toBe(missionIds.length);
   });
 });

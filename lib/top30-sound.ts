@@ -31,7 +31,18 @@ export type Top30SoundKind =
   | "chest"
   | "character"
   | "blip"
-  | "bonus";
+  | "bonus"
+  | "invalid"
+  | "specialCreate"
+  | "comboCharge"
+  | "coinFly"
+  | "chestReveal"
+  | "event"
+  | "phrase"
+  | "growth"
+  | "rewardChoose"
+  | "mystery"
+  | "star";
 
 export const TOP30_SOUND_MUTE_KEY = "frenchy-top30-sound-muted-v1";
 
@@ -222,6 +233,52 @@ export function playTop30Sound(kind: Top30SoundKind, muted: boolean): void {
       break;
     case "bonus":
       [1046, 1318, 1568, 2093].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.05, 0.12, "square", 0.03));
+      break;
+    case "invalid":
+      tone(ctx, 160, now, 0.16, "sawtooth", 0.045, 110);
+      tone(ctx, 120, now + 0.05, 0.14, "square", 0.03, 90);
+      break;
+    case "specialCreate":
+      tone(ctx, 659, now, 0.22, "triangle", 0.06, 1318);
+      [988, 1318, 1760].forEach((frequency, i) => tone(ctx, frequency, now + 0.06 + i * 0.05, 0.14, "square", 0.028));
+      noise(ctx, now, 0.2, 0.035, 900, 3200);
+      break;
+    case "comboCharge":
+      tone(ctx, 440, now, 0.24, "sawtooth", 0.026, 1320);
+      tone(ctx, 880, now + 0.1, 0.16, "sine", 0.04, 1760);
+      break;
+    case "coinFly":
+      [1568, 1760, 2093, 2349].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.045, 0.09, "square", 0.026));
+      break;
+    case "chestReveal":
+      noise(ctx, now, 0.16, 0.045, 600, 2400);
+      [784, 1046, 1318, 1568].forEach((frequency, i) => tone(ctx, frequency, now + 0.07 + i * 0.08, 0.2, "triangle", 0.06));
+      birdChirp(ctx, now + 0.3);
+      break;
+    case "event":
+      tone(ctx, 1046, now, 0.1, "triangle", 0.055);
+      tone(ctx, 784, now + 0.09, 0.1, "triangle", 0.05);
+      tone(ctx, 1318, now + 0.18, 0.16, "triangle", 0.06);
+      break;
+    case "phrase":
+      [587, 880, 1175].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.06, 0.14, "sine", 0.05));
+      birdChirp(ctx, now + 0.16);
+      break;
+    case "growth":
+      noise(ctx, now, 0.2, 0.03, 1400, 700);
+      [523, 659, 880].forEach((frequency, i) => tone(ctx, frequency, now + 0.05 + i * 0.07, 0.15, "triangle", 0.05));
+      break;
+    case "rewardChoose":
+      [880, 1175, 1568].forEach((frequency, i) => tone(ctx, frequency, now + i * 0.06, 0.15, "square", 0.03));
+      break;
+    case "mystery":
+      tone(ctx, 392, now, 0.18, "sine", 0.05, 587);
+      tone(ctx, 587, now + 0.14, 0.18, "sine", 0.045, 880);
+      tone(ctx, 1175, now + 0.3, 0.22, "triangle", 0.055);
+      break;
+    case "star":
+      tone(ctx, 1568, now, 0.12, "square", 0.03);
+      tone(ctx, 2093, now + 0.08, 0.2, "square", 0.03);
       break;
     case "shop":
       tone(ctx, 988, now, 0.09, "square", 0.032);

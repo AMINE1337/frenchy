@@ -207,6 +207,8 @@ export type Top30FarmFeature =
 
 export interface Top30FarmFriend {
   verbId: string;
+  /** Fictional French farm name, e.g. Margot the cow. */
+  personalName: string;
   kind: "animal" | "crop";
   feature: Top30FarmFeature;
   nameDarija: string;
@@ -253,6 +255,15 @@ const FARM_FRIEND_META = [
   ["animal", "stork", "لقلاق", "stork", "cigogne", "الخوخ", "peaches", "pêches", "#FFFFFF", "#DC2626"],
 ] as const;
 
+const FARM_FRIEND_NAMES = [
+  "Margot", "Praline", "Gaston", "Rosalie", "Cannelle",
+  "Biscotte", "Félix", "Noisette", "Pompon", "Miel",
+  "Oscar", "Hulotte", "Soleil", "Moustache", "Rainette",
+  "Bruno", "Épi", "Potiron", "Fraise", "Plume",
+  "Doré", "Lavande", "Gédéon", "Rex", "Piquant",
+  "Cocorico", "Brume", "Nacre", "Miette", "Aile",
+] as const;
+
 export const TOP30_FARM_FRIENDS: Record<string, Top30FarmFriend> = Object.fromEntries(
   top30Verbs.map((verb, i) => {
     const meta = FARM_FRIEND_META[i];
@@ -260,6 +271,7 @@ export const TOP30_FARM_FRIENDS: Record<string, Top30FarmFriend> = Object.fromEn
       verb.id,
       {
         verbId: verb.id,
+        personalName: FARM_FRIEND_NAMES[i] ?? `Ami ${i + 1}`,
         kind: meta[0],
         feature: meta[1],
         nameDarija: meta[2],
@@ -280,6 +292,16 @@ export function top30FarmFriend(verbId: string): Top30FarmFriend {
   return TOP30_FARM_FRIENDS[verbId] ?? TOP30_FARM_FRIENDS.etre;
 }
 
+export type Top30FriendMood = "idle" | "happy" | "worried" | "thirsty" | "win";
+
+/** Growth stage from correct answers only: seed / sprout / leaves / flower. */
+export function top30GrowthStage(correctCount: number): 0 | 1 | 2 | 3 {
+  if (correctCount >= 4) return 3;
+  if (correctCount >= 2) return 2;
+  if (correctCount >= 1) return 1;
+  return 0;
+}
+
 /* ---------------- farm shop ---------------- */
 
 export type Top30ShopItemId =
@@ -288,11 +310,17 @@ export type Top30ShopItemId =
   | "windmill"
   | "barnUpgrade"
   | "hintToken"
-  | "streakFreeze";
+  | "streakFreeze"
+  | "hat"
+  | "scarf"
+  | "glasses"
+  | "marketSkin"
+  | "bakerySkin"
+  | "parisSkin";
 
 export interface Top30ShopItem {
   id: Top30ShopItemId;
-  kind: "decoration" | "hint" | "freeze";
+  kind: "decoration" | "hint" | "freeze" | "accessory" | "boardSkin";
   price: number;
   nameDarija: string;
   nameEnglish: string;
@@ -309,6 +337,12 @@ export const TOP30_SHOP_ITEMS: Top30ShopItem[] = [
   { id: "streakFreeze", kind: "freeze", price: 80, nameDarija: "تجميد السلسلة", nameEnglish: "Streak freeze", nameFrancais: "Gel de série", detailDarija: "كيحمي السلسلة إلا فاتك نهار واحد.", detailEnglish: "Protects your streak if you miss one day.", detailFrancais: "Protège ta série si tu manques un jour." },
   { id: "windmill", kind: "decoration", price: 120, nameDarija: "طاحونة الهواء", nameEnglish: "Windmill", nameFrancais: "Moulin à vent", detailDarija: "طاحونة كتدور فوق التلة.", detailEnglish: "A turning windmill on the hill.", detailFrancais: "Un moulin qui tourne sur la colline." },
   { id: "barnUpgrade", kind: "decoration", price: 180, nameDarija: "حظيرة كبيرة", nameEnglish: "Grand barn upgrade", nameFrancais: "Grande grange", detailDarija: "سقف ذهبي وراية فوق الحظيرة.", detailEnglish: "A golden roof and flag on the barn.", detailFrancais: "Un toit doré et un drapeau sur la grange." },
+  { id: "hat", kind: "accessory", price: 45, nameDarija: "قبعة المزرعة", nameEnglish: "Farm hat", nameFrancais: "Chapeau de ferme", detailDarija: "صديقك غادي يلبس قبعة في اللوحة.", detailEnglish: "Your friend wears a hat on the board.", detailFrancais: "Ton ami porte un chapeau sur le plateau." },
+  { id: "scarf", kind: "accessory", price: 60, nameDarija: "وشاح ملون", nameEnglish: "Colourful scarf", nameFrancais: "Écharpe colorée", detailDarija: "وشاح دافئ لصديقك.", detailEnglish: "A warm scarf for your friend.", detailFrancais: "Une écharpe chaude pour ton ami." },
+  { id: "glasses", kind: "accessory", price: 75, nameDarija: "نظارات شمسية", nameEnglish: "Sunglasses", nameFrancais: "Lunettes de soleil", detailDarija: "نظارات شمسية لصديقك.", detailEnglish: "Sunglasses for your friend.", detailFrancais: "Des lunettes de soleil pour ton ami." },
+  { id: "marketSkin", kind: "boardSkin", price: 90, nameDarija: "لوحة السوق", nameEnglish: "Market board", nameFrancais: "Plateau du marché", detailDarija: "ألوان السوق للوحة اللعب.", detailEnglish: "Market colours for the game board.", detailFrancais: "Les couleurs du marché pour le plateau." },
+  { id: "bakerySkin", kind: "boardSkin", price: 130, nameDarija: "لوحة المخبزة", nameEnglish: "Bakery board", nameFrancais: "Plateau de la boulangerie", detailDarija: "ألوان دافئة بحال المخبزة.", detailEnglish: "Warm bakery colours for the board.", detailFrancais: "Des couleurs chaudes comme à la boulangerie." },
+  { id: "parisSkin", kind: "boardSkin", price: 170, nameDarija: "لوحة باريس", nameEnglish: "Paris board", nameFrancais: "Plateau de Paris", detailDarija: "ألوان باريس في الليل.", detailEnglish: "Paris-at-night colours for the board.", detailFrancais: "Les couleurs de Paris la nuit." },
 ];
 
 export function top30ShopItem(id: Top30ShopItemId): Top30ShopItem {
@@ -347,6 +381,33 @@ export const TOP30_ANCHORS: Record<string, string> = {
   sortir: "Je sors du train à la gare.",
   arriver: "J'arrive au travail en avance.",
 };
+
+export interface Top30LevelStakes {
+  darija: string;
+  english: string;
+  francais: string;
+}
+
+/**
+ * Why this level matters: help the named friend, tied to the verb's anchor
+ * phrase and its real-life context. `lang` is accepted for callers that
+ * track a UI language; all three lines are always returned.
+ */
+export function top30LevelStakes(
+  verbId: string,
+  lang?: "darija" | "english" | "francais",
+): Top30LevelStakes {
+  void lang;
+  const friend = top30FarmFriend(verbId);
+  const verb = verbById[verbId];
+  const anchor = TOP30_ANCHORS[verbId] ?? (verb ? top30ExampleSentence(verb) : "");
+  const meaning = verb ? top30DarijaMeaning(verb) : "";
+  return {
+    darija: `عاون صديقك يجمع ${friend.produceDarija}. تعلم معنى «${meaning}» واستعملها في جملة من الحياة اليومية.`,
+    english: `Help ${friend.personalName} the ${friend.nameEnglish} gather the ${friend.produceEnglish}. Learn to say: “${anchor}”`,
+    francais: `Aide ${friend.personalName} (${friend.nameFrancais}) à récolter : ${friend.produceFrancais}. Apprends à dire : « ${anchor} »`,
+  };
+}
 
 export interface Top30UseIt {
   promptFr: string;
@@ -699,7 +760,7 @@ export interface Top30Session {
 }
 
 export interface Top30MethodState {
-  version: 7;
+  version: 8;
   evidence: Record<string, Top30VerbEvidence>;
   completedGroups: number[];
   day2ReviewDone: boolean;
@@ -727,6 +788,18 @@ export interface Top30MethodState {
   reviewVerbIds: string[];
   /** Highest star level whose chest was already claimed, per node (anti-farm). */
   chestClaimedStars: Record<string, number>;
+  /** Owned friend accessories (hat/scarf/glasses shop ids). */
+  accessories: string[];
+  /** Owned board skins (marketSkin/bakerySkin/parisSkin shop ids). */
+  boardSkins: string[];
+  activeBoardSkin: string | null;
+  mysterySeedDay: string | null;
+  mysterySeedRevealedDay: string | null;
+  dailyQuestDay: string | null;
+  dailyQuestProgress: number;
+  dailyQuestClaimedDay: string | null;
+  /** verbId -> local day its collection quick-check paid out. */
+  collectionQuickDay: Record<string, string>;
 }
 
 export function emptyEvidence(): Top30VerbEvidence {
@@ -757,7 +830,7 @@ export function emptyEvidence(): Top30VerbEvidence {
 
 export function emptyTop30MethodState(): Top30MethodState {
   return {
-    version: 7,
+    version: 8,
     evidence: {},
     completedGroups: [],
     day2ReviewDone: false,
@@ -781,6 +854,15 @@ export function emptyTop30MethodState(): Top30MethodState {
     matchSession: null,
     reviewVerbIds: [],
     chestClaimedStars: {},
+    accessories: [],
+    boardSkins: [],
+    activeBoardSkin: null,
+    mysterySeedDay: null,
+    mysterySeedRevealedDay: null,
+    dailyQuestDay: null,
+    dailyQuestProgress: 0,
+    dailyQuestClaimedDay: null,
+    collectionQuickDay: {},
   };
 }
 
@@ -1214,14 +1296,40 @@ export function claimTop30DailyBonus(state: Top30MethodState, now = Date.now()):
 export function buyTop30ShopItem(state: Top30MethodState, itemId: Top30ShopItemId): Top30MethodState {
   const item = top30ShopItem(itemId);
   if (item.kind === "decoration" && state.decorations.includes(item.id)) return state;
+  if (item.kind === "accessory" && state.accessories.includes(item.id)) return state;
+  if (item.kind === "boardSkin" && state.boardSkins.includes(item.id)) {
+    // Already owned: buying again just equips it, free.
+    return state.activeBoardSkin === item.id ? state : { ...state, activeBoardSkin: item.id };
+  }
   if (state.coins < item.price) return state;
   return {
     ...state,
     coins: state.coins - item.price,
     decorations: item.kind === "decoration" ? [...state.decorations, item.id] : state.decorations,
+    accessories: item.kind === "accessory" ? [...state.accessories, item.id] : state.accessories,
+    boardSkins: item.kind === "boardSkin" ? [...state.boardSkins, item.id] : state.boardSkins,
+    activeBoardSkin: item.kind === "boardSkin" ? item.id : state.activeBoardSkin,
     hintTokens: item.kind === "hint" ? state.hintTokens + 1 : state.hintTokens,
     streakFreeze: item.kind === "freeze" ? state.streakFreeze + 1 : state.streakFreeze,
   };
+}
+
+/** Cheapest ownable shop item not yet owned (consumables excluded), or null. */
+export function top30NextShopUnlock(state: Top30MethodState): Top30ShopItem | null {
+  const owned = new Set<string>([...state.decorations, ...state.accessories, ...state.boardSkins]);
+  const candidates = TOP30_SHOP_ITEMS
+    .filter((item) => item.kind !== "hint" && item.kind !== "freeze" && !owned.has(item.id))
+    .sort((a, b) => a.price - b.price);
+  return candidates[0] ?? null;
+}
+
+/** Equip an owned board skin, or clear back to the default board with null. */
+export function top30SetActiveBoardSkin(
+  state: Top30MethodState,
+  skinId: string | null,
+): Top30MethodState {
+  if (skinId !== null && !state.boardSkins.includes(skinId)) return state;
+  return { ...state, activeBoardSkin: skinId };
 }
 
 /** Spend one hint token on the current hidden mission. */
@@ -1807,7 +1915,16 @@ function parseTile(raw: unknown): Top30Tile | null {
   if (!TOP30_TILE_KINDS.includes(raw.kind as Top30TileKind)) return null;
   const special = ["row", "col", "bomb", "rainbow"].includes(String(raw.special))
     ? raw.special as Top30Special : undefined;
-  return { id: safeCount(raw.id, Number.MAX_SAFE_INTEGER) || 1, kind: raw.kind as Top30TileKind, special };
+  const event = ["gift", "rain", "bee", "mole"].includes(String(raw.event))
+    ? raw.event as Top30EventKind : undefined;
+  return {
+    id: safeCount(raw.id, Number.MAX_SAFE_INTEGER) || 1,
+    kind: raw.kind as Top30TileKind,
+    special,
+    phraseForm: typeof raw.phraseForm === "string" && raw.phraseForm ? raw.phraseForm : undefined,
+    phraseFr: typeof raw.phraseFr === "string" && raw.phraseFr ? raw.phraseFr : undefined,
+    event,
+  };
 }
 
 function parseBoard(raw: unknown): Top30Tile[][] | null {
@@ -1894,7 +2011,7 @@ function parseCollected(raw: unknown): Partial<Record<Top30TileKind, number>> {
 
 function parseTeachStep(raw: unknown): Top30TeachStep | null {
   if (!isRecord(raw)) return null;
-  if (!["anchor", "pattern", "build", "hide", "flip", "time", "useIt", "personal", "ready"]
+  if (!["anchor", "pattern", "build", "hide", "flip", "time", "useIt", "personal", "ready", "boardTeaser"]
     .includes(String(raw.stage))) return null;
   if (typeof raw.verbId !== "string" || !verbById[raw.verbId]) return null;
   const pronoun = TOP30_PRONOUNS.some((item) => item.id === raw.pronoun)
@@ -1946,6 +2063,18 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
         combo: safeCount(raw.undoSnapshot.combo, 999),
         nextTileId: safeCount(raw.undoSnapshot.nextTileId, Number.MAX_SAFE_INTEGER) || 1,
         rngState: safeCount(raw.undoSnapshot.rngState, Number.MAX_SAFE_INTEGER) || 1,
+        eventKind: ["gift", "rain", "bee", "mole"].includes(String(raw.undoSnapshot.eventKind))
+          ? raw.undoSnapshot.eventKind as Top30EventKind : undefined,
+        eventMovesLeft: typeof raw.undoSnapshot.eventMovesLeft === "number"
+          ? safeCount(raw.undoSnapshot.eventMovesLeft, 99) : undefined,
+        bonusPos: isRecord(raw.undoSnapshot.bonusPos)
+          && typeof raw.undoSnapshot.bonusPos.row === "number"
+          && typeof raw.undoSnapshot.bonusPos.col === "number"
+          ? {
+            row: Math.min(TOP30_BOARD_ROWS - 1, Math.max(0, Math.floor(raw.undoSnapshot.bonusPos.row))),
+            col: Math.min(TOP30_BOARD_COLS - 1, Math.max(0, Math.floor(raw.undoSnapshot.bonusPos.col))),
+          }
+          : undefined,
       };
     }
   }
@@ -1977,12 +2106,24 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
     const parsed = Array.isArray(raw.teachQueue)
       ? raw.teachQueue.map(parseTeachStep).filter((step): step is Top30TeachStep => step !== null)
       : [];
-    if (parsed.length) return parsed;
+    // v8 removes the ready screen; drop it from saved queues.
+    const withoutReady = parsed.filter((step) => step.stage !== "ready");
+    if (withoutReady.length) return withoutReady;
     const node = typeof raw.nodeId === "string" ? top30LevelNode(raw.nodeId) : null;
     const difficulty = node?.kind === "verb" ? (node.levelNumber ?? 1) - 1 : 10;
     return top30TeachStepsForSession(raw.kind as Top30MatchSession["kind"], verbIds, difficulty, safeCount(raw.seed, Number.MAX_SAFE_INTEGER));
   })();
-  if (phase === "intro" && safeCount(raw.teachIndex, 999) >= teachQueue.length) phase = "board";
+  const rawTeachIndex = safeCount(raw.teachIndex, 999);
+  const readyBeforeIndex = Array.isArray(raw.teachQueue)
+    ? raw.teachQueue.slice(0, rawTeachIndex).filter(
+      (step) => isRecord(step) && step.stage === "ready",
+    ).length
+    : 0;
+  const teachIndex = Math.min(
+    teachQueue.length,
+    Math.max(0, rawTeachIndex - readyBeforeIndex),
+  );
+  if (phase === "intro" && teachIndex >= teachQueue.length) phase = "board";
   return {
     nodeId: typeof raw.nodeId === "string" ? raw.nodeId : "verb-1",
     kind: raw.kind as Top30MatchSession["kind"],
@@ -2007,7 +2148,7 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
     movesSinceMission: safeCount(raw.movesSinceMission, 99),
     missionFeedback,
     teachQueue,
-    teachIndex: Math.min(teachQueue.length, safeCount(raw.teachIndex, teachQueue.length)),
+    teachIndex,
     teachFeedback: isRecord(raw.teachFeedback) && typeof raw.teachFeedback.known === "boolean"
       ? {
         known: raw.teachFeedback.known === true,
@@ -2043,6 +2184,57 @@ function parseMatchSession(raw: unknown): Top30MatchSession | null {
       && raw.selectedPos.row >= 0 && raw.selectedPos.row < TOP30_BOARD_ROWS
       && raw.selectedPos.col >= 0 && raw.selectedPos.col < TOP30_BOARD_COLS
       ? { row: Math.floor(raw.selectedPos.row), col: Math.floor(raw.selectedPos.col) } : null,
+    growthCorrect: safeCount(raw.growthCorrect, 9999),
+    friendMood: ["idle", "happy", "worried", "thirsty", "win"].includes(String(raw.friendMood))
+      ? raw.friendMood as Top30FriendMood : "idle",
+    comboCharge: ["row", "col", "bomb", "rainbow"].includes(String(raw.comboCharge))
+      ? raw.comboCharge as Top30Special : null,
+    comboChargeNotice: typeof raw.comboChargeNotice === "string" && raw.comboChargeNotice
+      ? raw.comboChargeNotice : null,
+    missionRewardPending: raw.missionRewardPending === true,
+    lastPhraseBonus: isRecord(raw.lastPhraseBonus)
+      && typeof raw.lastPhraseBonus.form === "string"
+      && typeof raw.lastPhraseBonus.phrase === "string"
+      ? {
+        form: raw.lastPhraseBonus.form,
+        phrase: raw.lastPhraseBonus.phrase,
+        coins: safeCount(raw.lastPhraseBonus.coins),
+      }
+      : null,
+    eventKind: ["gift", "rain", "bee", "mole"].includes(String(raw.eventKind))
+      ? raw.eventKind as Top30EventKind : "gift",
+    eventMovesLeft: typeof raw.eventMovesLeft === "number"
+      ? safeCount(raw.eventMovesLeft, 99) : 6,
+    festivalLights: Math.min(10, safeCount(raw.festivalLights, 10)),
+    festivalRushDone: raw.festivalRushDone === true,
+    replayGoal: isRecord(raw.replayGoal)
+      && typeof raw.replayGoal.id === "string"
+      && typeof raw.replayGoal.labelDarija === "string"
+      && typeof raw.replayGoal.labelEnglish === "string"
+      && typeof raw.replayGoal.labelFrancais === "string"
+      ? {
+        id: raw.replayGoal.id,
+        labelDarija: raw.replayGoal.labelDarija,
+        labelEnglish: raw.replayGoal.labelEnglish,
+        labelFrancais: raw.replayGoal.labelFrancais,
+        target: safeCount(raw.replayGoal.target, 10000000),
+      }
+      : null,
+    replayGoalDone: raw.replayGoalDone === true,
+    bonusCascadeMoves: safeCount(raw.bonusCascadeMoves, 999),
+    chestChoices: Array.isArray(raw.chestChoices)
+      ? raw.chestChoices.filter(isRecord).slice(0, 3).map((choice) => ({
+        coins: safeCount(choice.coins),
+        powerup: ["undo", "hint", "shuffle", "blast"].includes(String(choice.powerup))
+          ? choice.powerup as Top30PowerupId : null,
+        label: typeof choice.label === "string" ? choice.label : "",
+      }))
+      : [],
+    chestRevealed: Array.isArray(raw.chestRevealed)
+      ? [...new Set(raw.chestRevealed.filter(
+        (i): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < 3,
+      ))]
+      : [],
     nextTileId: safeCount(raw.nextTileId, Number.MAX_SAFE_INTEGER) || 1000,
     rngState: safeCount(raw.rngState, Number.MAX_SAFE_INTEGER) || 1,
     seed: safeCount(raw.seed, Number.MAX_SAFE_INTEGER),
@@ -2054,7 +2246,7 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
   const empty = emptyTop30MethodState();
   if (!isRecord(raw)) return empty;
   const version = typeof raw.version === "number" ? raw.version : 0;
-  if (![1, 2, 3, 4, 5, 6, 7].includes(version)) return empty;
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(version)) return empty;
   const completedGroups = Array.isArray(raw.completedGroups)
     ? [...new Set(raw.completedGroups.filter((item): item is number =>
       typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 5))].sort((a, b) => a - b)
@@ -2139,8 +2331,29 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
   const retroCards = TOP30_LEVEL_NODES
     .filter((node) => node.verbId && (levelStars[node.id] ?? 0) > 0)
     .map((node) => node.verbId as string);
+  const accessoryIds = new Set(
+    TOP30_SHOP_ITEMS.filter((item) => item.kind === "accessory").map((item) => item.id),
+  );
+  const accessories = Array.isArray(raw.accessories)
+    ? [...new Set(raw.accessories.filter((item): item is string =>
+      typeof item === "string" && accessoryIds.has(item as Top30ShopItemId)))]
+    : [];
+  const boardSkinIds = new Set(
+    TOP30_SHOP_ITEMS.filter((item) => item.kind === "boardSkin").map((item) => item.id),
+  );
+  const boardSkins = Array.isArray(raw.boardSkins)
+    ? [...new Set(raw.boardSkins.filter((item): item is string =>
+      typeof item === "string" && boardSkinIds.has(item as Top30ShopItemId)))]
+    : [];
+  const collectionQuickDay: Record<string, string> = {};
+  if (isRecord(raw.collectionQuickDay)) {
+    for (const verb of top30Verbs) {
+      const day = safeDay(raw.collectionQuickDay[verb.id]);
+      if (day) collectionQuickDay[verb.id] = day;
+    }
+  }
   const parsed: Top30MethodState = {
-    version: 7,
+    version: 8,
     // Pre-v6 evidence came from speaking/self-grading. Preserve coins, XP,
     // stars and unlocks, but never convert it into objective mastery.
     evidence: version >= 6 ? parseEvidence(raw.evidence, version) : {},
@@ -2167,6 +2380,17 @@ export function parseTop30MethodState(raw: unknown): Top30MethodState {
     matchSession: version >= 6 ? parseMatchSession(raw.matchSession) : null,
     reviewVerbIds,
     chestClaimedStars,
+    accessories,
+    boardSkins,
+    activeBoardSkin: typeof raw.activeBoardSkin === "string"
+      && boardSkins.includes(raw.activeBoardSkin)
+      ? raw.activeBoardSkin : null,
+    mysterySeedDay: safeDay(raw.mysterySeedDay),
+    mysterySeedRevealedDay: safeDay(raw.mysterySeedRevealedDay),
+    dailyQuestDay: safeDay(raw.dailyQuestDay),
+    dailyQuestProgress: safeCount(raw.dailyQuestProgress, 999),
+    dailyQuestClaimedDay: safeDay(raw.dailyQuestClaimedDay),
+    collectionQuickDay,
   };
   if (version < 6) parsed.reviewVerbIds = [];
   return parsed;
@@ -2202,10 +2426,18 @@ export const TOP30_TILE_KINDS: Top30TileKind[] = [
 
 export type Top30Special = "row" | "col" | "bomb" | "rainbow";
 
+/** Surprise event riding on one board tile. */
+export type Top30EventKind = "gift" | "rain" | "bee" | "mole";
+
 export interface Top30Tile {
   id: number;
   kind: Top30TileKind;
   special?: Top30Special;
+  /** Daily-phrase tile: verb form shown on the tile. */
+  phraseForm?: string;
+  /** Daily-phrase tile: full French phrase it belongs to. */
+  phraseFr?: string;
+  event?: Top30EventKind;
 }
 
 export interface Top30Pos { row: number; col: number }
@@ -2361,12 +2593,21 @@ export function top30GenerateBoard(
 
 export interface Top30CascadeStep {
   /** Tiles cleared in this cascade (for pop animation). */
-  cleared: { pos: Top30Pos; kind: Top30TileKind; special?: Top30Special }[];
+  cleared: {
+    pos: Top30Pos;
+    kind: Top30TileKind;
+    special?: Top30Special;
+    phraseForm?: string;
+    phraseFr?: string;
+    event?: Top30EventKind;
+  }[];
   /** Board after gravity + refill (for fall animation). */
   boardAfter: Top30Tile[][];
   score: number;
   combo: number;
+  /** First created special (compat); see createdSpecials for all of them. */
   createdSpecial: { pos: Top30Pos; special: Top30Special } | null;
+  createdSpecials: { pos: Top30Pos; special: Top30Special }[];
 }
 
 export interface Top30ResolveResult {
@@ -2426,6 +2667,8 @@ export function top30ResolveBoard(
     nextTileId: number;
     swapped?: [Top30Pos, Top30Pos];
     forcedClears?: Top30Pos[];
+    /** Goal crop: refills are weighted toward it so goals stay reachable. */
+    targetKind?: Top30TileKind;
   },
 ): Top30ResolveResult {
   const kindCount = options.kindCount ?? 5;
@@ -2455,19 +2698,43 @@ export function top30ResolveBoard(
     if (forced) for (const pos of forced) addClear(pos);
     forced = null;
 
-    // Special creation from the longest match group.
-    let createdSpecial: Top30CascadeStep["createdSpecial"] = null;
-    const longest = [...groups].sort((a, b) => b.positions.length - a.positions.length)[0];
-    if (longest && longest.positions.length >= 4) {
-      const swappedHit = options.swapped?.find((pos) =>
-        longest.positions.some((p) => p.row === pos.row && p.col === pos.col));
-      const anchor = swappedHit ?? longest.positions[Math.floor(longest.positions.length / 2)];
-      const special: Top30Special = longest.positions.length >= 5
-        ? "rainbow"
-        : longest.horizontal ? "col" : "row";
-      createdSpecial = { pos: anchor, special };
-      clearSet.delete(top30PosKey(anchor));
+    // Special creation: match-4 striped, match-5 rainbow, and an L/T
+    // intersection (a cell shared by a horizontal and a vertical group)
+    // leaves a bomb. Several groups can each leave a special.
+    const createdSpecials: { pos: Top30Pos; special: Top30Special }[] = [];
+    const priority: Record<Top30Special, number> = { row: 1, col: 1, bomb: 2, rainbow: 3 };
+    const addCreated = (pos: Top30Pos, special: Top30Special) => {
+      const existing = createdSpecials.find(
+        (item) => item.pos.row === pos.row && item.pos.col === pos.col,
+      );
+      if (existing) {
+        if (priority[special] > priority[existing.special]) existing.special = special;
+        return;
+      }
+      createdSpecials.push({ pos, special });
+    };
+    const horizontalKeys = new Map<string, Top30Pos>();
+    for (const group of groups) {
+      if (!group.horizontal) continue;
+      for (const pos of group.positions) horizontalKeys.set(top30PosKey(pos), pos);
     }
+    for (const group of groups) {
+      if (group.horizontal) continue;
+      for (const pos of group.positions) {
+        if (horizontalKeys.has(top30PosKey(pos))) addCreated(pos, "bomb");
+      }
+    }
+    for (const group of groups) {
+      if (group.positions.length < 4) continue;
+      const swappedHit = options.swapped?.find((pos) =>
+        group.positions.some((p) => p.row === pos.row && p.col === pos.col));
+      const anchor = swappedHit ?? group.positions[Math.floor(group.positions.length / 2)];
+      addCreated(anchor, group.positions.length >= 5
+        ? "rainbow"
+        : group.horizontal ? "col" : "row");
+    }
+    const createdSpecial = createdSpecials[0] ?? null;
+    for (const created of createdSpecials) clearSet.delete(top30PosKey(created.pos));
 
     // Chain-activate specials caught in the clear set.
     const queue = [...clearSet.values()];
@@ -2479,7 +2746,7 @@ export function top30ResolveBoard(
       activated.add(key);
       const tile = board[pos.row]?.[pos.col];
       if (!tile?.special) continue;
-      if (createdSpecial && createdSpecial.pos.row === pos.row && createdSpecial.pos.col === pos.col) continue;
+      if (createdSpecials.some((c) => c.pos.row === pos.row && c.pos.col === pos.col)) continue;
       for (const extra of specialClearPositions(board, pos, tile.special, tile.kind)) {
         if (!clearSet.has(top30PosKey(extra))) {
           addClear(extra);
@@ -2487,18 +2754,21 @@ export function top30ResolveBoard(
         }
       }
     }
-    if (createdSpecial) clearSet.delete(top30PosKey(createdSpecial.pos));
+    for (const created of createdSpecials) clearSet.delete(top30PosKey(created.pos));
 
     const cleared = [...clearSet.values()].map((pos) => ({
       pos,
       kind: board[pos.row][pos.col].kind,
       special: board[pos.row][pos.col].special,
+      phraseForm: board[pos.row][pos.col].phraseForm,
+      phraseFr: board[pos.row][pos.col].phraseFr,
+      event: board[pos.row][pos.col].event,
     }));
     for (const item of cleared) {
       clearedByKind[item.kind] = (clearedByKind[item.kind] ?? 0) + 1;
     }
     totalCleared += cleared.length;
-    const stepScore = cleared.length * 10 * combo + (createdSpecial ? 40 : 0);
+    const stepScore = cleared.length * 10 * combo + createdSpecials.length * 40;
     score += stepScore;
 
     // Apply clears, plant the created special, gravity + refill per column.
@@ -2507,10 +2777,10 @@ export function top30ResolveBoard(
     const clearedKeys = new Set(cleared.map((item) => top30PosKey(item.pos)));
     const next: (Top30Tile | null)[][] = board.map((line, row) =>
       line.map((tile, col) => (clearedKeys.has(`${row},${col}`) ? null : { ...tile })));
-    if (createdSpecial) {
-      const { pos, special } = createdSpecial;
-      const original = board[pos.row][pos.col];
-      next[pos.row][pos.col] = { id: original.id, kind: original.kind, special };
+    for (const created of createdSpecials) {
+      const { pos, special } = created;
+      // Phrase/event payloads survive becoming a special tile.
+      next[pos.row][pos.col] = { ...board[pos.row][pos.col], special };
     }
     for (let col = 0; col < cols; col += 1) {
       const survivors: Top30Tile[] = [];
@@ -2524,16 +2794,17 @@ export function top30ResolveBoard(
         write -= 1;
       }
       while (write >= 0) {
-        next[write][col] = {
-          id: nextTileId,
-          kind: kinds[Math.floor(rng() * kinds.length)],
-        };
+        // Goal-crop weighting: roughly a third of refills are the target.
+        const kind = options.targetKind && kinds.includes(options.targetKind) && rng() < 0.34
+          ? options.targetKind
+          : kinds[Math.floor(rng() * kinds.length)];
+        next[write][col] = { id: nextTileId, kind };
         nextTileId += 1;
         write -= 1;
       }
     }
     board = next as Top30Tile[][];
-    steps.push({ cleared, boardAfter: cloneBoard(board), score: stepScore, combo, createdSpecial });
+    steps.push({ cleared, boardAfter: cloneBoard(board), score: stepScore, combo, createdSpecial, createdSpecials });
   }
 
   return {
@@ -2555,28 +2826,78 @@ export interface Top30SwapOutcome {
   resolve: Top30ResolveResult | null;
 }
 
+/** Bigger, distinct clears when two special tiles are swapped together. */
+function specialComboClears(board: Top30Tile[][], a: Top30Pos, b: Top30Pos): Top30Pos[] {
+  const rows = board.length;
+  const cols = board[0]?.length ?? 0;
+  const tileA = board[a.row][a.col];
+  const tileB = board[b.row][b.col];
+  const out = new Map<string, Top30Pos>();
+  const add = (pos: Top30Pos) => {
+    if (pos.row >= 0 && pos.row < rows && pos.col >= 0 && pos.col < cols) {
+      out.set(top30PosKey(pos), pos);
+    }
+  };
+  const addRow = (row: number) => { for (let col = 0; col < cols; col += 1) add({ row, col }); };
+  const addCol = (col: number) => { for (let row = 0; row < rows; row += 1) add({ row, col }); };
+  const addBox = (center: Top30Pos, radius: number) => {
+    for (let dr = -radius; dr <= radius; dr += 1) {
+      for (let dc = -radius; dc <= radius; dc += 1) add({ row: center.row + dr, col: center.col + dc });
+    }
+  };
+  const kinds = [tileA.special, tileB.special];
+  add(a); add(b);
+  if (kinds[0] === "rainbow" && kinds[1] === "rainbow") {
+    for (let row = 0; row < rows; row += 1) addRow(row);
+  } else if (kinds.includes("rainbow")) {
+    // Rainbow + anything: every tile of the partner kind, plus a cross.
+    const partner = kinds[0] === "rainbow" ? tileB : tileA;
+    const rainbowPos = kinds[0] === "rainbow" ? a : b;
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        if (board[row][col].kind === partner.kind) add({ row, col });
+      }
+    }
+    addRow(rainbowPos.row); addCol(rainbowPos.col);
+    if (partner.special === "bomb") addBox(partner === tileA ? a : b, 2);
+  } else if (kinds[0] === "bomb" && kinds[1] === "bomb") {
+    addBox(a, 2); addBox(b, 2);
+  } else if (kinds.includes("bomb")) {
+    // Bomb + striped: three rows and three columns through the bomb.
+    const bombPos = kinds[0] === "bomb" ? a : b;
+    for (let d = -1; d <= 1; d += 1) { addRow(bombPos.row + d); addCol(bombPos.col + d); }
+  } else {
+    // Striped + striped: a cross through both tiles.
+    addRow(a.row); addCol(a.col); addRow(b.row); addCol(b.col);
+  }
+  return [...out.values()];
+}
+
 /** Attempt a swap. Invalid swaps report valid=false so the UI animates back. */
 export function top30AttemptSwap(
   board: Top30Tile[][],
   a: Top30Pos,
   b: Top30Pos,
-  options: { seed: number; kindCount?: number; nextTileId: number },
+  options: { seed: number; kindCount?: number; nextTileId: number; targetKind?: Top30TileKind },
 ): Top30SwapOutcome {
   if (!top30AreAdjacent(a, b)) return { valid: false, swappedBoard: board, resolve: null };
   const swappedBoard = top30SwapTiles(board, a, b);
   const tileA = swappedBoard[a.row][a.col];
   const tileB = swappedBoard[b.row][b.col];
   const forced: Top30Pos[] = [];
-  // Swapping a special activates it even without a colour match.
-  if (tileA.special === "rainbow") {
+  if (tileA.special && tileB.special) {
+    forced.push(...specialComboClears(swappedBoard, a, b));
+  } else if (tileA.special === "rainbow") {
     forced.push(a, ...specialClearPositions(swappedBoard, a, "rainbow", tileB.kind));
   } else if (tileA.special) {
     forced.push(...specialClearPositions(swappedBoard, a, tileA.special));
   }
-  if (tileB.special === "rainbow") {
-    forced.push(b, ...specialClearPositions(swappedBoard, b, "rainbow", tileA.kind));
-  } else if (tileB.special) {
-    forced.push(...specialClearPositions(swappedBoard, b, tileB.special));
+  if (!tileA.special || !tileB.special) {
+    if (tileB.special === "rainbow") {
+      forced.push(b, ...specialClearPositions(swappedBoard, b, "rainbow", tileA.kind));
+    } else if (tileB.special) {
+      forced.push(...specialClearPositions(swappedBoard, b, tileB.special));
+    }
   }
   const hasMatch = top30FindMatches(swappedBoard).length > 0;
   if (!hasMatch && !forced.length) {
@@ -2588,6 +2909,7 @@ export function top30AttemptSwap(
     nextTileId: options.nextTileId,
     swapped: [a, b],
     forcedClears: forced.length ? forced : undefined,
+    targetKind: options.targetKind,
   });
   return { valid: true, swappedBoard, resolve };
 }
@@ -2735,14 +3057,23 @@ const OBJECTIVE_EXPLANATIONS: Record<Top30DrillKind, [string, string, string]> =
   scenarioReply: ["اختار الجواب اللي كيكمل المحادثة وكيستعمل الفعل بالشكل الصحيح.", "Choose the reply that continues the conversation with the correct verb form.", "Choisis la réponse qui continue la conversation avec la bonne forme."],
 };
 
-function specificExplanation(
-  verb: MasterVerb | undefined,
-  phrase: Top30Phrase | undefined,
-): Pick<Top30ObjectiveFields, "explanationDarija" | "explanationEnglish" | "explanationFrancais"> | null {
-  if (!verb || !phrase) return null;
+function specificExplanationFor(
+  verb: MasterVerb,
+  pronounId: Top30PronounId,
+  tense: Tense,
+  form: string,
+): Pick<Top30ObjectiveFields, "explanationDarija" | "explanationEnglish" | "explanationFrancais"> {
+  const phrase = { pronoun: pronounId, tense, form };
   const pronoun = top30Pronoun(phrase.pronoun);
   const forms = conjugate(verb, phrase.tense);
-  const contrastPronoun = TOP30_PRONOUNS[(pronoun.personIndex + 1) % TOP30_PRONOUNS.length];
+  // Contrast pronoun must have a visibly different spelling, otherwise the
+  // "not X" line would contradict the correct form (je parle / tu parles
+  // is fine; je parle / il parle is not a contrast).
+  let contrastPronoun = TOP30_PRONOUNS[(pronoun.personIndex + 1) % TOP30_PRONOUNS.length];
+  for (let offset = 1; offset <= TOP30_PRONOUNS.length; offset += 1) {
+    const candidate = TOP30_PRONOUNS[(pronoun.personIndex + offset) % TOP30_PRONOUNS.length];
+    if (forms[candidate.personIndex] !== phrase.form) { contrastPronoun = candidate; break; }
+  }
   const contrastForm = forms[contrastPronoun.personIndex];
   const tenseFr = phrase.tense === "present" ? "présent"
     : phrase.tense === "passeCompose" ? "passé composé"
@@ -2750,10 +3081,24 @@ function specificExplanation(
   const auxNote = phrase.tense === "passeCompose"
     ? ` ${verb.auxiliary} + ${verb.participle}.` : "";
   return {
-    explanationDarija: `الضمير هو ${pronoun.label} والوقت هو ${TOP30_TENSE_MARKERS[phrase.tense]}، لذلك الشكل الصحيح هو ${phrase.form}. ماشي ${contrastForm} ديال ${contrastPronoun.label}.${auxNote}`,
-    explanationEnglish: `Pronoun ${pronoun.label} + ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}) gives ${phrase.form}, not ${contrastForm} (${contrastPronoun.label}).${auxNote}`,
-    explanationFrancais: `Avec ${pronoun.label} au ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}), la forme est ${phrase.form}, pas ${contrastForm} (${contrastPronoun.label}).${auxNote}`,
+    explanationDarija: contrastForm !== phrase.form
+      ? `الضمير هو ${pronoun.label} والوقت هو ${TOP30_TENSE_MARKERS[phrase.tense]}، لذلك الشكل الصحيح هو ${phrase.form}. ماشي ${contrastForm} ديال ${contrastPronoun.label}.${auxNote}`
+      : `الضمير هو ${pronoun.label} والوقت هو ${TOP30_TENSE_MARKERS[phrase.tense]}، لذلك الشكل الصحيح هو ${phrase.form}.${auxNote}`,
+    explanationEnglish: contrastForm !== phrase.form
+      ? `Pronoun ${pronoun.label} + ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}) gives ${phrase.form}, not ${contrastForm} (${contrastPronoun.label}).${auxNote}`
+      : `Pronoun ${pronoun.label} + ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}) gives ${phrase.form}.${auxNote}`,
+    explanationFrancais: contrastForm !== phrase.form
+      ? `Avec ${pronoun.label} au ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}), la forme est ${phrase.form}, pas ${contrastForm} (${contrastPronoun.label}).${auxNote}`
+      : `Avec ${pronoun.label} au ${tenseFr} (${TOP30_TENSE_MARKERS[phrase.tense]}), la forme est ${phrase.form}.${auxNote}`,
   };
+}
+
+function specificExplanation(
+  verb: MasterVerb | undefined,
+  phrase: Top30Phrase | undefined,
+): Pick<Top30ObjectiveFields, "explanationDarija" | "explanationEnglish" | "explanationFrancais"> | null {
+  if (!verb || !phrase) return null;
+  return specificExplanationFor(verb, phrase.pronoun, phrase.tense, phrase.form);
 }
 
 function objectiveFields(
@@ -2798,6 +3143,29 @@ function blankPhrase(phrase: Top30Phrase): string {
   return phrase.fr.replace(phrase.form, "___");
 }
 
+const TIME_MARKER_WORDS = [
+  "hier", "demain", "avant", "chaque", "aujourd'hui", "aujourd’hui",
+  "maintenant", "ce matin", "ce soir", "toujours", "souvent", "déjà",
+  "bientôt", "la semaine", "le matin", "le soir",
+];
+
+/**
+ * Tense drills must carry an explicit time marker so présent vs imparfait
+ * (etc.) is never ambiguous. Prepends the tense marker when the phrase
+ * itself has no time word.
+ */
+function withTenseMarker(promptFr: string, tense: Tense): string {
+  const lower = promptFr.toLowerCase();
+  if (TIME_MARKER_WORDS.some((word) => lower.includes(word))) return promptFr;
+  const marker = TOP30_TENSE_MARKERS[tense];
+  const body = promptFr.charAt(0).toLowerCase() + promptFr.slice(1);
+  return `${marker}, ${body}`;
+}
+
+function blankPhraseWithMarker(phrase: Top30Phrase): string {
+  return withTenseMarker(blankPhrase(phrase), phrase.tense);
+}
+
 export function top30SeededShuffle<T>(items: T[], seed: number): T[] {
   return shuffled(items, rngFromSeed(Math.floor(Math.abs(seed)) + 1));
 }
@@ -2821,19 +3189,46 @@ function formChoices(verb: MasterVerb, phrase: Top30Phrase, seed: number): strin
     distractors.push(`${conjugate(verbById[otherAux === "être" ? "etre" : "avoir"], "present")[person]} ${verb.participle}`);
     distractors.push(`${conjugate(verbById[verb.auxiliary === "être" ? "etre" : "avoir"], "present")[person]} ${verb.baseInfinitive}`);
   }
+  // Top up with remaining same-verb forms (other pronouns / tenses) so a
+  // drill always has near-miss choices, never unrelated verbs.
+  for (const form of sameTense) distractors.push(form);
+  for (const tense of TOP30_TENSES) {
+    if (tense !== phrase.tense) distractors.push(...conjugate(verb, tense));
+  }
   // Never the bare infinitive: it is a throwaway distractor.
   return rotateChoices(phrase.form, distractors.filter((d) => d && d !== verb.infinitive && d !== phrase.form), seed);
 }
 function phraseChoices(verb: MasterVerb, correct: Top30Phrase, seed: number): string[] {
   const forms = conjugate(verb, correct.tense);
   const person = top30Pronoun(correct.pronoun).personIndex;
-  const wrongForm = correct.fr.replace(correct.form, forms[(person + 1) % 6]);
+  // Wrong-form distractor must visibly differ from the correct form.
+  const wrong = forms.find((form, index) => index !== person && form !== correct.form)
+    ?? forms[(person + 1) % 6];
+  const wrongForm = correct.fr.replace(correct.form, wrong);
   const semantic = top30SeededShuffle(
     top30PhrasesForVerb(verb.id).filter((item) => item.id !== correct.id && item.fr !== correct.fr),
     seed + 7,
   ).map((item) => item.fr);
   return rotateChoices(correct.fr, [wrongForm, ...semantic], seed);
 }
+/**
+ * Meaning-match choices: near meanings from the same verb, preferring the
+ * same context / pronoun / tense, never unrelated verbs or topics.
+ */
+function meaningChoices(phrase: Top30Phrase, seed: number): string[] {
+  const pool = top30PhrasesForVerb(phrase.verbId)
+    .filter((item) => item.id !== phrase.id && item.darija !== phrase.darija)
+    .map((item) => ({
+      item,
+      score: (item.context === phrase.context ? 4 : 0)
+        + (item.pronoun === phrase.pronoun ? 2 : 0)
+        + (item.tense === phrase.tense ? 1 : 0),
+    }))
+    .sort((a, b) => b.score - a.score);
+  const near = pool.slice(0, 6).map((entry) => entry.item.darija);
+  return rotateChoices(phrase.darija, top30SeededShuffle(near, seed + 5), seed);
+}
+
 function buildTiles(phrase: Top30Phrase, seed: number): string[] {
   const words = phrase.fr.split(/\s+/).filter(Boolean);
   const chunks: string[] = [];
@@ -2865,11 +3260,30 @@ function dialogueExtra(phrase: Top30Phrase): Partial<Top30ObjectiveFields> {
     promptEnglish: phrase.english,
   };
 }
-function pickPhrase(verbId: string, pronoun: Top30PronounId, tense: Tense, seed: number): Top30Phrase {
+function pickCorePhrase(verbId: string, seed: number): Top30Phrase {
+  const core = top30PhrasesForVerb(verbId).filter(
+    (item) => item.kind === "core" && item.pronoun === "je" && item.tense === "present",
+  );
+  return core.length
+    ? top30SeededShuffle(core, seed)[0]
+    : pickPhrase(verbId, "je", "present", seed);
+}
+
+function pickPhrase(
+  verbId: string,
+  pronoun: Top30PronounId,
+  tense: Tense,
+  seed: number,
+  excludePhraseIds?: Set<string>,
+): Top30Phrase {
   const all = top30PhrasesForVerb(verbId);
-  const matches = all.filter((item) => item.pronoun === pronoun && item.tense === tense);
-  const pool = matches.length ? matches : all.filter((item) => item.pronoun === pronoun);
-  const list = pool.length ? pool : all;
+  const fresh = excludePhraseIds?.size
+    ? all.filter((item) => !excludePhraseIds.has(item.id))
+    : all;
+  const source = fresh.length ? fresh : all;
+  const matches = source.filter((item) => item.pronoun === pronoun && item.tense === tense);
+  const pool = matches.length ? matches : source.filter((item) => item.pronoun === pronoun);
+  const list = pool.length ? pool : source;
   return top30SeededShuffle(list, seed)[0];
 }
 
@@ -2877,16 +3291,31 @@ function pickPhrase(verbId: string, pronoun: Top30PronounId, tense: Tense, seed:
  * Four short objective review missions for one verb (board reward loop).
  * Seeded by session/attempt so replay changes phrases and answer positions.
  */
-export function top30VerbMissions(verb: MasterVerb, levelNumber: number, seed = levelNumber): Top30Mission[] {
-  const meaningPhrase = pickPhrase(verb.id, "je", "present", seed + 1);
-  const formPhrase = pickPhrase(verb.id, "tu", "present", seed + 2);
-  const buildPhrase = pickPhrase(verb.id, "nous", "present", seed + 3);
+export function top30VerbMissions(
+  verb: MasterVerb,
+  levelNumber: number,
+  seed = levelNumber,
+  excludePhraseIds?: Set<string>,
+): Top30Mission[] {
+  // Missions never repeat a teach-queue phrase (or each other) when the
+  // phrase bank has a fresh alternative.
+  const used = new Set<string>(excludePhraseIds ?? []);
+  const pick = (pronoun: Top30PronounId, tense: Tense, offset: number) => {
+    const phrase = pickPhrase(verb.id, pronoun, tense, seed + offset, used);
+    used.add(phrase.id);
+    return phrase;
+  };
+  const meaningPhrase = pick("je", "present", 1);
+  const formPhrase = pick("tu", "present", 2);
+  const buildPhrase = pick("nous", "present", 3);
   const tenseOptions: Tense[] = ["passeCompose", "imparfait", "futurSimple"];
   const tense = tenseOptions[Math.abs(Math.floor(seed)) % 3];
-  const tensePool = top30PhrasesForVerb(verb.id).filter((item) => item.tense === tense);
+  const tensePool = top30PhrasesForVerb(verb.id)
+    .filter((item) => item.tense === tense && !used.has(item.id));
   const tensePhrase = tensePool.length
     ? top30SeededShuffle(tensePool, seed + 4)[0]
-    : pickPhrase(verb.id, "vous", "futurSimple", seed + 4);
+    : pick("vous", "futurSimple", 4);
+  used.add(tensePhrase.id);
   const missions: Top30Mission[] = [
     {
       id: `mission-meaning-${meaningPhrase.id}-${seed}`, kind: "meaning", verbId: verb.id,
@@ -2900,7 +3329,7 @@ export function top30VerbMissions(verb: MasterVerb, levelNumber: number, seed = 
     {
       id: `mission-form-${formPhrase.id}-${seed}`, kind: "form", verbId: verb.id,
       pronoun: formPhrase.pronoun, tense: formPhrase.tense,
-      promptFr: blankPhrase(formPhrase), answerFr: formPhrase.fr, attempts: 0,
+      promptFr: blankPhraseWithMarker(formPhrase), answerFr: formPhrase.fr, attempts: 0,
       ...objectiveFields("formChoice", formPhrase,
         formChoices(verb, formPhrase, seed + 12), formPhrase.form),
     },
@@ -2915,7 +3344,7 @@ export function top30VerbMissions(verb: MasterVerb, levelNumber: number, seed = 
     {
       id: `mission-tense-${tensePhrase.id}-${seed}`, kind: "form", verbId: verb.id,
       pronoun: tensePhrase.pronoun, tense: tensePhrase.tense,
-      promptFr: blankPhrase(tensePhrase), answerFr: tensePhrase.fr, attempts: 0,
+      promptFr: blankPhraseWithMarker(tensePhrase), answerFr: tensePhrase.fr, attempts: 0,
       ...objectiveFields("tenseTransform", tensePhrase,
         formChoices(verb, tensePhrase, seed + 14), tensePhrase.form),
     },
@@ -2924,12 +3353,19 @@ export function top30VerbMissions(verb: MasterVerb, levelNumber: number, seed = 
 }
 
 /** Three objective review missions for a scenario/review board. */
-export function top30BossMissions(verbIds: string[], seed: number): Top30Mission[] {
+export function top30BossMissions(
+  verbIds: string[],
+  seed: number,
+  excludePhraseIds?: Set<string>,
+): Top30Mission[] {
   const chosen = top30SeededShuffle(verbIds, seed + 31).slice(0, 3);
+  const used = new Set<string>(excludePhraseIds ?? []);
   return chosen.map((verbId, index) => {
     const verb = verbById[verbId];
-    const phrases = top30PhrasesForVerb(verbId);
-    const phrase = top30SeededShuffle(phrases, seed + index * 17)[0];
+    const all = top30PhrasesForVerb(verbId);
+    const fresh = all.filter((item) => !used.has(item.id));
+    const phrase = top30SeededShuffle(fresh.length ? fresh : all, seed + index * 17)[0];
+    used.add(phrase.id);
     const drill: Top30DrillKind = index === 0 ? "dialogueReply" : index === 1 ? "formChoice" : "meaningMatch";
     return {
       id: `boss-objective-${phrase.id}-${seed}-${index}`,
@@ -2937,7 +3373,7 @@ export function top30BossMissions(verbIds: string[], seed: number): Top30Mission
       verbId,
       pronoun: phrase.pronoun, tense: phrase.tense,
       meaningDirection: drill === "meaningMatch" ? "meaningToVerb" : undefined,
-      promptFr: drill === "formChoice" ? blankPhrase(phrase)
+      promptFr: drill === "formChoice" ? blankPhraseWithMarker(phrase)
         : drill === "meaningMatch" ? phrase.darija
         : DIALOGUE_OPENERS[phrase.context],
       answerFr: phrase.fr, attempts: 0,
@@ -2963,7 +3399,7 @@ export function top30BossMissions(verbIds: string[], seed: number): Top30Mission
 
 export type Top30TeachStage =
   | "anchor" | "pattern" | "build" | "hide" | "flip"
-  | "time" | "useIt" | "personal" | "ready";
+  | "time" | "useIt" | "personal" | "ready" | "boardTeaser";
 
 export interface Top30TeachStep extends Top30ObjectiveFields {
   id: string;
@@ -3201,7 +3637,7 @@ export const TOP30_SCENARIOS: Top30Scenario[] = [
       scenarioLine("aimer", "nous", "present", "Vous aimez le travail de nuit ?", "Oui, nous aimons le calme de la nuit à l'hôtel."),
       scenarioLine("regarder", "nous", "present", "On regarde les réservations ?", "Nous regardons les réservations avant le service du soir."),
       scenarioLine("dire", "je", "present", "Vous dites quoi aux clients ?", "Je dis bonjour et je demande ce qu'ils veulent."),
-      scenarioLine("savoir", "nous", "present", "Vous savez fermer la cuisine ?", "Oui, nous savons fermer la cuisine proprement."),
+      scenarioLine("savoir", "nous", "present", "Vous savez fermer la cuisine ?", "Oui, nous savons laisser la cuisine propre."),
     ],
   },
   {
@@ -3214,7 +3650,7 @@ export const TOP30_SCENARIOS: Top30Scenario[] = [
       scenarioLine("chercher", "je", "present", "Vous cherchez quoi ?", "Je cherche un travail à temps partiel, le soir et le week-end."),
       scenarioLine("trouver", "je", "passeCompose", "Hier, vous avez trouvé une offre ?", "Oui, hier, j'ai trouvé une offre près de chez moi."),
       scenarioLine("ecouter", "nous", "imparfait", "Avant, vous écoutiez la radio le matin ?", "Avant, nous écoutions la radio pendant le petit déjeuner."),
-      scenarioLine("acheter", "nous", "futurSimple", "Demain, vous achèterez les courses ?", "Oui, demain, nous achèterons les courses au marché."),
+      scenarioLine("acheter", "nous", "futurSimple", "Demain, vous achèterez les courses ?", "Oui, demain, nous achèterons les légumes au marché."),
       scenarioLine("payer", "ilsElles", "present", "Ils paient le loyer quand ?", "Ils paient le loyer le premier jour du mois."),
       scenarioLine("chercher", "nous", "present", "Vous cherchez vos badges ?", "Oui, nous cherchons nos badges dans nos sacs."),
       scenarioLine("trouver", "nous", "present", "On trouve la banque où ?", "Nous trouvons la banque à côté de la gare."),
@@ -3277,56 +3713,78 @@ function objectiveTeachStep(
 }
 
 /**
- * Max 8 screens per verb: anchor, pattern (present groups + all tense
- * chunks taught before testing), five seeded objective drills covering
- * tu/nous/il-elle-on/vous/ils-elles + a non-present tense, ready.
- * Je is the anchor and returns in missions/review.
+ * Max 8 screens per verb: anchor chunk (one daily phrase + meaning),
+ * present pattern chunk, then five seeded objective drills (nous build,
+ * il/elle/on meaning, vous dialogue, ils/elles pronoun flip, one taught
+ * tense) with a board teaser after the second drill. No ready screen:
+ * the last drill flows straight into the board. Je is the anchor; tu
+ * form choice returns in missions, so every pronoun is graded in-level.
  */
 export function top30VerbTeachSteps(
   verb: MasterVerb, levelNumber: number, seed = levelNumber * 1009,
 ): Top30TeachStep[] {
-  const je = pickPhrase(verb.id, "je", "present", seed + 1);
-  const tu = pickPhrase(verb.id, "tu", "present", seed + 2);
-  const il = pickPhrase(verb.id, "ilElleOn", "present", seed + 3);
-  const nous = pickPhrase(verb.id, "nous", "present", seed + 4);
-  const vous = pickPhrase(verb.id, "vous", "present", seed + 5);
+  const je = pickCorePhrase(verb.id, seed + 1);
+  const used = new Set<string>([je.id]);
+  const pick = (pronoun: Top30PronounId, tense: Tense, offset: number) => {
+    const phrase = pickPhrase(verb.id, pronoun, tense, seed + offset, used);
+    used.add(phrase.id);
+    return phrase;
+  };
+  const il = pick("ilElleOn", "present", 3);
+  const nous = pick("nous", "present", 4);
+  const vous = pick("vous", "present", 5);
   const tenseOptions: Tense[] = ["passeCompose", "imparfait", "futurSimple"];
   const tense = tenseOptions[Math.abs(Math.floor(seed / 7)) % 3];
-  const tensePool = top30PhrasesForVerb(verb.id).filter((item) => item.tense === tense);
+  const tensePool = top30PhrasesForVerb(verb.id)
+    .filter((item) => item.tense === tense && !used.has(item.id));
   const tensePhrase = tensePool.length
     ? top30SeededShuffle(tensePool, seed + 6)[0]
-    : pickPhrase(verb.id, "je", "futurSimple", seed + 6);
-  // Semantic flip: same complement, je -> nous/ils-elles.
-  const flipTarget: Top30PronounId = Math.abs(Math.floor(seed)) % 2 ? "ilsElles" : "nous";
+    : pick("je", "futurSimple", 6);
+  used.add(tensePhrase.id);
+  const tenseChunk = top30TenseChunk(verb, tensePhrase.tense);
+  const timeStep = objectiveTeachStep(
+    "time", verb, "tenseTransform", tensePhrase, blankPhraseWithMarker(tensePhrase),
+    formChoices(verb, tensePhrase, seed + 16), tensePhrase.form, seed + 16,
+  );
+  // The time drill teaches its one tense: chunk in sourceFr, chunk note
+  // first in the explanation, then the specific pronoun contrast.
+  timeStep.sourceFr = tenseChunk.chunkFr;
+  timeStep.explanationDarija = `${tenseChunk.noteDarija} ${timeStep.explanationDarija ?? ""}`.trim();
+  timeStep.explanationEnglish = `${tenseChunk.noteEnglish} ${timeStep.explanationEnglish ?? ""}`.trim();
+  timeStep.explanationFrancais = `${tenseChunk.noteFrancais} ${timeStep.explanationFrancais ?? ""}`.trim();
+  // Pronoun flip je -> ils/elles, same complement, visibly wrong form.
   const flipSource = top30PronounSentence(verb, "je", "present");
-  const flipAnswer = top30PronounSentence(verb, flipTarget, "present");
-  const flipForm = conjugate(verb, "present")[top30Pronoun(flipTarget).personIndex];
-  const flipWrong = flipAnswer.replace(flipForm, conjugate(verb, "present")[1]);
-  const flipSemantic = pickPhrase(verb.id, flipTarget, "present", seed + 8).fr;
+  const flipAnswer = top30PronounSentence(verb, "ilsElles", "present");
+  const flipForm = conjugate(verb, "present")[top30Pronoun("ilsElles").personIndex];
+  const flipWrongSpelling = conjugate(verb, "present")
+    .find((form) => form !== flipForm) ?? flipForm;
+  const flipWrong = flipAnswer.replace(flipForm, flipWrongSpelling);
+  const flipSemanticPhrase = pick("ilsElles", "present", 8);
+  const flipSemantic = flipSemanticPhrase.fr;
+  const flipStep = teachStep(
+    "flip", verb, `${flipSource} → ${top30Pronoun("ilsElles").label} ?`, flipAnswer, {
+      pronoun: "ilsElles", tense: "present",
+      drill: "pronounFlip",
+      // Semantic-choice phrase id: keeps missions from repeating it.
+      phraseId: flipSemanticPhrase.id,
+      choices: rotateChoices(flipAnswer, [flipWrong, flipSemantic, flipSource], seed + 15),
+      correctChoice: flipAnswer,
+      highlightForm: flipForm,
+      sourceFr: flipSource,
+      ...specificExplanationFor(verb, "ilsElles", "present", flipForm),
+      id: `flip-${verb.id}-ilsElles-${seed}`,
+    },
+  );
   const drills: Top30TeachStep[] = [
-    objectiveTeachStep("build", verb, "formChoice", tu, blankPhrase(tu),
-      formChoices(verb, tu, seed + 11), tu.form, seed + 11),
+    flipStep,
     objectiveTeachStep("build", verb, "buildPhrase", nous, nous.darija,
       [], nous.fr, seed + 12, buildTiles(nous, seed + 12)),
     objectiveTeachStep("hide", verb, "meaningMatch", il, il.fr,
-      rotateChoices(il.darija,
-        top30SeededShuffle(top30PhrasesForVerb(verb.id).filter((item) => item.id !== il.id), seed + 13)
-          .map((item) => item.darija),
-        seed + 13),
-      il.darija, seed + 13),
+      meaningChoices(il, seed + 13), il.darija, seed + 13),
     objectiveTeachStep("useIt", verb, "dialogueReply", vous,
       DIALOGUE_OPENERS[vous.context], phraseChoices(verb, vous, seed + 14), vous.fr, seed + 14),
-    teachStep("flip", verb, `${flipSource} → ${top30Pronoun(flipTarget).label} ?`, flipAnswer, {
-      pronoun: flipTarget, tense: "present",
-      ...objectiveFields("pronounFlip", je,
-        rotateChoices(flipAnswer, [flipWrong, flipSemantic, flipSource], seed + 15),
-        flipAnswer, undefined, { sourceFr: flipSource, highlightForm: flipForm }),
-      id: `flip-${verb.id}-${flipTarget}-${seed}`,
-    }),
-    objectiveTeachStep("time", verb, "tenseTransform", tensePhrase, blankPhrase(tensePhrase),
-      formChoices(verb, tensePhrase, seed + 16), tensePhrase.form, seed + 16),
+    timeStep,
   ];
-  // Attach prompt meaning / interlocutor where the drill needs it.
   for (const step of drills) {
     const phrase = top30PhrasesForVerb(verb.id).find((item) => item.id === step.phraseId);
     if (!phrase) continue;
@@ -3338,19 +3796,38 @@ export function top30VerbTeachSteps(
     if (step.drill === "dialogueReply") Object.assign(step, dialogueExtra(phrase));
   }
   const ordered = top30SeededShuffle(drills, seed + 23);
+  const presentChunk = top30TenseChunk(verb, "present");
+  const patternForms = top30PresentLadder(verb).map((row) => row.form).join(" · ");
   return [
+    // Anchor chunk only: phrase + meaning, no tense dump.
     teachStep("anchor", verb, je.fr, je.fr, {
       pronoun: je.pronoun, tense: je.tense,
       ...objectiveFields("formChoice", je, [], je.form),
       id: `anchor-${je.id}-${seed}`,
     }),
-    ...ordered,
-    teachStep("ready", verb, verb.infinitive, je.fr, {
-      pronoun: je.pronoun, tense: je.tense,
-      ...objectiveFields("formChoice", je, [], je.form),
-      phraseId: undefined,
-      id: `ready-${verb.id}-${seed}`,
+    // Present pattern chunk only (one tense), non-graded.
+    teachStep("pattern", verb, verb.infinitive, patternForms, {
+      tense: "present",
+      highlightForm: je.form,
+      sourceFr: presentChunk.chunkFr,
+      explanationDarija: presentChunk.noteDarija,
+      explanationEnglish: presentChunk.noteEnglish,
+      explanationFrancais: presentChunk.noteFrancais,
+      id: `pattern-${verb.id}-${seed}`,
     }),
+    ordered[0],
+    ordered[1],
+    // Board teaser: preview the phrase tile waiting on the board.
+    teachStep("boardTeaser", verb, je.fr, je.fr, {
+      pronoun: je.pronoun, tense: je.tense,
+      highlightForm: je.form,
+      translationDarija: je.darija,
+      translationEnglish: je.english,
+      id: `boardTeaser-${verb.id}-${seed}`,
+    }),
+    ordered[2],
+    ordered[3],
+    ordered[4],
   ];
 }
 
@@ -3384,29 +3861,33 @@ export function top30MixedTeachSteps(verbIds: string[], seed = 42): Top30TeachSt
       const person = top30Pronoun(line.pronoun).personIndex;
       const correctForm = phrase?.form && line.answerFr.includes(phrase.form)
         ? phrase.form : forms[person];
-      const wrongForm = line.answerFr.replace(correctForm, forms[(person + 1) % 6]);
+      const wrongSpelling = forms.find((form, i) => i !== person && form !== correctForm)
+        ?? forms[(person + 1) % 6];
+      const wrongForm = line.answerFr.replace(correctForm, wrongSpelling);
       const semantic = top30SeededShuffle(
         scenario.lines.filter((item) => item.answerFr !== line.answerFr),
         seed + index,
       ).map((item) => item.answerFr);
+      const fields = objectiveFields(
+        "scenarioReply", phrase,
+        rotateChoices(line.answerFr, [wrongForm, ...semantic], seed + index),
+        line.answerFr, undefined, { interlocutorFr: line.promptFr },
+      );
+      if (!phrase || phrase.fr !== line.answerFr) {
+        // Translation must come from the exact phrase shown; a different
+        // bank phrase would mistranslate the scenario line.
+        fields.translationDarija = undefined;
+        fields.translationEnglish = undefined;
+        fields.phraseId = undefined;
+        Object.assign(fields, specificExplanationFor(verb, line.pronoun, line.tense, correctForm));
+        fields.highlightForm = correctForm;
+      }
       return teachStep("useIt", verb, line.promptFr, line.answerFr, {
         pronoun: line.pronoun, tense: line.tense,
-        ...objectiveFields(
-          "scenarioReply", phrase,
-          rotateChoices(line.answerFr, [wrongForm, ...semantic], seed + index),
-          line.answerFr, undefined, { interlocutorFr: line.promptFr },
-        ),
+        ...fields,
         id: `scenario-${groupIndex}-${index}-${line.verbId}-${seed}`,
       });
     });
-    const first = verbById[verbIds[0]];
-    const anchor = pickPhrase(first.id, "je", "present", seed);
-    steps.push(teachStep("ready", first, first.infinitive, anchor.fr, {
-      pronoun: anchor.pronoun, tense: anchor.tense,
-      ...objectiveFields("formChoice", anchor, [], anchor.form),
-      phraseId: undefined,
-      id: `ready-scenario-${groupIndex}-${seed}`,
-    }));
     return steps;
   }
   const steps: Top30TeachStep[] = [];
@@ -3433,16 +3914,6 @@ export function top30MixedTeachSteps(verbIds: string[], seed = 42): Top30TeachSt
     Object.assign(dialogue, dialogueExtra(second));
     steps.push(dialogue);
   });
-  const first = verbById[verbIds[0]];
-  if (first) {
-    const anchor = pickPhrase(first.id, "je", "present", seed);
-    steps.push(teachStep("ready", first, first.infinitive, anchor.fr, {
-      pronoun: anchor.pronoun, tense: anchor.tense,
-      ...objectiveFields("formChoice", anchor, [], anchor.form),
-      phraseId: undefined,
-      id: `ready-review-${first.id}-${seed}`,
-    }));
-  }
   return steps;
 }
 
@@ -3467,6 +3938,9 @@ export interface Top30MatchSnapshot {
   combo: number;
   nextTileId: number;
   rngState: number;
+  eventKind?: Top30EventKind;
+  eventMovesLeft?: number;
+  bonusPos?: Top30Pos;
 }
 
 export interface Top30MissionFeedback {
@@ -3529,6 +4003,33 @@ export interface Top30MatchSession {
   pendingBoardCoins: number;
   builtTileIndexes: number[];
   selectedPos: Top30Pos | null;
+  /** Correct teach/mission answers this session (drives growth stage). */
+  growthCorrect: number;
+  friendMood: Top30FriendMood;
+  /** Special planted by the latest answer-combo milestone, if any. */
+  comboCharge: Top30Special | null;
+  /** Machine-readable notice, e.g. "combo-3-row" or "festival-rush". */
+  comboChargeNotice: string | null;
+  /** Correct mission waiting for the player to pick a reward. */
+  missionRewardPending: boolean;
+  lastPhraseBonus: { form: string; phrase: string; coins: number } | null;
+  eventKind: Top30EventKind;
+  eventMovesLeft: number;
+  /** Boss festival lanterns lit (0..10); wrong dims one, retry relights. */
+  festivalLights: number;
+  festivalRushDone: boolean;
+  replayGoal: {
+    id: string;
+    labelDarija: string;
+    labelEnglish: string;
+    labelFrancais: string;
+    target: number;
+  } | null;
+  replayGoalDone: boolean;
+  /** Leftover moves converted to bonus cascades on win. */
+  bonusCascadeMoves: number;
+  chestChoices: { coins: number; powerup: Top30PowerupId | null; label: string }[];
+  chestRevealed: number[];
   nextTileId: number;
   rngState: number;
   seed: number;
@@ -3545,10 +4046,125 @@ export function top30BonusPosForSeed(seed: number, salt = 0): Top30Pos {
   };
 }
 
-function bonusCleared(steps: Top30CascadeStep[], bonusPos: Top30Pos): boolean {
-  return steps.some((step) => step.cleared.some(
-    (item) => item.pos.row === bonusPos.row && item.pos.col === bonusPos.col,
-  ));
+const TOP30_EVENT_KINDS: Top30EventKind[] = ["gift", "rain", "bee", "mole"];
+
+function eventKindForSeed(seed: number, salt = 0): Top30EventKind {
+  return TOP30_EVENT_KINDS[Math.abs(Math.floor(seed) + salt * 7) % TOP30_EVENT_KINDS.length];
+}
+
+/** Plant a special on a plain tile (preferring the goal crop), visibly. */
+function plantSpecialOnBoard(
+  board: Top30Tile[][],
+  special: Top30Special,
+  seed: number,
+  targetKind?: Top30TileKind,
+): Top30Tile[][] {
+  const flat = board.flatMap((line, row) => line.map((tile, col) => ({ tile, row, col })));
+  const plain = flat.filter(({ tile }) => !tile.special && !tile.event && !tile.phraseForm);
+  const pool = plain.length ? plain : flat.filter(({ tile }) => !tile.special);
+  if (!pool.length) return board;
+  const preferred = targetKind ? pool.filter(({ tile }) => tile.kind === targetKind) : [];
+  const choices = preferred.length ? preferred : pool;
+  const pick = choices[Math.abs(Math.floor(seed)) % choices.length];
+  const next = cloneBoard(board);
+  next[pick.row][pick.col] = { ...next[pick.row][pick.col], special };
+  return next;
+}
+
+/** Plant an event on a plain tile; returns board + position, or null. */
+function plantEventTile(
+  board: Top30Tile[][],
+  event: Top30EventKind,
+  seed: number,
+): { board: Top30Tile[][]; pos: Top30Pos } | null {
+  const flat = board.flatMap((line, row) => line.map((tile, col) => ({ tile, row, col })));
+  const pool = flat.filter(({ tile }) => !tile.special && !tile.event && !tile.phraseForm);
+  if (!pool.length) return null;
+  const pick = pool[Math.abs(Math.floor(seed)) % pool.length];
+  const next = cloneBoard(board);
+  next[pick.row][pick.col] = { ...next[pick.row][pick.col], event };
+  return { board: next, pos: { row: pick.row, col: pick.col } };
+}
+
+/** Plant a daily-phrase tile on a plain goal-crop tile (kind unchanged). */
+function plantPhraseTile(
+  board: Top30Tile[][],
+  phrase: Top30Phrase,
+  targetKind: Top30TileKind,
+  seed: number,
+): Top30Tile[][] {
+  const flat = board.flatMap((line, row) => line.map((tile, col) => ({ tile, row, col })));
+  const pool = flat.filter(({ tile }) =>
+    tile.kind === targetKind && !tile.special && !tile.event && !tile.phraseForm);
+  const fallback = flat.filter(({ tile }) => !tile.special && !tile.event && !tile.phraseForm);
+  const choices = pool.length ? pool : fallback;
+  if (!choices.length) return board;
+  const pick = choices[Math.abs(Math.floor(seed)) % choices.length];
+  const next = cloneBoard(board);
+  next[pick.row][pick.col] = {
+    ...next[pick.row][pick.col],
+    phraseForm: phrase.form,
+    phraseFr: phrase.fr,
+  };
+  return next;
+}
+
+export interface Top30ChestChoice {
+  coins: number;
+  powerup: Top30PowerupId | null;
+  label: string;
+}
+
+function makeChestChoices(seed: number, stars: number): Top30ChestChoice[] {
+  const choices: Top30ChestChoice[] = [
+    { coins: 30 + stars * 10, powerup: "hint", label: "صندوق التلميح" },
+    { coins: 20 + stars * 15, powerup: stars >= 3 ? "blast" : "shuffle", label: "صندوق القوة" },
+    { coins: 50 + stars * 20, powerup: null, label: "صندوق الذهب" },
+  ];
+  return top30SeededShuffle(choices, seed + stars * 101);
+}
+
+function makeReplayGoal(
+  state: Top30MethodState | undefined,
+  nodeId: string,
+  targetScore: number,
+  seed: number,
+): Top30MatchSession["replayGoal"] {
+  if (!state || !(state.levelStars[nodeId] > 0)) return null;
+  const variants: NonNullable<Top30MatchSession["replayGoal"]>[] = [
+    {
+      id: "score",
+      labelDarija: "اجمع نقاط أكثر من قبل",
+      labelEnglish: "Beat your old score",
+      labelFrancais: "Bats ton ancien score",
+      target: targetScore + 400,
+    },
+    {
+      id: "combo",
+      labelDarija: "اعمل سلسلة أجوبة طويلة",
+      labelEnglish: "Build a long answer combo",
+      labelFrancais: "Fais une longue série de réponses",
+      target: 6,
+    },
+    {
+      id: "clean",
+      labelDarija: "اسال بلا غلطة في المهام",
+      labelEnglish: "Finish with no mission mistakes",
+      labelFrancais: "Termine sans faute aux missions",
+      target: 0,
+    },
+  ];
+  return variants[Math.abs(Math.floor(seed)) % variants.length];
+}
+
+function replayGoalMet(session: Top30MatchSession): boolean {
+  const goal = session.replayGoal;
+  if (!goal) return false;
+  if (goal.id === "score") return session.score >= goal.target;
+  if (goal.id === "combo") return session.bestAnswerCombo >= goal.target;
+  if (goal.id === "clean") return session.missionWrong <= goal.target
+    && top30MissionsMet(session) && top30BoardGoalMet(session);
+  return false;
 }
 
 function makeMatchSession(
@@ -3557,27 +4173,45 @@ function makeMatchSession(
   verbIds: string[],
   difficulty: number,
   seed: number,
+  state?: Top30MethodState,
 ): Top30MatchSession {
   const kindCount = kind === "boss" ? 6 : 5;
   const generated = top30GenerateBoard(seed, kindCount);
   // Goal crop must exist on the board and in refills. With five kinds, corn
   // is not generated, so never ask for corn in those levels.
   const availableKinds = TARGET_KINDS.slice(0, kindCount);
-  const targetKind = availableKinds[Math.abs(seed) % availableKinds.length];
+  const targetKind = availableKinds[Math.abs(Math.floor(seed)) % availableKinds.length];
   const boss = kind !== "verb";
+  const teachQueue = top30TeachStepsForSession(kind, verbIds, difficulty, seed);
+  // Missions exclude every teach phrase so nothing repeats within a level.
+  const teachPhraseIds = new Set(
+    teachQueue.map((step) => step.phraseId).filter(Boolean) as string[],
+  );
   const missions = boss
-    ? top30BossMissions(verbIds, seed)
-    : top30VerbMissions(verbById[verbIds[0]], difficulty + 1, seed);
+    ? top30BossMissions(verbIds, seed, teachPhraseIds)
+    : top30VerbMissions(verbById[verbIds[0]], difficulty + 1, seed, teachPhraseIds);
+  const targetScore = boss ? 400 : 200 + difficulty * 8;
+  // Plant one daily-phrase tile and one seeded event tile on the board.
+  const phraseVerbId = verbIds[Math.abs(Math.floor(seed / 3)) % verbIds.length];
+  const dailyPhrase = pickCorePhrase(phraseVerbId, seed + 77);
+  let board = plantPhraseTile(generated.board, dailyPhrase, targetKind, seed + 5);
+  const eventKind = eventKindForSeed(seed);
+  const plantedEvent = plantEventTile(board, eventKind, seed + 9);
+  let bonusPos = top30BonusPosForSeed(seed);
+  if (plantedEvent) {
+    board = plantedEvent.board;
+    bonusPos = plantedEvent.pos;
+  }
   return {
     nodeId,
     kind,
     verbIds,
     phase: "intro",
-    board: generated.board,
+    board,
     kindCount,
     targetKind,
     targetCount: boss ? 8 : 5,
-    targetScore: boss ? 400 : 200 + difficulty * 8,
+    targetScore,
     collected: {},
     score: 0,
     movesLeft: boss ? 14 : 12,
@@ -3591,12 +4225,12 @@ function makeMatchSession(
     missionWrong: 0,
     movesSinceMission: 0,
     missionFeedback: null,
-    teachQueue: top30TeachStepsForSession(kind, verbIds, difficulty, seed),
+    teachQueue,
     teachIndex: 0,
     teachFeedback: null,
     undoSnapshot: null,
     hintMove: null,
-    bonusPos: top30BonusPosForSeed(seed),
+    bonusPos,
     starsEarned: 0,
     coinsEarned: 0,
     xpEarned: 0,
@@ -3609,6 +4243,21 @@ function makeMatchSession(
     pendingBoardCoins: 0,
     builtTileIndexes: [],
     selectedPos: null,
+    growthCorrect: 0,
+    friendMood: "idle",
+    comboCharge: null,
+    comboChargeNotice: null,
+    missionRewardPending: false,
+    lastPhraseBonus: null,
+    eventKind,
+    eventMovesLeft: 6,
+    festivalLights: 0,
+    festivalRushDone: false,
+    replayGoal: makeReplayGoal(state, nodeId, targetScore, seed),
+    replayGoalDone: false,
+    bonusCascadeMoves: 0,
+    chestChoices: [],
+    chestRevealed: [],
     nextTileId: generated.nextTileId,
     rngState: generated.rngState,
     seed,
@@ -3630,7 +4279,7 @@ export function top30StartLevel(
   const difficulty = node.kind === "verb" ? (node.levelNumber ?? 1) - 1 : node.groupIndex * 5 + 5;
   return touchStreak({
     ...state,
-    matchSession: makeMatchSession(node.id, node.kind, node.verbIds, difficulty, seed),
+    matchSession: makeMatchSession(node.id, node.kind, node.verbIds, difficulty, seed, state),
   }, seed);
 }
 
@@ -3645,7 +4294,7 @@ export function top30StartReviewLevel(
   if (!ids.length) return state;
   return touchStreak({
     ...state,
-    matchSession: makeMatchSession("review", "review", ids, 10, seed),
+    matchSession: makeMatchSession("review", "review", ids, 10, seed, state),
   }, seed);
 }
 
@@ -3660,6 +4309,162 @@ export function top30CurrentTeachStep(state: Top30MethodState): Top30TeachStep |
   const session = state.matchSession;
   if (!session || session.phase !== "intro") return null;
   return session.teachQueue[session.teachIndex] ?? null;
+}
+
+/* ---------------- daily quest, mystery seed, collection ---------------- */
+
+export type Top30DailyQuestKind = "dialogue" | "match4" | "watering";
+
+export interface Top30DailyQuest {
+  id: string;
+  kind: Top30DailyQuestKind;
+  day: string;
+  target: number;
+  progress: number;
+  claimed: boolean;
+  labelDarija: string;
+  labelEnglish: string;
+  labelFrancais: string;
+}
+
+const DAILY_QUEST_META: Record<Top30DailyQuestKind, {
+  target: number;
+  labelDarija: string;
+  labelEnglish: string;
+  labelFrancais: string;
+}> = {
+  dialogue: {
+    target: 3,
+    labelDarija: "جاوب صحيح في 3 حوارات",
+    labelEnglish: "Answer 3 dialogues correctly",
+    labelFrancais: "Réponds juste à 3 dialogues",
+  },
+  match4: {
+    target: 2,
+    labelDarija: "اصنع قطعة خاصة مرتين",
+    labelEnglish: "Create a special tile twice",
+    labelFrancais: "Crée une tuile spéciale deux fois",
+  },
+  watering: {
+    target: 3,
+    labelDarija: "اسق 3 أفعال في المراجعة",
+    labelEnglish: "Water 3 verbs in review",
+    labelFrancais: "Arrose 3 verbes en révision",
+  },
+};
+
+/** Deterministic daily quest for the local day containing `now`. */
+export function top30DailyQuest(state: Top30MethodState, now = Date.now()): Top30DailyQuest {
+  const day = top30LocalDayKey(now);
+  const hash = [...day].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const kinds: Top30DailyQuestKind[] = ["dialogue", "match4", "watering"];
+  const kind = kinds[hash % kinds.length];
+  const meta = DAILY_QUEST_META[kind];
+  const progress = state.dailyQuestDay === day
+    ? Math.min(meta.target, state.dailyQuestProgress)
+    : 0;
+  return {
+    id: `daily-${day}-${kind}`,
+    kind,
+    day,
+    target: meta.target,
+    progress,
+    claimed: state.dailyQuestClaimedDay === day,
+    labelDarija: meta.labelDarija,
+    labelEnglish: meta.labelEnglish,
+    labelFrancais: meta.labelFrancais,
+  };
+}
+
+function applyDailyProgress(
+  state: Top30MethodState,
+  kind: Top30DailyQuestKind,
+  amount: number,
+  now: number,
+): Top30MethodState {
+  if (amount <= 0) return state;
+  const quest = top30DailyQuest(state, now);
+  if (quest.kind !== kind || quest.claimed) return state;
+  const progress = Math.min(quest.target, quest.progress + amount);
+  if (state.dailyQuestDay === quest.day && state.dailyQuestProgress === progress) return state;
+  return { ...state, dailyQuestDay: quest.day, dailyQuestProgress: progress };
+}
+
+/** Claim the daily quest coins once, when its target is reached. */
+export function top30ClaimDailyQuest(
+  state: Top30MethodState,
+  now = Date.now(),
+): Top30MethodState {
+  const quest = top30DailyQuest(state, now);
+  if (quest.claimed || quest.progress < quest.target) return state;
+  return touchStreak({
+    ...state,
+    coins: state.coins + 25,
+    dailyQuestDay: quest.day,
+    dailyQuestClaimedDay: quest.day,
+  }, now);
+}
+
+/** Plant today's mystery seed (free, once per day until revealed). */
+export function top30PlantMysterySeed(
+  state: Top30MethodState,
+  now = Date.now(),
+): Top30MethodState {
+  const day = top30LocalDayKey(now);
+  if (state.mysterySeedDay === day && state.mysterySeedRevealedDay !== day) return state;
+  if (state.mysterySeedRevealedDay === day) return state;
+  return touchStreak({ ...state, mysterySeedDay: day }, now);
+}
+
+/**
+ * Reveal the mystery seed for coins. Only after some daily-quest progress,
+ * a completed quest, or a level win today — never for free.
+ */
+export function top30RevealMysterySeed(
+  state: Top30MethodState,
+  now = Date.now(),
+): Top30MethodState {
+  const day = top30LocalDayKey(now);
+  if (!state.mysterySeedDay || state.mysterySeedRevealedDay === day) return state;
+  const quest = top30DailyQuest(state, now);
+  const wonToday = state.matchSession?.phase === "won"
+    && top30LocalDayKey(state.matchSession.startedAt) === day;
+  if (quest.progress <= 0 && !wonToday) return state;
+  const hash = [...day].reduce((sum, ch) => sum * 31 + ch.charCodeAt(0), 7);
+  const coins = 20 + (Math.abs(hash) % 31);
+  return touchStreak({
+    ...state,
+    coins: state.coins + coins,
+    mysterySeedRevealedDay: day,
+    powerups: quest.progress >= quest.target
+      ? { ...state.powerups, hint: state.powerups.hint + 1 }
+      : state.powerups,
+  }, now);
+}
+
+/**
+ * Collection quick-check: small coin reward once per day per collected
+ * verb, only on a correct answer. Wrong answers pay and record nothing.
+ */
+export function top30CompleteCollectionQuick(
+  state: Top30MethodState,
+  verbId: string,
+  correct: boolean,
+  now = Date.now(),
+): Top30MethodState {
+  if (!correct || !verbById[verbId]) return state;
+  const collected = state.harvestedVerbIds.includes(verbId)
+    || TOP30_LEVEL_NODES.some(
+      (node) => node.verbId === verbId && (state.levelStars[node.id] ?? 0) > 0,
+    );
+  if (!collected) return state;
+  const day = top30LocalDayKey(now);
+  if (state.collectionQuickDay[verbId] === day) return state;
+  return touchStreak({
+    ...state,
+    coins: state.coins + 8,
+    collectionQuickDay: { ...state.collectionQuickDay, [verbId]: day },
+  }, now);
 }
 
 function normalizeObjectiveAnswer(value: string): string {
@@ -3773,14 +4578,53 @@ function generatedRetryStep(
       tense,
       ...objectiveFields(
         "formChoice", undefined,
-        rotateChoices(form, conjugate(verb, tense).filter((item) => item !== form), attempts + 17),
+        rotateChoices(
+          form,
+          TOP30_TENSES.flatMap((item) => conjugate(verb, item))
+            .filter((item) => item !== form && item !== verb.infinitive),
+          attempts + 17,
+        ),
         form,
       ),
+      ...specificExplanationFor(verb, candidatePronoun, tense, form),
+      highlightForm: form,
       id: `retry-generated-${verb.id}-${candidatePronoun}-${tense}-${attempts + 1}`,
       attempts: attempts + 1,
     });
   }
   return null;
+}
+
+function comboMilestone(combo: number): Top30Special | null {
+  if (combo <= 0 || combo % 3 !== 0) return null;
+  if (combo >= 9) return "rainbow";
+  if (combo >= 6) return "bomb";
+  return "row";
+}
+
+/**
+ * Shared correct/wrong answer effects: combo charge planting at 3/6/9,
+ * growth only on correct, mood happy/thirsty. Returns session fields.
+ */
+function answerEffects(
+  session: Top30MatchSession,
+  known: boolean,
+  answerCombo: number,
+): Pick<Top30MatchSession, "board" | "growthCorrect" | "friendMood" | "comboCharge" | "comboChargeNotice"> {
+  const milestone = known ? comboMilestone(answerCombo) : null;
+  return {
+    board: milestone
+      ? plantSpecialOnBoard(session.board, milestone, session.seed + answerCombo * 131, session.targetKind)
+      : session.board,
+    growthCorrect: session.growthCorrect + (known ? 1 : 0),
+    friendMood: known ? "happy" : "thirsty",
+    comboCharge: milestone ?? session.comboCharge,
+    // Notice persists until a wrong answer so the UI can show the plant
+    // even when the milestone happened mid-queue.
+    comboChargeNotice: milestone
+      ? `combo-${answerCombo}-${milestone}`
+      : known ? session.comboChargeNotice : null,
+  };
 }
 
 /** Check a tapped/built teaching answer immediately. */
@@ -3798,14 +4642,17 @@ export function top30AnswerTeach(
   let teachQueue = session.teachQueue;
   let returnsLater = false;
   if (!known) {
-    const used = new Set(teachQueue.map((item) => item.phraseId).filter(Boolean) as string[]);
+    const used = new Set([
+      ...teachQueue.map((item) => item.phraseId),
+      ...session.missions.map((item) => item.phraseId),
+    ].filter(Boolean) as string[]);
     const phrase = freshRetryPhrase(step.verbId, used, step.attempts + 3);
     const verb = verbById[step.verbId];
     if (verb) {
       let retry: Top30TeachStep | null = null;
       if (phrase) {
         retry = objectiveTeachStep(
-          "flip", verb, "formChoice", phrase, blankPhrase(phrase),
+          "flip", verb, "formChoice", phrase, blankPhraseWithMarker(phrase),
           formChoices(verb, phrase, session.seed + step.attempts * 131 + 11), phrase.form, session.seed + step.attempts,
         );
         retry.attempts = step.attempts + 1;
@@ -3816,9 +4663,10 @@ export function top30AnswerTeach(
         );
       }
       if (retry) {
-        const readyAt = teachQueue.findIndex((item, i) => i > session.teachIndex && item.stage === "ready");
-        const cap = readyAt >= 0 ? readyAt : teachQueue.length;
-        const insertAt = Math.max(session.teachIndex + 1, Math.min(cap, session.teachIndex + 3));
+        const insertAt = Math.min(
+          teachQueue.length,
+          Math.max(session.teachIndex + 1, session.teachIndex + 3),
+        );
         teachQueue = [...teachQueue.slice(0, insertAt), retry, ...teachQueue.slice(insertAt)];
         returnsLater = true;
       }
@@ -3828,7 +4676,36 @@ export function top30AnswerTeach(
     evidenceFor(state, step.verbId), step, known, now, session.kind === "review",
   );
   const answerCombo = known ? session.answerCombo + 1 : 0;
-  return touchStreak({
+  const effects = answerEffects(session, known, answerCombo);
+  // Boss festival: correct scenario replies light lanterns (max 10), a
+  // wrong reply dims one and the retry relights it. Halfway, a festival
+  // rush plants two specials and a gift on the board, once.
+  let board = effects.board;
+  let festivalLights = session.festivalLights;
+  let festivalRushDone = session.festivalRushDone;
+  let eventKind = session.eventKind;
+  let eventMovesLeft = session.eventMovesLeft;
+  let bonusPos = session.bonusPos;
+  let comboChargeNotice = effects.comboChargeNotice;
+  if (session.kind === "boss") {
+    festivalLights = known
+      ? Math.min(10, festivalLights + 1)
+      : Math.max(0, festivalLights - 1);
+    if (known && festivalLights >= 5 && !festivalRushDone) {
+      festivalRushDone = true;
+      board = plantSpecialOnBoard(board, "row", session.seed + 501, session.targetKind);
+      board = plantSpecialOnBoard(board, "bomb", session.seed + 502, session.targetKind);
+      const gift = plantEventTile(board, "gift", session.seed + 503);
+      if (gift) {
+        board = gift.board;
+        bonusPos = gift.pos;
+        eventKind = "gift";
+        eventMovesLeft = 6;
+      }
+      comboChargeNotice = comboChargeNotice ?? "festival-rush";
+    }
+  }
+  let nextState: Top30MethodState = touchStreak({
     ...state,
     evidence: { ...state.evidence, [step.verbId]: evidence },
     totalXp: state.totalXp + xpEarned,
@@ -3837,6 +4714,14 @@ export function top30AnswerTeach(
       : [...new Set([...state.reviewVerbIds, step.verbId])],
     matchSession: {
       ...session,
+      ...effects,
+      board,
+      comboChargeNotice,
+      festivalLights,
+      festivalRushDone,
+      eventKind,
+      eventMovesLeft,
+      bonusPos,
       teachQueue,
       builtTileIndexes: [],
       answerCombo,
@@ -3851,9 +4736,16 @@ export function top30AnswerTeach(
       },
     },
   }, now);
+  if (known && (step.drill === "dialogueReply" || step.drill === "scenarioReply")) {
+    nextState = applyDailyProgress(nextState, "dialogue", 1, now);
+  }
+  if (known && session.kind === "review") {
+    nextState = applyDailyProgress(nextState, "watering", 1, now);
+  }
+  return nextState;
 }
 
-/** Advance after feedback, or directly from anchor/pattern/ready screens. */
+/** Advance after feedback, or directly from anchor/pattern/boardTeaser screens. */
 export function top30AdvanceTeach(
   state: Top30MethodState,
   now = Date.now(),
@@ -3886,7 +4778,7 @@ export function top30RestartMatch(state: Top30MethodState, seed = Date.now()): T
     : session.kind === "boss" ? (node?.groupIndex ?? 0) * 5 + 5 : 10;
   return {
     ...state,
-    matchSession: makeMatchSession(session.nodeId, session.kind, session.verbIds, difficulty, seed),
+    matchSession: makeMatchSession(session.nodeId, session.kind, session.verbIds, difficulty, seed, state),
   };
 }
 
@@ -3920,9 +4812,41 @@ export function top30MissionsMet(session: Top30MatchSession): boolean {
   return session.missionsDone >= session.missionsTarget;
 }
 
+export interface Top30StarThresholds {
+  one: number;
+  two: number;
+  three: number;
+}
+
+/** Score thresholds for 1/2/3 stars, scaled to the level's move budget. */
+export function top30StarThresholds(session: Top30MatchSession): Top30StarThresholds {
+  return {
+    one: session.targetScore,
+    two: session.targetScore + session.movesTotal * 45,
+    three: session.targetScore + session.movesTotal * 85,
+  };
+}
+
+/** Near-win: one goal left, or within a couple of moves of finishing. */
+export function top30NearWin(session: Top30MatchSession): boolean {
+  if (session.phase !== "board" && session.phase !== "mission") return false;
+  const goalsLeft = (top30CollectedTarget(session) >= session.targetCount ? 0 : 1)
+    + (session.score >= session.targetScore ? 0 : 1)
+    + (top30MissionsMet(session) ? 0 : 1);
+  return goalsLeft === 1 && session.movesLeft <= 4;
+}
+
 function starsForMatch(session: Top30MatchSession): number {
-  if (session.missionWrong === 0 && session.movesLeft >= 6) return 3;
-  if (session.missionWrong <= 2 && session.movesLeft >= 2) return 2;
+  const thresholds = top30StarThresholds(session);
+  let points = 0;
+  if (session.score >= thresholds.three) points += 2;
+  else if (session.score >= thresholds.two) points += 1;
+  if (session.missionWrong === 0) points += 1;
+  else if (session.missionWrong <= 2) points += 0.5;
+  if (session.movesLeft >= 6) points += 1;
+  else if (session.movesLeft >= 2) points += 0.5;
+  if (points >= 3) return 3;
+  if (points >= 1.5) return 2;
   return 1;
 }
 
@@ -3931,7 +4855,22 @@ function settleMatchPhase(state: Top30MethodState, session: Top30MatchSession): 
     return { ...state, matchSession: session };
   }
   if (top30BoardGoalMet(session) && top30MissionsMet(session)) {
-    const stars = starsForMatch(session);
+    // Win ends immediately; leftover moves become bonus cascades paying
+    // bonus score and coins.
+    const bonusCascadeMoves = Math.max(0, session.movesLeft);
+    const bonusScore = bonusCascadeMoves * 25;
+    const bonusCoins = bonusCascadeMoves * 2;
+    const replayDone = session.replayGoalDone || replayGoalMet(session);
+    const replayCoins = replayDone && session.replayGoal ? 20 : 0;
+    const wonSession: Top30MatchSession = {
+      ...session,
+      score: session.score + bonusScore,
+      bonusCascadeMoves,
+      replayGoalDone: replayDone,
+      friendMood: "win",
+      missionRewardPending: false,
+    };
+    const stars = starsForMatch(wonSession);
     const node = top30LevelNode(session.nodeId);
     const levelStars = node
       ? { ...state.levelStars, [node.id]: Math.max(stars, state.levelStars[node.id] ?? 0) }
@@ -3951,7 +4890,7 @@ function settleMatchPhase(state: Top30MethodState, session: Top30MatchSession): 
       : state.reviewVerbIds.filter((id) => !session.verbIds.includes(id));
     return {
       ...state,
-      coins: state.coins + session.pendingBoardCoins,
+      coins: state.coins + session.pendingBoardCoins + bonusCoins + replayCoins,
       totalXp: state.totalXp + session.pendingBoardXp,
       levelStars,
       unlockedNode,
@@ -3959,8 +4898,12 @@ function settleMatchPhase(state: Top30MethodState, session: Top30MatchSession): 
       harvestedVerbIds,
       reviewVerbIds,
       matchSession: {
-        ...session, phase: "won", starsEarned: stars, hintMove: null,
-        coinsEarned: session.coinsEarned + session.pendingBoardCoins,
+        ...wonSession, phase: "won", starsEarned: stars, hintMove: null,
+        chestChoices: session.chestChoices.length
+          ? session.chestChoices
+          : makeChestChoices(session.seed, stars),
+        chestRevealed: session.chestRevealed,
+        coinsEarned: session.coinsEarned + session.pendingBoardCoins + bonusCoins + replayCoins,
         xpEarned: session.xpEarned + session.pendingBoardXp,
         pendingBoardCoins: 0, pendingBoardXp: 0,
       },
@@ -3970,6 +4913,163 @@ function settleMatchPhase(state: Top30MethodState, session: Top30MatchSession): 
     return { ...state, matchSession: { ...session, phase: "lost", hintMove: null } };
   }
   return { ...state, matchSession: session };
+}
+
+
+interface BoardResolveApplied {
+  session: Top30MatchSession;
+  bonusEarned: boolean;
+  reviewVerbIds: string[];
+  createdSpecialCount: number;
+}
+
+/**
+ * Apply a board resolve to a session: collected/score, phrase-tile and
+ * event-tile effects, replanting, mole expiry, goal-weighted refills are
+ * already inside the resolve. Caller sets base movesLeft first.
+ */
+function applyBoardResolve(
+  state: Top30MethodState,
+  session: Top30MatchSession,
+  resolve: Top30ResolveResult,
+  options: { moveSpent: boolean; scoreCoins: boolean },
+): BoardResolveApplied {
+  const collected = { ...session.collected };
+  for (const [kind, count] of Object.entries(resolve.clearedByKind)) {
+    const tileKind = kind as Top30TileKind;
+    collected[tileKind] = (collected[tileKind] ?? 0) + (count ?? 0);
+  }
+  const cleared = resolve.steps.flatMap((step) => step.cleared);
+  const phraseCleared = cleared.filter((item) => item.phraseForm && item.phraseFr);
+  const eventsCleared = cleared.filter((item) => item.event);
+  let coins = options.scoreCoins
+    ? Math.floor(resolve.score / 100) + (resolve.maxCombo >= 3 ? 5 : 0)
+    : 0;
+  let bonusEarned = false;
+  let movesLeft = session.movesLeft;
+  let reviewVerbIds = state.reviewVerbIds;
+  let lastPhraseBonus = session.lastPhraseBonus;
+  let friendMood = session.friendMood;
+  if (phraseCleared.length) {
+    const phraseCoins = phraseCleared.length * 12;
+    coins += phraseCoins;
+    const last = phraseCleared[phraseCleared.length - 1];
+    lastPhraseBonus = {
+      form: last.phraseForm as string,
+      phrase: last.phraseFr as string,
+      coins: phraseCoins,
+    };
+    friendMood = "happy";
+  }
+  for (const item of eventsCleared) {
+    if (item.event === "gift") {
+      coins += 15;
+      movesLeft += 1;
+      bonusEarned = true;
+    } else if (item.event === "bee") {
+      coins += 10;
+    } else if (item.event === "mole") {
+      coins += 20;
+    } else if (item.event === "rain") {
+      // Rain waters one review verb away.
+      if (reviewVerbIds.length) reviewVerbIds = reviewVerbIds.slice(1);
+      friendMood = "happy";
+    }
+  }
+  let board = resolve.board;
+  let rngState = resolve.rngState;
+  if (!top30FindValidMove(board)) {
+    const shuffledBoard = top30ShuffleBoard(board, rngState + 31, session.kindCount);
+    board = shuffledBoard.board;
+    rngState = shuffledBoard.rngState;
+  }
+  // Replant a phrase tile so the daily phrase keeps returning.
+  if (phraseCleared.length) {
+    const verbId = session.verbIds[session.movesPlayed % session.verbIds.length];
+    const pronouns: Top30PronounId[] = ["je", "tu", "nous", "vous", "ilsElles", "ilElleOn"];
+    const phrase = pickPhrase(
+      verbId,
+      pronouns[session.movesPlayed % pronouns.length],
+      "present",
+      session.seed + session.movesPlayed * 37,
+    );
+    board = plantPhraseTile(board, phrase, session.targetKind, session.seed + session.movesPlayed * 41);
+  }
+  let eventKind = session.eventKind;
+  let eventMovesLeft = session.eventMovesLeft;
+  let bonusPos = session.bonusPos;
+  let comboChargeNotice = session.comboChargeNotice;
+  const findEventPos = (): Top30Pos | null => {
+    for (let row = 0; row < board.length; row += 1) {
+      for (let col = 0; col < board[row].length; col += 1) {
+        if (board[row][col].event) return { row, col };
+      }
+    }
+    return null;
+  };
+  const plantNextEvent = (salt: number) => {
+    const nextKind = eventKindForSeed(session.seed, session.movesPlayed + salt);
+    const planted = plantEventTile(board, nextKind, session.seed + session.movesPlayed * 53 + salt);
+    if (planted) {
+      board = planted.board;
+      bonusPos = planted.pos;
+      eventKind = nextKind;
+      eventMovesLeft = 6;
+    }
+  };
+  if (eventsCleared.length && !findEventPos()) {
+    plantNextEvent(1);
+  } else if (options.moveSpent) {
+    eventMovesLeft -= 1;
+    if (eventMovesLeft <= 0) {
+      if (eventKind === "mole") {
+        // The mole escapes and steals a move.
+        movesLeft = Math.max(0, movesLeft - 1);
+        comboChargeNotice = "mole-stole-move";
+        friendMood = "worried";
+      }
+      // Remove the expired event tile payload, then plant the next event.
+      board = board.map((line) => line.map((tile) => {
+        if (!tile.event) return tile;
+        const rest = { ...tile };
+        delete rest.event;
+        return rest;
+      }));
+      plantNextEvent(2);
+    }
+  }
+  const eventPos = findEventPos();
+  if (eventPos) bonusPos = eventPos;
+  const nextSession: Top30MatchSession = {
+    ...session,
+    board,
+    collected,
+    score: session.score + resolve.score + phraseCleared.length * 50,
+    movesLeft,
+    combo: resolve.maxCombo,
+    bestCombo: Math.max(session.bestCombo, resolve.maxCombo),
+    bonusPos,
+    eventKind,
+    eventMovesLeft,
+    lastPhraseBonus,
+    friendMood,
+    comboChargeNotice,
+    pendingBoardCoins: session.pendingBoardCoins + coins,
+    pendingBoardXp: session.pendingBoardXp
+      + (options.scoreCoins ? Math.floor(resolve.score / 50) : 0),
+    nextTileId: resolve.nextTileId,
+    rngState,
+    hintMove: null,
+  };
+  nextSession.replayGoalDone = session.replayGoalDone || replayGoalMet(nextSession);
+  return {
+    session: nextSession,
+    bonusEarned,
+    reviewVerbIds,
+    createdSpecialCount: resolve.steps.reduce(
+      (sum, step) => sum + step.createdSpecials.length, 0,
+    ),
+  };
 }
 
 export interface Top30MoveOutcome {
@@ -3999,51 +5099,27 @@ export function top30PlaySwap(
     seed: session.rngState + session.movesPlayed * 7919,
     kindCount: session.kindCount,
     nextTileId: session.nextTileId,
+    targetKind: session.targetKind,
   });
   if (!outcome.valid || !outcome.resolve) {
     return { ...idle, swappedBoard: outcome.swappedBoard };
   }
   const resolve = outcome.resolve;
-  const collected = { ...session.collected };
-  for (const [kind, count] of Object.entries(resolve.clearedByKind)) {
-    const tileKind = kind as Top30TileKind;
-    collected[tileKind] = (collected[tileKind] ?? 0) + (count ?? 0);
-  }
-  const combo = resolve.maxCombo;
-  const bonusEarned = bonusCleared(resolve.steps, session.bonusPos);
-  const coinsEarned = Math.floor(resolve.score / 100) + (combo >= 3 ? 5 : 0) + (bonusEarned ? 10 : 0);
-  const xpEarned = Math.floor(resolve.score / 50);
-  let board = resolve.board;
-  let rngState = resolve.rngState;
-  let shuffledForNoMoves = false;
-  if (!top30FindValidMove(board)) {
-    const shuffledBoard = top30ShuffleBoard(board, rngState + 31, session.kindCount);
-    board = shuffledBoard.board;
-    rngState = shuffledBoard.rngState;
-    shuffledForNoMoves = true;
-  }
+  const shuffledForNoMoves = !top30FindValidMove(resolve.board);
+  const applied = applyBoardResolve(
+    state,
+    { ...session, movesLeft: session.movesLeft - 1, movesPlayed: session.movesPlayed + 1 },
+    resolve,
+    { moveSpent: true, scoreCoins: true },
+  );
   const movesSinceMission = session.movesSinceMission + 1;
-  const missionTriggered = !top30MissionsMet(session) && movesSinceMission >= 2;
+  const missionTriggered = !top30MissionsMet(applied.session) && movesSinceMission >= 2
+    && !(top30BoardGoalMet(applied.session) && top30MissionsMet(applied.session));
   const nextSession: Top30MatchSession = {
-    ...session,
-    board,
-    collected,
-    score: session.score + resolve.score,
-    movesLeft: session.movesLeft - 1 + (bonusEarned ? 1 : 0),
-    movesPlayed: session.movesPlayed + 1,
-    combo,
-    bestCombo: Math.max(session.bestCombo, combo),
+    ...applied.session,
     movesSinceMission: missionTriggered ? 0 : movesSinceMission,
     phase: missionTriggered ? "mission" : "board",
     missionFeedback: null,
-    hintMove: null,
-    bonusPos: bonusEarned
-      ? top30BonusPosForSeed(session.seed, session.movesPlayed + 1)
-      : session.bonusPos,
-    pendingBoardCoins: session.pendingBoardCoins + coinsEarned,
-    pendingBoardXp: session.pendingBoardXp + xpEarned,
-    nextTileId: resolve.nextTileId,
-    rngState,
     undoSnapshot: {
       board: session.board,
       movesLeft: session.movesLeft,
@@ -4052,20 +5128,28 @@ export function top30PlaySwap(
       combo: session.combo,
       nextTileId: session.nextTileId,
       rngState: session.rngState,
+      eventKind: session.eventKind,
+      eventMovesLeft: session.eventMovesLeft,
+      bonusPos: session.bonusPos,
     },
   };
-  const nextState = settleMatchPhase(touchStreak({
+  let nextState = settleMatchPhase(touchStreak({
     ...state,
-    bestSunnyStreak: Math.max(state.bestSunnyStreak, combo),
+    reviewVerbIds: applied.reviewVerbIds,
+    bestSunnyStreak: Math.max(state.bestSunnyStreak, resolve.maxCombo),
   }, now), nextSession);
+  if (applied.createdSpecialCount > 0) {
+    nextState = applyDailyProgress(nextState, "match4", applied.createdSpecialCount, now);
+  }
+  const settled = nextState.matchSession;
   return {
     state: nextState,
     valid: true,
     swappedBoard: outcome.swappedBoard,
     steps: resolve.steps,
-    missionTriggered,
+    missionTriggered: missionTriggered && settled?.phase === "mission",
     shuffledForNoMoves,
-    bonusEarned,
+    bonusEarned: applied.bonusEarned,
   };
 }
 
@@ -4090,7 +5174,10 @@ export function top30AnswerMission(
   let missions = session.missions;
   let returnsLater = false;
   if (!known) {
-    const used = new Set(missions.map((item) => item.phraseId).filter(Boolean) as string[]);
+    const used = new Set([
+      ...missions.map((item) => item.phraseId),
+      ...session.teachQueue.map((item) => item.phraseId),
+    ].filter(Boolean) as string[]);
     const phrase = freshRetryPhrase(mission.verbId, used, mission.attempts + 4);
     const verb = verbById[mission.verbId];
     if (!phrase && verb) {
@@ -4126,7 +5213,7 @@ export function top30AnswerMission(
         verbId: mission.verbId,
         pronoun: phrase.pronoun,
         tense: phrase.tense,
-        promptFr: blankPhrase(phrase),
+        promptFr: blankPhraseWithMarker(phrase),
         answerFr: phrase.fr,
         attempts: mission.attempts + 1,
         ...objectiveFields(
@@ -4143,7 +5230,8 @@ export function top30AnswerMission(
     evidenceFor(state, mission.verbId), mission, known, now, session.kind === "review",
   );
   const answerCombo = known ? session.answerCombo + 1 : 0;
-  return touchStreak({
+  const effects = answerEffects(session, known, answerCombo);
+  let nextState: Top30MethodState = touchStreak({
     ...state,
     evidence: { ...state.evidence, [mission.verbId]: evidence },
     reviewVerbIds: known
@@ -4153,12 +5241,15 @@ export function top30AnswerMission(
     totalXp: state.totalXp + xpEarned,
     matchSession: {
       ...session,
+      ...effects,
       missions,
       builtTileIndexes: [],
       answerCombo,
       bestAnswerCombo: Math.max(session.bestAnswerCombo, answerCombo),
       missionsDone: session.missionsDone + (known ? 1 : 0),
       missionWrong: session.missionWrong + (known ? 0 : 1),
+      // Correct missions wait for a reward choice; no auto-return.
+      missionRewardPending: known,
       coinsEarned: session.coinsEarned + coinsEarned,
       xpEarned: session.xpEarned + xpEarned,
       missionFeedback: {
@@ -4172,12 +5263,104 @@ export function top30AnswerMission(
       },
     },
   }, now);
+  if (known && (mission.drill === "dialogueReply" || mission.drill === "scenarioReply")) {
+    nextState = applyDailyProgress(nextState, "dialogue", 1, now);
+  }
+  if (known && session.kind === "review") {
+    nextState = applyDailyProgress(nextState, "watering", 1, now);
+  }
+  return nextState;
+}
+
+export type Top30MissionReward = "special" | "row" | "move";
+
+/**
+ * Pick the reward for a correct mission: plant a striped tile, clear the
+ * best goal row (counted like a normal clear), or gain a move. Clears the
+ * pending flag/feedback, advances numbering, returns to the board and
+ * settles an immediate win when every goal is complete.
+ */
+export function top30ChooseMissionReward(
+  state: Top30MethodState,
+  reward: Top30MissionReward,
+  now = Date.now(),
+): Top30MethodState {
+  const session = state.matchSession;
+  if (!session || session.phase !== "mission" || !session.missionRewardPending) return state;
+  if (!session.missionFeedback?.known) return state;
+  let nextSession: Top30MatchSession = {
+    ...session,
+    missionIndex: session.missionIndex + 1,
+    missionFeedback: null,
+    missionRewardPending: false,
+    builtTileIndexes: [],
+    phase: "board",
+  };
+  let reviewVerbIds = state.reviewVerbIds;
+  let createdSpecialCount = 0;
+  if (reward === "special") {
+    nextSession = {
+      ...nextSession,
+      board: plantSpecialOnBoard(
+        nextSession.board, "row", session.seed + session.missionsDone * 211, session.targetKind,
+      ),
+      comboCharge: "row",
+      comboChargeNotice: "mission-reward-special",
+    };
+  } else if (reward === "move") {
+    nextSession = {
+      ...nextSession,
+      movesLeft: nextSession.movesLeft + 1,
+      comboChargeNotice: "mission-reward-move",
+    };
+  } else {
+    // Clear the row holding the most goal-crop tiles.
+    let bestRow = 0;
+    let bestCount = -1;
+    nextSession.board.forEach((line, row) => {
+      const count = line.filter((tile) => tile.kind === session.targetKind).length;
+      if (count > bestCount) { bestCount = count; bestRow = row; }
+    });
+    const forced = nextSession.board[bestRow].map((_, col) => ({ row: bestRow, col }));
+    const resolve = top30ResolveBoard(nextSession.board, {
+      seed: session.rngState + 909,
+      kindCount: session.kindCount,
+      nextTileId: session.nextTileId,
+      forcedClears: forced,
+      targetKind: session.targetKind,
+    });
+    const applied = applyBoardResolve(state, nextSession, resolve, {
+      moveSpent: false,
+      scoreCoins: true,
+    });
+    nextSession = {
+      ...applied.session,
+      phase: "board",
+      comboChargeNotice: "mission-reward-row",
+    };
+    reviewVerbIds = applied.reviewVerbIds;
+    createdSpecialCount = applied.createdSpecialCount;
+  }
+  if (top30BoardGoalMet(nextSession) && !top30MissionsMet(nextSession)
+    && nextSession.movesLeft <= 0) {
+    nextSession.movesLeft = 2;
+  }
+  let nextState = settleMatchPhase(
+    touchStreak({ ...state, reviewVerbIds }, now),
+    nextSession,
+  );
+  if (createdSpecialCount > 0) {
+    nextState = applyDailyProgress(nextState, "match4", createdSpecialCount, now);
+  }
+  return nextState;
 }
 
 /** Leave the mission card and return to the board (or settle win/lose). */
 export function top30ContinueAfterMission(state: Top30MethodState): Top30MethodState {
   const session = state.matchSession;
   if (!session || session.phase !== "mission" || !session.missionFeedback) return state;
+  // Correct mission: the player chooses a reward first (no auto-return).
+  if (session.missionRewardPending) return state;
   // Wrong: fresh-phrase retry is next, board does not resume until correct.
   if (!session.missionFeedback.known) {
     return {
@@ -4225,6 +5408,9 @@ export function top30UseUndo(state: Top30MethodState): Top30MethodState {
       nextTileId: snap.nextTileId,
       rngState: snap.rngState,
       movesPlayed: Math.max(0, session.movesPlayed - 1),
+      eventKind: snap.eventKind ?? session.eventKind,
+      eventMovesLeft: snap.eventMovesLeft ?? session.eventMovesLeft,
+      bonusPos: snap.bonusPos ?? session.bonusPos,
       undoSnapshot: null,
       hintMove: null,
     },
@@ -4278,68 +5464,72 @@ export function top30UseBlast(state: Top30MethodState, pos: Top30Pos): Top30Blas
     kindCount: session.kindCount,
     nextTileId: session.nextTileId,
     forcedClears: forced,
+    targetKind: session.targetKind,
   });
-  const collected = { ...session.collected };
-  for (const [kind, count] of Object.entries(resolve.clearedByKind)) {
-    const tileKind = kind as Top30TileKind;
-    collected[tileKind] = (collected[tileKind] ?? 0) + (count ?? 0);
-  }
-  let board = resolve.board;
-  let rngState = resolve.rngState;
-  if (!top30FindValidMove(board)) {
-    const shuffledBoard = top30ShuffleBoard(board, rngState + 31, session.kindCount);
-    board = shuffledBoard.board;
-    rngState = shuffledBoard.rngState;
-  }
-  const bonusEarned = bonusCleared(resolve.steps, session.bonusPos);
+  const applied = applyBoardResolve(state, session, resolve, {
+    moveSpent: false,
+    scoreCoins: false,
+  });
   const nextSession: Top30MatchSession = {
-    ...session,
-    board,
-    collected,
-    score: session.score + resolve.score,
-    movesLeft: session.movesLeft + (bonusEarned ? 1 : 0),
-    pendingBoardCoins: session.pendingBoardCoins + (bonusEarned ? 10 : 0),
-    bonusPos: bonusEarned
-      ? top30BonusPosForSeed(session.seed, session.movesPlayed + 7)
-      : session.bonusPos,
-    combo: resolve.maxCombo,
-    bestCombo: Math.max(session.bestCombo, resolve.maxCombo),
-    nextTileId: resolve.nextTileId,
-    rngState,
-    hintMove: null,
+    ...applied.session,
     undoSnapshot: null,
   };
+  let nextState = settleMatchPhase({
+    ...state,
+    reviewVerbIds: applied.reviewVerbIds,
+    powerups: { ...state.powerups, blast: state.powerups.blast - 1 },
+  }, nextSession);
+  if (applied.createdSpecialCount > 0) {
+    nextState = applyDailyProgress(nextState, "match4", applied.createdSpecialCount, Date.now());
+  }
   return {
-    state: settleMatchPhase({
-      ...state,
-      powerups: { ...state.powerups, blast: state.powerups.blast - 1 },
-    }, nextSession),
+    state: nextState,
     steps: resolve.steps,
-    bonusEarned,
+    bonusEarned: applied.bonusEarned,
   };
 }
 
 /** Claim the win chest once: coins plus a power-up. */
-export function top30ClaimChest(state: Top30MethodState): Top30MethodState {
+export function top30ClaimChestChoice(
+  state: Top30MethodState,
+  index: number,
+): Top30MethodState {
   const session = state.matchSession;
   if (!session || session.phase !== "won" || session.chestClaimed) return state;
+  const choices = session.chestChoices.length
+    ? session.chestChoices
+    : makeChestChoices(session.seed, session.starsEarned);
+  const safeIndex = Math.min(choices.length - 1, Math.max(0, Math.floor(index) || 0));
+  const chosen = choices[safeIndex];
+  const chestRevealed = [...new Set([...session.chestRevealed, safeIndex])];
   // Anti-farm: chest only on first clear or a new star milestone per node.
+  // The slot still reveals, but pays nothing on a replayed star level.
   if ((state.chestClaimedStars[session.nodeId] ?? 0) >= session.starsEarned) {
-    return { ...state, matchSession: { ...session, chestClaimed: true } };
+    return {
+      ...state,
+      matchSession: { ...session, chestChoices: choices, chestRevealed, chestClaimed: true },
+    };
   }
-  const bonusCoins = 30 + session.starsEarned * 15;
-  const powerup: Top30PowerupId = session.starsEarned >= 3 ? "blast" : session.starsEarned === 2 ? "shuffle" : "hint";
   return {
     ...state,
-    coins: state.coins + bonusCoins,
+    coins: state.coins + chosen.coins,
     chestClaimedStars: { ...state.chestClaimedStars, [session.nodeId]: session.starsEarned },
-    powerups: { ...state.powerups, [powerup]: state.powerups[powerup] + 1 },
+    powerups: chosen.powerup
+      ? { ...state.powerups, [chosen.powerup]: state.powerups[chosen.powerup] + 1 }
+      : state.powerups,
     matchSession: {
       ...session,
+      chestChoices: choices,
+      chestRevealed,
       chestClaimed: true,
-      coinsEarned: session.coinsEarned + bonusCoins,
+      coinsEarned: session.coinsEarned + chosen.coins,
     },
   };
+}
+
+/** Compat wrapper: claim the first chest choice. */
+export function top30ClaimChest(state: Top30MethodState): Top30MethodState {
+  return top30ClaimChestChoice(state, 0);
 }
 
 export const TOP30_CONTINUE_MOVES = 5;
